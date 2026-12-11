@@ -1,0 +1,4 @@
+/target
+/mod.wasm
+/*.citymod
+/Cargo.lock

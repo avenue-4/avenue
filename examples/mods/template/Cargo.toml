@@ -1,0 +1,18 @@
+[package]
+# Rename: the crate name is how the game's mod list (crates/mods/Cargo.toml) names the mod.
+name = "mod_template"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "The template of a code mod (docs/MODDING.md): copy this folder to start one"
+
+# `cdylib` is the wasm module the game loads (`cargo build --release --target wasm32-unknown-unknown`, shipped as
+# mod.wasm); `rlib` lets the tests run natively.
+[lib]
+crate-type = ["rlib", "cdylib"]
+
+[dependencies]
+avenue-mod-api = { path = "../../../crates/mod-api" }
+
+[lints]
+workspace = true

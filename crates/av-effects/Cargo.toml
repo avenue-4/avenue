@@ -1,0 +1,34 @@
+[package]
+name = "av-effects"
+version = "0.1.0"
+edition = "2024"
+# One integration-test binary (tests/it.rs) instead of one per file: each binary links the whole crate.
+autotests = false
+description = "Visual effects: particle and animated effects shown in the city view"
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+framework = { path = "../framework" }
+av-image = { path = "../av-image" }
+av-base = { path = "../av-base" }
+graphic = { path = "../graphic" }
+av-win = { path = "../av-win" }
+persist = { path = "../persist" }
+av-scene3d = { path = "../av-scene3d" }
+av-api = { path = "../av-api" }
+av-iface = { path = "../av-iface" }
+av-lib = { path = "../av-lib" }
+av-res = { path = "../av-res" }
+script = { path = "../script" }
+sound = { path = "../sound" }
+
+[dev-dependencies]
+av-testkit = { path = "../av-testkit" }
+
+[[test]]
+name = "it"
+path = "tests/it.rs"
+
+[lints]
+workspace = true

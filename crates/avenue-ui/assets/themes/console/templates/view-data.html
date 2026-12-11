@@ -1,0 +1,16 @@
+<!-- Data views: the picker on top, the painted view's legend under it. Picking paints the city and the minimap. -->
+<av-cx-panel view="data" title="Data views" sub="Paints the city and the minimap">
+  <div class="stack" av-if="dataViews.views.length">
+    <div class="pick cols2">
+      <button av-for="v in dataViews.views" class:on="v.id == dataViews.active" data-view-id="{{ v.id }}"
+              on:click="call('map.dataView', v.id == dataViews.active ? 'none' : v.id)">{{ v.label }}</button>
+    </div>
+    <div class="legend" av-for="v in dataViews.views" av-if="v.id == dataViews.active">
+      <b>{{ v.label }}</b>
+      <div class="legend-items"><div av-for="l in v.legend"><span class="swatch" style="background: {{ l.color }}"></span>{{ l.label }}</div></div>
+      <span class="lg-note" av-if="v.note">{{ v.note }}</span>
+    </div>
+    <div class="legend" av-if="!dataViews.active"><span class="lg-note">Pick a view to paint the city with it.</span></div>
+  </div>
+  <div class="empty" av-if="dataViews.views.length == 0">No data views</div>
+</av-cx-panel>

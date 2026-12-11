@@ -1,0 +1,10 @@
+# Project settings (merged with the user's ~/.cargo/config.toml, which sets the kache wrapper).
+[env]
+# The runtime oracle (x86 original under Rosetta, crates/oracle) is frozen and off by default: its tests return
+# early. Run them on purpose with `AVENUE_ORACLE=1` (or `require`); the real environment overrides this default.
+AVENUE_ORACLE = "0"
+# MSVC only: freetype-sys builds its bundled libpng without a usable path to zlib.h, and MSVC has no system copy, so
+# the zlib headers of the linked zlib are kept here (the cc crate appends INCLUDE after the Visual Studio and SDK
+# include dirs; clang and gcc ignore it). A VS developer prompt already sets INCLUDE and keeps its own value, so
+# build from a plain terminal.
+INCLUDE = { value = ".cargo/msvc-include", relative = true }

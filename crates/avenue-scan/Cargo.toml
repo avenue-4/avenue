@@ -1,0 +1,34 @@
+[package]
+name = "avenue-scan"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Static verifier for Avenue mod packages: archive hygiene, WebAssembly policy, markup checks and a native binary dossier"
+license.workspace = true
+repository.workspace = true
+
+# Every dependency is already in the workspace lock (wasmtime, Blitz and av-mods pull the same versions), so the
+# scanner adds no new crate to the build. `av-mods` brings the engine's settings rules and its settings sandbox, so
+# a package's settings are judged by the same code everywhere.
+[dependencies]
+cssparser = "0.38"
+html5ever = "0.40"
+memchr = "2"
+avenue-mod-api = { path = "../mod-api", features = ["serde"] }
+av-mods = { path = "../av-mods" }
+object = { version = "0.40", default-features = false, features = ["read", "std"] }
+roxmltree = "0.21"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+toml = "1"
+unicode-normalization = "0.1"
+wasmparser = { version = "0.263", default-features = false, features = ["std", "validate", "features", "simd"] }
+zip = { version = "9", default-features = false, features = ["deflate"] }
+
+[dev-dependencies]
+object = { version = "0.40", default-features = false, features = ["read", "std", "write"] }
+wat = "1"
+
+[lints]
+workspace = true

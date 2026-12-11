@@ -1,0 +1,32 @@
+//! Interfaces implemented in av_ui (the lowest implementing module in the plan order).
+
+mod terrain_map;
+pub use terrain_map::*;
+mod region_screen_statics;
+pub use region_screen_statics::*;
+mod i_win_bmp_view;
+pub use i_win_bmp_view::*;
+mod catalog_item;
+pub use catalog_item::*;
+mod tiled_scrolling_canvas_source;
+pub use tiled_scrolling_canvas_source::*;
+mod view_manager;
+pub use view_manager::*;
+mod win_advice_list;
+pub use win_advice_list::*;
+mod win_alert_border;
+pub use win_alert_border::*;
+mod win_aura_bar;
+pub use win_aura_bar::*;
+mod win_callout_box;
+pub use win_callout_box::*;
+mod win_catalog_view;
+pub use win_catalog_view::*;
+mod win_mini_map;
+pub use win_mini_map::*;
+mod win_rci;
+pub use win_rci::*;
+mod win_tertiary_menu_frame;
+pub use win_tertiary_menu_frame::*;
+mod win_trend_bar;
+pub use win_trend_bar::*;

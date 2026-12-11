@@ -1,0 +1,175 @@
+//! What a loaded mod's run looks like from outside: its level, why it was switched off or refused, its counters
+//! and the set of hooks it listens to.
+
+use avenue_mod_api::Hook;
+
+use crate::id::ModId;
+
+/// Why a running mod was switched off for the rest of the session.
+#[derive(Clone, Debug, PartialEq, thiserror::Error)]
+pub enum Disabled {
+    #[error("it kept going over its share of the step")]
+    Overrun,
+    #[error("{cuts} calls were cut within {ticks} ticks")]
+    TooManyCuts { cuts: usize, ticks: u64 },
+    #[error("its instance could not be rebuilt after a cut call")]
+    RebuildFailed,
+    #[error("a hook panicked: {0}")]
+    Panicked(String),
+    #[error("a job failed: {0}")]
+    JobFailed(String),
+    #[error("a decision failed: {0}")]
+    DecideFailed(String),
+}
+
+/// The level of a mod that is running. An overrun moves it one level up; [`STEP_DOWN_CLEAN_STEPS`] clean steps in
+/// a row move a throttled mod one level back down. `Disabled` is for the rest of the session.
+///
+/// [`STEP_DOWN_CLEAN_STEPS`]: super::limits::STEP_DOWN_CLEAN_STEPS
+#[derive(Clone, Debug, PartialEq)]
+pub enum RunState {
+    Running,
+    /// Notices reach the mod one step in 2 or 4.
+    Throttled(u8),
+    Disabled(Disabled),
+}
+
+/// Why a mod that was asked to load did not.
+#[derive(Clone, Debug, PartialEq, thiserror::Error)]
+pub enum Refused {
+    #[error("its share of {asked} does not fit in what is left")]
+    ShareNotAdmitted { asked: f32 },
+    #[error("the system {name} is already replaced by {by}")]
+    SystemTaken { name: String, by: ModId },
+    #[error("the game has no system named {name}")]
+    UnknownSystem { name: String },
+    #[error("native code needs the player's trust")]
+    NeedsTrust,
+    #[error("no linked code for it in this build")]
+    NotBuilt,
+    #[error("built for {wanted}, not this build")]
+    BuildMismatch { wanted: String },
+    /// Two mods whose ids hash to the same save-record key cannot both keep records in one save; the one later in
+    /// the load order is refused.
+    #[error("its save-record key {key:#010x} is already taken by {with}")]
+    RecordKeyCollision { key: u32, with: ModId },
+}
+
+/// Counters of one mod.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ModStats {
+    pub calls: u64,
+    pub time_us: u64,
+    pub max_call_us: u32,
+    pub last_step_us: u32,
+    pub overruns: u32,
+    pub cuts: u32,
+    pub late_jobs: u32,
+    pub late_ticks: u32,
+}
+
+/// A set of hooks, one bit each: bit `n` is the hook whose wire id is `n`, so ids 0..=127 fit.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct HookSet(u128);
+
+/// The bit of a hook. Every wire id is below 128 (`avenue_mod_api::hooks::tests::wire_ids`).
+const fn bit(hook: Hook) -> u128 {
+    1u128 << hook.wire_id()
+}
+
+impl HookSet {
+    #[must_use]
+    pub fn contains(self, hook: Hook) -> bool {
+        self.0 & bit(hook) != 0
+    }
+
+    pub fn insert(&mut self, hook: Hook) {
+        self.0 |= bit(hook);
+    }
+
+    pub fn remove(&mut self, hook: Hook) {
+        self.0 &= !bit(hook);
+    }
+
+    #[must_use]
+    pub fn is_empty(self) -> bool {
+        self.0 == 0
+    }
+
+    #[must_use]
+    pub fn union(self, other: HookSet) -> HookSet {
+        HookSet(self.0 | other.0)
+    }
+
+    /// The set as bits: bit `n` is the hook whose wire id is `n`.
+    #[must_use]
+    pub const fn bits(self) -> u128 {
+        self.0
+    }
+
+    /// The set whose bits are `bits`, wire id `n` at bit `n`.
+    #[must_use]
+    pub const fn from_bits(bits: u128) -> HookSet {
+        HookSet(bits)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_set_holds_the_hooks_inserted_and_no_other() {
+        let mut set = HookSet::default();
+        assert!(set.is_empty());
+        set.insert(Hook::Month);
+        assert!(set.contains(Hook::Month));
+        assert!(!set.contains(Hook::Tick));
+        assert!(!set.is_empty());
+    }
+
+    #[test]
+    fn a_union_holds_both_sides() {
+        let mut a = HookSet::default();
+        let mut b = HookSet::default();
+        a.insert(Hook::Tick);
+        b.insert(Hook::TrafficDraw);
+        let both = a.union(b);
+        assert!(both.contains(Hook::Tick) && both.contains(Hook::TrafficDraw));
+        assert!(!both.contains(Hook::Month));
+    }
+
+    /// The hooks past bit 31 (wire ids 20..=27 and later) get their own bit, with no overlap.
+    #[test]
+    fn every_hook_has_its_own_bit_including_the_ones_past_twenty() {
+        for hook in Hook::ALL {
+            let mut set = HookSet::default();
+            set.insert(hook);
+            for other in Hook::ALL {
+                assert_eq!(set.contains(other), other == hook, "{hook:?} vs {other:?}");
+            }
+            set.remove(hook);
+            assert!(set.is_empty());
+        }
+        let mut late = HookSet::default();
+        late.insert(Hook::UiAction);
+        late.insert(Hook::CameraInput);
+        assert!(late.contains(Hook::UiAction) && late.contains(Hook::CameraInput) && !late.contains(Hook::Tick));
+    }
+
+    /// Behaviour: the set has room for wire ids up to 127, not 63.
+    /// Why: mod API 1.1 brings the ids to 61, so the next hooks would not fit a 64-bit set; ids are host-internal,
+    /// so the width is no ABI change.
+    #[test]
+    fn hook_set_holds_ids_above_63() {
+        let mut set = HookSet::default();
+        set.insert(Hook::LocaleChanged);
+        assert!(set.contains(Hook::LocaleChanged));
+        assert_eq!(set.bits(), 1 << 60);
+        let wide = HookSet::from_bits(1 << 70 | 1 << 127);
+        assert_eq!(wide.bits(), 1 << 70 | 1 << 127);
+        assert!(!wide.is_empty());
+        assert!(!wide.contains(Hook::LocaleChanged));
+        assert_eq!(set.union(wide).bits(), 1 << 60 | 1 << 70 | 1 << 127);
+    }
+}

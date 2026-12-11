@@ -1,0 +1,271 @@
+[
+  {
+    "display": {
+      "customResolution": false,
+      "fpsHud": "off",
+      "height": null,
+      "maxFps": 0,
+      "mute": false,
+      "originalFpsCap": false,
+      "resolution": "auto",
+      "skipIntro": false,
+      "vsync": false,
+      "width": null,
+      "windowMode": "windowed"
+    },
+    "env": [
+      [
+        "AVENUE_VSYNC",
+        "0"
+      ],
+      [
+        "AVENUE_MAX_FPS",
+        "0"
+      ],
+      [
+        "AVENUE_FPS_HUD",
+        "off"
+      ]
+    ]
+  },
+  {
+    "display": {
+      "customResolution": false,
+      "fpsHud": "off",
+      "height": null,
+      "maxFps": 60,
+      "mute": false,
+      "originalFpsCap": false,
+      "resolution": "auto",
+      "skipIntro": false,
+      "vsync": false,
+      "width": null,
+      "windowMode": "windowed"
+    },
+    "env": [
+      [
+        "AVENUE_VSYNC",
+        "0"
+      ],
+      [
+        "AVENUE_MAX_FPS",
+        "60"
+      ],
+      [
+        "AVENUE_FPS_HUD",
+        "off"
+      ]
+    ]
+  },
+  {
+    "display": {
+      "customResolution": false,
+      "fpsHud": "off",
+      "height": null,
+      "maxFps": 144,
+      "mute": false,
+      "originalFpsCap": false,
+      "resolution": "auto",
+      "skipIntro": false,
+      "vsync": false,
+      "width": null,
+      "windowMode": "windowed"
+    },
+    "env": [
+      [
+        "AVENUE_VSYNC",
+        "0"
+      ],
+      [
+        "AVENUE_MAX_FPS",
+        "144"
+      ],
+      [
+        "AVENUE_FPS_HUD",
+        "off"
+      ]
+    ]
+  },
+  {
+    "display": {
+      "customResolution": false,
+      "fpsHud": "off",
+      "height": null,
+      "maxFps": 0,
+      "mute": false,
+      "originalFpsCap": true,
+      "resolution": "auto",
+      "skipIntro": false,
+      "vsync": false,
+      "width": null,
+      "windowMode": "windowed"
+    },
+    "env": [
+      [
+        "AVENUE_VSYNC",
+        "0"
+      ],
+      [
+        "AVENUE_ORIGINAL_FPS_CAP",
+        "1"
+      ],
+      [
+        "AVENUE_FPS_HUD",
+        "off"
+      ]
+    ]
+  },
+  {
+    "display": {
+      "customResolution": false,
+      "fpsHud": "off",
+      "height": null,
+      "maxFps": 60,
+      "mute": false,
+      "originalFpsCap": true,
+      "resolution": "auto",
+      "skipIntro": false,
+      "vsync": false,
+      "width": null,
+      "windowMode": "windowed"
+    },
+    "env": [
+      [
+        "AVENUE_VSYNC",
+        "0"
+      ],
+      [
+        "AVENUE_ORIGINAL_FPS_CAP",
+        "1"
+      ],
+      [
+        "AVENUE_MAX_FPS",
+        "60"
+      ],
+      [
+        "AVENUE_FPS_HUD",
+        "off"
+      ]
+    ]
+  },
+  {
+    "display": {
+      "customResolution": false,
+      "fpsHud": "off",
+      "height": null,
+      "maxFps": 0,
+      "mute": false,
+      "originalFpsCap": false,
+      "resolution": "auto",
+      "skipIntro": false,
+      "vsync": true,
+      "width": null,
+      "windowMode": "windowed"
+    },
+    "env": [
+      [
+        "AVENUE_VSYNC",
+        "1"
+      ],
+      [
+        "AVENUE_FPS_HUD",
+        "off"
+      ]
+    ]
+  },
+  {
+    "display": {
+      "customResolution": false,
+      "fpsHud": "off",
+      "height": null,
+      "maxFps": 60,
+      "mute": false,
+      "originalFpsCap": false,
+      "resolution": "auto",
+      "skipIntro": false,
+      "vsync": true,
+      "width": null,
+      "windowMode": "windowed"
+    },
+    "env": [
+      [
+        "AVENUE_VSYNC",
+        "1"
+      ],
+      [
+        "AVENUE_MAX_FPS",
+        "60"
+      ],
+      [
+        "AVENUE_FPS_HUD",
+        "off"
+      ]
+    ]
+  },
+  {
+    "display": {
+      "customResolution": false,
+      "fpsHud": "advanced",
+      "height": null,
+      "maxFps": 0,
+      "mute": true,
+      "originalFpsCap": false,
+      "resolution": "auto",
+      "skipIntro": false,
+      "vsync": false,
+      "width": null,
+      "windowMode": "windowed"
+    },
+    "env": [
+      [
+        "AVENUE_MUTE",
+        "1"
+      ],
+      [
+        "AVENUE_VSYNC",
+        "0"
+      ],
+      [
+        "AVENUE_MAX_FPS",
+        "0"
+      ],
+      [
+        "AVENUE_FPS_HUD",
+        "advanced"
+      ]
+    ]
+  },
+  {
+    "display": {
+      "customResolution": false,
+      "fpsHud": "fps_time",
+      "height": null,
+      "maxFps": 60,
+      "mute": false,
+      "originalFpsCap": true,
+      "resolution": "auto",
+      "skipIntro": false,
+      "vsync": true,
+      "width": null,
+      "windowMode": "windowed"
+    },
+    "env": [
+      [
+        "AVENUE_VSYNC",
+        "1"
+      ],
+      [
+        "AVENUE_ORIGINAL_FPS_CAP",
+        "1"
+      ],
+      [
+        "AVENUE_MAX_FPS",
+        "60"
+      ],
+      [
+        "AVENUE_FPS_HUD",
+        "fps_time"
+      ]
+    ]
+  }
+]

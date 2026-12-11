@@ -1,0 +1,29 @@
+/* Avenue Core design tokens. A theme changes the look by redefining these; nothing else is needed. */
+:root {
+  --av-font: "Figtree", sans-serif;
+  --av-font-size: 13px;
+
+  --av-panel: #f4f5f7;
+  --av-panel-raised: #ffffff;
+  --av-well: #e6e9ee;
+  --av-well-hover: #d9dee6;
+  --av-line: #cfd6de;
+  --av-ink: #1b2a3b;
+  --av-muted: #5d6e80;
+  --av-accent: #2f6fd0;
+  --av-icon-color: var(--av-ink);
+  --av-outline: rgba(10, 20, 35, 0.3);
+
+  --av-res: #3fa34d;
+  --av-com: #2f78d0;
+  --av-ind: #d9a21b;
+  --av-good: #2f9a45;
+  --av-warn: #d9a21b;
+  --av-bad: #d4483a;
+
+  --av-radius: 10px;
+  --av-radius-small: 6px;
+  --av-bar-height: 38px;
+  --av-gap: 6px;
+  --av-shadow: none;
+}

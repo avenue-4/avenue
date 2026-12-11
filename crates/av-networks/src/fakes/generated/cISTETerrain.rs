@@ -1,0 +1,100 @@
+// Generated fake of the [`TerrainInterface`] interface that records each call to a log and returns canned return values.
+// Use: `let f = FakeTerrainInterface::new("label");`
+crate::fakes::recording_fake! {
+    mod fake_cisteterrain; struct FakeTerrainInterface: dyn av_iface::TerrainInterface;
+    uses { use av_iface::*; use std::any::Any; use std::ffi::c_void; use std::rc::Rc; use crate::fakes::Arg; }
+    slots ["InterfaceLookup", "AddRef", "Release", "Init", "Shutdown", "IsInitialized", "CellWidth", "CellCountX", "CellCountZ", "GetVertIndex", "GetVertex", "LocationIsInBounds", "GetAltitude", "GetAltitude_2", "GetAltitudeAtVertex", "GetAltitudes", "GetWaterDepths", "GetCellCornerAltitudes", "GetMaxSurfaceLevel", "GetAltitudeAtNearestGrid", "GetAltitudeCheckSum", "MinHeight", "MaxHeight", "MinAllowedHeight", "MaxAllowedHeight", "GetTerrainGridIndex", "GetFaceNormal", "GetLerpedNormal", "GetVertexNormal", "GetSeaLevel", "GetWaterLevel", "GetWaterLevel_2", "GetLerpedWaterLevel", "GetWaterDepthAtVertex", "CellHasWater", "CellHasLand", "IsLandVertex", "IsWaterVertex", "IsSeaVertex", "AreSeaVertices", "DoPostCityInit", "SetTerrainType", "TerrainType", "CreateFlatAreas", "CreateShoreCliffs", "SetSeaLevel", "ChangeSeaLevel", "GetDefaultTerrainRaiseLowerAmount", "ChangeTerrainLevel", "SetAltitude", "SetAltitudeAtVertex", "SetAltitude_2", "LockAltitude", "NumberOfWaterVertices", "NumberOfWaterVertices_2", "GetSedimentValue", "StartFlood", "ApplyBrush", "GetBrushExemplarID", "BeginBrushScrub", "EndBrushScrub", "BrushRadius", "GetCostPerBrushApplication", "GetUIElementsForBrush", "UpdateWaveProducers", "IsGoodWaveProducerLocation", "GetView", "DoLighting", "RedisplayTerrain", "RedisplayTerrain_2", "IsTriangulationFlipped", "HideTerrainCell", "HideEvenTriangle", "HideOddTriangle", "IsEvenTriangleHidden", "IsOddTriangleHidden", "IsWholeCellHidden", "IsPointHidden", "StartAccumulatingTextureUpdates", "StopAccumulatingTextureUpdates", "IsAccumulatingTextureUpdates", "SetTerrainCellFlags", "GetTerrainCellFlags", "GetWaterSurfaceDisplayState", "SetWaterSurfaceDisplayState", "GetPlumbingInfoDisplayState", "SetPlumbingInfoDisplayState", "BeginLongTerrainOperation", "EndLongTerrainOperation", "ReconcileEdgesWithNeighboringCities", "SaveObliterated", "Dtor", "DeletingDtor", "GetWaterDepthAtVertex_2", "FlipInternalTriangulation", "FlipExternalTriangulation", "LoadObliterated", "DoMessage", "Write", "Read", "GetGZCLSID", "Load", "Save"];
+    iid Some(0xc70bd37e);
+    impl av_iface::TerrainInterface {
+        40 fn do_post_city_init() [];
+        41 fn set_terrain_type(p0: i32) -> bool [Arg::Int(p0 as u64, 4)] |v| v.int() as u8 != 0;
+        42 fn terrain_type() -> i32 [] |v| v.int() as i32;
+        43 fn create_flat_areas(p0: bool) [Arg::Bool(p0)];
+        44 fn create_shore_cliffs(p0: bool) -> bool [Arg::Bool(p0)] |v| v.int() as u8 != 0;
+        45 fn set_sea_level(p0: f32) -> bool [Arg::F32(p0)] |v| v.int() as u8 != 0;
+        46 fn change_sea_level(p0: bool) -> bool [Arg::Bool(p0)] |v| v.int() as u8 != 0;
+        47 fn get_default_terrain_raise_lower_amount() -> f32 [] |v| v.f32();
+        48 fn change_terrain_level(p0: bool, p1: f32) [Arg::Bool(p0), Arg::F32(p1)];
+        49 fn set_altitude_by_index(p0: i32, p1: f32) [Arg::Int(p0 as u64, 4), Arg::F32(p1)];
+        50 fn set_altitude_at_vertex(p0: i32, p1: i32, p2: f32) [Arg::Int(p0 as u64, 4), Arg::Int(p1 as u64, 4), Arg::F32(p2)];
+        51 fn set_altitude_rect(p0: &mut GridRect<i32>, p1: f32, p2: bool, p3: u32) [Arg::Mut(crate::fakes::addr(&*p0), p0), Arg::F32(p1), Arg::Bool(p2), Arg::Int(u64::from(p3), 4)];
+        52 fn lock_altitude(p0: &mut GridRect<i32>, p1: bool) [Arg::Mut(crate::fakes::addr(&*p0), p0), Arg::Bool(p1)];
+        53 fn number_of_water_vertices() -> i32 [] |v| v.int() as i32;
+        54 fn number_of_water_vertices_rect(p0: &GridRect<i32>) -> i32 [Arg::Ref(crate::fakes::addr(p0), p0)] |v| v.int() as i32;
+        55 fn get_sediment_value(p0: f32, p1: f32) -> f32 [Arg::F32(p0), Arg::F32(p1)] |v| v.f32();
+        56 fn start_flood() [];
+        57 fn apply_brush(p0: u32, p1: &mut TerrainBrushParameters) -> bool [Arg::Int(u64::from(p0), 4), Arg::Mut(crate::fakes::addr(&*p1), p1)] |v| v.int() as u8 != 0;
+        58 fn get_brush_exemplar_id(p0: TerrainBrushTypes, p1: &mut u32) -> bool [Arg::Int(u64::from(p0.0), 4), Arg::Out(&mut *p1)] |v| v.int() as u8 != 0;
+        59 fn begin_brush_scrub(p0: u32, p1: u32) [Arg::Int(u64::from(p0), 4), Arg::Int(u64::from(p1), 4)];
+        60 fn end_brush_scrub(p0: u32, p1: u32) [Arg::Int(u64::from(p0), 4), Arg::Int(u64::from(p1), 4)];
+        61 fn brush_radius(p0: u32) -> f32 [Arg::Int(u64::from(p0), 4)] |v| v.f32();
+        62 fn get_cost_per_brush_application(p0: u32) -> i64 [Arg::Int(u64::from(p0), 4)] |v| v.int() as i64;
+        63 fn get_ui_elements_for_brush(p0: u32, p1: &mut TerrainUIElementsForBrush) -> bool [Arg::Int(u64::from(p0), 4), Arg::Mut(crate::fakes::addr(&*p1), p1)] |v| v.int() as u8 != 0;
+        64 fn update_wave_producers() [];
+        65 fn is_good_wave_producer_location(p0: f32, p1: f32, p2: f32) -> bool [Arg::F32(p0), Arg::F32(p1), Arg::F32(p2)] |v| v.int() as u8 != 0;
+        66 fn get_view() -> Option<Rc<dyn TerrainViewInterface>> [] |v| (&&crate::fakes::ret::RetOpt::<Rc<dyn TerrainViewInterface>>::new(v)).value();
+        67 fn do_lighting(p0: &GridRect<i32>) [Arg::Ref(crate::fakes::addr(p0), p0)];
+        68 fn redisplay_terrain_points(p0: bool, p1: bool, p2: &GridPoint<i32>, p3: &GridPoint<i32>, p4: u32) [Arg::Bool(p0), Arg::Bool(p1), Arg::Ref(crate::fakes::addr(p2), p2), Arg::Ref(crate::fakes::addr(p3), p3), Arg::Int(u64::from(p4), 4)];
+        69 fn redisplay_terrain_rect(p0: bool, p1: bool, p2: &GridRect<i32>, p3: u32) [Arg::Bool(p0), Arg::Bool(p1), Arg::Ref(crate::fakes::addr(p2), p2), Arg::Int(u64::from(p3), 4)];
+        70 fn is_triangulation_flipped(p0: u32, p1: u32) -> bool [Arg::Int(u64::from(p0), 4), Arg::Int(u64::from(p1), 4)] |v| v.int() as u8 != 0;
+        71 fn hide_terrain_cell(p0: u32, p1: u32, p2: bool) [Arg::Int(u64::from(p0), 4), Arg::Int(u64::from(p1), 4), Arg::Bool(p2)];
+        72 fn hide_even_triangle(p0: u32, p1: u32, p2: bool) [Arg::Int(u64::from(p0), 4), Arg::Int(u64::from(p1), 4), Arg::Bool(p2)];
+        73 fn hide_odd_triangle(p0: u32, p1: u32, p2: bool) [Arg::Int(u64::from(p0), 4), Arg::Int(u64::from(p1), 4), Arg::Bool(p2)];
+        74 fn is_even_triangle_hidden(p0: u32, p1: u32) -> bool [Arg::Int(u64::from(p0), 4), Arg::Int(u64::from(p1), 4)] |v| v.int() as u8 != 0;
+        75 fn is_odd_triangle_hidden(p0: u32, p1: u32) -> bool [Arg::Int(u64::from(p0), 4), Arg::Int(u64::from(p1), 4)] |v| v.int() as u8 != 0;
+        76 fn is_whole_cell_hidden(p0: u32, p1: u32) -> bool [Arg::Int(u64::from(p0), 4), Arg::Int(u64::from(p1), 4)] |v| v.int() as u8 != 0;
+        77 fn is_point_hidden(p0: f32, p1: f32) -> bool [Arg::F32(p0), Arg::F32(p1)] |v| v.int() as u8 != 0;
+        78 fn start_accumulating_texture_updates() [];
+        79 fn stop_accumulating_texture_updates() [];
+        80 fn is_accumulating_texture_updates() -> bool [] |v| v.int() as u8 != 0;
+        81 fn set_terrain_cell_flags(p0: u32, p1: u32, p2: u32) -> bool [Arg::Int(u64::from(p0), 4), Arg::Int(u64::from(p1), 4), Arg::Int(u64::from(p2), 4)] |v| v.int() as u8 != 0;
+        82 fn get_terrain_cell_flags(p0: u32, p1: u32) -> u32 [Arg::Int(u64::from(p0), 4), Arg::Int(u64::from(p1), 4)] |v| v.int() as u32;
+        83 fn get_water_surface_display_state() -> bool [] |v| v.int() as u8 != 0;
+        84 fn set_water_surface_display_state(p0: bool) [Arg::Bool(p0)];
+        85 fn get_plumbing_info_display_state() -> bool [] |v| v.int() as u8 != 0;
+        86 fn set_plumbing_info_display_state(p0: bool) [Arg::Bool(p0)];
+        87 fn begin_long_terrain_operation() [];
+        88 fn end_long_terrain_operation() [];
+        89 fn reconcile_edges_with_neighboring_cities(p0: bool, p1: bool, p2: bool) [Arg::Bool(p0), Arg::Bool(p1), Arg::Bool(p2)];
+        90 fn save_obliterated(p0: Option<&Rc<dyn PersistDBSegment>>) -> bool [match p0 { Some(x) => Arg::Ref(crate::fakes::addr(&**x), x), None => Arg::Ptr(0) }] |v| v.int() as u8 != 0;
+    }
+    impl av_iface::TerrainMapInterface {
+        3 fn init() -> bool [] |v| v.int() as u8 != 0;
+        4 fn shutdown() -> bool [] |v| v.int() as u8 != 0;
+        5 fn is_initialized() -> bool [] |v| v.int() as u8 != 0;
+        6 fn cell_width() -> f32 [] |v| v.f32();
+        7 fn cell_count_x() -> i32 [] |v| v.int() as i32;
+        8 fn cell_count_z() -> i32 [] |v| v.int() as i32;
+        9 fn get_vert_index(p0: i32, p1: i32) -> i32 [Arg::Int(p0 as u64, 4), Arg::Int(p1 as u64, 4)] |v| v.int() as i32;
+        10 fn get_vertex(p0: i32, p1: &mut i32, p2: &mut i32) [Arg::Int(p0 as u64, 4), Arg::Out(&mut *p1), Arg::Out(&mut *p2)];
+        11 fn location_is_in_bounds(p0: f32, p1: f32) -> bool [Arg::F32(p0), Arg::F32(p1)] |v| v.int() as u8 != 0;
+        12 fn get_altitude(p0: f32, p1: f32) -> f32 [Arg::F32(p0), Arg::F32(p1)] |v| v.f32();
+        13 fn get_altitude_by_index(p0: i32) -> f32 [Arg::Int(p0 as u64, 4)] |v| v.f32();
+        14 fn get_altitude_at_vertex(p0: i32, p1: i32) -> f32 [Arg::Int(p0 as u64, 4), Arg::Int(p1 as u64, 4)] |v| v.f32();
+        15 fn get_altitudes(p0: &GridRect<i32>, p1: &mut [f32], p2: i64, p3: i64) [Arg::Ref(crate::fakes::addr(p0), p0), Arg::Ptr(p1.as_ptr() as usize), Arg::Int(p2 as u64, 8), Arg::Int(p3 as u64, 8)];
+        16 fn get_water_depths(p0: &GridRect<i32>, p1: &mut [f32], p2: i64, p3: i64) [Arg::Ref(crate::fakes::addr(p0), p0), Arg::Ptr(p1.as_ptr() as usize), Arg::Int(p2 as u64, 8), Arg::Int(p3 as u64, 8)];
+        17 fn get_cell_corner_altitudes(p0: u32, p1: u32, p2: &mut [f32; 4]) [Arg::Int(u64::from(p0), 4), Arg::Int(u64::from(p1), 4), Arg::Ptr(p2.as_ptr() as usize)];
+        18 fn get_max_surface_level(p0: u32, p1: u32) -> f32 [Arg::Int(u64::from(p0), 4), Arg::Int(u64::from(p1), 4)] |v| v.f32();
+        19 fn get_altitude_at_nearest_grid(p0: f32, p1: f32) -> f32 [Arg::F32(p0), Arg::F32(p1)] |v| v.f32();
+        20 fn get_altitude_check_sum(p0: &GridRect<i32>) -> f32 [Arg::Ref(crate::fakes::addr(p0), p0)] |v| v.f32();
+        21 fn min_height() -> f32 [] |v| v.f32();
+        22 fn max_height() -> f32 [] |v| v.f32();
+        23 fn min_allowed_height() -> f32 [] |v| v.f32();
+        24 fn max_allowed_height() -> f32 [] |v| v.f32();
+        25 fn get_terrain_grid_index(p0: f32, p1: f32) -> i32 [Arg::F32(p0), Arg::F32(p1)] |v| v.int() as i32;
+        26 fn get_face_normal(p0: f32, p1: f32, p2: &mut Vector3) [Arg::F32(p0), Arg::F32(p1), Arg::Mut(crate::fakes::addr(&*p2), p2)];
+        27 fn get_lerped_normal(p0: f32, p1: f32, p2: &mut Vector3) [Arg::F32(p0), Arg::F32(p1), Arg::Mut(crate::fakes::addr(&*p2), p2)];
+        28 fn get_vertex_normal(p0: u32, p1: u32, p2: &mut Vector3) [Arg::Int(u64::from(p0), 4), Arg::Int(u64::from(p1), 4), Arg::Mut(crate::fakes::addr(&*p2), p2)];
+        29 fn get_sea_level() -> f32 [] |v| v.f32();
+        30 fn get_water_level_by_index(p0: i32) -> f32 [Arg::Int(p0 as u64, 4)] |v| v.f32();
+        31 fn get_water_level_xz(p0: f32, p1: f32) -> f32 [Arg::F32(p0), Arg::F32(p1)] |v| v.f32();
+        32 fn get_lerped_water_level(p0: f32, p1: f32) -> f32 [Arg::F32(p0), Arg::F32(p1)] |v| v.f32();
+        33 fn get_water_depth_at_vertex(p0: i32, p1: i32) -> f32 [Arg::Int(p0 as u64, 4), Arg::Int(p1 as u64, 4)] |v| v.f32();
+        34 fn cell_has_water(p0: u32, p1: u32) -> bool [Arg::Int(u64::from(p0), 4), Arg::Int(u64::from(p1), 4)] |v| v.int() as u8 != 0;
+        35 fn cell_has_land(p0: u32, p1: u32) -> bool [Arg::Int(u64::from(p0), 4), Arg::Int(u64::from(p1), 4)] |v| v.int() as u8 != 0;
+        36 fn is_land_vertex(p0: u32, p1: u32) -> bool [Arg::Int(u64::from(p0), 4), Arg::Int(u64::from(p1), 4)] |v| v.int() as u8 != 0;
+        37 fn is_water_vertex(p0: u32, p1: u32) -> bool [Arg::Int(u64::from(p0), 4), Arg::Int(u64::from(p1), 4)] |v| v.int() as u8 != 0;
+        38 fn is_sea_vertex(p0: u32, p1: u32) -> bool [Arg::Int(u64::from(p0), 4), Arg::Int(u64::from(p1), 4)] |v| v.int() as u8 != 0;
+        39 fn are_sea_vertices(p0: &GridRect<i32>) -> bool [Arg::Ref(crate::fakes::addr(p0), p0)] |v| v.int() as u8 != 0;
+    }
+}

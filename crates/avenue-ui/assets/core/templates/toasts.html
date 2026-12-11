@@ -1,0 +1,4 @@
+<div class="av-toasts">
+  <div av-for="t in toasts" class="av-toast av-toast-{{ t.kind }}">{{ t.text }}</div>
+  <av-slot name="toast"/>
+</div>

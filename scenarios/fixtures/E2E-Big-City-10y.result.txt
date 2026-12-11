@@ -1,0 +1,35 @@
+start fixture.big_city.00_continue
+value fixture.big_city.00_continue.continue.removed_tiles 86
+value fixture.big_city.00_continue.continue.copied 2950853 bytes -> /var/folders/2g/kqfllbyx3bq4xw9r7dv05r7c0000gn/T/sc4e2e-f2zrehg0/Documents/SimCity 4/Regions/Timbuktu/City - E2E Big City.sc4
+value fixture.big_city.00_continue.continue.city_name E2E Big City
+value fixture.big_city.00_continue.city.size 128x128
+note SUMMARY continued date=2009-1-8 pop=18193 funds=99836420 lotsR=914 lotsC=509 lotsI=834 power=10786/4888 unpowered=0 water=69479/14024 unwatered=0 buildings=1837 networkcells=5750 power_occupants=1283 road=1910 rail=42 highway=98 street=927 pipe=2383 avenue=456 subway=139 oneway=14
+ok fixture.big_city.00_continue
+start fixture.big_city.01_tile_terrain
+skip fixture.big_city.01_tile_terrain continue mode
+start fixture.big_city.02_funds
+skip fixture.big_city.02_funds continue mode
+start fixture.big_city.03_transport
+skip fixture.big_city.03_transport continue mode
+start fixture.big_city.04_transit
+skip fixture.big_city.04_transit continue mode
+start fixture.big_city.05_utilities
+skip fixture.big_city.05_utilities continue mode
+start fixture.big_city.06_services
+skip fixture.big_city.06_services continue mode
+start fixture.big_city.07_zones
+skip fixture.big_city.07_zones continue mode
+start fixture.big_city.08_ordinances
+skip fixture.big_city.08_ordinances continue mode
+start fixture.big_city.09_simulate
+note SUMMARY end_probe date=2010-1-1 pop=18811 funds=99856617 lotsR=908 lotsC=508 lotsI=834 power=10720/4890 unpowered=0 water=69464/14196 unwatered=0 buildings=1836 networkcells=5750 power_occupants=1283 road=1910 rail=42 highway=98 street=927 pipe=2383 avenue=456 subway=139 oneway=14
+value fixture.big_city.09_simulate.simulate.wall_seconds 40
+note SUMMARY final date=2010-1-3 pop=18811 funds=99842321 lotsR=908 lotsC=508 lotsI=834 power=10720/4890 unpowered=0 water=69464/14196 unwatered=0 buildings=1836 networkcells=5750 power_occupants=1283 road=1910 rail=42 highway=98 street=927 pipe=2383 avenue=456 subway=139 oneway=14
+ok fixture.big_city.09_simulate
+start fixture.big_city.10_save
+value fixture.big_city.10_save.save.status 0
+value fixture.big_city.10_save.save.file /var/folders/2g/kqfllbyx3bq4xw9r7dv05r7c0000gn/T/sc4e2e-f2zrehg0/Documents/SimCity 4/Regions/Timbuktu/City - E2E Big City.sc4 2955107 bytes
+value fixture.big_city.10_save.save.exported /tmp/bigchain/year10.sc4
+value fixture.big_city.10_save.run.wall_seconds 60
+ok fixture.big_city.10_save
+done 3 0 8

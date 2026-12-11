@@ -1,0 +1,11 @@
+# Text files are checked out with LF on every platform: tests compare text byte for byte,
+# and core.autocrlf=true on Windows would otherwise turn it into CRLF.
+* text=auto eol=lf
+
+# Binary formats: never converted, never diffed as text.
+*.png binary
+*.gif binary
+*.ico binary
+*.icns binary
+*.sc4 binary
+*.SC4 binary

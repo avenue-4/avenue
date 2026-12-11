@@ -1,0 +1,12 @@
+[package]
+name = "slow_native"
+version = "0.1.0"
+edition = "2024"
+publish = false
+build = "build.rs"
+
+[lib]
+crate-type = ["cdylib"]
+
+# Standalone: never part of an enclosing workspace.
+[workspace]

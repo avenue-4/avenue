@@ -1,0 +1,17 @@
+case = "diff.neighbor_deal_water_power_and_garbage"
+name = "diff/neighbor_deal_water_power_and_garbage.lua"
+script = "scenarios/diff/neighbor_deal_water_power_and_garbage.lua"
+args = ""
+key = "7e1c857cc27819fc49475a46083d092b943508433b9e825d1a6dd80e97ce6cb2"
+dylib_sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+binary_sha256 = "0d7a18ffee1d2abbdc5f58d364a7ef515b093fb7f85fa09840f8f022a8874224"
+recorded_utc = "2026-12-08T05:47:53Z"
+recorder = "sc4record 0.1"
+runs = 2
+secs = 57
+
+[files]
+"scenarios/diff/neighbor_deal_water_power_and_garbage.lua" = "302018ab7206fe115f15be96e9d75c6078e6959dc0ce3253a6995f0dcafded77"
+"scenarios/lua/catalog.lua" = "ed16272720cace1b6a299ca4f406848442ec3815c720a48c696fcc6bef559080"
+"scenarios/lua/play.lua" = "2eff56159e7f7b4daf74a9b9485f212765ee1087acb35d88e69fb064230bfbe1"
+"scenarios/lua/prelude.lua" = "c01673eef19cfe29467562e4d32f2c271170ae3629d8be2877ed47fb125943c5"

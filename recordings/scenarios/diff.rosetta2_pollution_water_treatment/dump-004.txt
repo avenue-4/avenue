@@ -1,0 +1,1393 @@
+month 4
+date 2000-02-10 day=2451585
+funds 484133
+budget ytd_income 48
+budget est_income 576
+budget ytd_expenses 314
+budget est_expenses 3768
+budget month_expense 314
+budget year_expense 0
+budget month_income 48
+budget year_income 0
+budget tax_income 48
+dept 09188f42 id=09188f42 ideal=0 expenses=0 income=0 spending=0
+dept 09188f4c id=09188f4c ideal=0 expenses=0 income=0 spending=0
+dept 28f55a9f id=28f55a9f ideal=0 expenses=0 income=0 spending=0
+line 28f55a9f 00000001 type=0 full=0 current=0 income=0
+dept 2a5a723f id=2a5a723f ideal=0 expenses=0 income=0 spending=0
+dept 4a4155ab id=4a4155ab ideal=0 expenses=0 income=0 spending=0
+line 4a4155ab 00000001 type=0 full=0 current=0 income=0
+dept 4a538cc6 id=4a538cc6 ideal=0 expenses=0 income=0 spending=0
+line 4a538cc6 00000001 type=0 full=0 current=0 income=0
+dept 6a4119f0 id=6a4119f0 ideal=0 expenses=0 income=0 spending=0
+line 6a4119f0 00000001 type=0 full=0 current=0 income=0
+dept 6a42a8f5 id=6a42a8f5 ideal=0 expenses=0 income=0 spending=0
+line 6a42a8f5 0000000a type=0 full=0 current=0 income=0
+line 6a42a8f5 00000014 type=0 full=0 current=0 income=0
+line 6a42a8f5 0000001e type=0 full=0 current=0 income=0
+dept 8910bc8a id=8910bc8a ideal=250 expenses=250 income=0 spending=250
+line 8910bc8a 00000001 type=0 full=0 current=0 income=0
+line 8910bc8a 1f4d0000 type=0 full=250 current=250 income=0
+dept 8a416368 id=8a416368 ideal=0 expenses=0 income=0 spending=0
+dept 8a4260a6 id=8a4260a6 ideal=0 expenses=0 income=0 spending=0
+dept a2963983 id=a2963983 ideal=0 expenses=0 income=0 spending=0
+line a2963983 00000001 type=0 full=0 current=0 income=0
+dept a2963984 id=a2963984 ideal=0 expenses=0 income=0 spending=0
+line a2963984 00000001 type=0 full=0 current=0 income=0
+dept aa4014b4 id=aa4014b4 ideal=53 expenses=53 income=0 spending=53
+line aa4014b4 00000002 type=0 full=3 current=3 income=0
+line aa4014b4 1f4a0000 type=0 full=50 current=50 income=0
+dept aa538cb3 id=aa538cb3 ideal=0 expenses=0 income=0 spending=0
+line aa538cb3 00000001 type=0 full=0 current=0 income=0
+dept c921ceea id=c921ceea ideal=11 expenses=11 income=0 spending=11
+line c921ceea 00000001 type=0 full=4 current=4 income=0
+line c921ceea 00000002 type=0 full=7 current=7 income=0
+line c921ceea 00000003 type=0 full=0 current=0 income=0
+line c921ceea 00000004 type=0 full=0 current=0 income=0
+line c921ceea 00000005 type=1 full=0 current=0 income=0
+line c921ceea 00000006 type=0 full=0 current=0 income=0
+dept c921ceeb id=c921ceeb ideal=0 expenses=0 income=0 spending=0
+line c921ceeb 00000001 type=0 full=0 current=0 income=0
+line c921ceeb 00000002 type=1 full=0 current=0 income=0
+line c921ceeb 00000003 type=0 full=0 current=0 income=0
+line c921ceeb 00000004 type=0 full=0 current=0 income=0
+line c921ceeb 00000005 type=0 full=0 current=0 income=0
+line c921ceeb 00000006 type=0 full=0 current=0 income=0
+dept ea59717a id=ea59717a ideal=0 expenses=0 income=0 spending=0
+demand 00001000 supply=164 demand=0 active=-164
+demand 00001001 supply=164 demand=0 active=-164
+demand 00001010 supply=120 demand=0 active=-120
+demand 00001011 supply=0 demand=0 active=0
+demand 00001020 supply=44 demand=0 active=-44
+demand 00001021 supply=0 demand=0 active=0
+demand 00001030 supply=0 demand=0 active=0
+demand 00001031 supply=0 demand=0 active=0
+demand 00001810 supply=100000 demand=30 active=-99970
+demand 00001820 supply=10000 demand=16 active=-9984
+demand 00001830 supply=5000 demand=2 active=-4998
+demand 00002000 supply=0 demand=48 active=48
+demand 00002010 supply=0 demand=30 active=30
+demand 00002020 supply=0 demand=16 active=16
+demand 00002030 supply=0 demand=2 active=2
+demand 00002100 supply=0 demand=0 active=0
+demand 00002110 supply=0 demand=0 active=0
+demand 00002111 supply=0 demand=0 active=0
+demand 00002112 supply=0 demand=0 active=0
+demand 00002113 supply=0 demand=0 active=0
+demand 00002114 supply=0 demand=0 active=0
+demand 00002120 supply=0 demand=0 active=0
+demand 00002121 supply=0 demand=0 active=0
+demand 00002122 supply=0 demand=0 active=0
+demand 00002123 supply=0 demand=0 active=0
+demand 00002124 supply=0 demand=0 active=0
+demand 00002130 supply=0 demand=0 active=0
+demand 00002131 supply=0 demand=0 active=0
+demand 00002132 supply=0 demand=0 active=0
+demand 00002133 supply=0 demand=0 active=0
+demand 00002134 supply=0 demand=0 active=0
+demand 00003000 supply=0 demand=0 active=0
+demand 00003001 supply=0 demand=0 active=0
+demand 00003100 supply=0 demand=0 active=0
+demand 00003101 supply=0 demand=0 active=0
+demand 00003110 supply=0 demand=0 active=0
+demand 00003111 supply=0 demand=0 active=0
+demand 00003120 supply=0 demand=0 active=0
+demand 00003121 supply=0 demand=0 active=0
+demand 00003130 supply=0 demand=0 active=0
+demand 00003131 supply=0 demand=0 active=0
+demand 00003300 supply=0 demand=0 active=0
+demand 00003301 supply=0 demand=0 active=0
+demand 00003320 supply=0 demand=0 active=0
+demand 00003321 supply=0 demand=0 active=0
+demand 00003330 supply=0 demand=0 active=0
+demand 00003331 supply=0 demand=0 active=0
+demand 00003800 supply=0 demand=0 active=0
+demand 00003b20 supply=15000 demand=0 active=-15000
+demand 00003b30 supply=10000 demand=0 active=-10000
+demand 00004000 supply=104 demand=0 active=-104
+demand 00004001 supply=0 demand=0 active=0
+demand 00004100 supply=0 demand=0 active=0
+demand 00004101 supply=0 demand=0 active=0
+demand 00004200 supply=104 demand=0 active=-104
+demand 00004201 supply=0 demand=0 active=0
+demand 00004300 supply=0 demand=0 active=0
+demand 00004301 supply=0 demand=0 active=0
+demand 00004400 supply=0 demand=0 active=0
+demand 00004401 supply=0 demand=0 active=0
+demand 00004800 supply=0 demand=0 active=0
+demand 00004900 supply=30000 demand=0 active=-30000
+demand 00004a00 supply=70000 demand=0 active=-70000
+demand 00004b00 supply=70000 demand=0 active=-70000
+demand 00004c00 supply=20000 demand=0 active=-20000
+demand 00011000 supply=0 demand=0 active=0
+demand 00011001 supply=0 demand=0 active=0
+demand 00011010 supply=0 demand=0 active=0
+demand 00011011 supply=0 demand=0 active=0
+demand 00011020 supply=0 demand=0 active=0
+demand 00011021 supply=0 demand=0 active=0
+demand 00011030 supply=0 demand=0 active=0
+demand 00011031 supply=0 demand=0 active=0
+demand 00012000 supply=0 demand=0 active=0
+demand 00012010 supply=0 demand=0 active=0
+demand 00012020 supply=0 demand=0 active=0
+demand 00012030 supply=0 demand=0 active=0
+demand 00012100 supply=0 demand=0 active=0
+demand 00012110 supply=0 demand=0 active=0
+demand 00012111 supply=0 demand=0 active=0
+demand 00012112 supply=0 demand=0 active=0
+demand 00012113 supply=0 demand=0 active=0
+demand 00012114 supply=0 demand=0 active=0
+demand 00012120 supply=0 demand=0 active=0
+demand 00012121 supply=0 demand=0 active=0
+demand 00012122 supply=0 demand=0 active=0
+demand 00012123 supply=0 demand=0 active=0
+demand 00012124 supply=0 demand=0 active=0
+demand 00012130 supply=0 demand=0 active=0
+demand 00012131 supply=0 demand=0 active=0
+demand 00012132 supply=0 demand=0 active=0
+demand 00012133 supply=0 demand=0 active=0
+demand 00012134 supply=0 demand=0 active=0
+demand 00013000 supply=0 demand=0 active=0
+demand 00013001 supply=0 demand=0 active=0
+demand 00013100 supply=0 demand=0 active=0
+demand 00013101 supply=0 demand=0 active=0
+demand 00013110 supply=0 demand=0 active=0
+demand 00013111 supply=0 demand=0 active=0
+demand 00013120 supply=0 demand=0 active=0
+demand 00013121 supply=0 demand=0 active=0
+demand 00013130 supply=0 demand=0 active=0
+demand 00013131 supply=0 demand=0 active=0
+demand 00013300 supply=0 demand=0 active=0
+demand 00013301 supply=0 demand=0 active=0
+demand 00013320 supply=0 demand=0 active=0
+demand 00013321 supply=0 demand=0 active=0
+demand 00013330 supply=0 demand=0 active=0
+demand 00013331 supply=0 demand=0 active=0
+demand 00014000 supply=0 demand=0 active=0
+demand 00014001 supply=0 demand=0 active=0
+demand 00014100 supply=0 demand=0 active=0
+demand 00014101 supply=0 demand=0 active=0
+demand 00014200 supply=0 demand=0 active=0
+demand 00014201 supply=0 demand=0 active=0
+demand 00014300 supply=0 demand=0 active=0
+demand 00014301 supply=0 demand=0 active=0
+demand 00014400 supply=0 demand=0 active=0
+demand 00014401 supply=0 demand=0 active=0
+demand 00021000 supply=164 demand=116 active=-48
+demand 00021001 supply=164 demand=116 active=-48
+demand 00021010 supply=120 demand=80 active=-35.2008514
+demand 00021011 supply=0 demand=0 active=0
+demand 00021020 supply=44 demand=32 active=-10.0803404
+demand 00021021 supply=0 demand=0 active=0
+demand 00021030 supply=0 demand=4 active=4.23995733
+demand 00021031 supply=0 demand=0 active=0
+demand 00022000 supply=0 demand=48 active=48
+demand 00022010 supply=0 demand=30 active=30
+demand 00022020 supply=0 demand=16 active=16
+demand 00022030 supply=0 demand=2 active=2
+demand 00022100 supply=0 demand=0 active=0
+demand 00022110 supply=0 demand=0 active=0
+demand 00022111 supply=0 demand=0 active=0
+demand 00022112 supply=0 demand=0 active=0
+demand 00022113 supply=0 demand=0 active=0
+demand 00022114 supply=0 demand=0 active=0
+demand 00022120 supply=0 demand=0 active=0
+demand 00022121 supply=0 demand=0 active=0
+demand 00022122 supply=0 demand=0 active=0
+demand 00022123 supply=0 demand=0 active=0
+demand 00022124 supply=0 demand=0 active=0
+demand 00022130 supply=0 demand=0 active=0
+demand 00022131 supply=0 demand=0 active=0
+demand 00022132 supply=0 demand=0 active=0
+demand 00022133 supply=0 demand=0 active=0
+demand 00022134 supply=0 demand=0 active=0
+demand 00023000 supply=0 demand=14 active=14
+demand 00023001 supply=0 demand=0 active=0
+demand 00023100 supply=0 demand=14 active=14
+demand 00023101 supply=0 demand=0 active=0
+demand 00023110 supply=0 demand=14 active=14.8398514
+demand 00023111 supply=0 demand=0 active=0
+demand 00023120 supply=0 demand=0 active=0
+demand 00023121 supply=0 demand=0 active=0
+demand 00023130 supply=0 demand=0 active=0
+demand 00023131 supply=0 demand=0 active=0
+demand 00023300 supply=0 demand=0 active=0
+demand 00023301 supply=0 demand=0 active=0
+demand 00023320 supply=0 demand=0 active=0
+demand 00023321 supply=0 demand=0 active=0
+demand 00023330 supply=0 demand=0 active=0
+demand 00023331 supply=0 demand=0 active=0
+demand 00024000 supply=104 demand=100 active=-4
+demand 00024001 supply=0 demand=0 active=0
+demand 00024100 supply=0 demand=100 active=105.998932
+demand 00024101 supply=0 demand=0 active=0
+demand 00024200 supply=104 demand=100 active=1.9989357
+demand 00024201 supply=0 demand=0 active=0
+demand 00024300 supply=0 demand=0 active=0
+demand 00024301 supply=0 demand=0 active=0
+demand 00024400 supply=0 demand=0 active=0
+demand 00024401 supply=0 demand=0 active=0
+population 0
+grid crime u8 32x32 51d88627df287325
+gridrow crime 0 0c8210784d8af5a5
+gridrow crime 1 0c8210784d8af5a5
+gridrow crime 2 0c8210784d8af5a5
+gridrow crime 3 0c8210784d8af5a5
+gridrow crime 4 0c8210784d8af5a5
+gridrow crime 5 0c8210784d8af5a5
+gridrow crime 6 0c8210784d8af5a5
+gridrow crime 7 0c8210784d8af5a5
+gridrow crime 8 0c8210784d8af5a5
+gridrow crime 9 0c8210784d8af5a5
+gridrow crime 10 0c8210784d8af5a5
+gridrow crime 11 0c8210784d8af5a5
+gridrow crime 12 0c8210784d8af5a5
+gridrow crime 13 0c8210784d8af5a5
+gridrow crime 14 0c8210784d8af5a5
+gridrow crime 15 0c8210784d8af5a5
+gridrow crime 16 0c8210784d8af5a5
+gridrow crime 17 0c8210784d8af5a5
+gridrow crime 18 0c8210784d8af5a5
+gridrow crime 19 0c8210784d8af5a5
+gridrow crime 20 0c8210784d8af5a5
+gridrow crime 21 0c8210784d8af5a5
+gridrow crime 22 0c8210784d8af5a5
+gridrow crime 23 0c8210784d8af5a5
+gridrow crime 24 0c8210784d8af5a5
+gridrow crime 25 0c8210784d8af5a5
+gridrow crime 26 0c8210784d8af5a5
+gridrow crime 27 0c8210784d8af5a5
+gridrow crime 28 0c8210784d8af5a5
+gridrow crime 29 0c8210784d8af5a5
+gridrow crime 30 0c8210784d8af5a5
+gridrow crime 31 0c8210784d8af5a5
+grid pollution0 i16 32x32 002ecdcdf34c0893
+gridrow pollution0 0 a3d7639dd860c35a
+gridrow pollution0 1 50ab4b93779896b7
+gridrow pollution0 2 71a6bc9fced71181
+gridrow pollution0 3 7c389413253a4638
+gridrow pollution0 4 d958224c4198ea87
+gridrow pollution0 5 0b3cec4a8e4e695a
+gridrow pollution0 6 cedad9d1d24d0bb7
+gridrow pollution0 7 03c6d9aca0855cd7
+gridrow pollution0 8 381e92dacfd11f8c
+gridrow pollution0 9 235ec547e88e34ae
+gridrow pollution0 10 9fa209365664bb68
+gridrow pollution0 11 acbf9e673f9981f4
+gridrow pollution0 12 9a230a2416c03795
+gridrow pollution0 13 2ae0ce168a95052d
+gridrow pollution0 14 b068469fb9acf41f
+gridrow pollution0 15 fbe98f3307529b14
+gridrow pollution0 16 1bbb120e4b175b37
+gridrow pollution0 17 217dcc22547614e5
+gridrow pollution0 18 b9b23f3a46fd0825
+gridrow pollution0 19 b9b23f3a46fd0825
+gridrow pollution0 20 b9b23f3a46fd0825
+gridrow pollution0 21 b9b23f3a46fd0825
+gridrow pollution0 22 b9b23f3a46fd0825
+gridrow pollution0 23 b9b23f3a46fd0825
+gridrow pollution0 24 b9b23f3a46fd0825
+gridrow pollution0 25 b9b23f3a46fd0825
+gridrow pollution0 26 b9b23f3a46fd0825
+gridrow pollution0 27 b9b23f3a46fd0825
+gridrow pollution0 28 b9b23f3a46fd0825
+gridrow pollution0 29 b9b23f3a46fd0825
+gridrow pollution0 30 b9b23f3a46fd0825
+gridrow pollution0 31 b9b23f3a46fd0825
+grid pollution1 i16 32x32 b95b93d1e4462308
+gridrow pollution1 0 319a2482db1eae06
+gridrow pollution1 1 fc4af64e4180dcad
+gridrow pollution1 2 7842b14f93d0624f
+gridrow pollution1 3 5f5ea6931327d9a6
+gridrow pollution1 4 20cb8d90b7b093c4
+gridrow pollution1 5 ba83171ab301ec9e
+gridrow pollution1 6 907840da520a8190
+gridrow pollution1 7 5dccd50635efd130
+gridrow pollution1 8 e89ba5e8bd5ffd13
+gridrow pollution1 9 286d4c04f5986101
+gridrow pollution1 10 1f4b793190589c98
+gridrow pollution1 11 f8c9b79d7ec5770c
+gridrow pollution1 12 15e07348a5963755
+gridrow pollution1 13 5e616cc1d5a721ee
+gridrow pollution1 14 8fcc76df7b9eeef8
+gridrow pollution1 15 c672282255cfa884
+gridrow pollution1 16 aef6ba492d29d18a
+gridrow pollution1 17 a4d87ee5f0062831
+gridrow pollution1 18 76a5bca3e6de163a
+gridrow pollution1 19 b9b23f3a46fd0825
+gridrow pollution1 20 b9b23f3a46fd0825
+gridrow pollution1 21 b9b23f3a46fd0825
+gridrow pollution1 22 b9b23f3a46fd0825
+gridrow pollution1 23 b9b23f3a46fd0825
+gridrow pollution1 24 b9b23f3a46fd0825
+gridrow pollution1 25 b9b23f3a46fd0825
+gridrow pollution1 26 b9b23f3a46fd0825
+gridrow pollution1 27 b9b23f3a46fd0825
+gridrow pollution1 28 b9b23f3a46fd0825
+gridrow pollution1 29 b9b23f3a46fd0825
+gridrow pollution1 30 b9b23f3a46fd0825
+gridrow pollution1 31 b9b23f3a46fd0825
+grid pollution2 i16 64x64 b9d103fd6854a325
+gridrow pollution2 0 8421ae126c7ced25
+gridrow pollution2 1 8421ae126c7ced25
+gridrow pollution2 2 8421ae126c7ced25
+gridrow pollution2 3 8421ae126c7ced25
+gridrow pollution2 4 8421ae126c7ced25
+gridrow pollution2 5 8421ae126c7ced25
+gridrow pollution2 6 8421ae126c7ced25
+gridrow pollution2 7 8421ae126c7ced25
+gridrow pollution2 8 8421ae126c7ced25
+gridrow pollution2 9 8421ae126c7ced25
+gridrow pollution2 10 8421ae126c7ced25
+gridrow pollution2 11 8421ae126c7ced25
+gridrow pollution2 12 8421ae126c7ced25
+gridrow pollution2 13 8421ae126c7ced25
+gridrow pollution2 14 8421ae126c7ced25
+gridrow pollution2 15 8421ae126c7ced25
+gridrow pollution2 16 8421ae126c7ced25
+gridrow pollution2 17 8421ae126c7ced25
+gridrow pollution2 18 8421ae126c7ced25
+gridrow pollution2 19 8421ae126c7ced25
+gridrow pollution2 20 8421ae126c7ced25
+gridrow pollution2 21 8421ae126c7ced25
+gridrow pollution2 22 8421ae126c7ced25
+gridrow pollution2 23 8421ae126c7ced25
+gridrow pollution2 24 8421ae126c7ced25
+gridrow pollution2 25 8421ae126c7ced25
+gridrow pollution2 26 8421ae126c7ced25
+gridrow pollution2 27 8421ae126c7ced25
+gridrow pollution2 28 8421ae126c7ced25
+gridrow pollution2 29 8421ae126c7ced25
+gridrow pollution2 30 8421ae126c7ced25
+gridrow pollution2 31 8421ae126c7ced25
+gridrow pollution2 32 8421ae126c7ced25
+gridrow pollution2 33 8421ae126c7ced25
+gridrow pollution2 34 8421ae126c7ced25
+gridrow pollution2 35 8421ae126c7ced25
+gridrow pollution2 36 8421ae126c7ced25
+gridrow pollution2 37 8421ae126c7ced25
+gridrow pollution2 38 8421ae126c7ced25
+gridrow pollution2 39 8421ae126c7ced25
+gridrow pollution2 40 8421ae126c7ced25
+gridrow pollution2 41 8421ae126c7ced25
+gridrow pollution2 42 8421ae126c7ced25
+gridrow pollution2 43 8421ae126c7ced25
+gridrow pollution2 44 8421ae126c7ced25
+gridrow pollution2 45 8421ae126c7ced25
+gridrow pollution2 46 8421ae126c7ced25
+gridrow pollution2 47 8421ae126c7ced25
+gridrow pollution2 48 8421ae126c7ced25
+gridrow pollution2 49 8421ae126c7ced25
+gridrow pollution2 50 8421ae126c7ced25
+gridrow pollution2 51 8421ae126c7ced25
+gridrow pollution2 52 8421ae126c7ced25
+gridrow pollution2 53 8421ae126c7ced25
+gridrow pollution2 54 8421ae126c7ced25
+gridrow pollution2 55 8421ae126c7ced25
+gridrow pollution2 56 8421ae126c7ced25
+gridrow pollution2 57 8421ae126c7ced25
+gridrow pollution2 58 8421ae126c7ced25
+gridrow pollution2 59 8421ae126c7ced25
+gridrow pollution2 60 8421ae126c7ced25
+gridrow pollution2 61 8421ae126c7ced25
+gridrow pollution2 62 8421ae126c7ced25
+gridrow pollution2 63 8421ae126c7ced25
+grid pollution3 i16 32x32 28c31cf8df2ec325
+gridrow pollution3 0 b9b23f3a46fd0825
+gridrow pollution3 1 b9b23f3a46fd0825
+gridrow pollution3 2 b9b23f3a46fd0825
+gridrow pollution3 3 b9b23f3a46fd0825
+gridrow pollution3 4 b9b23f3a46fd0825
+gridrow pollution3 5 b9b23f3a46fd0825
+gridrow pollution3 6 b9b23f3a46fd0825
+gridrow pollution3 7 b9b23f3a46fd0825
+gridrow pollution3 8 b9b23f3a46fd0825
+gridrow pollution3 9 b9b23f3a46fd0825
+gridrow pollution3 10 b9b23f3a46fd0825
+gridrow pollution3 11 b9b23f3a46fd0825
+gridrow pollution3 12 b9b23f3a46fd0825
+gridrow pollution3 13 b9b23f3a46fd0825
+gridrow pollution3 14 b9b23f3a46fd0825
+gridrow pollution3 15 b9b23f3a46fd0825
+gridrow pollution3 16 b9b23f3a46fd0825
+gridrow pollution3 17 b9b23f3a46fd0825
+gridrow pollution3 18 b9b23f3a46fd0825
+gridrow pollution3 19 b9b23f3a46fd0825
+gridrow pollution3 20 b9b23f3a46fd0825
+gridrow pollution3 21 b9b23f3a46fd0825
+gridrow pollution3 22 b9b23f3a46fd0825
+gridrow pollution3 23 b9b23f3a46fd0825
+gridrow pollution3 24 b9b23f3a46fd0825
+gridrow pollution3 25 b9b23f3a46fd0825
+gridrow pollution3 26 b9b23f3a46fd0825
+gridrow pollution3 27 b9b23f3a46fd0825
+gridrow pollution3 28 b9b23f3a46fd0825
+gridrow pollution3 29 b9b23f3a46fd0825
+gridrow pollution3 30 b9b23f3a46fd0825
+gridrow pollution3 31 b9b23f3a46fd0825
+grid landvalue_intrinsic u8 32x32 6a9ecd36fe475525
+gridrow landvalue_intrinsic 0 cd134f9670ef92cd
+gridrow landvalue_intrinsic 1 e41e605043afa26a
+gridrow landvalue_intrinsic 2 47966c1615fbbcaf
+gridrow landvalue_intrinsic 3 d89490beae1c194c
+gridrow landvalue_intrinsic 4 0ca2bef2ba2cd1d2
+gridrow landvalue_intrinsic 5 6812cd2d17b5e847
+gridrow landvalue_intrinsic 6 9a9fba26ea09f5f4
+gridrow landvalue_intrinsic 7 dc3960fe64623de6
+gridrow landvalue_intrinsic 8 731677ec878be336
+gridrow landvalue_intrinsic 9 d82b9a305fb0253d
+gridrow landvalue_intrinsic 10 030d0c0cfbae600f
+gridrow landvalue_intrinsic 11 f2d7282400f5dce5
+gridrow landvalue_intrinsic 12 a1dcdd9ce52dabaf
+gridrow landvalue_intrinsic 13 0a6fb02e84f7d9eb
+gridrow landvalue_intrinsic 14 63d50ee7c30aaa69
+gridrow landvalue_intrinsic 15 64037d24d6e1ffe1
+gridrow landvalue_intrinsic 16 f07ae4414ad72c6f
+gridrow landvalue_intrinsic 17 c0def2ea29838180
+gridrow landvalue_intrinsic 18 f4c2c3d633f23980
+gridrow landvalue_intrinsic 19 03e436431dbb432b
+gridrow landvalue_intrinsic 20 5855c68489d7025b
+gridrow landvalue_intrinsic 21 dc0bbd7ed674ecca
+gridrow landvalue_intrinsic 22 638652f7a3a599cd
+gridrow landvalue_intrinsic 23 88e93f92700e653f
+gridrow landvalue_intrinsic 24 c831998e2754ae69
+gridrow landvalue_intrinsic 25 e8bae990df8c0200
+gridrow landvalue_intrinsic 26 94bd38a49751f53d
+gridrow landvalue_intrinsic 27 406485c63c42fa24
+gridrow landvalue_intrinsic 28 83c0a5bcb2c8a6c2
+gridrow landvalue_intrinsic 29 42d7b876ff0ff1f4
+gridrow landvalue_intrinsic 30 56257b022faf42cd
+gridrow landvalue_intrinsic 31 1d19a1262402682e
+grid landvalue_total u8 32x32 51d88627df287325
+gridrow landvalue_total 0 0c8210784d8af5a5
+gridrow landvalue_total 1 0c8210784d8af5a5
+gridrow landvalue_total 2 0c8210784d8af5a5
+gridrow landvalue_total 3 0c8210784d8af5a5
+gridrow landvalue_total 4 0c8210784d8af5a5
+gridrow landvalue_total 5 0c8210784d8af5a5
+gridrow landvalue_total 6 0c8210784d8af5a5
+gridrow landvalue_total 7 0c8210784d8af5a5
+gridrow landvalue_total 8 0c8210784d8af5a5
+gridrow landvalue_total 9 0c8210784d8af5a5
+gridrow landvalue_total 10 0c8210784d8af5a5
+gridrow landvalue_total 11 0c8210784d8af5a5
+gridrow landvalue_total 12 0c8210784d8af5a5
+gridrow landvalue_total 13 0c8210784d8af5a5
+gridrow landvalue_total 14 0c8210784d8af5a5
+gridrow landvalue_total 15 0c8210784d8af5a5
+gridrow landvalue_total 16 0c8210784d8af5a5
+gridrow landvalue_total 17 0c8210784d8af5a5
+gridrow landvalue_total 18 0c8210784d8af5a5
+gridrow landvalue_total 19 0c8210784d8af5a5
+gridrow landvalue_total 20 0c8210784d8af5a5
+gridrow landvalue_total 21 0c8210784d8af5a5
+gridrow landvalue_total 22 0c8210784d8af5a5
+gridrow landvalue_total 23 0c8210784d8af5a5
+gridrow landvalue_total 24 0c8210784d8af5a5
+gridrow landvalue_total 25 0c8210784d8af5a5
+gridrow landvalue_total 26 0c8210784d8af5a5
+gridrow landvalue_total 27 0c8210784d8af5a5
+gridrow landvalue_total 28 0c8210784d8af5a5
+gridrow landvalue_total 29 0c8210784d8af5a5
+gridrow landvalue_total 30 0c8210784d8af5a5
+gridrow landvalue_total 31 0c8210784d8af5a5
+grid water u8 64x64 92d5e7660e9f161d
+gridrow water 0 b9b23f3a46fd0825
+gridrow water 1 b9b23f3a46fd0825
+gridrow water 2 b9b23f3a46fd0825
+gridrow water 3 b9b23f3a46fd0825
+gridrow water 4 b9b23f3a46fd0825
+gridrow water 5 b9b23f3a46fd0825
+gridrow water 6 b9b23f3a46fd0825
+gridrow water 7 24d96faa7b965175
+gridrow water 8 101a6342c4e803ff
+gridrow water 9 e8c77233ee3efead
+gridrow water 10 86003f075bbe5299
+gridrow water 11 96b455a4ee8b55bb
+gridrow water 12 7fe716ddc4cfd057
+gridrow water 13 40b76dacf10e5a0f
+gridrow water 14 79618bb604fe2d41
+gridrow water 15 79618bb604fe2d41
+gridrow water 16 a3fe7c8615da18fb
+gridrow water 17 4a8a780d59e85f8d
+gridrow water 18 101a6342c4e803ff
+gridrow water 19 ad55b541785487e9
+gridrow water 20 b9b23f3a46fd0825
+gridrow water 21 b9b23f3a46fd0825
+gridrow water 22 b9b23f3a46fd0825
+gridrow water 23 b9b23f3a46fd0825
+gridrow water 24 b9b23f3a46fd0825
+gridrow water 25 b9b23f3a46fd0825
+gridrow water 26 b9b23f3a46fd0825
+gridrow water 27 b9b23f3a46fd0825
+gridrow water 28 b9b23f3a46fd0825
+gridrow water 29 b9b23f3a46fd0825
+gridrow water 30 b9b23f3a46fd0825
+gridrow water 31 b9b23f3a46fd0825
+gridrow water 32 b9b23f3a46fd0825
+gridrow water 33 b9b23f3a46fd0825
+gridrow water 34 b9b23f3a46fd0825
+gridrow water 35 b9b23f3a46fd0825
+gridrow water 36 b9b23f3a46fd0825
+gridrow water 37 b9b23f3a46fd0825
+gridrow water 38 b9b23f3a46fd0825
+gridrow water 39 b9b23f3a46fd0825
+gridrow water 40 b9b23f3a46fd0825
+gridrow water 41 b9b23f3a46fd0825
+gridrow water 42 b9b23f3a46fd0825
+gridrow water 43 b9b23f3a46fd0825
+gridrow water 44 b9b23f3a46fd0825
+gridrow water 45 b9b23f3a46fd0825
+gridrow water 46 b9b23f3a46fd0825
+gridrow water 47 b9b23f3a46fd0825
+gridrow water 48 b9b23f3a46fd0825
+gridrow water 49 b9b23f3a46fd0825
+gridrow water 50 b9b23f3a46fd0825
+gridrow water 51 b9b23f3a46fd0825
+gridrow water 52 b9b23f3a46fd0825
+gridrow water 53 b9b23f3a46fd0825
+gridrow water 54 b9b23f3a46fd0825
+gridrow water 55 b9b23f3a46fd0825
+gridrow water 56 b9b23f3a46fd0825
+gridrow water 57 b9b23f3a46fd0825
+gridrow water 58 b9b23f3a46fd0825
+gridrow water 59 b9b23f3a46fd0825
+gridrow water 60 b9b23f3a46fd0825
+gridrow water 61 b9b23f3a46fd0825
+gridrow water 62 b9b23f3a46fd0825
+gridrow water 63 b9b23f3a46fd0825
+grid power u8 64x64 bbb916753addc32f
+gridrow power 0 b9b23f3a46fd0825
+gridrow power 1 b9b23f3a46fd0825
+gridrow power 2 b9b23f3a46fd0825
+gridrow power 3 b9b23f3a46fd0825
+gridrow power 4 b9b23f3a46fd0825
+gridrow power 5 53d0d9b64ce283ef
+gridrow power 6 53d0d9b64ce283ef
+gridrow power 7 2cd5ec6600ec9f9f
+gridrow power 8 2cd5ec6600ec9f9f
+gridrow power 9 2cd5ec6600ec9f9f
+gridrow power 10 2cd5ec6600ec9f9f
+gridrow power 11 2cd5ec6600ec9f9f
+gridrow power 12 2cd5ec6600ec9f9f
+gridrow power 13 00162273bb0ed555
+gridrow power 14 00162273bb0ed555
+gridrow power 15 346eb72dd24d08cf
+gridrow power 16 27110fc40704b9a5
+gridrow power 17 27110fc40704b9a5
+gridrow power 18 b9b23f3a46fd0825
+gridrow power 19 b9b23f3a46fd0825
+gridrow power 20 b9b23f3a46fd0825
+gridrow power 21 b9b23f3a46fd0825
+gridrow power 22 b9b23f3a46fd0825
+gridrow power 23 b9b23f3a46fd0825
+gridrow power 24 b9b23f3a46fd0825
+gridrow power 25 b9b23f3a46fd0825
+gridrow power 26 b9b23f3a46fd0825
+gridrow power 27 b9b23f3a46fd0825
+gridrow power 28 b9b23f3a46fd0825
+gridrow power 29 b9b23f3a46fd0825
+gridrow power 30 b9b23f3a46fd0825
+gridrow power 31 b9b23f3a46fd0825
+gridrow power 32 b9b23f3a46fd0825
+gridrow power 33 b9b23f3a46fd0825
+gridrow power 34 b9b23f3a46fd0825
+gridrow power 35 b9b23f3a46fd0825
+gridrow power 36 b9b23f3a46fd0825
+gridrow power 37 b9b23f3a46fd0825
+gridrow power 38 b9b23f3a46fd0825
+gridrow power 39 b9b23f3a46fd0825
+gridrow power 40 b9b23f3a46fd0825
+gridrow power 41 b9b23f3a46fd0825
+gridrow power 42 b9b23f3a46fd0825
+gridrow power 43 b9b23f3a46fd0825
+gridrow power 44 b9b23f3a46fd0825
+gridrow power 45 b9b23f3a46fd0825
+gridrow power 46 b9b23f3a46fd0825
+gridrow power 47 b9b23f3a46fd0825
+gridrow power 48 b9b23f3a46fd0825
+gridrow power 49 b9b23f3a46fd0825
+gridrow power 50 b9b23f3a46fd0825
+gridrow power 51 b9b23f3a46fd0825
+gridrow power 52 b9b23f3a46fd0825
+gridrow power 53 b9b23f3a46fd0825
+gridrow power 54 b9b23f3a46fd0825
+gridrow power 55 b9b23f3a46fd0825
+gridrow power 56 b9b23f3a46fd0825
+gridrow power 57 b9b23f3a46fd0825
+gridrow power 58 b9b23f3a46fd0825
+gridrow power 59 b9b23f3a46fd0825
+gridrow power 60 b9b23f3a46fd0825
+gridrow power 61 b9b23f3a46fd0825
+gridrow power 62 b9b23f3a46fd0825
+gridrow power 63 b9b23f3a46fd0825
+grid traffic_air u8 64x64 b93a0c83ce3b6325
+gridrow traffic_air 0 b9b23f3a46fd0825
+gridrow traffic_air 1 b9b23f3a46fd0825
+gridrow traffic_air 2 b9b23f3a46fd0825
+gridrow traffic_air 3 b9b23f3a46fd0825
+gridrow traffic_air 4 b9b23f3a46fd0825
+gridrow traffic_air 5 b9b23f3a46fd0825
+gridrow traffic_air 6 b9b23f3a46fd0825
+gridrow traffic_air 7 b9b23f3a46fd0825
+gridrow traffic_air 8 b9b23f3a46fd0825
+gridrow traffic_air 9 b9b23f3a46fd0825
+gridrow traffic_air 10 b9b23f3a46fd0825
+gridrow traffic_air 11 b9b23f3a46fd0825
+gridrow traffic_air 12 b9b23f3a46fd0825
+gridrow traffic_air 13 b9b23f3a46fd0825
+gridrow traffic_air 14 b9b23f3a46fd0825
+gridrow traffic_air 15 b9b23f3a46fd0825
+gridrow traffic_air 16 b9b23f3a46fd0825
+gridrow traffic_air 17 b9b23f3a46fd0825
+gridrow traffic_air 18 b9b23f3a46fd0825
+gridrow traffic_air 19 b9b23f3a46fd0825
+gridrow traffic_air 20 b9b23f3a46fd0825
+gridrow traffic_air 21 b9b23f3a46fd0825
+gridrow traffic_air 22 b9b23f3a46fd0825
+gridrow traffic_air 23 b9b23f3a46fd0825
+gridrow traffic_air 24 b9b23f3a46fd0825
+gridrow traffic_air 25 b9b23f3a46fd0825
+gridrow traffic_air 26 b9b23f3a46fd0825
+gridrow traffic_air 27 b9b23f3a46fd0825
+gridrow traffic_air 28 b9b23f3a46fd0825
+gridrow traffic_air 29 b9b23f3a46fd0825
+gridrow traffic_air 30 b9b23f3a46fd0825
+gridrow traffic_air 31 b9b23f3a46fd0825
+gridrow traffic_air 32 b9b23f3a46fd0825
+gridrow traffic_air 33 b9b23f3a46fd0825
+gridrow traffic_air 34 b9b23f3a46fd0825
+gridrow traffic_air 35 b9b23f3a46fd0825
+gridrow traffic_air 36 b9b23f3a46fd0825
+gridrow traffic_air 37 b9b23f3a46fd0825
+gridrow traffic_air 38 b9b23f3a46fd0825
+gridrow traffic_air 39 b9b23f3a46fd0825
+gridrow traffic_air 40 b9b23f3a46fd0825
+gridrow traffic_air 41 b9b23f3a46fd0825
+gridrow traffic_air 42 b9b23f3a46fd0825
+gridrow traffic_air 43 b9b23f3a46fd0825
+gridrow traffic_air 44 b9b23f3a46fd0825
+gridrow traffic_air 45 b9b23f3a46fd0825
+gridrow traffic_air 46 b9b23f3a46fd0825
+gridrow traffic_air 47 b9b23f3a46fd0825
+gridrow traffic_air 48 b9b23f3a46fd0825
+gridrow traffic_air 49 b9b23f3a46fd0825
+gridrow traffic_air 50 b9b23f3a46fd0825
+gridrow traffic_air 51 b9b23f3a46fd0825
+gridrow traffic_air 52 b9b23f3a46fd0825
+gridrow traffic_air 53 b9b23f3a46fd0825
+gridrow traffic_air 54 b9b23f3a46fd0825
+gridrow traffic_air 55 b9b23f3a46fd0825
+gridrow traffic_air 56 b9b23f3a46fd0825
+gridrow traffic_air 57 b9b23f3a46fd0825
+gridrow traffic_air 58 b9b23f3a46fd0825
+gridrow traffic_air 59 b9b23f3a46fd0825
+gridrow traffic_air 60 b9b23f3a46fd0825
+gridrow traffic_air 61 b9b23f3a46fd0825
+gridrow traffic_air 62 b9b23f3a46fd0825
+gridrow traffic_air 63 b9b23f3a46fd0825
+grid traffic_commercial u8 16x16 d80ac658736bb725
+gridrow traffic_commercial 0 88201fb960ff6465
+gridrow traffic_commercial 1 88201fb960ff6465
+gridrow traffic_commercial 2 88201fb960ff6465
+gridrow traffic_commercial 3 88201fb960ff6465
+gridrow traffic_commercial 4 88201fb960ff6465
+gridrow traffic_commercial 5 88201fb960ff6465
+gridrow traffic_commercial 6 88201fb960ff6465
+gridrow traffic_commercial 7 88201fb960ff6465
+gridrow traffic_commercial 8 88201fb960ff6465
+gridrow traffic_commercial 9 88201fb960ff6465
+gridrow traffic_commercial 10 88201fb960ff6465
+gridrow traffic_commercial 11 88201fb960ff6465
+gridrow traffic_commercial 12 88201fb960ff6465
+gridrow traffic_commercial 13 88201fb960ff6465
+gridrow traffic_commercial 14 88201fb960ff6465
+gridrow traffic_commercial 15 88201fb960ff6465
+grid traffic_congestion u8 64x64 44cc55273e946576
+gridrow traffic_congestion 0 b9b23f3a46fd0825
+gridrow traffic_congestion 1 b9b23f3a46fd0825
+gridrow traffic_congestion 2 b9b23f3a46fd0825
+gridrow traffic_congestion 3 b9b23f3a46fd0825
+gridrow traffic_congestion 4 b9b23f3a46fd0825
+gridrow traffic_congestion 5 b9b23f3a46fd0825
+gridrow traffic_congestion 6 b9b23f3a46fd0825
+gridrow traffic_congestion 7 ae7bbca3956dcf09
+gridrow traffic_congestion 8 ae7bbca3956dcf09
+gridrow traffic_congestion 9 ae7bbca3956dcf09
+gridrow traffic_congestion 10 ae7bbca3956dcf09
+gridrow traffic_congestion 11 77f6c7804bc728e6
+gridrow traffic_congestion 12 f458c8bc065f1330
+gridrow traffic_congestion 13 f458c8bc065f1330
+gridrow traffic_congestion 14 f458c8bc065f1330
+gridrow traffic_congestion 15 f458c8bc065f1330
+gridrow traffic_congestion 16 b9b23f3a46fd0825
+gridrow traffic_congestion 17 b9b23f3a46fd0825
+gridrow traffic_congestion 18 b9b23f3a46fd0825
+gridrow traffic_congestion 19 b9b23f3a46fd0825
+gridrow traffic_congestion 20 b9b23f3a46fd0825
+gridrow traffic_congestion 21 b9b23f3a46fd0825
+gridrow traffic_congestion 22 b9b23f3a46fd0825
+gridrow traffic_congestion 23 b9b23f3a46fd0825
+gridrow traffic_congestion 24 b9b23f3a46fd0825
+gridrow traffic_congestion 25 b9b23f3a46fd0825
+gridrow traffic_congestion 26 b9b23f3a46fd0825
+gridrow traffic_congestion 27 b9b23f3a46fd0825
+gridrow traffic_congestion 28 b9b23f3a46fd0825
+gridrow traffic_congestion 29 b9b23f3a46fd0825
+gridrow traffic_congestion 30 b9b23f3a46fd0825
+gridrow traffic_congestion 31 b9b23f3a46fd0825
+gridrow traffic_congestion 32 b9b23f3a46fd0825
+gridrow traffic_congestion 33 b9b23f3a46fd0825
+gridrow traffic_congestion 34 b9b23f3a46fd0825
+gridrow traffic_congestion 35 b9b23f3a46fd0825
+gridrow traffic_congestion 36 b9b23f3a46fd0825
+gridrow traffic_congestion 37 b9b23f3a46fd0825
+gridrow traffic_congestion 38 b9b23f3a46fd0825
+gridrow traffic_congestion 39 b9b23f3a46fd0825
+gridrow traffic_congestion 40 b9b23f3a46fd0825
+gridrow traffic_congestion 41 b9b23f3a46fd0825
+gridrow traffic_congestion 42 b9b23f3a46fd0825
+gridrow traffic_congestion 43 b9b23f3a46fd0825
+gridrow traffic_congestion 44 b9b23f3a46fd0825
+gridrow traffic_congestion 45 b9b23f3a46fd0825
+gridrow traffic_congestion 46 b9b23f3a46fd0825
+gridrow traffic_congestion 47 b9b23f3a46fd0825
+gridrow traffic_congestion 48 b9b23f3a46fd0825
+gridrow traffic_congestion 49 b9b23f3a46fd0825
+gridrow traffic_congestion 50 b9b23f3a46fd0825
+gridrow traffic_congestion 51 b9b23f3a46fd0825
+gridrow traffic_congestion 52 b9b23f3a46fd0825
+gridrow traffic_congestion 53 b9b23f3a46fd0825
+gridrow traffic_congestion 54 b9b23f3a46fd0825
+gridrow traffic_congestion 55 b9b23f3a46fd0825
+gridrow traffic_congestion 56 b9b23f3a46fd0825
+gridrow traffic_congestion 57 b9b23f3a46fd0825
+gridrow traffic_congestion 58 b9b23f3a46fd0825
+gridrow traffic_congestion 59 b9b23f3a46fd0825
+gridrow traffic_congestion 60 b9b23f3a46fd0825
+gridrow traffic_congestion 61 b9b23f3a46fd0825
+gridrow traffic_congestion 62 b9b23f3a46fd0825
+gridrow traffic_congestion 63 b9b23f3a46fd0825
+grid traffic_triplength u8 64x64 f53520b7b023e6fc
+gridrow traffic_triplength 0 b9b23f3a46fd0825
+gridrow traffic_triplength 1 b9b23f3a46fd0825
+gridrow traffic_triplength 2 b9b23f3a46fd0825
+gridrow traffic_triplength 3 b9b23f3a46fd0825
+gridrow traffic_triplength 4 b9b23f3a46fd0825
+gridrow traffic_triplength 5 b9b23f3a46fd0825
+gridrow traffic_triplength 6 b9b23f3a46fd0825
+gridrow traffic_triplength 7 b9b23f3a46fd0825
+gridrow traffic_triplength 8 b9b23f3a46fd0825
+gridrow traffic_triplength 9 b9b23f3a46fd0825
+gridrow traffic_triplength 10 b9b23f3a46fd0825
+gridrow traffic_triplength 11 b9b23f3a46fd0825
+gridrow traffic_triplength 12 909a5971be11a2db
+gridrow traffic_triplength 13 608885373ee99124
+gridrow traffic_triplength 14 ecdc9f03edb8f268
+gridrow traffic_triplength 15 33b657d65079e682
+gridrow traffic_triplength 16 b9b23f3a46fd0825
+gridrow traffic_triplength 17 b9b23f3a46fd0825
+gridrow traffic_triplength 18 b9b23f3a46fd0825
+gridrow traffic_triplength 19 b9b23f3a46fd0825
+gridrow traffic_triplength 20 b9b23f3a46fd0825
+gridrow traffic_triplength 21 b9b23f3a46fd0825
+gridrow traffic_triplength 22 b9b23f3a46fd0825
+gridrow traffic_triplength 23 b9b23f3a46fd0825
+gridrow traffic_triplength 24 b9b23f3a46fd0825
+gridrow traffic_triplength 25 b9b23f3a46fd0825
+gridrow traffic_triplength 26 b9b23f3a46fd0825
+gridrow traffic_triplength 27 b9b23f3a46fd0825
+gridrow traffic_triplength 28 b9b23f3a46fd0825
+gridrow traffic_triplength 29 b9b23f3a46fd0825
+gridrow traffic_triplength 30 b9b23f3a46fd0825
+gridrow traffic_triplength 31 b9b23f3a46fd0825
+gridrow traffic_triplength 32 b9b23f3a46fd0825
+gridrow traffic_triplength 33 b9b23f3a46fd0825
+gridrow traffic_triplength 34 b9b23f3a46fd0825
+gridrow traffic_triplength 35 b9b23f3a46fd0825
+gridrow traffic_triplength 36 b9b23f3a46fd0825
+gridrow traffic_triplength 37 b9b23f3a46fd0825
+gridrow traffic_triplength 38 b9b23f3a46fd0825
+gridrow traffic_triplength 39 b9b23f3a46fd0825
+gridrow traffic_triplength 40 b9b23f3a46fd0825
+gridrow traffic_triplength 41 b9b23f3a46fd0825
+gridrow traffic_triplength 42 b9b23f3a46fd0825
+gridrow traffic_triplength 43 b9b23f3a46fd0825
+gridrow traffic_triplength 44 b9b23f3a46fd0825
+gridrow traffic_triplength 45 b9b23f3a46fd0825
+gridrow traffic_triplength 46 b9b23f3a46fd0825
+gridrow traffic_triplength 47 b9b23f3a46fd0825
+gridrow traffic_triplength 48 b9b23f3a46fd0825
+gridrow traffic_triplength 49 b9b23f3a46fd0825
+gridrow traffic_triplength 50 b9b23f3a46fd0825
+gridrow traffic_triplength 51 b9b23f3a46fd0825
+gridrow traffic_triplength 52 b9b23f3a46fd0825
+gridrow traffic_triplength 53 b9b23f3a46fd0825
+gridrow traffic_triplength 54 b9b23f3a46fd0825
+gridrow traffic_triplength 55 b9b23f3a46fd0825
+gridrow traffic_triplength 56 b9b23f3a46fd0825
+gridrow traffic_triplength 57 b9b23f3a46fd0825
+gridrow traffic_triplength 58 b9b23f3a46fd0825
+gridrow traffic_triplength 59 b9b23f3a46fd0825
+gridrow traffic_triplength 60 b9b23f3a46fd0825
+gridrow traffic_triplength 61 b9b23f3a46fd0825
+gridrow traffic_triplength 62 b9b23f3a46fd0825
+gridrow traffic_triplength 63 b9b23f3a46fd0825
+grid zone i8 64x64 299d8f8d478a0bc8
+gridrow zone 0 b9b23f3a46fd0825
+gridrow zone 1 b9b23f3a46fd0825
+gridrow zone 2 b9b23f3a46fd0825
+gridrow zone 3 b9b23f3a46fd0825
+gridrow zone 4 b9b23f3a46fd0825
+gridrow zone 5 b9b23f3a46fd0825
+gridrow zone 6 b9b23f3a46fd0825
+gridrow zone 7 ab5de83cfb5acd08
+gridrow zone 8 ab5de83cfb5acd08
+gridrow zone 9 0dea92096d691574
+gridrow zone 10 0dea92096d691574
+gridrow zone 11 43e6d0f8e6504da1
+gridrow zone 12 bda9241c7fffc621
+gridrow zone 13 67a59306ac5fbf98
+gridrow zone 14 3374925de0ac80a5
+gridrow zone 15 3374925de0ac80a5
+gridrow zone 16 b9b23f3a46fd0825
+gridrow zone 17 b9b23f3a46fd0825
+gridrow zone 18 b9b23f3a46fd0825
+gridrow zone 19 b9b23f3a46fd0825
+gridrow zone 20 b9b23f3a46fd0825
+gridrow zone 21 b9b23f3a46fd0825
+gridrow zone 22 b9b23f3a46fd0825
+gridrow zone 23 b9b23f3a46fd0825
+gridrow zone 24 b9b23f3a46fd0825
+gridrow zone 25 b9b23f3a46fd0825
+gridrow zone 26 b9b23f3a46fd0825
+gridrow zone 27 b9b23f3a46fd0825
+gridrow zone 28 b9b23f3a46fd0825
+gridrow zone 29 b9b23f3a46fd0825
+gridrow zone 30 b9b23f3a46fd0825
+gridrow zone 31 b9b23f3a46fd0825
+gridrow zone 32 b9b23f3a46fd0825
+gridrow zone 33 b9b23f3a46fd0825
+gridrow zone 34 b9b23f3a46fd0825
+gridrow zone 35 b9b23f3a46fd0825
+gridrow zone 36 b9b23f3a46fd0825
+gridrow zone 37 b9b23f3a46fd0825
+gridrow zone 38 b9b23f3a46fd0825
+gridrow zone 39 b9b23f3a46fd0825
+gridrow zone 40 b9b23f3a46fd0825
+gridrow zone 41 b9b23f3a46fd0825
+gridrow zone 42 b9b23f3a46fd0825
+gridrow zone 43 b9b23f3a46fd0825
+gridrow zone 44 b9b23f3a46fd0825
+gridrow zone 45 b9b23f3a46fd0825
+gridrow zone 46 b9b23f3a46fd0825
+gridrow zone 47 b9b23f3a46fd0825
+gridrow zone 48 b9b23f3a46fd0825
+gridrow zone 49 b9b23f3a46fd0825
+gridrow zone 50 b9b23f3a46fd0825
+gridrow zone 51 b9b23f3a46fd0825
+gridrow zone 52 b9b23f3a46fd0825
+gridrow zone 53 b9b23f3a46fd0825
+gridrow zone 54 b9b23f3a46fd0825
+gridrow zone 55 b9b23f3a46fd0825
+gridrow zone 56 b9b23f3a46fd0825
+gridrow zone 57 b9b23f3a46fd0825
+gridrow zone 58 b9b23f3a46fd0825
+gridrow zone 59 b9b23f3a46fd0825
+gridrow zone 60 b9b23f3a46fd0825
+gridrow zone 61 b9b23f3a46fd0825
+gridrow zone 62 b9b23f3a46fd0825
+gridrow zone 63 b9b23f3a46fd0825
+grid respop1 u16 16x16 7da144b97d054b25
+gridrow respop1 0 0c8210784d8af5a5
+gridrow respop1 1 0c8210784d8af5a5
+gridrow respop1 2 0c8210784d8af5a5
+gridrow respop1 3 0c8210784d8af5a5
+gridrow respop1 4 0c8210784d8af5a5
+gridrow respop1 5 0c8210784d8af5a5
+gridrow respop1 6 0c8210784d8af5a5
+gridrow respop1 7 0c8210784d8af5a5
+gridrow respop1 8 0c8210784d8af5a5
+gridrow respop1 9 0c8210784d8af5a5
+gridrow respop1 10 0c8210784d8af5a5
+gridrow respop1 11 0c8210784d8af5a5
+gridrow respop1 12 0c8210784d8af5a5
+gridrow respop1 13 0c8210784d8af5a5
+gridrow respop1 14 0c8210784d8af5a5
+gridrow respop1 15 0c8210784d8af5a5
+grid respop2 u16 16x16 7da144b97d054b25
+gridrow respop2 0 0c8210784d8af5a5
+gridrow respop2 1 0c8210784d8af5a5
+gridrow respop2 2 0c8210784d8af5a5
+gridrow respop2 3 0c8210784d8af5a5
+gridrow respop2 4 0c8210784d8af5a5
+gridrow respop2 5 0c8210784d8af5a5
+gridrow respop2 6 0c8210784d8af5a5
+gridrow respop2 7 0c8210784d8af5a5
+gridrow respop2 8 0c8210784d8af5a5
+gridrow respop2 9 0c8210784d8af5a5
+gridrow respop2 10 0c8210784d8af5a5
+gridrow respop2 11 0c8210784d8af5a5
+gridrow respop2 12 0c8210784d8af5a5
+gridrow respop2 13 0c8210784d8af5a5
+gridrow respop2 14 0c8210784d8af5a5
+gridrow respop2 15 0c8210784d8af5a5
+grid respop3 u16 16x16 7da144b97d054b25
+gridrow respop3 0 0c8210784d8af5a5
+gridrow respop3 1 0c8210784d8af5a5
+gridrow respop3 2 0c8210784d8af5a5
+gridrow respop3 3 0c8210784d8af5a5
+gridrow respop3 4 0c8210784d8af5a5
+gridrow respop3 5 0c8210784d8af5a5
+gridrow respop3 6 0c8210784d8af5a5
+gridrow respop3 7 0c8210784d8af5a5
+gridrow respop3 8 0c8210784d8af5a5
+gridrow respop3 9 0c8210784d8af5a5
+gridrow respop3 10 0c8210784d8af5a5
+gridrow respop3 11 0c8210784d8af5a5
+gridrow respop3 12 0c8210784d8af5a5
+gridrow respop3 13 0c8210784d8af5a5
+gridrow respop3 14 0c8210784d8af5a5
+gridrow respop3 15 0c8210784d8af5a5
+grid terrain_altitude f32 65x65 0412973a1fd94ec6
+gridrow terrain_altitude 0 80985250fac37acb
+gridrow terrain_altitude 1 31fc57251b85cf51
+gridrow terrain_altitude 2 0587ab6beb5cd42a
+gridrow terrain_altitude 3 f015cc8e0277fba1
+gridrow terrain_altitude 4 0db52110bc00c71b
+gridrow terrain_altitude 5 43ded60d7b75530d
+gridrow terrain_altitude 6 82356f463ff0ac58
+gridrow terrain_altitude 7 d144a182c39304cf
+gridrow terrain_altitude 8 3b75e4c3d5f2e6e9
+gridrow terrain_altitude 9 ba3222f69a83093f
+gridrow terrain_altitude 10 803381616b497271
+gridrow terrain_altitude 11 b98cdc2ef90f6912
+gridrow terrain_altitude 12 dc45ffcc1924a8fc
+gridrow terrain_altitude 13 e8a4a646d7c8b169
+gridrow terrain_altitude 14 1b60c44dc23c3b46
+gridrow terrain_altitude 15 5071ea0a635e64f8
+gridrow terrain_altitude 16 1c19b9d0c763bb5f
+gridrow terrain_altitude 17 211526c6139e711a
+gridrow terrain_altitude 18 8536d76b318b76c2
+gridrow terrain_altitude 19 a1c7c727dc2e2c31
+gridrow terrain_altitude 20 91c7f751c5234642
+gridrow terrain_altitude 21 bdb67e05c268196a
+gridrow terrain_altitude 22 29ac54fab7c4be1c
+gridrow terrain_altitude 23 6fcf4bc970a50242
+gridrow terrain_altitude 24 1029ec30e7fc6b70
+gridrow terrain_altitude 25 3f7078b65459694c
+gridrow terrain_altitude 26 40f3b46e0e34850e
+gridrow terrain_altitude 27 a57b7a8c751d82d9
+gridrow terrain_altitude 28 4889bf758c07ea04
+gridrow terrain_altitude 29 a27ad52b4e53a071
+gridrow terrain_altitude 30 c62e9e6dd8cf4579
+gridrow terrain_altitude 31 b6fb5e7ae0f6945c
+gridrow terrain_altitude 32 29f90493a1f5c7e8
+gridrow terrain_altitude 33 0791e332a6ff6a4d
+gridrow terrain_altitude 34 e896c59cb93f6697
+gridrow terrain_altitude 35 664deeeece190f91
+gridrow terrain_altitude 36 c51f9679622eaf07
+gridrow terrain_altitude 37 2804ba0d3e9f8c51
+gridrow terrain_altitude 38 14e9930ac79de5e0
+gridrow terrain_altitude 39 8ebbe1184fc8a8bc
+gridrow terrain_altitude 40 9d82ccc6de07eae1
+gridrow terrain_altitude 41 d62fc2b1b8b5b61d
+gridrow terrain_altitude 42 b3c9fc5aed1352db
+gridrow terrain_altitude 43 92d795d5a80c1413
+gridrow terrain_altitude 44 ef74c48b8969e951
+gridrow terrain_altitude 45 3d66d610dd22848e
+gridrow terrain_altitude 46 5c0e26db21d56742
+gridrow terrain_altitude 47 34e5e7e95d17e586
+gridrow terrain_altitude 48 6bfa7c22776c5fd7
+gridrow terrain_altitude 49 1ef34b84a91ac5e4
+gridrow terrain_altitude 50 175bedfda3d5f201
+gridrow terrain_altitude 51 59152a5791c0674f
+gridrow terrain_altitude 52 23aee18e8b2ab8b8
+gridrow terrain_altitude 53 bf10c32e5eec86cf
+gridrow terrain_altitude 54 34d40c39589ed00c
+gridrow terrain_altitude 55 9aaf45ff3b92a34d
+gridrow terrain_altitude 56 ed38a4b093478739
+gridrow terrain_altitude 57 6e0331e33a6f4f9e
+gridrow terrain_altitude 58 8e2ed11bc2eb52f1
+gridrow terrain_altitude 59 3e35d03a59a6f6b7
+gridrow terrain_altitude 60 bf8b8d1280f7ae5b
+gridrow terrain_altitude 61 13b4a6808b4e825b
+gridrow terrain_altitude 62 843aca716ad220d5
+gridrow terrain_altitude 63 03af685a4e0090e2
+gridrow terrain_altitude 64 0f89f291e2301864
+occupants 278128a0 40
+occupants 2a183167 1
+occupants 497f6d9d 146
+occupants 68fd0c69 38
+occupants 74758926 651
+occupants 895d1169 16
+occupants a823821e 669
+occupants c772bf98 101
+occupants total 1662
+city size 64x64 type=0 established=1
+sim simulator speed=2 paused=1 any_paused=1
+sim power production=6000 consumption=85 requirement=85 plants=1 powered=39 unpowered=0
+sim plumbing capacity=2400 consumed=175 demand=184 pipes=30 watered=38 unwatered=1
+sim crime average=0 monthly=0
+sim landvalue average=0
+sim residential eq=0 hq=0 le=50
+mayor rating=0 max=0 min=0
+advice 00000017 aa355e8d priority=45
+advice 0000001d 8c151efd priority=20
+advice 0000001d ac1726c8 priority=20
+reward 03180000 state=1
+reward 031b0000 state=0
+reward 031e0000 state=1
+reward 031f0000 state=0
+reward 03210000 state=1
+reward 03220000 state=0
+reward 03270000 state=0
+reward 03280000 state=0
+reward 032b0000 state=0
+reward 032c0000 state=0
+reward 032d0000 state=0
+reward 032f0000 state=0
+reward 03310000 state=0
+reward 03320000 state=0
+reward 03330000 state=0
+reward 03340000 state=0
+reward 03360000 state=0
+reward 03380000 state=1
+reward 03390000 state=0
+reward 033a0000 state=1
+reward 033c0000 state=0
+reward 033d0000 state=0
+reward 033e0000 state=0
+reward 033f0000 state=0
+reward 03400000 state=0
+reward 03410000 state=1
+reward 03420000 state=1
+reward 03430000 state=0
+reward 03440000 state=0
+reward 03460000 state=1
+reward 03470000 state=1
+reward 03730000 state=1
+reward 03740000 state=1
+reward 03750000 state=1
+reward 03760000 state=1
+reward 03770000 state=1
+reward 03780000 state=1
+reward 03790000 state=1
+reward 037a0000 state=1
+reward 037b0000 state=1
+reward 037c0000 state=1
+reward 037d0000 state=1
+reward 037e0000 state=1
+reward 037f0000 state=1
+reward 03800000 state=1
+reward 03810000 state=0
+reward 03840000 state=0
+reward 03850000 state=0
+reward 03860000 state=0
+reward 03870000 state=0
+reward 03890000 state=0
+reward 038e0000 state=0
+reward 03950000 state=0
+reward 03960000 state=1
+reward 03970000 state=0
+reward 03980000 state=0
+reward 03bc0000 state=0
+reward 03c00000 state=0
+reward 03c10000 state=1
+reward 03c20000 state=1
+reward 1f3f0000 state=0
+reward 1f440000 state=0
+reward 1f460000 state=0
+history 0a1100e8 count=2 day=2451578 value=356
+history 0a14ebb4 count=3 day=2451584 value=2400
+history 0a14ebb5 count=12 day=2451584 value=0
+history 0a4e2056 count=1 day=2451565 value=0
+history 0a5cc155 count=1 day=2451580 value=0
+history 0a5cc156 count=1 day=2451580 value=0
+history 0a5e9515 count=1 day=2451565 value=0
+history 0a5e95ac count=1 day=2451565 value=0
+history 0a67a3a9 count=1 day=2451585 value=14
+history 0a67a3c4 count=1 day=2451585 value=1
+history 0ab2f224 count=3 day=2451580 value=0
+history 2a11cb48 count=1 day=2451548 value=0
+history 2a11d203 count=1 day=2451548 value=0
+history 2a11d204 count=1 day=2451548 value=0
+history 2a4e2003 count=1 day=2451565 value=0
+history 2a5e7009 count=1 day=2451557 value=0
+history 2a5e948e count=1 day=2451565 value=0
+history 2a5e95a1 count=1 day=2451565 value=0
+history 2a67a399 count=1 day=2451585 value=-35
+history 2a67a3bc count=1 day=2451585 value=0
+history 2a8c4696 count=1 day=2451576 value=0
+history 2a8c4697 count=1 day=2451576 value=0
+history 4a11d354 count=1 day=2451548 value=0
+history 4a11d355 count=1 day=2451548 value=0
+history 4a4e206b count=1 day=2451565 value=0
+history 4a5ba3d0 count=2 day=2451576 value=484
+history 4a5e9485 count=1 day=2451565 value=0
+history 4a8a3fe2 count=1 day=2451562 value=0
+history 4a8a3fe5 count=1 day=2451562 value=0
+history 4ab2f236 count=3 day=2451580 value=0
+history 4b54f333 count=11 day=2451584 value=916
+history 6a51178b count=1 day=2451576 value=48
+history 6a5e95a7 count=1 day=2451565 value=0
+history 6a663ac8 count=0
+history 6a774f64 count=1 day=2451576 value=0
+history 6a931184 count=1 day=2451565 value=48
+history 6ab2f260 count=1 day=2451576 value=0
+history 8a5d4116 count=1 day=2451576 value=0
+history 8a5e950e count=1 day=2451565 value=0
+history 8a5e954a count=1 day=2451565 value=0
+history 8a5e9552 count=1 day=2451565 value=0
+history 8a63f30c count=1 day=2451565 value=0
+history 8a67a3a4 count=1 day=2451585 value=4
+history 8a67a3cc count=1 day=2451585 value=0
+history 8a78ab06 count=3 day=2451584 value=1
+history 8a931172 count=1 day=2451565 value=48
+history 8ab2f258 count=1 day=2451576 value=0
+history 8ab2f280 count=3 day=2451584 value=0
+history aa11f7ce count=3 day=2451580 value=6000
+history aa11f7d2 count=3 day=2451580 value=85
+history aa11f7d5 count=3 day=2451580 value=85
+history aa11f7d8 count=3 day=2451580 value=5915
+history aa11f7dc count=3 day=2451580 value=0
+history aa11f837 count=12 day=2451584 value=0
+history aa11f83a count=12 day=2451584 value=0
+history aa11fb59 count=3 day=2451580 value=0
+history aa120d5e count=2 day=2451580 value=85
+history aa120d61 count=2 day=2451580 value=0
+history aa120d63 count=2 day=2451580 value=0
+history aa120d65 count=2 day=2451580 value=0
+history aa120d66 count=2 day=2451580 value=0
+history aa120d68 count=2 day=2451580 value=0
+history aa120d6a count=2 day=2451580 value=0
+history aa120d6b count=2 day=2451580 value=0
+history aa120d6d count=2 day=2451580 value=0
+history aa1a2864 count=1 day=2451562 value=0
+history aa1a2866 count=1 day=2451562 value=0
+history aa1a2cca count=1 day=2451562 value=0
+history aa5e95b1 count=1 day=2451565 value=0
+history aa662693 count=2 day=2451572 value=0
+history aa67a3a0 count=1 day=2451585 value=-10
+history aa67a3ad count=1 day=2451585 value=0
+history aa67a3b7 count=1 day=2451585 value=0
+history aa772f1d count=1 day=2451576 value=0
+history aaad4d87 count=1 day=2451548 value=0
+history aabaaa9f count=38 day=2451585 value=90
+history aabaaaa0 count=38 day=2451585 value=90
+history aabaaaa1 count=38 day=2451585 value=90
+history aabaaaa2 count=38 day=2451585 value=90
+history aabaaaa3 count=38 day=2451585 value=90
+history aabaaaa4 count=38 day=2451585 value=90
+history aabaaaa5 count=38 day=2451585 value=90
+history aabaaaa6 count=38 day=2451585 value=90
+history aabaaaa7 count=38 day=2451585 value=90
+history aabaaaa8 count=38 day=2451585 value=90
+history aabaaaa9 count=38 day=2451585 value=90
+history aabaaaaa count=38 day=2451585 value=90
+history abb8faac count=1 day=2451576 value=0
+history abb8faad count=1 day=2451576 value=0
+history abb8faae count=1 day=2451576 value=0
+history abb8faaf count=1 day=2451576 value=0
+history abb8fab0 count=1 day=2451576 value=0
+history abb8fab1 count=1 day=2451576 value=0
+history abb8fab2 count=1 day=2451576 value=0
+history abb8fab3 count=1 day=2451576 value=0
+history abb8fab4 count=1 day=2451576 value=0
+history ca14ebc6 count=12 day=2451584 value=0
+history ca14ebd0 count=3 day=2451584 value=175
+history ca14ebfe count=3 day=2451584 value=30
+history ca14ec19 count=3 day=2451584 value=0
+history ca545cab count=1 day=2451557 value=0
+history ca545cac count=1 day=2451557 value=0
+history ca545cad count=1 day=2451557 value=0
+history ca545cae count=1 day=2451557 value=0
+history ca545caf count=1 day=2451557 value=0
+history ca545cb0 count=1 day=2451557 value=0
+history ca545cb1 count=1 day=2451557 value=0
+history ca545cb2 count=1 day=2451557 value=0
+history ca545cb3 count=1 day=2451557 value=0
+history ca545cca count=1 day=2451557 value=0
+history ca545ccb count=1 day=2451557 value=0
+history ca545ccc count=1 day=2451557 value=0
+history ca545ccd count=1 day=2451557 value=0
+history ca545cce count=1 day=2451557 value=0
+history ca545ccf count=1 day=2451557 value=0
+history ca545cd0 count=1 day=2451557 value=0
+history ca545cd1 count=1 day=2451557 value=0
+history ca545cd2 count=1 day=2451557 value=0
+history ca5ba3fb count=1 day=2451576 value=314
+history ca67a3b2 count=1 day=2451585 value=0
+history ca774f69 count=1 day=2451576 value=0
+history ca78a955 count=3 day=2451584 value=38
+history cab2f27b count=3 day=2451584 value=0
+history ea110130 count=2 day=2451578 value=301
+history ea110134 count=2 day=2451578 value=0
+history ea110137 count=2 day=2451578 value=0
+history ea110138 count=2 day=2451578 value=356
+history ea110158 count=1 day=2451576 value=916
+history ea11016f count=1 day=2451576 value=0
+history ea11017b count=12 day=2451584 value=0
+history ea11017e count=12 day=2451584 value=0
+history ea110197 count=1 day=2451576 value=0
+history ea1101a1 count=1 day=2451576 value=0
+history ea1101aa count=1 day=2451576 value=0
+history ea5ba01d count=1 day=2451576 value=0
+history ea5e948a count=1 day=2451565 value=0
+history ea5e9557 count=1 day=2451565 value=0
+history ea67a3bf count=1 day=2451585 value=105
+history ea67a3c8 count=1 day=2451585 value=0
+history eb54f32e count=11 day=2451584 value=916
+history ec0bdbf8 count=1 day=2451576 value=0
+network 0 35
+network 3 45
+network 4 30
+grid network_types u16 64x64 75fbd4255107be34
+lots total 146
+lot 7 16 size=1x1 config=00000000 zone=8 state=1 facing=2 flags=00000010 power=1
+lot 7 17 size=1x1 config=00000000 zone=8 state=1 facing=3 flags=00000010 power=1
+lot 7 18 size=1x1 config=00000000 zone=8 state=1 facing=1 flags=00000010 power=1
+lot 7 19 size=1x1 config=00000000 zone=8 state=1 facing=0 flags=00000010 power=1
+lot 7 20 size=1x1 config=00000000 zone=8 state=1 facing=0 flags=00000010 power=1
+lot 7 21 size=1x1 config=00000000 zone=8 state=1 facing=2 flags=00000010 power=1
+lot 7 23 size=1x1 config=00000000 zone=8 state=1 facing=0 flags=00000010 power=1
+lot 7 24 size=1x1 config=00000000 zone=8 state=1 facing=1 flags=00000010 power=1
+lot 7 25 size=1x1 config=00000000 zone=8 state=1 facing=0 flags=00000010 power=1
+lot 7 26 size=1x1 config=00000000 zone=8 state=1 facing=1 flags=00000010 power=1
+lot 7 28 size=1x2 config=90000030 zone=8 state=3 facing=2 flags=0000005b power=1
+lot 7 30 size=1x1 config=00000000 zone=8 state=1 facing=0 flags=00000010 power=1
+lot 7 31 size=1x1 config=00000000 zone=8 state=1 facing=1 flags=00000010 power=1
+lot 7 32 size=1x1 config=00000000 zone=8 state=1 facing=1 flags=00000010 power=1
+lot 7 33 size=1x1 config=00000000 zone=8 state=1 facing=1 flags=00000010 power=1
+lot 7 35 size=1x2 config=90000030 zone=8 state=3 facing=2 flags=0000005b power=1
+lot 7 37 size=1x2 config=90000030 zone=8 state=3 facing=0 flags=00000058 power=1
+lot 7 39 size=1x1 config=00000000 zone=8 state=1 facing=2 flags=00000010 power=1
+lot 7 40 size=1x1 config=00000000 zone=8 state=1 facing=2 flags=00000010 power=1
+lot 7 41 size=1x1 config=00000000 zone=9 state=1 facing=3 flags=00000010 power=1
+lot 7 42 size=1x1 config=00000000 zone=9 state=1 facing=0 flags=00000010 power=1
+lot 7 43 size=1x1 config=00000000 zone=9 state=1 facing=3 flags=00000010 power=1
+lot 7 44 size=1x1 config=00000000 zone=9 state=1 facing=2 flags=00000010 power=1
+lot 7 45 size=1x1 config=00000000 zone=9 state=1 facing=3 flags=00000010 power=1
+lot 7 46 size=1x1 config=00000000 zone=9 state=1 facing=2 flags=00000010 power=1
+lot 7 48 size=1x2 config=90000030 zone=9 state=3 facing=0 flags=00000058 power=1
+lot 7 50 size=1x1 config=00000000 zone=9 state=1 facing=1 flags=00000010 power=1
+lot 8 16 size=1x1 config=00000000 zone=8 state=1 facing=0 flags=00000010 power=1
+lot 8 17 size=1x1 config=00000000 zone=8 state=1 facing=2 flags=00000010 power=1
+lot 8 18 size=1x1 config=00000000 zone=8 state=1 facing=0 flags=00000010 power=1
+lot 8 19 size=1x1 config=00000000 zone=8 state=1 facing=1 flags=00000010 power=1
+lot 8 20 size=1x1 config=00000000 zone=8 state=1 facing=3 flags=00000010 power=1
+lot 8 21 size=1x1 config=00000000 zone=8 state=1 facing=2 flags=00000010 power=1
+lot 8 23 size=1x1 config=00000000 zone=8 state=1 facing=0 flags=00000010 power=1
+lot 8 24 size=1x1 config=00000000 zone=8 state=1 facing=1 flags=00000010 power=1
+lot 8 25 size=1x1 config=00000000 zone=8 state=1 facing=3 flags=00000010 power=1
+lot 8 26 size=1x1 config=00000000 zone=8 state=1 facing=3 flags=00000010 power=1
+lot 8 27 size=1x1 config=00000000 zone=8 state=1 facing=0 flags=00000010 power=1
+lot 8 28 size=1x1 config=00000000 zone=8 state=1 facing=2 flags=00000010 power=1
+lot 8 30 size=1x1 config=00000000 zone=8 state=1 facing=0 flags=00000010 power=1
+lot 8 31 size=1x1 config=00000000 zone=8 state=1 facing=3 flags=00000010 power=1
+lot 8 32 size=1x1 config=00000000 zone=8 state=1 facing=1 flags=00000010 power=1
+lot 8 33 size=1x1 config=00000000 zone=8 state=1 facing=2 flags=00000010 power=1
+lot 8 34 size=1x1 config=00000000 zone=8 state=1 facing=3 flags=00000010 power=1
+lot 8 35 size=1x1 config=00000000 zone=8 state=1 facing=2 flags=00000010 power=1
+lot 8 37 size=1x1 config=00000000 zone=8 state=1 facing=0 flags=00000010 power=1
+lot 8 38 size=1x1 config=00000000 zone=8 state=1 facing=1 flags=00000010 power=1
+lot 8 39 size=1x1 config=00000000 zone=8 state=1 facing=0 flags=00000010 power=1
+lot 8 40 size=1x1 config=00000000 zone=8 state=1 facing=1 flags=00000010 power=1
+lot 8 41 size=1x1 config=00000000 zone=9 state=1 facing=3 flags=00000010 power=1
+lot 8 42 size=1x1 config=00000000 zone=9 state=1 facing=0 flags=00000010 power=1
+lot 8 43 size=1x1 config=00000000 zone=9 state=1 facing=2 flags=00000010 power=1
+lot 8 44 size=1x1 config=00000000 zone=9 state=1 facing=3 flags=00000010 power=1
+lot 8 45 size=1x1 config=00000000 zone=9 state=1 facing=0 flags=00000010 power=1
+lot 8 46 size=1x1 config=00000000 zone=9 state=1 facing=2 flags=00000010 power=1
+lot 8 48 size=1x1 config=00000000 zone=9 state=1 facing=0 flags=00000010 power=1
+lot 8 49 size=1x1 config=00000000 zone=9 state=1 facing=1 flags=00000010 power=1
+lot 8 50 size=1x1 config=00000000 zone=9 state=1 facing=3 flags=00000010 power=1
+lot 9 16 size=1x1 config=00000000 zone=8 state=1 facing=2 flags=00000010 power=1
+lot 9 17 size=1x1 config=00000000 zone=8 state=1 facing=1 flags=00000010 power=1
+lot 9 18 size=1x1 config=00000000 zone=8 state=1 facing=2 flags=00000010 power=1
+lot 9 19 size=1x1 config=00000000 zone=8 state=1 facing=0 flags=00000010 power=1
+lot 9 20 size=1x1 config=00000000 zone=8 state=1 facing=3 flags=00000010 power=1
+lot 9 21 size=1x1 config=00000000 zone=8 state=1 facing=2 flags=00000010 power=1
+lot 9 23 size=1x1 config=00000000 zone=8 state=1 facing=0 flags=00000010 power=1
+lot 9 24 size=1x1 config=00000000 zone=8 state=1 facing=0 flags=00000010 power=1
+lot 9 25 size=1x1 config=00000000 zone=8 state=1 facing=3 flags=00000010 power=1
+lot 9 26 size=1x1 config=00000000 zone=8 state=1 facing=1 flags=00000010 power=1
+lot 9 27 size=1x1 config=00000000 zone=8 state=1 facing=2 flags=00000010 power=1
+lot 9 28 size=1x1 config=00000000 zone=8 state=1 facing=2 flags=00000010 power=1
+lot 9 30 size=1x1 config=00000000 zone=8 state=1 facing=0 flags=00000010 power=1
+lot 9 31 size=1x1 config=00000000 zone=8 state=1 facing=2 flags=00000010 power=1
+lot 9 32 size=1x1 config=00000000 zone=8 state=1 facing=0 flags=00000010 power=1
+lot 9 33 size=1x1 config=00000000 zone=8 state=1 facing=2 flags=00000010 power=1
+lot 9 34 size=1x1 config=00000000 zone=8 state=1 facing=0 flags=00000010 power=1
+lot 9 35 size=1x1 config=00000000 zone=8 state=1 facing=2 flags=00000010 power=1
+lot 9 37 size=1x1 config=00000000 zone=8 state=1 facing=0 flags=00000010 power=1
+lot 9 38 size=1x1 config=00000000 zone=8 state=1 facing=2 flags=00000010 power=1
+lot 9 39 size=1x1 config=00000000 zone=8 state=1 facing=1 flags=00000010 power=1
+lot 9 40 size=1x1 config=00000000 zone=8 state=1 facing=3 flags=00000010 power=1
+lot 9 41 size=1x1 config=00000000 zone=9 state=1 facing=2 flags=00000010 power=1
+lot 9 42 size=1x1 config=00000000 zone=9 state=1 facing=1 flags=00000010 power=1
+lot 9 43 size=1x1 config=00000000 zone=9 state=1 facing=0 flags=00000010 power=1
+lot 9 44 size=1x1 config=00000000 zone=9 state=1 facing=1 flags=00000010 power=1
+lot 9 45 size=1x1 config=00000000 zone=9 state=1 facing=2 flags=00000010 power=1
+lot 9 46 size=1x1 config=00000000 zone=9 state=1 facing=2 flags=00000010 power=1
+lot 9 48 size=1x1 config=00000000 zone=9 state=1 facing=0 flags=00000010 power=1
+lot 9 49 size=1x1 config=00000000 zone=9 state=1 facing=1 flags=00000010 power=1
+lot 9 50 size=1x1 config=00000000 zone=9 state=1 facing=0 flags=00000010 power=1
+lot 10 17 size=2x1 config=90000040 zone=8 state=3 facing=1 flags=0000005b power=1
+lot 10 18 size=1x1 config=00000000 zone=8 state=1 facing=1 flags=00000010 power=1
+lot 10 19 size=1x1 config=00000000 zone=8 state=1 facing=1 flags=00000010 power=1
+lot 10 20 size=1x1 config=00000000 zone=8 state=1 facing=1 flags=00000010 power=1
+lot 10 21 size=1x1 config=00000000 zone=8 state=1 facing=1 flags=00000010 power=1
+lot 10 23 size=1x1 config=00000000 zone=8 state=1 facing=0 flags=00000010 power=1
+lot 10 24 size=1x1 config=00000000 zone=8 state=1 facing=1 flags=00000010 power=1
+lot 10 25 size=1x1 config=00000000 zone=8 state=1 facing=1 flags=00000010 power=1
+lot 10 27 size=2x1 config=90000040 zone=8 state=3 facing=1 flags=00000058 power=1
+lot 10 28 size=1x1 config=00000000 zone=8 state=1 facing=1 flags=00000010 power=1
+lot 10 30 size=1x2 config=90000030 zone=8 state=3 facing=0 flags=0000005b power=1
+lot 10 32 size=1x1 config=900005a0 zone=8 state=3 facing=1 flags=0000005b power=1
+lot 10 33 size=1x1 config=00000000 zone=8 state=1 facing=1 flags=00000010 power=1
+lot 10 34 size=1x1 config=00000000 zone=8 state=1 facing=1 flags=00000010 power=1
+lot 10 35 size=1x1 config=00000000 zone=8 state=1 facing=1 flags=00000010 power=1
+lot 10 37 size=1x2 config=90000030 zone=8 state=3 facing=0 flags=0000005b power=1
+lot 10 39 size=1x1 config=00000000 zone=8 state=1 facing=1 flags=00000010 power=1
+lot 10 40 size=1x1 config=00000000 zone=8 state=1 facing=1 flags=00000010 power=1
+lot 10 42 size=2x1 config=90000040 zone=9 state=3 facing=1 flags=0000005b power=1
+lot 10 43 size=1x1 config=00000000 zone=9 state=1 facing=1 flags=00000010 power=1
+lot 10 44 size=1x1 config=00000000 zone=9 state=1 facing=1 flags=00000010 power=1
+lot 10 46 size=1x2 config=90000030 zone=9 state=3 facing=2 flags=00000058 power=1
+lot 10 49 size=2x1 config=90000040 zone=9 state=3 facing=1 flags=0000005b power=1
+lot 10 50 size=1x1 config=00000000 zone=9 state=1 facing=1 flags=00000010 power=1
+lot 12 12 size=4x4 config=02000002 zone=15 state=3 facing=0 flags=00000053 power=1
+lot 12 18 size=1x3 config=30000011 zone=1 state=3 facing=2 flags=00000058 power=1
+lot 12 20 size=1x3 config=30000020 zone=1 state=3 facing=0 flags=00000058 power=1
+lot 12 25 size=1x3 config=30000020 zone=1 state=3 facing=2 flags=00000058 power=1
+lot 12 27 size=1x3 config=30000012 zone=1 state=3 facing=0 flags=0000005b power=1
+lot 12 32 size=1x3 config=30000012 zone=1 state=3 facing=2 flags=0000005b power=1
+lot 12 34 size=1x3 config=30000040 zone=1 state=3 facing=0 flags=00000058 power=1
+lot 12 39 size=1x3 config=00000000 zone=1 state=1 facing=2 flags=00000010 power=1
+lot 12 41 size=1x2 config=30000032 zone=1 state=3 facing=0 flags=00000058 power=1
+lot 12 43 size=1x1 config=00000000 zone=1 state=1 facing=2 flags=00000010 power=1
+lot 13 15 size=1x1 config=03000001 zone=15 state=3 facing=0 flags=0000005b power=1
+lot 13 18 size=1x3 config=30000011 zone=1 state=3 facing=2 flags=00000058 power=1
+lot 13 20 size=1x3 config=30000040 zone=1 state=3 facing=0 flags=00000058 power=1
+lot 13 25 size=1x3 config=30000012 zone=1 state=3 facing=2 flags=0000005b power=1
+lot 13 27 size=1x3 config=30000010 zone=1 state=3 facing=0 flags=00000058 power=1
+lot 13 32 size=1x3 config=30000040 zone=1 state=3 facing=2 flags=00000058 power=1
+lot 13 39 size=2x3 config=300003d2 zone=1 state=3 facing=2 flags=00000058 power=1
+lot 13 43 size=1x1 config=00000000 zone=1 state=1 facing=2 flags=00000010 power=1
+lot 14 18 size=1x3 config=30000041 zone=1 state=3 facing=2 flags=00000058 power=1
+lot 14 20 size=1x3 config=30000012 zone=1 state=3 facing=0 flags=0000005b power=1
+lot 14 25 size=1x3 config=30000020 zone=1 state=3 facing=2 flags=00000058 power=1
+lot 14 27 size=1x3 config=30000010 zone=1 state=3 facing=0 flags=00000058 power=1
+lot 14 32 size=2x3 config=300003d2 zone=1 state=3 facing=2 flags=00000058 power=1
+lot 14 34 size=2x3 config=300003f0 zone=1 state=3 facing=0 flags=00000058 power=1
+lot 14 43 size=1x1 config=00000000 zone=1 state=1 facing=2 flags=00000010 power=1
+lot 15 18 size=1x3 config=30000022 zone=1 state=3 facing=2 flags=0000005b power=1
+lot 15 20 size=1x3 config=30000040 zone=1 state=3 facing=0 flags=00000058 power=1
+lot 15 25 size=1x3 config=30000012 zone=1 state=3 facing=2 flags=0000005b power=1
+lot 15 27 size=1x3 config=30000022 zone=1 state=3 facing=0 flags=00000058 power=1
+lot 15 34 size=1x3 config=30000022 zone=1 state=3 facing=0 flags=00000058 power=1
+lot 15 39 size=1x3 config=30000021 zone=1 state=3 facing=2 flags=00000058 power=1
+lot 15 41 size=3x2 config=300003e2 zone=1 state=3 facing=0 flags=00000058 power=1
+lot 15 43 size=1x1 config=00000000 zone=1 state=1 facing=2 flags=00000010 power=1
+end 4

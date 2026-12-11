@@ -1,0 +1,23 @@
+<!-- The whole HUD. Everything here is a template of its own: override the piece you want, not this file. -->
+<div class="av-hud">
+  <div class="av-overlay"><av-slot name="overlay"/></div>
+  <div class="av-top-right"><av-slot name="top-right"/></div>
+  <div class="av-left-rail"><av-slot name="left-rail"/></div>
+  <div class="av-panels">
+    <av-panel av-for="panel in modPanels" av-if="panel.open" title="{{ panel.title }}">
+      <div class="av-kv" av-for="row in panel.rows"><span>{{ row.label }}</span><b>{{ row.value }}</b></div>
+    </av-panel>
+    <av-slot name="panel"/>
+  </div>
+  <av-include template="query-card"/>
+  <av-include template="toasts"/>
+  <div class="av-dock">
+    <div class="av-dock-pills">
+      <av-include template="map-dock"/>
+      <div class="av-dock-space"></div>
+      <av-include template="city-dock"/>
+    </div>
+    <av-include template="status-bar"/>
+  </div>
+  <av-include template="modal"/>
+</div>

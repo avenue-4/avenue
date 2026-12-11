@@ -1,0 +1,20 @@
+# The theme half of UI Examples: start the game with AVENUE_HTML_UI_DIR=<this folder>. It stands on the default theme
+# and changes only what it names, without copying the default theme's files:
+# - parts/quick.html goes into the key bar's slot: a "Quick" key with a tray of picture tiles that call the code mod;
+# - parts/readout.html goes into the status strip's slot: the line the code mod publishes (`mod.huds`);
+# - theme.css restyles one part of the default theme (the toasts) and makes room on the bar for the extra key.
+# The id is the code mod's id, so each fragment sees that mod's public data as `mod`.
+id = "ui_examples"
+name = "UI Examples"
+version = "0.1.0"
+kind = "ui-theme"
+extends = "default"
+css = ["theme.css"]
+
+[[ui.fragment]]
+slot = "key-bar"
+entry = "parts/quick.html"
+
+[[ui.fragment]]
+slot = "status-strip"
+entry = "parts/readout.html"

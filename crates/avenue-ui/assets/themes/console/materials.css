@@ -1,0 +1,245 @@
+/* Default theme materials and controls: enamel plates, smoked wells, frosted slabs, raised parts with fillets, keys,
+   selectors, buttons, lamps and meters. The screens are built from these and nothing else. */
+
+.av-root { font: 500 14px/1.25 var(--font); color: var(--ink); }
+.av-root * { box-sizing: border-box; }
+.av-root b { font-weight: 600; }
+.cx-hud { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.num { font-variant-numeric: tabular-nums; }
+.grow { flex: 1 1 0; }
+.dim { color: var(--ink-dim); }
+.up { color: var(--good); }
+.dn, .neg { color: var(--bad); }
+.kbd { display: inline-block; font: 600 11px/1 var(--font); color: var(--ink); padding: 3px 5px; border-radius: 3px;
+  background: rgba(255, 255, 255, 0.12); }
+
+/* ---------------- Materials ---------------- */
+
+/* Enamel plate: flat matte colour, fine grain, a soft lit shoulder at the top edge. */
+.mat {
+  background: var(--grain), var(--mat);
+  box-shadow: inset 0 1px 0 var(--edge), 0 -6px 14px -6px rgba(0, 0, 0, 0.45);
+}
+
+/* Smoked well: a recess in the enamel, dark under the top lip, lit on the lower lip. */
+.well {
+  background: linear-gradient(170deg, var(--sheen), rgba(255, 255, 255, 0) 40%), var(--well);
+  border-radius: 8px;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(0, 0, 0, 0.35), 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+.well.deep { background: linear-gradient(170deg, var(--sheen), rgba(255, 255, 255, 0) 40%), var(--well-deep); }
+
+/* Recess: a shallow well pressed into the key bar, holding keys and readouts. */
+.recess {
+  border-radius: 14px;
+  background: linear-gradient(rgba(0, 0, 0, 0.24), rgba(0, 0, 0, 0.1));
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.42), inset 0 -1px 0 rgba(255, 255, 255, 0.04), 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* Frosted slab (notes, query, pop-ups): see-through layers, grain, a lit top edge, a soft floating shadow. There is no
+   backdrop blur: the glass is see-through colour over grain. */
+.slab {
+  pointer-events: auto;
+  background: linear-gradient(rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.02) 46%, rgba(0, 0, 0, 0.08)), var(--grain), var(--glass);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(0, 0, 0, 0.35), 0 12px 26px rgba(0, 0, 0, 0.4),
+    0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+/* Raised part: stands on a flat edge of the body below and sinks 2px into it so its lit edge is hidden. Its ::before and
+   ::after are the concave fillets: squares of the same grained enamel, --fillet wide, with a quarter circle cut out by a
+   mask. They end on the lit row of the body below, and a thin line (--lit) runs along the curve, so the edge rises into
+   the part's side without a break. --stand lifts them when the part meets the bar higher up than it stands. A part
+   flush with the screen edge drops that side's fillet.
+   The circles are sized by `farthest-corner` and their stops are percentages (70.7% is --fillet): lengths in a radial
+   gradient do not follow the screen's pixel density, and stops past 100% are not drawn. */
+.riser { position: absolute; z-index: 22; pointer-events: auto; --lit: color-mix(in srgb, var(--mat), white 18%); }
+.riser::before, .riser::after { content: ''; position: absolute; bottom: calc(var(--stand, 0px) + 1px); width: var(--fillet);
+  height: var(--fillet); pointer-events: none; }
+.riser::before { left: calc(-1 * var(--fillet));
+  background: radial-gradient(circle farthest-corner at 0 0, transparent 63%, var(--lit) 66%, var(--lit) 70.7%, transparent 75%),
+    var(--grain), var(--mat);
+  mask-image: radial-gradient(circle farthest-corner at 0 0, transparent 63%, #000 66%); }
+.riser::after { right: calc(-1 * var(--fillet));
+  background: radial-gradient(circle farthest-corner at 100% 0, transparent 63%, var(--lit) 66%, var(--lit) 70.7%, transparent 75%),
+    var(--grain), var(--mat);
+  mask-image: radial-gradient(circle farthest-corner at 100% 0, transparent 63%, #000 66%); }
+.riser.flush-l::before, .riser.flush-r::after { display: none; }
+
+/* ---------------- Controls ---------------- */
+
+/* Keycap: build, mayor, mod and region keys. A square cap with one icon (--cap-icon, set on the icon by the CSS); the
+   name is the tooltip. Chosen = sunk in; nothing is drawn over the icon. */
+.av-root .key { position: relative; width: var(--cap); height: calc(var(--cap) + 2px); display: block; padding: 0; flex: none; }
+.key .cap { position: relative; width: var(--cap); height: var(--cap); border-radius: calc(var(--cap) / 4); display: flex;
+  align-items: center; justify-content: center;
+  background: radial-gradient(90% 70% at 50% 0, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0)), linear-gradient(var(--cap-top), var(--cap-low));
+  box-shadow: var(--relief-up);
+  transition: transform 0.08s, box-shadow 0.08s; }
+.key .cap .av-icon { width: var(--cap-icon); height: var(--cap-icon); }
+/* A key that opens a menu: a small chevron in the cap's lower corner. */
+.key.drop .cap { padding-right: 6px; }
+.key .cap .av-icon.chev { position: absolute; right: 5px; bottom: 5px; width: 10px; height: 10px; }
+.key:hover .cap { background: linear-gradient(var(--cap-hover-top), var(--cap-hover-low)); }
+.key:active .cap, .key.on .cap { transform: translateY(2px);
+  background: linear-gradient(var(--cap-press-top), var(--cap-press-low));
+  box-shadow: var(--relief-down); }
+.pip { position: absolute; top: 6px; right: 7px; width: 7px; height: 7px; border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #fff4d8, var(--lamp) 60%); box-shadow: 0 0 5px var(--lamp-glow); }
+
+/* Small key: tools, camera, close, radio. */
+.av-root .k { width: 34px; height: 32px; border-radius: 9px; display: flex; align-items: center; justify-content: center; flex: none;
+  background: linear-gradient(var(--cap-top), var(--cap-low));
+  box-shadow: var(--relief-up); }
+.k:hover { background: linear-gradient(var(--cap-hover-top), var(--cap-hover-low)); }
+.k:active, .k.on { transform: translateY(2px); background: linear-gradient(var(--cap-press-top), var(--cap-press-low));
+  box-shadow: var(--relief-down); }
+
+/* Selector: a slot pressed into the enamel; the chosen position is the raised, lit pad. */
+.sel { display: flex; gap: 2px; padding: 3px; border-radius: 11px; background: rgba(0, 0, 0, 0.3);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.55), inset 0 -1px 0 rgba(255, 255, 255, 0.04), 0 1px 0 rgba(255, 255, 255, 0.09); }
+.av-root .sel button { position: relative; height: 32px; min-width: 34px; padding: 0 9px; border-radius: 8px; display: flex;
+  align-items: center; justify-content: center; gap: 6px; color: var(--label-dim); font-weight: 500; font-size: 13px; white-space: nowrap; }
+.sel button:hover { color: var(--ink); background: rgba(255, 255, 255, 0.05); }
+.av-root .sel button.on { color: var(--ink);
+  background: linear-gradient(var(--cap-hover-top), var(--cap-low));
+  box-shadow: var(--relief-in); }
+/* Icon selector (mode switch, build groups): square pads with a colour icon and no name. The chosen pad is raised; the others sit back in the slot, their icons a little dimmed. */
+.av-root .sel.icons button { width: var(--pad, 44px); min-width: 0; padding: 0; }
+.sel.icons button .av-icon { width: var(--pad-icon, 24px); height: var(--pad-icon, 24px); opacity: 0.74; }
+.sel.icons button:hover .av-icon, .sel.icons button.on .av-icon { opacity: 1; }
+
+/* Buttons on wells and glass. */
+.av-root .gbtn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 12px;
+  border-radius: 8px; font-weight: 500; font-size: 13px; color: var(--ink); white-space: nowrap; flex: none;
+  background: linear-gradient(rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.07));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 1px 2px rgba(0, 0, 0, 0.45); }
+.gbtn:hover { background: linear-gradient(rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.11)); }
+.gbtn:active { box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.5); background: rgba(255, 255, 255, 0.05); }
+.av-root .gbtn.quiet { background: transparent; box-shadow: none; color: var(--ink-dim); }
+.gbtn.quiet:hover { color: var(--ink); background: rgba(255, 255, 255, 0.06); }
+.av-root .gkey { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex: none; }
+.gkey:hover { background: rgba(255, 255, 255, 0.08); }
+
+/* Buttons on enamel; the accept key is the one warm key of a window. */
+.av-root .btn { height: 36px; padding: 0 18px; border-radius: 10px; font-weight: 600; font-size: 14px; color: var(--ink); flex: none;
+  display: flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap;
+  background: linear-gradient(var(--cap-top), var(--cap-low));
+  box-shadow: var(--relief-up); }
+.btn:hover { background: linear-gradient(var(--cap-hover-top), var(--cap-hover-low)); }
+.av-root .btn:active { transform: translateY(2px); box-shadow: var(--relief-down); }
+.av-root .btn.primary { color: var(--accept-ink); background: linear-gradient(#ffc76f, var(--accept) 55%, var(--accept-low));
+  box-shadow: inset 0 2px 2px -1px rgba(255, 255, 255, 0.55), inset 0 -3px 4px -2px rgba(0, 0, 0, 0.18), 0 2px 0 #6e430b, 0 4px 8px rgba(0, 0, 0, 0.4); }
+.btn.primary:hover { background: linear-gradient(#ffd28a, #f2ad47 55%, #d18a26); }
+
+/* Tooltip: the controls show icons, and their names show here, on a small frosted plate by the hovered control: the
+   name, and under it a short line of detail when the title has one ("Name: detail"). --tx and --ty are the point the
+   session reports: .tip-at is a box that ends 10px over it (or starts 10px under it, .below) and holds the plate centred
+   on it, or against it near a side of the screen (.from-l, .from-r) so the plate stays on the screen. */
+.tip-at { position: absolute; z-index: 90; top: 0; left: calc(var(--tx) - 160px); width: 320px; height: calc(var(--ty) - 10px);
+  display: flex; flex-direction: column; justify-content: flex-end; align-items: center; pointer-events: none; }
+.tip-at.below { top: calc(var(--ty) + 10px); height: auto; justify-content: flex-start; }
+.tip-at.from-l { left: var(--tx); align-items: flex-start; }
+.tip-at.from-r { left: calc(var(--tx) - 320px); align-items: flex-end; }
+.tip-at .tip { display: flex; flex-direction: column; gap: 1px; max-width: 280px; padding: 6px 11px 7px; border-radius: 9px;
+  white-space: nowrap; pointer-events: none;
+  background: linear-gradient(rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.01) 46%, rgba(0, 0, 0, 0.08)), var(--grain), rgba(27, 32, 43, 0.95); }
+.tip b { font-size: 14px; font-weight: 600; color: var(--ink); }
+.tip span { font-size: 12px; color: var(--ink-dim); }
+
+/* Signal lamps and small marks. */
+.lamp { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; background: #5d646c;
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.5); }
+.lamp.on { background: radial-gradient(circle at 40% 35%, #fff4d8, var(--lamp) 60%); box-shadow: 0 0 5px var(--lamp-glow); }
+.lamp.good { background: radial-gradient(circle at 40% 35%, #e6ffd9, var(--good) 60%); box-shadow: 0 0 5px rgba(138, 214, 114, 0.6); }
+.lamp.bad { background: radial-gradient(circle at 40% 35%, #ffe0d9, var(--bad) 60%); box-shadow: 0 0 5px rgba(255, 125, 106, 0.6); }
+.swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; flex: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -1px 0 rgba(0, 0, 0, 0.3); }
+.swatch.res { background: var(--res); } .swatch.com { background: var(--com); }
+.swatch.ind { background: var(--ind); } .swatch.civ { background: var(--civ); }
+.zone-tag { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 6px; flex: none;
+  font: 600 13px/1 var(--font); color: #10140f;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -1px 0 rgba(0, 0, 0, 0.25); }
+.zone-tag.res { background: var(--res); } .zone-tag.com { background: var(--com); } .zone-tag.ind { background: var(--ind); }
+.zone-tag.civ { background: var(--civ); }
+
+/* Rating segments: ten small cells, lit up to the value. */
+.segs { display: flex; align-items: center; gap: 2px; }
+.segs i { display: block; width: 7px; height: 12px; border-radius: 1px; background: rgba(255, 255, 255, 0.1); }
+.segs i.on { background: linear-gradient(var(--lamp-soft), var(--lamp)); box-shadow: 0 0 4px rgba(255, 170, 60, 0.35); }
+.segs.good i.on { background: var(--good); box-shadow: none; }
+.segs.bad i.on { background: var(--bad); box-shadow: none; }
+
+/* Bipolar segment meter: lit segments grow up (more demand) or down (less) from a zero line. */
+.bi { --seg: 7px; --n: 4; --c: var(--ink); position: relative; display: block; width: 14px; height: calc(var(--seg) * var(--n) * 2); flex: none;
+  background:
+    repeating-linear-gradient(to top, transparent 0 1px, rgba(255, 255, 255, 0.08) 1px calc(var(--seg) - 1px), transparent calc(var(--seg) - 1px) var(--seg)) top / 100% 50% no-repeat,
+    repeating-linear-gradient(to bottom, transparent 0 1px, rgba(255, 255, 255, 0.08) 1px calc(var(--seg) - 1px), transparent calc(var(--seg) - 1px) var(--seg)) bottom / 100% 50% no-repeat; }
+.bi::after { content: ''; position: absolute; left: -4px; right: -4px; top: calc(50% - 1px); height: 2px; background: rgba(255, 255, 255, 0.4); }
+.bi i { position: absolute; left: 0; right: 0; height: calc(var(--s) * var(--seg)); }
+.bi i.up { bottom: 50%;
+  background: repeating-linear-gradient(to top, transparent 0 1px, var(--c) 1px calc(var(--seg) - 1px), transparent calc(var(--seg) - 1px) var(--seg)); }
+.bi i.dn { top: 50%;
+  background: repeating-linear-gradient(to bottom, transparent 0 1px, color-mix(in srgb, var(--c) 55%, #000) 1px calc(var(--seg) - 1px), transparent calc(var(--seg) - 1px) var(--seg)); }
+.res .bi { --c: var(--res); } .com .bi { --c: var(--com); } .ind .bi { --c: var(--ind); }
+
+/* Horizontal segment bar: polls, land value, funding. --s is the number of lit tenths. */
+.vu { position: relative; display: block; height: 10px; flex: none;
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.08) 0 calc(10% - 2px), transparent calc(10% - 2px) 10%); }
+.vu i { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--s) * 10%);
+  background: repeating-linear-gradient(90deg, var(--c, var(--ink)) 0 calc(100% / var(--s) - 2px), transparent calc(100% / var(--s) - 2px) calc(100% / var(--s))); }
+.vu.good i { --c: var(--good); } .vu.bad i { --c: var(--bad); } .vu.lamp i { --c: var(--lamp); }
+
+/* A groove between groups of keys. */
+.groove { display: block; width: 2px; height: calc(var(--cap) - 6px); border-radius: 1px; flex: none;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.5) 50%, rgba(255, 255, 255, 0.1) 50%); }
+
+/* Advisor face: a round enamel bezel around a hole the game draws the advisor's head into. */
+.head { position: relative; display: block; width: 68px; height: 68px; border-radius: 50%; flex: none;
+  background: linear-gradient(var(--cap-hover-top), var(--cap-press-top));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 2px 5px rgba(0, 0, 0, 0.5); }
+.head .av-view { position: absolute; left: 3px; top: 3px; right: 3px; bottom: 3px; width: auto; height: auto; border-radius: 50%; }
+.portrait { position: relative; display: block; width: 80px; height: 90px; flex: none; border-radius: 14px; background: rgba(0, 0, 0, 0.4);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.1); }
+.portrait .av-view { position: absolute; left: 4px; top: 4px; right: 4px; bottom: 4px; width: auto; height: auto; border-radius: 11px; }
+/* The stand-in face while the game draws no heads: the advisors' icon, centred in the bezel or the portrait well. */
+.head .av-icon { position: absolute; left: 18%; top: 18%; width: 64%; height: 64%; }
+.portrait .av-icon { position: absolute; left: 22%; top: 25%; width: 56%; height: 50%; }
+
+/* Check box: a small well; a lit tick when on. The tick is the right and bottom edges of an 8 x 14 box turned 45deg
+   about the middle of the well. Turned, those two edges reach (14 + 3) / 2 px above the box's middle but (8 + 14) / 2
+   below it, so the box is lifted by (8 - 3) / 2 / sqrt(2) = 1.77 px to put the tick itself in the middle. */
+.av-root .check { display: flex; align-items: center; justify-content: flex-start; gap: 12px; min-height: 32px; font-size: 14px; color: var(--label); }
+.check .box { position: relative; width: 24px; height: 24px; border-radius: 7px; flex: none; background: rgba(0, 0, 0, 0.4);
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 255, 255, 0.12); }
+.check.on .box::after { content: ''; position: absolute; left: 50%; top: 50%; width: 8px; height: 14px; margin: -7px 0 0 -4px;
+  box-sizing: border-box; border: solid var(--lamp); border-width: 0 3px 3px 0; transform: translateY(-1.77px) rotate(45deg); }
+.check.on { color: var(--ink); }
+
+/* Stepper: minus, value, plus in a small well. */
+.step { display: inline-flex; align-items: center; border-radius: 8px; background: rgba(0, 0, 0, 0.35); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6); padding: 2px; }
+.av-root .step button { width: 32px; height: 28px; border-radius: 6px; font-size: 16px; font-weight: 600; color: var(--label);
+  background: linear-gradient(var(--cap-top), var(--cap-low)); box-shadow: var(--relief-up); }
+.av-root .step button:active { box-shadow: var(--relief-down); background: var(--cap-press-top); }
+.step span { width: 54px; text-align: center; font-weight: 600; }
+
+/* Pick list: rows of choices on a well; the chosen row is a raised, lit pad. */
+.pick { display: flex; flex-direction: column; gap: 1px; }
+.av-root .pick button { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 32px; padding: 0 10px;
+  border-radius: 7px; white-space: nowrap; font-size: 14px; color: var(--ink-dim); width: 100%; }
+.pick button:hover { color: var(--ink); background: rgba(255, 255, 255, 0.06); }
+.av-root .pick button.on { color: var(--ink); background: linear-gradient(rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.06));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 1px 3px rgba(0, 0, 0, 0.35); }
+.pick.cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1px 4px; }
+.pick.cols3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1px 2px; }
+.av-root .pick.cols3 button { height: 26px; font-size: 13px; padding: 0 7px; overflow: hidden; }
+.av-root .pick.cols2 button { height: 28px; }
+
+/* Readout rows: a label and a value on a line, divided by a groove. */
+.rows { display: flex; flex-direction: column; }
+.row { display: flex; align-items: center; gap: 10px; min-height: 30px; font-size: 13px; }
+.row + .row { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06); }
+.row > span:first-child { color: var(--ink-dim); }
+.row > :last-child { margin-left: auto; font-variant-numeric: tabular-nums; }
+
+/* An empty state: said plainly, in the place the content would be. */
+.empty { display: flex; align-items: center; justify-content: center; padding: 0 12px; color: var(--ink-dim); font-size: 14px; text-align: center; }

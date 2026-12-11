@@ -1,0 +1,2 @@
+<!-- <av-button label="..." icon="..." active="{{ expr }}" on:click="..."/> -->
+<button class="av-button" class:on="props.active"><av-icon av-if="props.icon" name="{{ props.icon }}" size="14"/><span av-if="props.label">{{ props.label }}</span><av-slot/></button>

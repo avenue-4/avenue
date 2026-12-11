@@ -1,0 +1,15 @@
+[package]
+name = "monthly_report"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Example code mod (docs/MODDING.md): a settings page, one hook (each simulated month)"
+
+[lib]
+crate-type = ["rlib", "cdylib"]
+
+[dependencies]
+avenue-mod-api = { path = "../../../crates/mod-api" }
+
+[lints]
+workspace = true

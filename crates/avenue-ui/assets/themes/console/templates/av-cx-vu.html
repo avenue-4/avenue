@@ -1,0 +1,2 @@
+<!-- <av-cx-vu value="{{ 0..1 }}" tone="good|bad|lamp"/>: a horizontal bar of ten segments, lit up to the value. -->
+<span class="vu {{ props.tone }}"><i av-if="props.value > 0.05" style="--s: {{ props.value * 10 < 1 ? 1 : props.value * 10 | fixed: 0 }}"></i></span>

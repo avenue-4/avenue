@@ -1,0 +1,8 @@
+# What made the recordings. `binary` is the sha256 of the game's executable, `recorder` the tool,
+# and each `batch` line one recording session: its UTC date and the cases it stored.
+# Keyless entries under recordings/scenarios/ (key.toml `imported = true`) come from
+# scenarios/evidence/original-* and predate the keys.
+binary 0d7a18ffee1d2abbdc5f58d364a7ef515b093fb7f85fa09840f8f022a8874224
+recorder sc4record 0.1
+batch 2026-12-08 diff.bulldoze_and_rezone_redevelopment diff.civic_funding_strike_and_recovery diff.multi_network_bridge_and_tunnel_commute diff.neighbor_deal_water_power_and_garbage diff.ordinance_and_tax_budget_cycle
+batch 2026-12-09 diff.rosetta2_city_budget_deficit_recovery diff.rosetta2_demand_cap_relief diff.rosetta2_diagonal_network_costs diff.rosetta2_education_tier_stack diff.rosetta2_ferry_and_waterfront_plop diff.rosetta2_freight_rail_and_depot diff.rosetta2_health_clinic_vs_hospital diff.rosetta2_ordinance_revenue_vs_cost diff.rosetta2_police_fire_coverage_radius diff.rosetta2_pollution_water_treatment diff.rosetta2_power_funding_brownout_recovery diff.rosetta2_rezone_occupied_lots diff.rosetta2_tax_extremes_boom_exodus diff.rosetta2_water_funding_pressure_drop diff.rosetta2_zone_footprint_shapes diff.rosetta_bond_amortization_trace diff.rosetta_bulldoze_dezone_cleanup diff.rosetta_city_balance_24m diff.rosetta_civic_funding_sweep diff.rosetta_density_stage_census diff.rosetta_garbage_capacity diff.rosetta_mixed_zoning_interleave diff.rosetta_ordinance_staggered_repeal diff.rosetta_park_buffer_belt diff.rosetta_power_mix_overload diff.rosetta_road_hierarchy_commute diff.rosetta_tax_tier_crossfade diff.rosetta_terrain_stroke_costs diff.rosetta_transit_retrofit_shift diff.rosetta_water_dry_to_wet

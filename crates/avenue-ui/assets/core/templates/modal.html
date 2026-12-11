@@ -1,0 +1,9 @@
+<div class="av-modal-veil" av-if="modal">
+  <section class="av-panel av-modal">
+    <div class="av-panel-head"><b>{{ modal.title }}</b></div>
+    <div class="av-panel-body">
+      <p>{{ modal.text }}</p>
+      <div class="av-modal-buttons"><av-button av-for="b in modal.buttons" label="{{ b }}"/></div>
+    </div>
+  </section>
+</div>

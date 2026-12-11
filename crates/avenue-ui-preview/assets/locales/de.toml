@@ -1,0 +1,83 @@
+# German. What is left out falls back to en.toml.
+
+date = "{day}. {month} {year}"
+months = ["Jan.", "Feb.", "März", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sept.", "Okt.", "Nov.", "Dez."]
+
+[menus]
+zones = "Zonen"
+transport = "Verkehr"
+utilities = "Versorgung"
+civic = "Öffentlich"
+landscape = "Landschaft"
+terraform = "Gelände"
+disasters = "Katastrophen"
+daynight = "Tag/Nacht"
+sims = "MySims"
+
+[groups]
+residential = "Wohnen"
+commercial = "Gewerbe"
+industrial = "Industrie"
+other = "Sonstiges"
+roads = "Straßen"
+highways = "Autobahnen"
+rail = "Schiene"
+mass-transit = "Nahverkehr"
+airports = "Flughäfen"
+seaports = "Häfen"
+power = "Strom"
+water = "Wasser"
+garbage = "Müll"
+police = "Polizei"
+fire = "Feuerwehr"
+health = "Gesundheit"
+education = "Bildung"
+parks = "Parks"
+rewards = "Belohnungen"
+trees = "Bäume"
+terrain = "Gelände"
+terraform = "Gelände"
+effects = "Effekte"
+disasters = "Katastrophen"
+day-and-night = "Tag und Nacht"
+sims = "Sims"
+
+[text]
+establish_title = "Stadt gründen"
+establish_text = "Benenne die Stadt und ihren Bürgermeister. Nach der Gründung wird die Stadt im Bürgermeister-Modus gebaut."
+cancel = "Abbrechen"
+establish = "Gründen"
+abandon_title = "{name} aufgeben?"
+abandon_text = "Die Stadt verlässt die Region und ihr Land wird frei. Das lässt sich nicht rückgängig machen."
+abandon = "Aufgeben"
+saved = "Stadt gespeichert"
+snapshot = "Foto aufgenommen"
+restored = "Sicherung vom {made} wiederhergestellt"
+following = "Folge {name}"
+unclaimed = "Freies Land"
+unclaimed_sub = "Mittleres Feld, 2×2 km"
+unclaimed_text = "Hier hat noch niemand eine Stadt gegründet."
+new_city = "Neue Stadt"
+new_region = "Neue Region"
+new_region_detail = "Leeres Land"
+
+[mods.sample_hud]
+name = "Avenue-Standard-HUD"
+
+[mods.sample_hud.settings]
+hud_layout = "HUD-Anordnung"
+show_fps = "FPS anzeigen"
+
+[mods.sample_a]
+name = "Automatisches Speichern"
+summary = "Speichert die offene Stadt alle paar Spielmonate."
+
+[mods.sample_a.settings]
+enabled = "Zeitgesteuert speichern"
+interval = "Minuten zwischen Speicherungen"
+
+[mods.sample_c]
+name = "Riesenstadt"
+
+[mods.sample_d]
+name = "Community-Korrekturen"

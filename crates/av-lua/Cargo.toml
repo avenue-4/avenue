@@ -1,0 +1,29 @@
+[package]
+name = "av-lua"
+version = "0.1.0"
+edition = "2024"
+description = "The game's Lua scripting layer: advisors, tutorials and the script API over the simulation"
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+framework = { path = "../framework" }
+av-image = { path = "../av-image" }
+av-base = { path = "../av-base" }
+graphic = { path = "../graphic" }
+av-win = { path = "../av-win" }
+persist = { path = "../persist" }
+av-scene3d = { path = "../av-scene3d" }
+av-advisors = { path = "../av-advisors" }
+av-audio = { path = "../av-audio" }
+av-automata = { path = "../av-automata" }
+av-disasters = { path = "../av-disasters" }
+av-effects = { path = "../av-effects" }
+av-iface = { path = "../av-iface" }
+av-lib = { path = "../av-lib" }
+av-res = { path = "../av-res" }
+script = { path = "../script" }
+sound = { path = "../sound" }
+
+[lints]
+workspace = true

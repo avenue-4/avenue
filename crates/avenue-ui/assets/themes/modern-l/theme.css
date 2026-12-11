@@ -1,0 +1,50 @@
+/* Modern L: what the tokens cannot say. */
+
+/* One hairline and one soft shadow around the whole L. A `drop-shadow` filter over the dock would say it in one
+   line, but the engine cuts filter shadows at the top and left, so each piece carries its part: the pills a
+   border on their free sides and a shadow that only reaches up, and the stretch of bar between the pills gets
+   both from the spacer above it. */
+.av-shape {
+  border: 1px solid var(--av-outline);
+  border-bottom: 0;
+  box-shadow: 0 -3px 4px -2px rgba(10, 20, 35, 0.2);
+}
+.av-map-dock { border-left: 0; }
+.av-city-dock { border-right: 0; }
+.av-dock-space {
+  align-self: flex-end;
+  height: 1px;
+  background: var(--av-outline);
+  box-shadow: 0 -3px 4px -2px rgba(10, 20, 35, 0.2);
+}
+
+.av-shape { padding: 10px 10px 4px 10px; gap: 10px; }
+.av-well { border-radius: 12px; }
+
+/* The inverted corners where a pill meets the bar: a square that is panel-coloured except for a quarter disc. */
+.av-fillet {
+  display: block;
+  position: absolute;
+  bottom: 0;
+  /* One pixel wider than the curve: it also covers the foot of the pill's border. */
+  width: calc(var(--av-radius) + 1px);
+  height: var(--av-radius);
+  pointer-events: none;
+}
+.av-fillet-right {
+  left: 100%;
+  background: radial-gradient(circle at 100% 0, transparent calc(var(--av-radius) - 1.5px), var(--av-outline) calc(var(--av-radius) - 0.75px), var(--av-panel) calc(var(--av-radius) + 0.25px));
+}
+.av-fillet-left {
+  right: 100%;
+  background: radial-gradient(circle at 0 0, transparent calc(var(--av-radius) - 1.5px), var(--av-outline) calc(var(--av-radius) - 0.75px), var(--av-panel) calc(var(--av-radius) + 0.25px));
+}
+
+.av-root .av-spd.on,
+.av-root .av-mode.on,
+.av-root .av-tool.on {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--av-accent) 55%, transparent);
+}
+.av-root .av-spd, .av-root .av-mode, .av-root .av-cb, .av-root .av-tool {
+  transition: background-color 0.12s;
+}

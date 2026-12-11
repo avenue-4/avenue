@@ -1,0 +1,134 @@
+[workspace]
+# `cargo run --release` from the repository root starts the game.
+default-members = ["crates/avenue"]
+resolver = "3"
+members = [
+    "crates/buildinfo",
+    "crates/av-lua",
+    "crates/av-sim",
+    "crates/av-ui",
+    "crates/av-networks",
+    "crates/av-disasters",
+    "crates/av-terrain",
+    "crates/av-region",
+    "crates/av-render",
+    "crates/av-city",
+    "crates/av-view",
+    "crates/av-automata",
+    "crates/av-advisors",
+    "crates/av-res",
+    "crates/av-effects",
+    "crates/av-audio",
+    "crates/lua50-sys",
+    "crates/script",
+    "crates/framework",
+    "crates/persist",
+    "crates/av-lib",
+    "crates/graphic",
+    "crates/av-image",
+    "crates/av-base",
+    "crates/net",
+    "crates/tools",
+    "crates/sound",
+    "crates/av-sndcodec",
+    "crates/av-win",
+    "crates/av-scene3d",
+    "crates/avenue",
+    "crates/av-api",
+    "crates/av-iface",
+    "crates/av-test",
+    "crates/av-e2e",
+    "crates/av-derive",
+    "crates/av-testkit",
+    "crates/av-core",
+    "crates/av-pure",
+    "crates/dbpf-core",
+    "crates/mod-api",
+    "crates/av-mods",
+    # Tooling, not part of the game: the Code Mode QA server for the agents that fix the game (docs/QA.md).
+    "crates/av-qa",
+    # Tooling, not part of the game: release-mode micro-benchmarks of the engine's hot paths.
+    "crates/av-bench",
+    # The moddable HTML/CSS UI layer (engine-agnostic) and its Blitz backend.
+    "crates/avenue-ui",
+    "crates/avenue-ui-blitz",
+    "crates/avenue-ui-preview",
+    # Tooling, not part of the game: the static verifier the registry, the launcher and the engine run on mod packages.
+    "crates/avenue-scan",
+    # Example code mods for mod authors: built and tested with the workspace, not linked into the game.
+    "examples/mods/monthly_report",
+    "examples/mods/template",
+]
+
+# Metadata every crate inherits (`license.workspace = true`, `repository.workspace = true`).
+[workspace.package]
+license = "GPL-3.0-or-later"
+repository = "https://github.com/avenue-4/avenue"
+
+# Faster builds (owner, 2026-11-14): line tables are enough for panics and backtraces; deps carry no debug info.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+# Dependencies (wgpu, naga, image and audio codecs) optimized: about 2x the frame rate in debug builds,
+# compiled once and cached. Our own crates stay at opt-level 0 for fast incremental builds.
+opt-level = 3
+
+# Readable backtraces in release builds at almost no runtime cost.
+[profile.release]
+debug = "line-tables-only"
+
+# Lints for every crate (each Cargo.toml has `[lints] workspace = true`). The counts per crate and
+# lint are held by `tools/sc4 lints check` (tools/sc4kit/lints.py, baseline lints-baseline.tsv):
+# a count may only go down. Allowed below only what would change the original's behaviour or
+# what is the original's own notation; each line says why.
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+cast_lossless = "warn"
+undocumented_unsafe_blocks = "warn"
+multiple_unsafe_ops_per_block = "warn"
+# 1:1: `a * b + c` -> mul_add rounds once instead of twice; the original's floats round twice.
+suboptimal_flops = "allow"
+imprecise_flops = "allow"
+# 1:1: `!(a < b)` -> `a >= b` differs for NaN; the original's comparisons are kept as written.
+neg_cmp_op_on_partial_ord = "allow"
+# 1:1: exact float equality is what the original compares (ucomiss/ucomisd).
+float_cmp = "allow"
+float_cmp_const = "allow"
+# The original's IDs (GUIDs, IIDs, CLSIDs, message types) are written as the binary has them.
+unreadable_literal = "allow"
+# Port style: functions are named after the original's methods; docs cite addresses, not panics.
+module_name_repetitions = "allow"
+must_use_candidate = "allow"
+return_self_not_must_use = "allow"
+missing_panics_doc = "allow"
+missing_errors_doc = "allow"
+# Port style: functions keep the original's shape, parameters and local names (`x`, `y`, `v14`, ...), so long
+# bodies, many parameters, flag parameters and short or similar names are expected; local items sit where they
+# are used; methods keep the original's receiver even when the body does not read it.
+too_many_lines = "allow"
+too_many_arguments = "allow"
+many_single_char_names = "allow"
+similar_names = "allow"
+fn_params_excessive_bools = "allow"
+struct_excessive_bools = "allow"
+items_after_statements = "allow"
+unused_self = "allow"
+# `framework::cast::*`, the id tables and `use super::*` in test modules are preludes.
+wildcard_imports = "allow"
+# `assert!(x.is_empty())` states the check; the suggested `assert_eq!(x, [] as [T; 0])` needs the full type path.
+assert_is_empty = "allow"
+# `*a.borrow_mut() = b.clone()` clones before it borrows; `clone_from` would hold both `RefCell` borrows at once.
+assigning_clones = "allow"
+# 1:1: these rewrites change results: `midpoint` neither overflows nor rounds the same way, `clamp` panics when
+# min > max and passes NaN through, `is_multiple_of` returns a value where `% 0` panics, and the original's
+# truncated constants are not exactly `PI` or `E`.
+manual_midpoint = "allow"
+manual_clamp = "allow"
+manual_is_multiple_of = "allow"
+approx_constant = "allow"

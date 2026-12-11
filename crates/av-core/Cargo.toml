@@ -1,0 +1,19 @@
+[package]
+name = "av-core"
+version = "0.1.0"
+edition = "2024"
+description = "The game context: service slots by scope, the current context of the game thread and the framework tick"
+license.workspace = true
+repository.workspace = true
+
+# Layer 2 (foundation): only the GZ runtime below it (docs/ARCHITECTURE-TARGET.md 1.1). The slot types are
+# the game's interfaces, so the table itself is instantiated above, in av-iface (av-api), with `services!`.
+[dependencies]
+av-base = { path = "../av-base" }
+framework = { path = "../framework" }
+
+[dev-dependencies]
+libc = "0.2"
+
+[lints]
+workspace = true

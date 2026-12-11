@@ -1,0 +1,21 @@
+<!-- Demand: each zone's demand by wealth, above the line the Sims want more, below it less. -->
+<av-cx-panel view="demand" title="Demand" sub="Above the line Sims want more, below it less">
+  <div class="demand" av-if="demand.length">
+    <div av-for="z in demand" class="dgrp {{ z.id }}">
+      <div class="dg-head"><span class="zone-tag {{ z.id }}">{{ z.id == 'res' ? 'R' : z.id == 'com' ? 'C' : 'I' }}</span>{{ z.label }}</div>
+      <div class="dg-bars">
+        <div av-for="(b, k) in z.bars" class="db" class:all="k == 0">
+          <span class="dv num">{{ b.value > 0 ? '+' : '' }}{{ b.value * 100 | fixed: 0 }}</span>
+          <av-cx-meter value="{{ b.value }}" n="5"/>
+          <span class="dl">{{ b.label }}<br av-if="b.sub"/>{{ b.sub }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="demand" av-if="demand.length == 0">
+    <div av-for="z in [['res', 'Residential', rci.residential, 'R'], ['com', 'Commercial', rci.commercial, 'C'], ['ind', 'Industrial', rci.industrial, 'I']]" class="dgrp {{ z[0] }}">
+      <div class="dg-head"><span class="zone-tag {{ z[0] }}">{{ z[3] }}</span>{{ z[1] }}</div>
+      <div class="dg-bars"><div class="db all"><span class="dv num">{{ z[2] > 0 ? '+' : '' }}{{ z[2] * 100 | fixed: 0 }}</span><av-cx-meter value="{{ z[2] }}" n="5"/><span class="dl">All</span></div></div>
+    </div>
+  </div>
+</av-cx-panel>

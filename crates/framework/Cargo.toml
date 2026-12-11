@@ -1,0 +1,44 @@
+[package]
+name = "framework"
+version = "0.1.0"
+edition = "2024"
+# One integration-test binary (tests/it.rs) instead of one per file: each binary links the whole crate.
+autotests = false
+description = "GZFrame/Rizzo engine framework - COM, messaging, strings, registry"
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+# opendir/readdir/fnmatch/stat: RZFileFindFirst/Next (RZDirectory.cpp.c) call them directly.
+libc = "0.2"
+# The job pool (src/threads.rs), an Avenue addition; the same major avenue and the mods use.
+rayon = "1"
+# `#[av_derive::fakeable]` on the interfaces that live here (cIGZVariant).
+av-derive = { path = "../av-derive" }
+# The RefPack (QFS) coder behind `framework::refpack`; a leaf crate with no dependencies, so no cycle.
+avenue-dbpf = { path = "../dbpf-core" }
+
+# The OS module (src/os): one set of crates per OS.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString", "NSPathUtilities"] }
+objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFString", "CFArray", "CFURL"] }
+objc2-core-services = { version = "0.3", default-features = false, features = ["std", "LaunchServices", "LSInfo"] }
+
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+dirs = "6"
+whoami = "1.6"
+
+[target.'cfg(windows)'.dependencies]
+glob = "0.3"
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_SystemInformation", "Win32_System_Threading"] }
+
+[features]
+# The `#[av_derive::fakeable]` fakes of the framework interfaces, for other crates' tests.
+fakes = []
+
+[[test]]
+name = "it"
+path = "tests/it.rs"
+
+[lints]
+workspace = true

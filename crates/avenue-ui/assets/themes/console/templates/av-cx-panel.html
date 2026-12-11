@@ -1,0 +1,7 @@
+<!-- <av-cx-panel view="opinion" title="..." sub="...">body</av-cx-panel>: the mayor panel, rising from the mayor keys,
+     with its head and the body in a well. -->
+<section class="riser panel mat flush-r" data-panel="{{ props.view }}">
+  <div class="panel-head"><b class="panel-title">{{ props.title }}</b><span class="panel-sub">{{ props.sub }}</span>
+    <av-cx-k key="close-panel" icon="close" title="Close" on:click="set('view', null)"/></div>
+  <div class="panel-body well"><av-slot/></div>
+</section>

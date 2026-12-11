@@ -1,0 +1,36 @@
+[package]
+name = "av-city"
+version = "0.1.0"
+edition = "2024"
+description = "The city object and its managers: occupants, zones, lots, history, dispatch, clock, buildings and features"
+license.workspace = true
+repository.workspace = true
+
+# A domain crate (layer 6): the base, av-api and the engines it drives. Still names the domain crates
+# below it that avenue's city named (av-render, av-sim, av-networks, av-automata,
+# av-effects, av-advisors); those sites go through av-api in the cross-domain pass.
+[dependencies]
+framework = { path = "../framework" }
+av-image = { path = "../av-image" }
+av-base = { path = "../av-base" }
+graphic = { path = "../graphic" }
+av-win = { path = "../av-win" }
+persist = { path = "../persist" }
+av-scene3d = { path = "../av-scene3d" }
+script = { path = "../script" }
+av-api = { path = "../av-api" }
+av-iface = { path = "../av-iface" }
+av-lib = { path = "../av-lib" }
+av-res = { path = "../av-res" }
+av-advisors = { path = "../av-advisors" }
+av-automata = { path = "../av-automata" }
+av-effects = { path = "../av-effects" }
+av-networks = { path = "../av-networks" }
+av-render = { path = "../av-render" }
+av-sim = { path = "../av-sim" }
+
+[dev-dependencies]
+av-testkit = { path = "../av-testkit" }
+
+[lints]
+workspace = true

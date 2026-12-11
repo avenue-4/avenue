@@ -1,0 +1,53 @@
+[package]
+name = "av-win"
+version = "0.1.0"
+edition = "2024"
+# One integration-test binary (tests/it.rs) instead of one per file: each binary links the whole crate.
+autotests = false
+description = "GZFrame GZWin - window tree, window manager and control library (cGZWin, cGZWinMgrBase, cGZWinCtrlMgr, controls)"
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+framework = { path = "../framework" }
+av-core = { path = "../av-core" }
+av-base = { path = "../av-base" }
+sound = { path = "../sound" }
+winit = { version = "0.30", optional = true }
+script = { path = "../script", optional = true }
+tools = { path = "../tools", optional = true }
+graphic = { path = "../graphic", optional = true }
+
+[dev-dependencies]
+persist = { path = "../persist" }
+wgpu = "30"
+pollster = "0.4"
+png = "0.17"
+freetype-rs = { version = "0.38", features = ["bundled"] }
+
+[features]
+default = []
+# winit input adapter: winit events -> the cGZMessage values the three canvas
+# message targets of cGZWinMgrW32 produced from SDL on the Mac.
+winit = ["dep:winit"]
+# script::ui::WinHost on GZWin windows (UI scripts build real window trees).
+script = ["dep:script"]
+# GZWin windows behind the tools crate's window spy.
+tools = ["dep:tools"]
+# Draw through the Graphic crate (cGZDrawContext, cGZDrawSystem, cGZBuffer).
+graphic = ["dep:graphic"]
+
+[[example]]
+name = "gzwin_demo"
+required-features = ["winit"]
+
+[[example]]
+name = "ui_shot"
+required-features = ["script", "graphic"]
+
+[[test]]
+name = "it"
+path = "tests/it.rs"
+
+[lints]
+workspace = true

@@ -1,0 +1,714 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Avenue UI preview</title>
+<style>
+:root {
+  --bg: #0d0f12;
+  --panel: #15181d;
+  --panel-2: #1b1f25;
+  --line: #262b33;
+  --line-2: #323844;
+  --text: #e4e7eb;
+  --muted: #98a1ad;
+  --faint: #6b7480;
+  --accent: #5b9cff;
+  --accent-ink: #0b1526;
+  --ok: #4cc38a;
+  --warn: #f0b44c;
+  --bad: #ff6b6b;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--bg); color: var(--text); font: 13px/1.4 var(--sans);
+  display: grid; grid-template-rows: 40px 1fr 26px; overflow: hidden;
+}
+button, input { font: inherit; color: inherit; }
+button {
+  background: var(--panel-2); border: 1px solid var(--line-2); border-radius: 6px; padding: 4px 10px;
+  cursor: pointer; white-space: nowrap;
+}
+button:hover { border-color: #46505f; background: #222730; }
+button:active { background: #1a1e25; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+button.primary:hover { background: #79afff; }
+button.ghost { background: transparent; border-color: transparent; color: var(--muted); }
+button.ghost:hover { color: var(--text); background: var(--panel-2); }
+input[type=number], input[type=text] {
+  background: var(--bg); border: 1px solid var(--line-2); border-radius: 6px; padding: 4px 8px; width: 100%;
+  -moz-appearance: textfield; appearance: textfield; min-width: 0;
+}
+input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+input:focus { border-color: var(--accent); outline: none; }
+
+/* top bar */
+header {
+  display: flex; align-items: center; gap: 12px; padding: 0 12px; background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.brand { font-weight: 650; letter-spacing: .2px; }
+.brand span { color: var(--muted); font-weight: 500; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex: none; }
+.dot.live { background: var(--ok); box-shadow: 0 0 0 3px rgba(76,195,138,.15); }
+.dot.down { background: var(--bad); }
+header .grow { flex: 1; }
+.chip-toggle[aria-pressed=true] { background: #1d2a40; border-color: var(--accent); color: #cfe0ff; }
+
+/* main area */
+main { display: grid; grid-template-columns: 1fr 340px; min-height: 0; }
+body.collapsed main { grid-template-columns: 1fr 0; }
+body.collapsed aside { display: none; }
+.stage {
+  position: relative; min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center;
+  padding: 16px; overflow: hidden;
+  background:
+    linear-gradient(45deg, #111317 25%, transparent 25%) 0 0/24px 24px,
+    linear-gradient(-45deg, #111317 25%, transparent 25%) 0 0/24px 24px, #0f1114;
+}
+.frame-box { position: relative; max-width: 100%; max-height: 100%; line-height: 0; }
+#frame {
+  display: block; max-width: 100%; max-height: calc(100vh - 66px - 32px); width: auto; height: auto;
+  border-radius: 4px; box-shadow: 0 0 0 1px var(--line), 0 12px 40px rgba(0,0,0,.45); cursor: default;
+  user-select: none; -webkit-user-drag: none; image-rendering: auto; touch-action: none;
+}
+#frame:focus { outline: none; box-shadow: 0 0 0 2px var(--accent), 0 12px 40px rgba(0,0,0,.45); }
+#hitboxes { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+#hitboxes div { position: absolute; border: 1px solid rgba(91,156,255,.75); background: rgba(91,156,255,.07); border-radius: 2px; }
+#hitboxes div.field { border-style: dashed; border-color: rgba(240,180,76,.9); background: rgba(240,180,76,.06); }
+#hitboxes div.hot { border-color: #fff; background: rgba(255,255,255,.12); }
+#hitinfo {
+  position: fixed; z-index: 30; max-width: 420px; padding: 8px 10px; background: rgba(13,15,18,.96);
+  border: 1px solid var(--line-2); border-radius: 6px; font: 12px/1.45 var(--mono); color: var(--text);
+  pointer-events: none; display: none; white-space: pre-wrap; word-break: break-word;
+}
+#errors {
+  position: absolute; left: 16px; right: 16px; top: 16px; z-index: 20; display: none;
+  background: rgba(58,16,20,.96); border: 1px solid #8a2b33; border-radius: 8px; color: #ffd9d9;
+  box-shadow: 0 10px 30px rgba(0,0,0,.5); max-height: 45%; overflow: auto;
+}
+#errors.show { display: block; }
+#errors .head { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid #6d232a; font-weight: 600; }
+#errors .head .grow { flex: 1; }
+#errors ul { margin: 0; padding: 8px 12px 10px 28px; font: 12px/1.5 var(--mono); }
+#errors li { margin: 2px 0; }
+#errors li b { color: #fff; font-weight: 600; }
+#errors .note { padding: 0 12px 10px; color: #ffb3b3; font-size: 12px; }
+#empty { color: var(--muted); font-size: 14px; }
+
+/* sidebar */
+aside { background: var(--panel); border-left: 1px solid var(--line); overflow-y: auto; min-height: 0; }
+details { border-bottom: 1px solid var(--line); }
+summary {
+  list-style: none; cursor: pointer; padding: 10px 14px; font-weight: 600; font-size: 12px; letter-spacing: .6px;
+  text-transform: uppercase; color: var(--muted); display: flex; align-items: center; gap: 8px; user-select: none;
+}
+summary::-webkit-details-marker { display: none; }
+summary::before {
+  content: ""; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg); transition: transform .12s;
+}
+details[open] > summary::before { transform: rotate(45deg); }
+summary:hover { color: var(--text); }
+.section { padding: 2px 14px 14px; display: grid; gap: 10px; }
+.row { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 8px; }
+.row > label, .label { color: var(--muted); font-size: 12px; }
+.seg { display: flex; flex-wrap: wrap; gap: 4px; }
+.seg button { padding: 3px 9px; font-size: 12px; border-radius: 5px; }
+.seg button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.inline { display: flex; gap: 6px; align-items: center; }
+.inline input { flex: 1; }
+.switch { display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; }
+.switch input {
+  appearance: none; -webkit-appearance: none; width: 32px; height: 18px; border-radius: 9px; background: #2a3039;
+  border: 1px solid var(--line-2); position: relative; cursor: pointer; flex: none; margin: 0; transition: background .12s;
+}
+.switch input::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%;
+  background: #c9cfd8; transition: transform .12s;
+}
+.switch input:checked { background: var(--accent); border-color: var(--accent); }
+.switch input:checked::after { transform: translateX(14px); background: #fff; }
+.switch span { color: var(--text); }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 18px; background: transparent; margin: 0; }
+input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: #2a3039; }
+input[type=range]::-moz-range-track { height: 4px; border-radius: 2px; background: #2a3039; }
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #e4e7eb; margin-top: -5px;
+  border: 2px solid var(--accent);
+}
+input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: #e4e7eb; border: 2px solid var(--accent); }
+.rci { display: grid; grid-template-columns: 16px 1fr 44px; gap: 8px; align-items: center; }
+.rci b { font: 600 12px var(--mono); }
+.rci b.r { color: #6fd08c; } .rci b.c { color: #6fb2ff; } .rci b.i { color: #f2c35b; }
+.rci output { font: 12px var(--mono); color: var(--muted); text-align: right; }
+#scene-filter { margin-bottom: 6px; }
+#scenes {
+  max-height: 232px; overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--bg);
+}
+#scenes button {
+  display: flex; justify-content: space-between; gap: 8px; width: 100%; text-align: left; border: 0; border-radius: 0;
+  background: transparent; padding: 5px 10px; border-bottom: 1px solid #1a1d23; color: var(--text);
+}
+#scenes button:last-child { border-bottom: 0; }
+#scenes button small { color: var(--faint); font-size: 11px; overflow: hidden; text-overflow: ellipsis; }
+#scenes button:hover { background: #1a1e25; }
+#scenes button[aria-pressed=true] { background: #1d2a40; box-shadow: inset 3px 0 0 var(--accent); }
+#log {
+  list-style: none; margin: 0; padding: 0; max-height: 260px; overflow-y: auto; font: 12px/1.45 var(--mono);
+  border: 1px solid var(--line); border-radius: 6px; background: var(--bg);
+}
+#log li { padding: 4px 8px; border-bottom: 1px solid #1a1d23; word-break: break-word; }
+#log li:last-child { border-bottom: 0; }
+#log li .fx { color: var(--muted); }
+#log li.unwired { color: var(--faint); }
+#log li.unwired .fx { color: var(--faint); }
+#log li.empty { color: var(--faint); font-family: var(--sans); }
+.hint { color: var(--faint); font-size: 12px; }
+kbd { font: 11px var(--mono); border: 1px solid var(--line-2); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; color: var(--muted); }
+
+/* status bar */
+footer {
+  display: flex; align-items: center; gap: 14px; padding: 0 12px; background: var(--panel); border-top: 1px solid var(--line);
+  font: 12px var(--mono); color: var(--muted); white-space: nowrap; overflow: hidden;
+}
+footer .grow { flex: 1; }
+footer .bad { color: var(--bad); }
+#toast {
+  position: fixed; bottom: 38px; left: 50%; transform: translateX(-50%); background: #2a1418; color: #ffd0d0;
+  border: 1px solid #7a2a33; border-radius: 6px; padding: 6px 12px; display: none; z-index: 40; font-size: 12px;
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="dot" id="live" title="Live connection"></div>
+  <div class="brand">Avenue <span>UI preview</span></div>
+  <div class="grow"></div>
+  <button class="chip-toggle" id="hit-toggle" aria-pressed="false" title="Outline every clickable element (H)">Hitboxes</button>
+  <button id="reload" title="Load the theme again">Reload theme</button>
+  <button class="ghost" id="side-toggle" title="Show or hide the sidebar">Sidebar</button>
+</header>
+<main>
+  <section class="stage" id="stage">
+    <div id="errors" role="alert">
+      <div class="head"><span id="errors-title">Theme problems</span><span class="grow"></span>
+        <button class="ghost" id="errors-hide" title="Hide until the next change">Hide</button></div>
+      <ul id="errors-list"></ul>
+      <div class="note" id="errors-note"></div>
+    </div>
+    <div class="frame-box" id="frame-box">
+      <img id="frame" tabindex="0" alt="The HUD as the game would draw it" draggable="false">
+      <div id="hitboxes"></div>
+    </div>
+    <div id="empty">Connecting to the preview&hellip;</div>
+  </section>
+  <aside id="side">
+    <details open>
+      <summary>Scene</summary>
+      <div class="section">
+        <div>
+          <input type="text" id="scene-filter" placeholder="Filter scenes" autocomplete="off" spellcheck="false">
+          <div id="scenes" role="listbox"></div>
+        </div>
+      </div>
+    </details>
+    <details open>
+      <summary>Display</summary>
+      <div class="section">
+        <div class="row"><label>Resolution</label>
+          <div class="seg" id="sizes">
+            <button data-size="1280x720x1">1280&times;720</button>
+            <button data-size="1280x1024x1">1280&times;1024</button>
+            <button data-size="1920x1080x1">1920&times;1080</button>
+            <button data-size="2560x1440x2">2560&times;1440 @2x</button>
+          </div>
+        </div>
+        <div class="row"><label>Custom</label>
+          <div class="inline">
+            <input type="number" id="w" min="1" max="8192" title="Width in logical pixels">
+            <input type="number" id="h" min="1" max="8192" title="Height in logical pixels">
+            <input type="number" id="s" min="1" max="4" title="Scale" style="max-width:48px">
+            <button id="size-apply">Set</button>
+          </div>
+        </div>
+        <div class="row"><label>Language</label>
+          <div class="seg" id="langs">
+            <button data-lang="en">en</button><button data-lang="pt-BR">pt-BR</button><button data-lang="es">es</button>
+            <button data-lang="de">de</button><button data-lang="ru">ru</button><button data-lang="zh-CN">zh-CN</button>
+          </div>
+        </div>
+        <div class="row"><label>HUD layout</label>
+          <div class="seg" id="layouts">
+            <button data-layout="horizontal">Horizontal</button><button data-layout="vertical">Vertical</button>
+          </div>
+        </div>
+        <label class="switch"><span>Night</span><input type="checkbox" id="night"></label>
+        <label class="switch"><span>Show FPS</span><input type="checkbox" id="fps"></label>
+      </div>
+    </details>
+    <details open>
+      <summary>City</summary>
+      <div class="section">
+        <div class="row"><label>Speed</label>
+          <div class="seg" id="speeds">
+            <button data-speed="0">Pause</button><button data-speed="1">1</button><button data-speed="2">2</button><button data-speed="3">3</button>
+          </div>
+        </div>
+        <label class="switch"><span>Simulate a running city</span><input type="checkbox" id="simulate"></label>
+        <div class="row"><label>Funds</label>
+          <div class="inline"><input type="number" id="funds" step="1000"><button id="funds-set">Set</button></div></div>
+        <div class="row"><label>Population</label>
+          <div class="inline"><input type="number" id="pop" step="100" min="0"><button id="pop-set">Set</button></div></div>
+        <div class="row"><label>Date</label>
+          <div class="inline"><input type="number" id="year" min="1" max="9999" title="Year">
+            <input type="number" id="month" min="1" max="12" title="Month" style="max-width:56px"><button id="date-set">Set</button></div></div>
+        <div class="label">Demand</div>
+        <div class="rci"><b class="r">R</b><input type="range" id="rci-r" min="-1" max="1" step="0.05"><output id="rci-r-v">0</output></div>
+        <div class="rci"><b class="c">C</b><input type="range" id="rci-c" min="-1" max="1" step="0.05"><output id="rci-c-v">0</output></div>
+        <div class="rci"><b class="i">I</b><input type="range" id="rci-i" min="-1" max="1" step="0.05"><output id="rci-i-v">0</output></div>
+      </div>
+    </details>
+    <details>
+      <summary>Region jobs</summary>
+      <div class="section">
+        <label class="switch"><span>Giant City available</span><input type="checkbox" id="giant"></label>
+        <label class="switch"><span>Fail the next job</span><input type="checkbox" id="fail"></label>
+        <div class="row"><label>Advance time</label>
+          <div class="seg"><button data-tick="0.5">0.5 s</button><button data-tick="2">2 s</button><button data-tick="10">10 s</button></div></div>
+      </div>
+    </details>
+    <details open>
+      <summary>Action log</summary>
+      <div class="section">
+        <ul id="log"><li class="empty">Clicks on the HUD show here.</li></ul>
+        <div class="inline"><span class="hint grow">Grey: the game would not act on it.</span><button class="ghost" id="log-clear">Clear</button></div>
+      </div>
+    </details>
+    <details>
+      <summary>Keys</summary>
+      <div class="section hint">
+        <div>Click the picture to give it the keyboard. Typing goes to the focused field; otherwise
+          <kbd>0</kbd>&ndash;<kbd>3</kbd> set the speed, <kbd>P</kbd> pauses and <kbd>Esc</kbd> cancels the tool, as in the game.</div>
+        <div><kbd>H</kbd> outlines the hitboxes while the picture does not have the keyboard.</div>
+      </div>
+    </details>
+  </aside>
+</main>
+<footer>
+  <span id="st-version">v0</span><span id="st-reload">reload #0</span><span id="st-size">&ndash;</span>
+  <span id="st-theme">&ndash;</span><span id="st-locale">&ndash;</span><span class="grow"></span>
+  <span id="st-scene">&ndash;</span><span id="st-conn">connecting</span>
+</footer>
+<div id="hitinfo"></div>
+<div id="toast"></div>
+<script>
+"use strict";
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var img = $("frame");
+  var state = null;
+  var version = 0;
+  var loading = false;
+  var wanted = 0;
+  var hitboxes = [];
+  var showHits = false;
+  var hiddenErrors = "";
+  var LOG_MAX = 200;
+
+  function toast(text) {
+    var t = $("toast");
+    t.textContent = text;
+    t.style.display = "block";
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(function () { t.style.display = "none"; }, 3500);
+  }
+
+  function post(path, body) {
+    return fetch(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (data) {
+        if (!r.ok) { toast(data.error || ("HTTP " + r.status)); }
+        return data;
+      });
+    }).catch(function () { toast("The preview is not answering"); return {}; });
+  }
+
+  function getJson(path) {
+    return fetch(path).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+  }
+
+  // ---- Frames: one image in flight, the newest version wins.
+  function showFrame(v) {
+    if (v <= version && img.src) { return; }
+    if (loading) { wanted = Math.max(wanted, v); return; }
+    loading = true;
+    img.src = "/api/frame.png?v=" + v;
+    version = v;
+  }
+  img.addEventListener("load", function () {
+    loading = false;
+    $("empty").style.display = "none";
+    if (wanted > version) { var next = wanted; wanted = 0; showFrame(next); }
+    if (showHits) { loadHitboxes(); }
+  });
+  img.addEventListener("error", function () { loading = false; });
+
+  // ---- Input: one queue, in order; pointer moves and wheel steps are merged while a request is out.
+  var queue = [];
+  var sending = false;
+  function enqueue(path, body) {
+    var last = queue[queue.length - 1];
+    if (path === "/api/input" && last && last.path === "/api/input" && last.body.length < 64) {
+      var prev = last.body[last.body.length - 1];
+      if (prev && prev.type === "move" && body.type === "move") { last.body[last.body.length - 1] = body; }
+      else if (prev && prev.type === "wheel" && body.type === "wheel") { prev.dx += body.dx; prev.dy += body.dy; prev.x = body.x; prev.y = body.y; }
+      else { last.body.push(body); }
+    } else {
+      queue.push({ path: path, body: path === "/api/input" ? [body] : body });
+    }
+    pump();
+  }
+  function pump() {
+    if (sending || !queue.length) { return; }
+    sending = true;
+    var item = queue.shift();
+    post(item.path, item.body).then(function () { sending = false; pump(); });
+  }
+
+  function framePoint(e) {
+    var r = img.getBoundingClientRect();
+    var sx = img.naturalWidth / (r.width || 1);
+    var sy = img.naturalHeight / (r.height || 1);
+    return { x: Math.round((e.clientX - r.left) * sx * 10) / 10, y: Math.round((e.clientY - r.top) * sy * 10) / 10 };
+  }
+  var BUTTONS = ["primary", "middle", "secondary"];
+  img.addEventListener("pointermove", function (e) {
+    var p = framePoint(e);
+    enqueue("/api/input", { type: "move", x: p.x, y: p.y });
+    if (showHits) { hoverHit(p, e); }
+  });
+  img.addEventListener("pointerdown", function (e) {
+    img.focus();
+    img.setPointerCapture(e.pointerId);
+    var p = framePoint(e);
+    enqueue("/api/input", { type: "down", x: p.x, y: p.y, button: BUTTONS[e.button] || "primary" });
+    e.preventDefault();
+  });
+  img.addEventListener("pointerup", function (e) {
+    var p = framePoint(e);
+    enqueue("/api/input", { type: "up", x: p.x, y: p.y, button: BUTTONS[e.button] || "primary" });
+  });
+  img.addEventListener("pointerleave", function () {
+    enqueue("/api/input", { type: "leave" });
+    $("hitinfo").style.display = "none";
+  });
+  img.addEventListener("wheel", function (e) {
+    e.preventDefault();
+    var unit = e.deltaMode === 1 ? 16 : (e.deltaMode === 2 ? 400 : 1);
+    var p = framePoint(e);
+    enqueue("/api/input", { type: "wheel", x: p.x, y: p.y, dx: e.deltaX * unit, dy: e.deltaY * unit });
+  }, { passive: false });
+  img.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  img.addEventListener("dragstart", function (e) { e.preventDefault(); });
+
+  var NAMED = { Backspace: 1, Delete: 1, ArrowLeft: 1, ArrowRight: 1, Home: 1, End: 1, Escape: 1, Enter: 1 };
+  img.addEventListener("keydown", function (e) {
+    if ((e.metaKey || e.ctrlKey) && (e.key === "v" || e.key === "c" || e.key === "r" || e.key === "l")) { return; }
+    if (NAMED[e.key] || e.key.length === 1) {
+      e.preventDefault();
+      enqueue("/api/key", { key: e.key, ctrl: e.ctrlKey, meta: e.metaKey, shift: e.shiftKey, alt: e.altKey });
+    }
+  });
+  img.addEventListener("paste", function (e) {
+    var text = (e.clipboardData && e.clipboardData.getData("text")) || "";
+    if (text) { e.preventDefault(); enqueue("/api/type", { text: text.slice(0, 256) }); }
+  });
+  document.addEventListener("paste", function (e) {
+    if (document.activeElement !== img) { return; }
+    var text = (e.clipboardData && e.clipboardData.getData("text")) || "";
+    if (text) { e.preventDefault(); enqueue("/api/type", { text: text.slice(0, 256) }); }
+  });
+
+  // ---- Hitboxes.
+  function loadHitboxes() {
+    getJson("/api/hitboxes").then(function (list) {
+      if (!list) { return; }
+      hitboxes = list;
+      drawHitboxes();
+    });
+  }
+  function drawHitboxes() {
+    var layer = $("hitboxes");
+    layer.textContent = "";
+    if (!showHits || !img.naturalWidth) { return; }
+    var k = img.clientWidth / img.naturalWidth;
+    hitboxes.forEach(function (h, i) {
+      var d = document.createElement("div");
+      d.style.left = (h.rect[0] * k) + "px";
+      d.style.top = (h.rect[1] * k) + "px";
+      d.style.width = Math.max(1, h.rect[2] * k) + "px";
+      d.style.height = Math.max(1, h.rect[3] * k) + "px";
+      if ((h.actions || []).every(function (a) { return a.indexOf("click=") !== 0 && a.indexOf("wheel=") !== 0; })) { d.className = "field"; }
+      d.dataset.index = i;
+      layer.appendChild(d);
+    });
+  }
+  function hoverHit(p, e) {
+    var best = -1, area = Infinity;
+    hitboxes.forEach(function (h, i) {
+      var r = h.rect;
+      if (p.x >= r[0] && p.y >= r[1] && p.x < r[0] + r[2] && p.y < r[1] + r[3] && r[2] * r[3] < area) { best = i; area = r[2] * r[3]; }
+    });
+    var boxes = $("hitboxes").children;
+    for (var i = 0; i < boxes.length; i++) { boxes[i].classList.toggle("hot", i === best); }
+    var info = $("hitinfo");
+    if (best < 0) { info.style.display = "none"; return; }
+    var h = hitboxes[best];
+    var name = h.tag + (h.id ? "#" + h.id : "") + (h.class ? "." + h.class.trim().split(/\s+/).join(".") : "");
+    info.textContent = name + (h.text ? "\n“" + h.text.trim().slice(0, 80) + "”" : "") + "\n" + (h.actions || []).join("\n");
+    info.style.display = "block";
+    var x = Math.min(e.clientX + 14, window.innerWidth - info.offsetWidth - 8);
+    var y = Math.min(e.clientY + 14, window.innerHeight - info.offsetHeight - 8);
+    info.style.left = x + "px";
+    info.style.top = y + "px";
+  }
+  function setHits(on) {
+    showHits = on;
+    $("hit-toggle").setAttribute("aria-pressed", String(on));
+    if (on) { loadHitboxes(); } else { $("hitboxes").textContent = ""; $("hitinfo").style.display = "none"; }
+  }
+  $("hit-toggle").addEventListener("click", function () { setHits(!showHits); });
+  window.addEventListener("resize", drawHitboxes);
+  document.addEventListener("keydown", function (e) {
+    if (document.activeElement === img || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) { return; }
+    if (e.key === "h" || e.key === "H") { setHits(!showHits); }
+  });
+
+  // ---- Errors.
+  function showErrors(errors, sassDisabled) {
+    errors = errors || [];
+    var key = JSON.stringify(errors) + sassDisabled;
+    var box = $("errors");
+    if (!errors.length && !sassDisabled) { box.classList.remove("show"); hiddenErrors = ""; return; }
+    if (key === hiddenErrors) { return; }
+    var list = $("errors-list");
+    list.textContent = "";
+    errors.forEach(function (e) {
+      var li = document.createElement("li");
+      var b = document.createElement("b");
+      b.textContent = (e.source || "theme") + (e.file ? "/" + e.file : "") + (e.line ? ":" + e.line : "");
+      li.appendChild(b);
+      li.appendChild(document.createTextNode(": " + e.message));
+      list.appendChild(li);
+    });
+    $("errors-title").textContent = errors.length === 1 ? "1 theme problem" : errors.length + " theme problems";
+    $("errors-note").textContent = sassDisabled
+      ? "Sass is switched off: earlier compiles did not finish. Restart avenue ui preview to turn Sass back on." : "";
+    box.dataset.key = key;
+    box.classList.add("show");
+  }
+  $("errors-hide").addEventListener("click", function () { hiddenErrors = $("errors").dataset.key || ""; $("errors").classList.remove("show"); });
+
+  // ---- Log.
+  function fmtArgs(args) {
+    if (args === undefined || args === null) { return ""; }
+    if (Array.isArray(args)) { return args.map(function (a) { return JSON.stringify(a); }).join(", "); }
+    return JSON.stringify(args);
+  }
+  function addLog(entry) {
+    var log = $("log");
+    var first = log.firstChild;
+    if (first && first.classList && first.classList.contains("empty")) { log.textContent = ""; }
+    var li = document.createElement("li");
+    if (entry.wired === false) { li.className = "unwired"; }
+    li.textContent = entry.name + "(" + fmtArgs(entry.args) + ")";
+    var fx = document.createElement("span");
+    fx.className = "fx";
+    fx.textContent = " → " + (entry.effect || (entry.wired === false ? "not wired" : "ok"));
+    li.appendChild(fx);
+    log.insertBefore(li, log.firstChild);
+    while (log.children.length > LOG_MAX) { log.removeChild(log.lastChild); }
+  }
+  $("log-clear").addEventListener("click", function () { $("log").innerHTML = '<li class="empty">Clicks on the HUD show here.</li>'; });
+
+  // ---- State into the sidebar.
+  function pressed(container, attr, value) {
+    var buttons = container.querySelectorAll("button");
+    for (var i = 0; i < buttons.length; i++) { buttons[i].setAttribute("aria-pressed", String(buttons[i].getAttribute(attr) === String(value))); }
+  }
+  function fill(id, value) {
+    var el = $(id);
+    if (document.activeElement !== el && value !== undefined && value !== null) { el.value = value; }
+  }
+  function applyState(s) {
+    if (!s) { return; }
+    state = s;
+    var snap = s.snapshot || {};
+    var size = s.size || {};
+    pressed($("speeds"), "data-speed", snap.speed);
+    pressed($("langs"), "data-lang", s.locale);
+    pressed($("layouts"), "data-layout", snap.hudLayout === "vertical" ? "vertical" : "horizontal");
+    pressed($("sizes"), "data-size", size.width + "x" + size.height + "x" + size.scale);
+    $("night").checked = !!s.night;
+    $("simulate").checked = !!s.simulate;
+    $("fps").checked = !!snap.showFps;
+    $("giant").checked = !!(snap.region && snap.region.largeCityAvailable);
+    fill("w", size.width); fill("h", size.height); fill("s", size.scale);
+    fill("funds", snap.funds && snap.funds.balance);
+    fill("pop", snap.city && snap.city.population);
+    fill("year", snap.date && snap.date.year);
+    fill("month", snap.date && snap.date.month);
+    [["r", "residential"], ["c", "commercial"], ["i", "industrial"]].forEach(function (k) {
+      var v = snap.rci ? snap.rci[k[1]] : 0;
+      if (document.activeElement !== $("rci-" + k[0])) { $("rci-" + k[0]).value = v; }
+      $("rci-" + k[0] + "-v").textContent = (+v).toFixed(2);
+    });
+    pressed($("scenes"), "data-scene", s.scene);
+    $("st-version").textContent = "v" + s.version;
+    $("st-reload").textContent = "reload #" + s.reloads;
+    $("st-size").textContent = size.width + "×" + size.height + "@" + size.scale + "x";
+    $("st-theme").textContent = (s.theme && (s.theme.id || s.theme.name)) || "-";
+    $("st-locale").textContent = s.locale || "-";
+    $("st-scene").textContent = s.scene || "-";
+    showErrors(s.errors, s.sassDisabled);
+  }
+  var stateBusy = false, stateAgain = false;
+  function refreshState() {
+    if (stateBusy) { stateAgain = true; return; }
+    stateBusy = true;
+    getJson("/api/state").then(function (s) {
+      stateBusy = false;
+      applyState(s);
+      if (s && s.version > version) { showFrame(s.version); }
+      if (stateAgain) { stateAgain = false; refreshState(); }
+    });
+  }
+
+  // ---- Scenes.
+  var sceneList = [];
+  function drawScenes() {
+    var filter = $("scene-filter").value.trim().toLowerCase();
+    var box = $("scenes");
+    box.textContent = "";
+    sceneList.filter(function (s) {
+      return !filter || s.name.indexOf(filter) >= 0 || (s.title || "").toLowerCase().indexOf(filter) >= 0 ||
+        (s.aliases || []).some(function (a) { return a.indexOf(filter) >= 0; });
+    }).forEach(function (s) {
+      var b = document.createElement("button");
+      b.setAttribute("data-scene", s.name);
+      b.setAttribute("role", "option");
+      var name = document.createElement("span");
+      name.textContent = s.name;
+      var title = document.createElement("small");
+      title.textContent = s.title || "";
+      b.appendChild(name);
+      b.appendChild(title);
+      b.addEventListener("click", function () { action({ action: "scene", name: s.name }); });
+      box.appendChild(b);
+    });
+    if (state) { pressed(box, "data-scene", state.scene); }
+  }
+  $("scene-filter").addEventListener("input", drawScenes);
+
+  // ---- Sidebar actions.
+  function action(body) { return post("/api/action", body).then(refreshState); }
+  function delegate(id, attr, make) {
+    $(id).addEventListener("click", function (e) {
+      var b = e.target.closest("button");
+      if (b && b.hasAttribute(attr)) { action(make(b.getAttribute(attr))); }
+    });
+  }
+  delegate("sizes", "data-size", function (v) { var p = v.split("x"); return { action: "resize", width: +p[0], height: +p[1], scale: +p[2] }; });
+  delegate("langs", "data-lang", function (v) { return { action: "lang", value: v }; });
+  delegate("layouts", "data-layout", function (v) { return { action: "layout", value: v }; });
+  delegate("speeds", "data-speed", function (v) { return { action: "call", name: "sim.setSpeed", args: [+v] }; });
+  document.querySelectorAll("[data-tick]").forEach(function (b) {
+    b.addEventListener("click", function () { action({ action: "tick", seconds: +b.getAttribute("data-tick") }); });
+  });
+  $("size-apply").addEventListener("click", function () {
+    action({ action: "resize", width: +$("w").value, height: +$("h").value, scale: +$("s").value || 1 });
+  });
+  $("night").addEventListener("change", function (e) { action({ action: "night", on: e.target.checked }); });
+  $("fps").addEventListener("change", function (e) { action({ action: "showFps", on: e.target.checked }); });
+  $("simulate").addEventListener("change", function (e) { action({ action: "simulate", on: e.target.checked }); });
+  $("giant").addEventListener("change", function (e) { action({ action: "largeCity", available: e.target.checked }); });
+  $("fail").addEventListener("change", function (e) { action({ action: "failNextJob", on: e.target.checked }); });
+  $("funds-set").addEventListener("click", function () { action({ action: "funds", balance: Math.round(+$("funds").value) }); });
+  $("pop-set").addEventListener("click", function () { action({ action: "population", value: Math.round(+$("pop").value) }); });
+  $("date-set").addEventListener("click", function () { action({ action: "date", year: Math.round(+$("year").value), month: Math.round(+$("month").value) }); });
+  ["funds", "pop", "year", "month", "w", "h", "s"].forEach(function (id) {
+    $(id).addEventListener("keydown", function (e) {
+      if (e.key !== "Enter") { return; }
+      var target = { funds: "funds-set", pop: "pop-set", year: "date-set", month: "date-set" }[id] || "size-apply";
+      $(target).click();
+    });
+  });
+  var rciTimer = 0;
+  ["r", "c", "i"].forEach(function (k) {
+    $("rci-" + k).addEventListener("input", function (e) {
+      $("rci-" + k + "-v").textContent = (+e.target.value).toFixed(2);
+      clearTimeout(rciTimer);
+      rciTimer = setTimeout(function () {
+        action({ action: "rci", r: +$("rci-r").value, c: +$("rci-c").value, i: +$("rci-i").value });
+      }, 60);
+    });
+  });
+  $("reload").addEventListener("click", function () { action({ action: "reload" }); });
+  $("side-toggle").addEventListener("click", function () {
+    document.body.classList.toggle("collapsed");
+    setTimeout(drawHitboxes, 0);
+  });
+
+  // ---- Live events.
+  function connect() {
+    var events = new EventSource("/events");
+    events.addEventListener("open", function () {
+      $("live").className = "dot live";
+      $("st-conn").textContent = "live";
+      $("st-conn").className = "";
+      refreshState();
+    });
+    events.addEventListener("error", function () {
+      $("live").className = "dot down";
+      $("st-conn").textContent = "reconnecting";
+      $("st-conn").className = "bad";
+    });
+    events.addEventListener("frame", function (e) {
+      var data = JSON.parse(e.data);
+      showFrame(data.version);
+      refreshState();
+    });
+    events.addEventListener("reload", function (e) {
+      var data = JSON.parse(e.data);
+      hiddenErrors = "";
+      showErrors(data.errors, state && state.sassDisabled);
+      refreshState();
+    });
+    events.addEventListener("log", function (e) { addLog(JSON.parse(e.data)); });
+    events.addEventListener("error", function (e) {
+      if (!e.data) { return; }
+      var data = JSON.parse(e.data);
+      toast(data.message || "error");
+    });
+  }
+
+  getJson("/api/scenes").then(function (list) { sceneList = list || []; drawScenes(); });
+  getJson("/api/state").then(function (s) {
+    applyState(s);
+    if (s) { showFrame(s.version); (s.log || []).forEach(addLog); }
+  });
+  connect();
+})();
+</script>
+</body>
+</html>

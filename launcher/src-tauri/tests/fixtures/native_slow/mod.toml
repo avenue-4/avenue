@@ -1,0 +1,11 @@
+id = "slow_native"
+name = "slow_native"
+version = "0.1.0"
+authors = ["Avenue"]
+description = "A launcher native-build test fixture."
+api = "1.0"
+kind = "native"
+
+# Built by the launcher from this source.
+[native]
+build = "source"

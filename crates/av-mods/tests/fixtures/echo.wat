@@ -1,0 +1,15 @@
+;; A guest that subscribes to Month, asks for 1% of a tick and answers the three bytes "OK!" to every call.
+(module
+  (import "host" "subscribe" (func $subscribe (param i32)))
+  (import "host" "share" (func $share (param f32)))
+  (memory (export "memory") 1)
+  (func (export "mod_alloc") (param i32) (result i32) (i32.const 8192))
+  (func (export "mod_free") (param i32 i32))
+  (data (i32.const 1024) "OK!")
+  (func (export "mod_api") (result i32) (i32.const 0x10000))
+  (func (export "mod_register")
+    (call $subscribe (i32.const 2))
+    (call $share (f32.const 0.01)))
+  (func (export "mod_call") (param i32 i32 i32) (result i64)
+    (i64.or (i64.shl (i64.const 1024) (i64.const 32)) (i64.const 3)))
+  (func (export "mod_job") (param i32 i32 i32)))

@@ -1,0 +1,95 @@
+/* Default theme region view. Deliberately small: the region fills the screen, one strip runs along the top and one plate of
+   keys hangs from its middle. City tags and the card's spot come from the game as positions; the grid and the picked
+   tile's tint are the map's own. */
+
+/* The hanging plate's keys are the city's keycaps at a smaller size; the plate is sized around them (6 keys, 2 grooves)
+   and centred on the screen. */
+.cx-region { --cap: 44px; --cap-icon: 26px; --key-gap: 10px; --menu-w: calc(6 * var(--cap) + 7 * var(--key-gap) + 40px);
+  --hang-h: 64px; --tag-bg: rgba(18, 23, 32, 0.8); }
+
+/* City name tag: a small smoked plate on a stem, centred over the city. */
+.tags { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+.av-root .tag { flex: none; display: flex; flex-direction: column; align-items: center; pointer-events: auto; }
+.tag .plate { display: flex; flex-direction: column; align-items: center; padding: 4px 10px 5px; border-radius: 7px;
+  background: linear-gradient(rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0)), var(--tag-bg);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 3px 8px rgba(0, 0, 0, 0.45); white-space: nowrap; }
+.tag b { font-size: 14px; font-weight: 600; line-height: 16px; }
+.tag .plate span { font-size: 12px; line-height: 14px; color: var(--ink-dim); }
+.tag .stem { width: 2px; height: 14px; background: linear-gradient(rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.25)); }
+.tag .dot { width: 8px; height: 8px; margin-top: -1px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.35); }
+.tag:hover .plate { background: linear-gradient(rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04)), var(--tag-bg); }
+
+/* City card: the query plate (see hud.css), pinned to the picked tile. */
+.card-pin { z-index: 14; }
+/* Near the top of the screen the card hangs below the picked tile instead, its tail running up to the reticle. */
+.card-pin.below { align-items: flex-start; }
+.card-pin.below .rcard { margin: 70px 0 0 -151px; }
+.card-pin.below .q-tail { top: auto; bottom: 100%;
+  background: linear-gradient(rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.8)); }
+.card-pin.below .q-dot { top: auto; bottom: calc(100% + 43px); }
+/* The card stays inside the screen: --px is the tile's x, and the card slides sideways (its tail and dot stay on the
+   tile) when centring it on the tile would push it past 12px from either edge. */
+.cx-region .card-pin .rcard { --cm: clamp(calc(12px - var(--px)), -151px, calc(100vw - 314px - var(--px))); margin-left: var(--cm); }
+.cx-region .card-pin .q-tail { left: calc(-1px - var(--cm)); }
+/* A small crisp dot marks the tile, where the city card's reticle would be too heavy over the land. */
+.q-dot { position: absolute; left: calc(-5px - var(--cm)); top: calc(100% + 43px); width: 10px; height: 10px; border-radius: 50%;
+  background: #fff; box-shadow: 0 0 0 2px rgba(8, 10, 14, 0.55), 0 1px 4px rgba(0, 0, 0, 0.5); }
+.rc-body { display: flex; flex-direction: column; gap: 6px; }
+.rc-body p { margin: 0; font-size: 13px; line-height: 1.4; color: var(--body-text); }
+.rc-mix { display: flex; height: 8px; border-radius: 2px; overflow: hidden; box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.4); }
+.rc-mix i { height: 100%; }
+.rc-mix .res { background: var(--res); } .rc-mix .com { background: var(--com); } .rc-mix .ind { background: var(--ind); }
+.av-root .rc-actions .btn { height: 34px; flex: 1.3 1 0; padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.rc-actions .btn .av-icon { width: 18px; height: 18px; }
+.av-root .rc-actions .gbtn { flex: 1 1 0; }
+
+/* Top strip: the city's strip turned over to run along the top edge. */
+.strip.top { top: 0; bottom: auto; padding: 0 10px 2px;
+  background: var(--grain), linear-gradient(var(--mat-low), var(--mat));
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.05), 0 6px 14px -6px rgba(0, 0, 0, 0.45); }
+.s-region b { font-size: 15px; font-weight: 600; }
+.s-region span { font-size: 13px; color: var(--ink-dim); }
+/* A converted region: a small engraved plate by its name, not a lit one. */
+.s-region .mega-badge { display: inline-flex; align-items: center; gap: 5px; margin-left: 4px; padding: 1px 8px 1px 5px; border-radius: 4px;
+  font-size: 12px; font-weight: 500; color: var(--label); background: rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 1px 0 rgba(0, 0, 0, 0.5); }
+/* The way to convert one: a raised key with its icon and words, after the readouts. */
+.av-root .strip.top .mega-city { height: 34px; padding: 0 12px 0 8px; gap: 8px; font-size: 14px; font-weight: 500; white-space: nowrap; }
+.dialog-body .mega-state { font-size: 14px; color: var(--label); }
+.dialog-body .mega-state.bad { color: var(--bad); }
+/* Restore a backup: the same raised key; the dialog lists one backup per row, its date, its tiles and its button. */
+.av-root .strip.top .restore-backup { height: 34px; padding: 0 12px 0 8px; gap: 8px; font-size: 14px; font-weight: 500; white-space: nowrap; }
+.dialog-body .backup-list { display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow-y: auto; }
+.dialog-body .backup-row { display: flex; align-items: center; gap: 12px; padding: 4px 0; }
+.dialog-body .backup-row b { font-size: 14px; font-weight: 600; }
+.dialog-body .backup-row span { flex: 1; font-size: 13px; color: var(--label); }
+.s-stat .delta { font-size: 13px; }
+.s-mix { gap: 14px; }
+.rb { display: flex; align-items: center; gap: 6px; }
+.rb > b { font-weight: 600; }
+.rb.res > b { color: var(--res); } .rb.com > b { color: var(--com); } .rb.ind > b { color: var(--ind); }
+.rb span { font-size: 13px; color: var(--ink-dim); }
+
+/* Hanging plate: one body with the strip, joined by solid concave fillets at its top corners. */
+.hanger { position: absolute; z-index: 22; top: calc(var(--strip-h) - 2px); left: calc(50% - var(--menu-w) / 2);
+  width: var(--menu-w); height: calc(var(--hang-h) + 2px); padding: 2px 8px 8px; border-radius: 0 0 18px 18px;
+  box-shadow: 0 8px 16px -6px rgba(0, 0, 0, 0.5); pointer-events: auto; }
+.hanger::before, .hanger::after { content: ''; position: absolute; top: 2px; width: var(--fillet);
+  height: var(--fillet); pointer-events: none; background: var(--grain), var(--mat); }
+.hanger::before { left: calc(-1 * var(--fillet)); mask-image: radial-gradient(circle farthest-corner at 0 100%, transparent 68%, #000 70.7%); }
+.hanger::after { right: calc(-1 * var(--fillet)); mask-image: radial-gradient(circle farthest-corner at 100% 100%, transparent 68%, #000 70.7%); }
+
+/* Menu keys: the city's keycaps (materials.css .key) at the plate's size, in one recess. A chosen key (an open menu, a
+   toggle that is on) stays down. */
+.mkeys { width: 100%; height: 100%; padding: 0 10px; border-radius: 12px; }
+
+/* Region menu: drops from the Region key; its left edge lines up with the key (plate rim, recess padding, the Save key
+   and one gap). */
+.pop.region-pop { top: calc(var(--strip-h) + var(--hang-h) + 8px); left: calc(50% - var(--menu-w) / 2 + 18px + var(--cap) + var(--key-gap));
+  width: auto; min-width: 250px; bottom: auto; }
+.pick button span { font-size: 12px; color: var(--ink-dim); }
+.pop-rule { display: block; height: 2px; margin: 5px 6px; border-radius: 1px; background: rgba(0, 0, 0, 0.4); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.07); }
+
+/* Saved: a short note under the plate, shown for a moment after saving. */
+.saved { position: absolute; z-index: 30; top: calc(var(--strip-h) + var(--hang-h) + 12px); left: calc(50% - 90px); width: 180px;
+  height: 34px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 10px; font-size: 14px; }

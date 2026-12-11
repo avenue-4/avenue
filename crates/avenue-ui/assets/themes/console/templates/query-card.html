@@ -1,0 +1,11 @@
+<!-- What the query tool picked. The plate stands over the picked thing when the game reports where it is, pinned to it
+     by a tail and a reticle; otherwise it waits at the top right. Mods add cards through the query-card slot. -->
+<div class="query">
+  <div class="pin card-pin" av-if="queryTarget && (queryTarget.x || queryTarget.y)" style="left: {{ queryTarget.x }}px; top: {{ queryTarget.y }}px">
+    <div class="rcard"><av-include template="query-plate"/><div class="q-tail"></div><div class="q-reticle"></div></div>
+  </div>
+  <div class="q-dock">
+    <av-include av-if="queryTarget && !(queryTarget.x || queryTarget.y)" template="query-plate"/>
+    <av-slot name="query-card"/>
+  </div>
+</div>

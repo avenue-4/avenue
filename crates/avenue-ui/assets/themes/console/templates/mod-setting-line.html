@@ -1,0 +1,37 @@
+<!-- One setting (props.c) of the mod props.mod on the options window's Mods tab: a check box, a number with steppers
+     held to its range, a selector of choices, or a line of text the player types and applies (its text is
+     `local[props.field]`, shown over the current value). Between a number's steppers is a box that shows its value; a
+     click gives it the keyboard and the quantity typed there is sent on Enter or on a click elsewhere (`on:commit`;
+     the game reads it, holds it to the range and rounds it), Escape drops it. A setting another mod pins shows its
+     value only: a yes/no one as a locked check box, any other as its value. -->
+<av-cx-check av-if="props.c.kind == 'bool' && !props.c.pinned" label="{{ props.c.label }}" key="{{ props.mod }}.{{ props.c.key }}" on="{{ props.c.value }}"
+          on:click="call('mod.setSetting', props.mod, props.c.key, !props.c.value)"/>
+<div class="field" av-if="(props.c.kind == 'int' || props.c.kind == 'float') && !props.c.pinned" data-setting="{{ props.mod }}.{{ props.c.key }}"><span>{{ props.c.label }}</span>
+  <div class="slider-row">
+    <button class="k" data-step="down" title="Lower"
+            on:click="call('mod.setSetting', props.mod, props.c.key, props.c.value - props.c.step < props.c.min ? props.c.min : props.c.value - props.c.step)"><av-icon name="minus" size="14" color="var(--label)"/></button>
+    <div class="search well numbox" class:on="local.editing == props.field" data-field="{{ props.field }}"
+         title="Type a number: {{ props.c.kind == 'int' ? (props.c.min | int) : (props.c.min | fixed: 2) }} to {{ props.c.kind == 'int' ? (props.c.max | int) : (props.c.max | fixed: 2) }}"
+         on:click="set('editing', props.field)"
+         on:commit="call('mod.setSetting', props.mod, props.c.key, local[props.field] || ''); set(props.field, '')">
+      <span class="txt num" data-text=""><span class="q">{{ local.editing == props.field ? local.field.before : '' }}</span><i class="caret" data-caret="" av-if="local.editing == props.field && !local.field.selected"></i><span class="q mark" av-if="local.editing == props.field && local.field.selected">{{ local.field.selected }}</span><span class="q" av-if="local.editing == props.field">{{ local.field.after }}</span><span class="ph" class:cur="local.editing != props.field" av-if="!local[props.field]">{{ props.c.kind == 'int' ? (props.c.value | int) : (props.c.value | fixed: 2) }}</span></span>
+    </div>
+    <button class="k" data-step="up" title="Raise"
+            on:click="call('mod.setSetting', props.mod, props.c.key, props.c.value + props.c.step > props.c.max ? props.c.max : props.c.value + props.c.step)"><av-icon name="plus" size="14" color="var(--label)"/></button>
+  </div>
+</div>
+<div class="field" av-if="props.c.kind == 'enum' && !props.c.pinned" data-setting="{{ props.mod }}.{{ props.c.key }}"><span>{{ props.c.label }}</span>
+  <div class="sel"><button av-for="o in props.c.choices" class:on="o.value == props.c.value" data-value="{{ o.value }}" on:click="call('mod.setSetting', props.mod, props.c.key, o.value)">{{ o.label }}</button></div>
+</div>
+<div class="field" av-if="props.c.kind == 'string' && !props.c.pinned" data-setting="{{ props.mod }}.{{ props.c.key }}"><span>{{ props.c.label }}</span>
+  <div class="search well mod-text" class:on="local.editing == props.field" data-field="{{ props.field }}" on:click="set('editing', props.field)">
+    <span class="txt" data-text=""><span class="q">{{ local.editing == props.field ? local.field.before : (local[props.field] || '') }}</span><i class="caret" data-caret="" av-if="local.editing == props.field && !local.field.selected"></i><span class="q mark" av-if="local.editing == props.field && local.field.selected">{{ local.field.selected }}</span><span class="q" av-if="local.editing == props.field">{{ local.field.after }}</span><span class="ph" av-if="!local[props.field]">{{ props.c.value }}</span></span>
+  </div>
+  <button class="btn" av-if="local[props.field]" data-key="apply" on:click="call('mod.setSetting', props.mod, props.c.key, local[props.field]); set(props.field, '', 'editing', null)">Apply</button>
+</div>
+<div class="field pinned" av-if="props.c.pinned && props.c.kind == 'bool'" data-setting="{{ props.mod }}.{{ props.c.key }}" title="Another mod holds this setting">
+  <span class="check locked" class:on="props.c.value"><span class="box"></span><span>{{ props.c.label }}</span></span>
+</div>
+<div class="field pinned" av-if="props.c.pinned && props.c.kind != 'bool'" data-setting="{{ props.mod }}.{{ props.c.key }}" title="Another mod holds this setting"><span>{{ props.c.label }}</span>
+  <b class="num">{{ props.c.kind == 'enum' ? props.c.choices[props.c.value].label : props.c.value }}</b>
+</div>

@@ -1,0 +1,37 @@
+{
+  "name": "avenue-launcher",
+  "private": true,
+  "version": "0.0.1",
+  "license": "GPL-3.0-or-later",
+  "homepage": "https://avenue4.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/avenue-4/avenue.git",
+    "directory": "launcher"
+  },
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -b",
+    "test": "vite build --config vite.test.config.ts && node --disable-warning=ExperimentalWarning --test 'test-build/*.test.mjs'",
+    "tauri": "tauri"
+  },
+  "dependencies": {
+    "@avenue/ui": "github:alessandro-amos/avenue-web#path:packages/ui",
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-dialog": "^2.9.0",
+    "preact": "^10.29.0"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "^2.10.6",
+    "@tailwindcss/vite": "^4.3.5",
+    "@tauri-apps/cli": "^2.13.0",
+    "@types/node": "^26.6.11",
+    "preact-render-to-string": "^6.6.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0"
+  }
+}

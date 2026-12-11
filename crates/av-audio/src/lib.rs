@@ -1,0 +1,20 @@
+//! `Audio`: the port of the original game module.
+pub mod classes;
+pub use classes::CLASSES;
+pub mod audio_aems_event_system;
+pub mod audio_aems_sound_bank;
+pub mod audio_ambience_filters;
+pub mod audio_ambience_layer;
+pub mod audio_ambience_manager;
+pub mod audio_com_director;
+pub mod audio_emanation_model;
+pub mod audio_event_handler;
+pub mod audio_event_handler_disaster_fire;
+pub mod audio_group_layer;
+pub mod audio_listener;
+pub mod audio_preferences;
+pub mod audio_scape_manager;
+pub mod audio_sound_manager;
+pub mod easnd_link;
+mod services;
+mod thread_state;

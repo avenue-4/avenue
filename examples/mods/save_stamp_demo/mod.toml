@@ -1,0 +1,13 @@
+# A test mod: it changes nothing in the game. It only declares that it breaks the original game's saves, so the
+# save-compatibility stamp and the refusal to open a stamped city without it can be tried and tested.
+id = "save_stamp_demo"
+name = "Save Stamp Demo"
+version = "0.1.0"
+authors = ["Avenue"]
+description = "Declares that it breaks original saves, to test Avenue's save-compatibility stamp and missing-mod protection."
+api = "1.0"
+kind = "content"
+
+[compatibility]
+breaks_original_saves = true
+reason = "Demo mod for testing Avenue's save-compatibility stamp and missing-mod protection."

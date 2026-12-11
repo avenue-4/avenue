@@ -1,0 +1,23 @@
+[package]
+name = "av-pure"
+version = "0.1.0"
+edition = "2024"
+# One integration-test binary (tests/it.rs) instead of one per file: each binary links the whole crate.
+autotests = false
+description = "OS-free helpers shared by the engine and the wasm32 mods: numeric casts, fixed-hasher maps, Rect, path splitting"
+license.workspace = true
+repository.workspace = true
+
+# No dependencies on purpose: this crate must build for wasm32-unknown-unknown.
+[dependencies]
+
+[dev-dependencies]
+# Tests only: the originals these helpers were copied from, for the differential tests.
+framework = { path = "../framework" }
+
+[[test]]
+name = "it"
+path = "tests/it.rs"
+
+[lints]
+workspace = true

@@ -1,0 +1,39 @@
+# The example mod of docs/MODDING.md.
+id = "monthly_report"
+name = "Monthly Report"
+version = "0.1.0"
+authors = ["Avenue"]
+description = "Writes one line to the log for each simulated month."
+api = "1.0"
+kind = "native"
+# It only reads the date and its settings and writes to its log: no funds, traffic, render hints or records.
+capabilities = []
+
+# A native mod: the tag must equal the build of the game it is linked into (avenue CARGO_PKG_VERSION).
+[native]
+build = "0.0.1"
+
+# The settings page, readable without running the mod (the launcher and the registry show it). It must match what
+# `register()` declares; the host reports a difference and keeps these.
+[settings.enabled]
+kind = "bool"
+default = true
+label = "Log each month"
+
+[settings.every]
+kind = "int"
+default = 1
+min = 1
+max = 12
+label = "Every N months"
+
+[settings.style]
+kind = "choice"
+options = ["short", "long"]
+default = "short"
+label = "Line style"
+
+[settings.prefix]
+kind = "string"
+default = "Month"
+label = "Line prefix"

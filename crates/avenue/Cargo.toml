@@ -1,0 +1,106 @@
+[package]
+name = "avenue"
+default-run = "avenue"
+version = "0.0.1"
+edition = "2024"
+# One integration-test binary (tests/it.rs) instead of one per file: each binary links all of avenue.
+autotests = false
+description = "Avenue 4: the game application, boot, services, resources, app window and UI screens"
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+rayon = "1"
+buildinfo = { path = "../buildinfo" }
+av-iface = { path = "../av-iface" }
+framework = { path = "../framework" }
+av-base = { path = "../av-base" }
+persist = { path = "../persist" }
+script = { path = "../script" }
+av-win = { path = "../av-win", features = ["script", "graphic", "winit", "tools"] }
+graphic = { path = "../graphic" }
+av-image = { path = "../av-image" }
+tools = { path = "../tools" }
+av-lib = { path = "../av-lib" }
+av-scene3d = { path = "../av-scene3d" }
+# Every game crate below the SC4000App (the top module).
+av-res = { path = "../av-res" }
+av-audio = { path = "../av-audio" }
+sound = { path = "../sound" }
+av-effects = { path = "../av-effects" }
+av-automata = { path = "../av-automata" }
+av-advisors = { path = "../av-advisors" }
+av-disasters = { path = "../av-disasters" }
+av-terrain = { path = "../av-terrain" }
+# Carved out of avenue (step 3a).
+av-region = { path = "../av-region" }
+av-render = { path = "../av-render" }
+av-city = { path = "../av-city" }
+av-view = { path = "../av-view" }
+av-networks = { path = "../av-networks" }
+av-ui = { path = "../av-ui" }
+av-sim = { path = "../av-sim" }
+av-lua = { path = "../av-lua" }
+# The mod system (docs/ARCHITECTURE.md, "Mods"): the API and the WASM runtime.
+av-mods = { path = "../av-mods" }
+avenue-mod-api = { path = "../mod-api" }
+thiserror = "2"
+# The front end (src/bin/avenue): window, presentation, PNG shots.
+winit = "0.30"
+wgpu = "30"
+pollster = "0.4"
+png = "0.17"
+
+# The HTML HUD (src/ui_bridge.rs), only with the `blitz-ui` feature.
+avenue-ui = { path = "../avenue-ui", optional = true }
+avenue-ui-blitz = { path = "../avenue-ui-blitz", optional = true }
+# `avenue ui preview` (src/ui_bridge/preview.rs): the HUD drawn without the game, for theme authors.
+avenue-ui-preview = { path = "../avenue-ui-preview", optional = true }
+
+[features]
+# The HTML HUD (drawn by Blitz) is always compiled in, so it cannot drift or be left out of a
+# bundled build. It only runs when a HUD theme is chosen at runtime; `--no-default-features` builds
+# without any of Blitz.
+default = ["blitz-ui"]
+blitz-ui = ["dep:avenue-ui", "dep:avenue-ui-blitz", "dep:avenue-ui-preview"]
+
+# The OS module (src/os, and the front end's src/bin/avenue/os): one set of crates per OS.
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFString", "CFArray", "CFData", "CFDictionary", "CFNumber", "CFDate", "CFURL", "CFUserNotification"] }
+objc2-core-graphics = { version = "0.3", default-features = false, features = ["std", "CGDirectDisplay"] }
+objc2-io-kit = { version = "0.3", default-features = false, features = ["std", "libc"] }
+# The front end's os/macos.rs (intro movie player, App Nap, the Dock icon).
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "objc2-quartz-core", "NSResponder", "NSView", "NSWindow", "NSColor", "NSGraphics", "NSApplication", "NSImage"] }
+objc2-av-foundation = { version = "0.3", default-features = false, features = ["std", "objc2-core-foundation", "objc2-quartz-core", "AVAnimation", "AVPlayer", "AVPlayerItem", "AVPlayerLayer"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString", "NSURL", "NSProcessInfo", "NSGeometry", "NSArray", "NSObject", "NSRange", "NSData"] }
+objc2-quartz-core = { version = "0.3", default-features = false, features = ["std", "objc2-core-foundation", "CALayer"] }
+
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+native-dialog = "0.9"
+
+[dev-dependencies]
+# The recording test fakes (::av_networks::fakes).
+av-networks = { path = "../av-networks", features = ["fakes"] }
+av-testkit = { path = "../av-testkit" }
+# Mod folders in a temp dir (mod_boot.rs tests).
+tempfile = "3"
+# The JSON `avenue ui preview` writes (tests/ui_preview_cli.rs).
+serde_json = "1"
+# The example code mod, linked by the mod boot tests (mod_boot.rs): the game itself links only the official mods.
+monthly_report = { path = "../../examples/mods/monthly_report" }
+
+[[test]]
+name = "it"
+path = "tests/it.rs"
+
+# Apart from `it`: it runs the built `avenue` binary and links none of the library.
+[[test]]
+name = "ui_preview_cli"
+path = "tests/ui_preview_cli.rs"
+
+[lints]
+workspace = true

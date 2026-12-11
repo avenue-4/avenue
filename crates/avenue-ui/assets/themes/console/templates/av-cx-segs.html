@@ -1,0 +1,2 @@
+<!-- <av-cx-segs value="{{ 0..100 }}" tone="good|bad"/>: ten small cells, lit up to the value; lamp-coloured without a tone. -->
+<span class="segs {{ props.tone || '' }}"><i av-for="k in 10" class:on="k * 10 + 5 <= props.value"></i></span>

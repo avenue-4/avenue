@@ -1,0 +1,4 @@
+<!-- <av-cx-row icon="c-simoleon" label="Funds" value="..." delta="..." tone="up|dn"/>: one readout row of the key bar: an
+     icon, the value and its change. It shows no name: `title` (or else `label`) is its tooltip. Its default slot
+     replaces the value (the rating segments use it). -->
+<div class="st" title="{{ props.title || props.label }}"><av-icon name="{{ props.icon }}" size="18"/><av-slot><b class="num">{{ props.value }}</b></av-slot><em av-if="props.delta" class="num" class:up="props.tone == 'up'" class:dn="props.tone == 'dn'">{{ props.delta }}</em></div>

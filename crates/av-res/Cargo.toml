@@ -1,0 +1,31 @@
+[package]
+name = "av-res"
+version = "0.1.0"
+edition = "2024"
+# One integration-test binary (tests/it.rs) instead of one per file: each binary links the whole crate.
+autotests = false
+description = "Game resources: loading, caching and patching the game's data files and exemplars"
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+framework = { path = "../framework" }
+av-core = { path = "../av-core" }
+av-base = { path = "../av-base" }
+graphic = { path = "../graphic" }
+av-win = { path = "../av-win", features = ["graphic"] }
+persist = { path = "../persist" }
+av-scene3d = { path = "../av-scene3d" }
+av-iface = { path = "../av-iface" }
+av-lib = { path = "../av-lib" }
+script = { path = "../script" }
+
+[dev-dependencies]
+av-testkit = { path = "../av-testkit" }
+
+[[test]]
+name = "it"
+path = "tests/it.rs"
+
+[lints]
+workspace = true

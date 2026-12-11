@@ -1,0 +1,21 @@
+# A wasm code mod, its own workspace: it builds without the game's (`tools/sc4 mod build examples/mods/ui_examples`).
+[package]
+name = "ui_examples"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+avenue-mod-api = { path = "../../../crates/mod-api" }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[workspace]

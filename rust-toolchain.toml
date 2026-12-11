@@ -1,0 +1,5 @@
+# Every machine (macOS arm64, Windows x86_64, Linux) builds with the same compiler, so the
+# zero-warnings rule and deterministic mode mean the same thing everywhere.
+[toolchain]
+channel = "1.99.1"
+components = ["rustfmt", "clippy", "rust-src"]

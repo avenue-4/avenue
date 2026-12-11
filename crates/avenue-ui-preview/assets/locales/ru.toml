@@ -1,0 +1,80 @@
+# Russian. What is left out falls back to en.toml. The HUD's fonts have no Cyrillic glyphs yet: these strings show
+# where a fallback font is needed.
+
+date = "{day} {month} {year}"
+months = ["янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"]
+
+[menus]
+zones = "Зоны"
+transport = "Транспорт"
+utilities = "Коммунальные"
+civic = "Городские"
+landscape = "Ландшафт"
+terraform = "Рельеф"
+disasters = "Бедствия"
+daynight = "День/ночь"
+sims = "MySims"
+
+[groups]
+residential = "Жилые"
+commercial = "Коммерческие"
+industrial = "Промышленные"
+other = "Прочее"
+roads = "Дороги"
+highways = "Шоссе"
+rail = "Железная дорога"
+mass-transit = "Общественный транспорт"
+airports = "Аэропорты"
+seaports = "Порты"
+power = "Энергия"
+water = "Вода"
+garbage = "Мусор"
+police = "Полиция"
+fire = "Пожарные"
+health = "Здоровье"
+education = "Образование"
+parks = "Парки"
+rewards = "Награды"
+trees = "Деревья"
+terrain = "Рельеф"
+terraform = "Рельеф"
+effects = "Эффекты"
+disasters = "Бедствия"
+day-and-night = "День и ночь"
+sims = "Симы"
+
+[text]
+establish_title = "Основать город"
+establish_text = "Назовите город и его мэра. После основания город строится в режиме мэра."
+cancel = "Отмена"
+establish = "Основать"
+abandon_title = "Покинуть {name}?"
+abandon_text = "Город уходит из региона, а его земля становится свободной. Это нельзя отменить."
+abandon = "Покинуть"
+saved = "Город сохранён"
+snapshot = "Снимок сделан"
+restored = "Восстановлена копия от {made}"
+following = "Следим за {name}"
+unclaimed = "Свободная земля"
+unclaimed_sub = "Средний участок, 2×2 км"
+unclaimed_text = "Здесь ещё никто не основал город."
+new_city = "Новый город"
+new_region = "Новый регион"
+new_region_detail = "Пустая земля"
+
+[mods.sample_hud]
+name = "Стандартный HUD Avenue"
+
+[mods.sample_a]
+name = "Автосохранение"
+summary = "Сохраняет открытый город каждые несколько игровых месяцев."
+
+[mods.sample_a.settings]
+enabled = "Сохранять по таймеру"
+interval = "Минут между сохранениями"
+
+[mods.sample_c]
+name = "Гигантский город"
+
+[mods.sample_d]
+name = "Исправления сообщества"

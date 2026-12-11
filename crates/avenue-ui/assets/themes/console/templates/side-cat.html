@@ -1,0 +1,30 @@
+<!-- The catalog of one build menu (props.cat): every item of the picked group in one scrolling grid, or the menu's
+     matches while its search holds text. `data-scroll` names what is listed: another list starts at its top. -->
+<div class="side-col cat">
+<section class="side-cat slab" data-level="catalog" data-menu="{{ props.cat.id }}">
+  <div class="side-head">
+    <av-cx-search field="{{ 'search-' + props.cat.id }}" title="Search this menu by name"/>
+  </div>
+  <div class="cat-head" av-for="g in props.cat.groups" av-if="g.id == (local['group-' + props.cat.id] || props.cat.groups[0].id)">
+    <b class="tray-title">{{ local['search-' + props.cat.id] ? 'Search in ' + props.cat.label : g.label }}</b>
+    <span class="tray-count" av-for="n in [local['search-' + props.cat.id] ? (props.cat.groups | search: local['search-' + props.cat.id]).length : g.items.length]">{{ n }} {{ local['search-' + props.cat.id] ? (n == 1 ? 'result' : 'results') : (n == 1 ? 'item' : 'items') }}</span>
+  </div>
+  <div class="cat-body well" data-scroll="{{ props.cat.id }}-{{ local['search-' + props.cat.id] ? 'search-' + local['search-' + props.cat.id] : (local['group-' + props.cat.id] || 'first') }}">
+    <div class="cat-grid" av-for="g in props.cat.groups" av-if="!local['search-' + props.cat.id] && g.id == (local['group-' + props.cat.id] || props.cat.groups[0].id)" data-group="{{ g.id }}">
+      <av-cx-tile av-for="it in g.items" label="{{ it.label }}" cost="{{ it.cost }}" hotkey="{{ it.hotkey }}" art="{{ it.art }}" hint="{{ it.hint }}" locked="{{ it.locked }}"
+               on="{{ activeTool && activeTool.kind == it.kind && activeTool.id == it.id }}" data-item="{{ it.id }}"
+               on:click="call('tool.select', { kind: it.kind, id: it.id })"/>
+      <div class="empty" av-if="g.items.length == 0">Nothing to build here yet</div>
+    </div>
+    <div class="cat-grid" av-if="local['search-' + props.cat.id]">
+      <av-cx-tile av-for="it in (props.cat.groups | search: local['search-' + props.cat.id])" label="{{ it.label }}" cost="{{ it.cost }}" hotkey="{{ it.hotkey }}" art="{{ it.art }}"
+               hint="{{ it.hint }}" locked="{{ it.locked }}" on="{{ activeTool && activeTool.kind == it.kind && activeTool.id == it.id }}"
+               data-item="{{ it.id }}" on:click="call('tool.select', { kind: it.kind, id: it.id })"/>
+    </div>
+    <div class="none" av-if="local['search-' + props.cat.id] && (props.cat.groups | search: local['search-' + props.cat.id]).length == 0">Nothing in {{ props.cat.label }} matches. Try a shorter word.</div>
+  </div>
+  <div class="cat-foot" av-if="props.cat.hints.length">
+    <span class="hint"><span av-for="h in props.cat.hints" class="hk"><span class="kbd">{{ h.key }}</span><span>{{ h.text }}</span></span></span>
+  </div>
+</section>
+</div>

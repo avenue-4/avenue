@@ -1,0 +1,64 @@
+<!-- The region view: the region fills the screen, one strip runs along the top and one plate of keys hangs from it.
+     The keys are the city's keycaps, icons only: their names are tooltips. Names and Borders are toggles, sunk in
+     while on; Region opens a menu (the chevron in its corner).
+     City tags and the card's spot are positions the game reports; the grid and the picked tile's tint are the map's own. Mods add parts to the top strip,
+     after the region's readouts (slot `region-top`). While the Giant City mod runs, the strip offers to convert the region into one mega city
+     (a dialog that backs it up once first); a converted region shows a badge by its name instead. While the region has a backup, the strip
+     offers to restore one (a dialog that lists them). -->
+<div class="cx-region-view">
+  <div class="tags" av-if="region.showNames">
+    <div av-for="c in region.cities" av-if="!region.picked || region.picked.city != c.id" class="pin" style="left: {{ c.x }}px; top: {{ c.y }}px">
+      <button class="tag" data-city="{{ c.id }}" on:click="call('region.act', 'pick', c.id)"><span class="plate"><b>{{ c.name }}</b><span class="num">{{ c.population | int }}</span></span><span class="stem"></span><span class="dot"></span></button>
+    </div>
+  </div>
+  <av-include av-if="region.picked" template="region-card"/>
+  <header class="strip top">
+    <div class="status well">
+      <div class="s-region"><av-icon name="pin" size="15" color="var(--lamp)"/><b>{{ region.name }}</b><span>{{ region.tiles }}</span>
+        <span class="mega-badge" av-if="region.isLargeCity" title="A mega city: one city as wide as the region"><av-icon name="c-mega-city" size="14"/>Mega City</span></div>
+      <div class="s-stat" title="Regional population"><av-icon name="c-people" size="18"/><b class="num">{{ region.population | int }}</b><span av-if="region.growth" class="delta num" class:up="region.growth > 0" class:dn="region.growth < 0">{{ region.growth | signed }}</span></div>
+      <div class="s-mix" title="Regional population by zone">
+        <span class="rb res"><b>R</b><span class="num">{{ region.residential | int }}</span></span>
+        <span class="rb com"><b>C</b><span class="num">{{ region.commercial | int }}</span></span>
+        <span class="rb ind"><b>I</b><span class="num">{{ region.industrial | int }}</span></span>
+      </div>
+    </div>
+    <button class="gbtn mega-city" data-key="mega-city" av-if="region.largeCityAvailable && !region.isLargeCity"
+            title="Join the region's tiles into one mega city; asks first and backs the region up once"
+            on:click="call('region.act', 'megaCity')"><av-icon name="c-mega-city" size="20"/><span>Convert region to mega city</span></button>
+    <button class="gbtn restore-backup" data-key="restore-backup" av-if="region.hasBackups"
+            title="Put the region back as one of its backups holds it; the region as it is now is kept as a new backup"
+            on:click="call('region.act', 'restoreBackup')"><av-icon name="c-region-open" size="20"/><span>Restore Backup</span></button>
+    <av-slot name="region-top"/>
+    <span class="grow"></span>
+    <div class="radio well" av-if="radio.station"><av-icon name="note" size="15" color="var(--lamp)"/><b>{{ radio.station }}</b><span>{{ radio.track }}</span></div>
+    <av-cx-k key="radio-toggle" icon="{{ radio.playing ? 'pause' : 'play' }}" title="{{ radio.playing ? 'Pause music' : 'Play music' }}" size="13" on:click="call('game.command', 'radioToggle')"/>
+    <av-cx-k key="radio-next" icon="next" title="Next track" size="13" on:click="call('game.command', 'radioNext')"/>
+  </header>
+  <nav class="hanger mat">
+    <div class="keys mkeys recess">
+      <av-cx-key class="mk" key="save" icon="c-save" title="Save the region" on:click="call('region.act', 'save')"/>
+      <av-cx-key class="mk" class:on="local.win == 'pop-region'" key="region" icon="c-region-open" chev="true" title="Region: open, start or delete a region"
+                 on:click="set('win', local.win == 'pop-region' ? null : 'pop-region')"/>
+      <span class="groove"></span>
+      <av-cx-key class="mk tg" class:on="region.showNames" key="names" icon="c-names" title="City names: show or hide" on:click="call('region.act', 'toggleNames')"/>
+      <av-cx-key class="mk tg" class:on="region.showBorders" key="borders" icon="c-borders" title="City borders: show or hide" on:click="call('region.act', 'toggleBorders')"/>
+      <span class="groove"></span>
+      <av-cx-key class="mk" class:on="local.win == 'options'" key="options" icon="c-options" title="Game options" on:click="set('win', local.win == 'options' ? null : 'options')"/>
+      <av-cx-key class="mk" class:on="local.win == 'quit'" key="quit" icon="c-exit" title="Quit the game" on:click="set('win', 'quit')"/>
+    </div>
+  </nav>
+  <div class="pop slab region-pop" av-if="local.win == 'pop-region'">
+    <div class="pick">
+      <button av-for="r in region.regions" class:on="r.current" data-region="{{ r.id }}" on:click="call('region.act', 'open', r.id)">{{ r.name }}<span>{{ r.detail }}</span></button>
+    </div>
+    <span class="pop-rule"></span>
+    <div class="pick">
+      <button data-key="new-region" on:click="set('win', 'new')">New region…</button>
+      <button av-if="region.regions.length > 1" data-key="delete-region" on:click="set('win', 'delete')">Delete {{ region.name }}…</button>
+    </div>
+  </div>
+  <div class="saved slab" av-if="region.saved"><av-icon name="check" size="15" color="var(--good)"/>{{ region.name }} saved</div>
+  <av-include template="region-dialogs"/>
+  <div class="scrim" av-if="local.win == 'options'"><av-include template="options-window"/></div>
+</div>

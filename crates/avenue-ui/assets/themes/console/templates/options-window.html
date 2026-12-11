@@ -1,0 +1,58 @@
+<!-- Game options, on four tabs (`local.otab`). The window is one size on every tab and hangs from the top of the screen,
+     so switching tabs moves neither the plate nor its tabs; a long body scrolls inside it. Each line of the first three
+     tabs is a setting the game reports: a check box, a selector or a level with steppers. The Mods tab is split in
+     two: the loaded mods on the left (each with its mark, name, version and origin) and, on the right, the page of the
+     chosen one (`local.omod`; the first mod at first, and again whenever the chosen one is not loaded): its mark,
+     name, version, authors, origin and summary, the Recommended and Disable all buttons and its settings. A change
+     is saved with the mod's settings and reaches the mod at once. -->
+<av-cx-win class="options" title="Options" sub="Applies to every city" close="options">
+  <av-fill slot="tabs">
+    <div class="sel tabs">
+      <button av-for="t in [['display', 'Display'], ['audio', 'Audio'], ['game', 'Game'], ['mods', 'Mods']]" class:on="(local.otab || 'display') == t[0]"
+              data-tab="{{ t[0] }}" on:click="set('otab', t[0])">{{ t[1] }}</button>
+    </div>
+  </av-fill>
+  <div class="opt-group" av-if="local.otab != 'mods'">
+    <av-include av-for="s in settings" av-if="s.tab == (local.otab || 'display')" template="setting-line" setting="{{ s }}"/>
+    <div class="empty" av-if="settings.length == 0">The game reports no options here</div>
+  </div>
+  <div class="mods-split" av-if="local.otab == 'mods'">
+    <div class="mod-list" av-if="modSettings.length > 0">
+      <button av-for="m in modSettings" class="mod-row" class:on="m.id == ((modSettings | find: local.omod) || modSettings[0]).id" data-mod="{{ m.id }}"
+              title="{{ m.name }}" on:click="set('omod', m.id)">
+        <span class="mono" class:official="m.badge == 'official'" class:curated="m.badge == 'curated'">{{ m.monogram }}</span>
+        <span class="mod-row-text"><b>{{ m.name }}</b>
+          <span class="mod-row-sub"><span class="num">{{ m.version }}</span><span>{{ m.badge == 'official' ? 'Official' : (m.badge == 'curated' ? 'Curated' : 'Local') }}</span></span></span>
+        <i class="lamp" class:good="m.running" title="{{ m.running ? 'Active' : 'Inactive' }}"></i>
+      </button>
+    </div>
+    <section av-for="m in modSettings" av-if="m.id == ((modSettings | find: local.omod) || modSettings[0]).id" class="mod-detail" data-mod="{{ m.id }}">
+      <header class="mod-card">
+        <span class="mono big" class:official="m.badge == 'official'" class:curated="m.badge == 'curated'">{{ m.monogram }}</span>
+        <div class="mod-card-text">
+          <div class="mod-head"><b>{{ m.name }}</b><span class="grow"></span>
+            <span class="mod-badge" class:official="m.badge == 'official'" class:curated="m.badge == 'curated'">{{ m.badge == 'official' ? 'Official' : (m.badge == 'curated' ? 'Curated' : 'Local') }}</span></div>
+          <div class="mod-meta"><span class="num">Version {{ m.version }}</span>
+            <span av-if="m.author != ''">by {{ m.author }}</span>
+            <span>{{ m.kind == 'native' ? 'Built into Avenue' : (m.kind == 'wasm' ? 'Sandboxed code' : 'Content pack') }}</span>
+            <span class="mod-state" class:on="m.running"><i class="lamp" class:good="m.running"></i>{{ m.running ? 'Active' : 'Inactive' }}</span></div>
+        </div>
+      </header>
+      <p class="mod-summary" av-if="m.summary != ''">{{ m.summary }}</p>
+      <p class="mod-summary-none" av-if="m.summary == ''">This mod gives no description</p>
+      <div class="mod-tools" av-if="m.controls.length > 0">
+        <b>Settings</b><span class="grow"></span>
+        <button class="btn" data-key="recommended" title="Recommended: every setting back to the value the mod recommends"
+                on:click="call('mod.resetSettings', m.id)">Recommended</button>
+        <button class="btn" data-key="disable-all" title="Disable all: turn every on/off setting of this mod off"
+                on:click="call('mod.disableSettings', m.id)">Disable all</button>
+      </div>
+      <div class="mod-controls">
+        <av-include av-for="c in m.controls" template="mod-setting-line" c="{{ c }}" mod="{{ m.id }}" field="modset-{{ m.id }}-{{ c.key }}"/>
+        <div class="empty" av-if="m.controls.length == 0">This mod has no settings to change</div>
+      </div>
+    </section>
+    <div class="empty" av-if="modSettings.length == 0">No mods are loaded</div>
+  </div>
+  <av-fill slot="foot"><span class="grow"></span><button class="btn primary" on:click="set('win', null)">Done</button></av-fill>
+</av-cx-win>

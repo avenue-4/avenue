@@ -1,0 +1,12 @@
+<!-- Opinion polls: one segment bar per subject, coloured by how well the city does. -->
+<av-cx-panel view="opinion" title="City opinion polls" sub="What the Sims said this month">
+  <div class="polls" av-if="polls.length">
+    <div av-for="p in polls" class="poll {{ p.value < 0.35 ? 'bad' : (p.value < 0.6 ? 'mid' : 'good') }}" data-poll="{{ p.id }}">
+      <b class="num pct">{{ p.value | percent }}</b>
+      <av-cx-vu value="{{ p.value }}" tone="{{ p.value < 0.35 ? 'bad' : (p.value < 0.6 ? '' : 'good') }}"/>
+      <span class="pn">{{ p.label }}</span>
+      <span class="trend {{ p.trend > 0 ? 'up' : (p.trend < 0 ? 'dn' : '') }}">{{ p.trend > 0 ? 'Better' : (0 > p.trend ? 'Worse' : 'Steady') }}</span>
+    </div>
+  </div>
+  <div class="empty" av-if="polls.length == 0">No polls yet this month</div>
+</av-cx-panel>

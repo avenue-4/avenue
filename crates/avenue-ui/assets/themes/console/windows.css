@@ -1,0 +1,161 @@
+/* Default theme windows: enamel plates that float over the city (budget, options, files) and the dialogs behind a scrim.
+   Tables are grids of rows so every column lines up from the CSS alone. */
+
+.win { position: absolute; z-index: 50; border-radius: 18px; display: flex; flex-direction: column; pointer-events: auto;
+  background: linear-gradient(rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0) 22px), var(--grain), var(--mat);
+  box-shadow: inset 0 1px 0 var(--edge), inset 0 -1px 0 rgba(0, 0, 0, 0.4), 0 20px 44px rgba(0, 0, 0, 0.5), 0 3px 8px rgba(0, 0, 0, 0.35); }
+.win-head { display: flex; align-items: center; gap: 16px; height: 58px; padding: 0 14px 0 20px; flex: none; }
+.win-title { display: flex; flex-direction: column; white-space: nowrap; }
+.win-title b { font-size: 20px; font-weight: 600; }
+.win-title span { font-size: 13px; color: var(--label-dim); }
+.av-root .win-head .sel button { padding: 0 16px; font-size: 14px; }
+.win-body { margin: 0 14px; padding: 14px 16px 12px; display: flex; flex-direction: column; gap: 14px; border-radius: 10px; min-height: 0;
+  background: linear-gradient(170deg, var(--sheen), rgba(255, 255, 255, 0) 40%), var(--well-deep);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.4), 0 1px 0 rgba(255, 255, 255, 0.08); }
+.win-foot { display: flex; align-items: center; gap: 10px; height: 62px; padding: 0 16px; flex: none; }
+.foot-note { font-size: 13px; color: var(--label-dim); white-space: nowrap; }
+/* Ask advisors: the finance advisor's face alone; the tooltip says what it does. */
+.av-root .btn.ask { width: 44px; padding: 0; display: flex; align-items: center; justify-content: center; }
+.btn.ask .head { width: 28px; height: 28px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5); }
+.btn.ask .head .av-view { inset: 1px; }
+.av-root .btn.danger { color: #fff4f1; background: linear-gradient(#e2675a, #c0473b 55%, #9f3329);
+  box-shadow: inset 0 2px 2px -1px rgba(255, 255, 255, 0.4), inset 0 -3px 4px -2px rgba(0, 0, 0, 0.18), 0 2px 0 #64201a, 0 4px 8px rgba(0, 0, 0, 0.4); }
+.av-root .btn.danger:hover { background: linear-gradient(#ec7669, #cb5245 55%, #a93a30); }
+
+/* Where the plates sit. The budget hangs from the top; the rest are centred by their scrim. The options window is one
+   size on every tab and hangs from the top of its scrim: switching tabs moves neither the plate nor its tabs, and only
+   its body (which scrolls when long) changes. */
+.win.budget { left: calc(50% - 440px); top: 110px; width: 880px; }
+.win.options { width: min(960px, calc(100vw - 48px)); height: min(680px, calc(100vh - 120px)); }
+.scrim > .win.options { align-self: start; margin-top: clamp(24px, 8vh, 96px); }
+.win.options .win-body { flex: 1 1 0; min-height: 0; overflow-y: auto; margin-top: 2px; }
+.win.files { width: 600px; }
+.win.files .win-body { height: 380px; }
+
+/* Budget: the totals over the page of the chosen tab. */
+.totals { display: flex; border-radius: 8px; background: rgba(255, 255, 255, 0.04); }
+.totals > div { flex: 1 1 0; display: flex; flex-direction: column; gap: 2px; padding: 10px 14px;
+  box-shadow: 1px 0 0 rgba(255, 255, 255, 0.05), 2px 0 0 rgba(0, 0, 0, 0.5); }
+.totals > div:last-child { box-shadow: none; }
+.totals span { font-size: 12px; color: var(--ink-dim); }
+.totals b { font-size: 22px; font-weight: 600; }
+.totals .net b { color: var(--good); }
+.totals .net.neg b { color: var(--bad); }
+.pages { display: flex; gap: 18px; align-items: flex-start; }
+.pages > .grid { flex: 1 1 0; min-width: 0; }
+
+/* A grid table: a head row and body rows. Each table names its columns with --cols. */
+.grid { display: flex; flex-direction: column; font-size: 14px; }
+.grid > div { display: grid; grid-template-columns: var(--cols); align-items: center; gap: 0 8px; padding: 0 8px; }
+.grid .gh { font-size: 12px; font-weight: 600; color: var(--ink-dim); padding-bottom: 6px; }
+.grid .gr { height: 38px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06); white-space: nowrap; }
+.grid .gr.warn { background: rgba(255, 125, 106, 0.07); }
+.grid .r { justify-self: end; text-align: right; }
+.grid .ico { display: flex; align-items: center; }
+.grid .gh .wide { grid-column: span 2; }
+.grid .lbl { display: flex; align-items: baseline; gap: 8px; }
+.grid.taxes { --cols: 22px 1fr 118px 90px; }
+.grid.services { --cols: 22px 1fr 180px 90px; }
+.grid.loans { --cols: 1fr 90px 130px 1fr 96px; }
+/* A cell of two lines: a name and a note under it. */
+.grid .gr > .two { display: flex; flex-direction: column; }
+.grid .gr > .two span { font-size: 12px; color: var(--ink-dim); }
+.flag { font-size: 12px; color: var(--bad); }
+.fund { display: flex; align-items: center; gap: 10px; }
+.track { display: block; flex: none; width: 120px; height: 10px; border-radius: 2px; background: rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6); overflow: hidden; }
+.track span { display: block; height: 100%; width: calc(var(--v) * 1%);
+  background: repeating-linear-gradient(90deg, var(--ink-dim) 0 10px, transparent 10px 12px); }
+.warn .track span { background: repeating-linear-gradient(90deg, var(--bad) 0 10px, transparent 10px 12px); }
+.fund b { width: 40px; text-align: right; font-weight: 600; }
+
+/* Dialogs: a scrim over everything, the plate in its middle. */
+.scrim { position: absolute; inset: 0; z-index: 60; display: grid; place-items: center; background: var(--scrim); pointer-events: auto; }
+.scrim > .win { position: relative; }
+.win.dialog { width: 520px; }
+.win.dialog.wide { width: 600px; }
+.dialog-body { margin: 0 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 16px; border-radius: 10px;
+  background: rgba(0, 0, 0, 0.2); box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.4), 0 1px 0 rgba(255, 255, 255, 0.08); }
+.dialog-body p { margin: 0; font-size: 15px; line-height: 1.45; color: #d6dae0; }
+/* A dialog with nothing to say but its answers has no body; one without a title has no head. */
+.win.dialog.bare .dialog-body { display: none; }
+.win.dialog.untitled .win-head { display: none; }
+.win.dialog.untitled .dialog-body { margin-top: 14px; }
+/* The save-compatibility warning: the mods' names, a long path, and the notice that floats under the top strip. */
+.compat-mods { display: flex; flex-direction: column; gap: 4px; font-size: 15px; color: var(--ink); }
+.dialog-body .compat-path { font-size: 13px; word-break: break-all; color: var(--label); }
+.compat-note { position: absolute; top: 118px; left: 50%; margin-left: -270px; width: 540px; z-index: 46; display: flex; align-items: center; gap: 12px;
+  padding: 10px 10px 10px 14px; border-radius: 12px; font-size: 13px; color: var(--label); pointer-events: auto; }
+.compat-note-text { flex: 1 1 0; display: flex; flex-direction: column; gap: 2px; word-break: break-word; }
+.compat-note-text b { font-size: 14px; color: var(--ink); }
+.compat-note.warn .lamp { background: radial-gradient(circle at 40% 35%, #ffe0d9, var(--bad) 60%); box-shadow: 0 0 5px rgba(255, 125, 106, 0.6); }
+.dialog-face { display: flex; gap: 16px; align-items: flex-start; }
+.dialog-face .portrait { width: 82px; height: 92px; }
+.dialog-face p { flex: 1 1 0; }
+
+/* Fields: a caption and a control. Text the player would type is shown in a well; typing is the game's job. */
+.field { display: grid; grid-template-columns: 90px 1fr; align-items: center; gap: 12px; font-size: 14px; color: var(--label); }
+.field .sel { justify-self: start; }
+.input { height: 36px; display: flex; align-items: center; padding: 0 12px; border-radius: 8px; font-size: 15px; color: var(--ink); }
+.slider-row { display: flex; align-items: center; gap: 12px; }
+.slider-row .vu { flex: 1 1 0; }
+.slider-row b { width: 44px; text-align: right; font-weight: 600; }
+.opt-group { display: flex; flex-direction: column; gap: 12px; }
+.opt-group + .opt-group { padding-top: 12px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06); }
+.opt-group > b { font-size: 12px; font-weight: 600; color: var(--ink-dim); }
+/* The Mods tab: the loaded mods on the left, the chosen one's page on the right; each column scrolls by itself. */
+.mods-split { flex: 1 1 0; min-height: 0; display: flex; gap: 14px; }
+.mods-split > .empty { flex: 1 1 0; }
+.mod-list { width: 272px; flex: none; display: flex; flex-direction: column; gap: 3px; padding: 5px; overflow-y: auto;
+  border-radius: 10px; background: rgba(255, 255, 255, 0.03);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 3px rgba(0, 0, 0, 0.45); }
+/* A mod of the list: its mark, its name over its version and origin, and a lamp lit while it runs. The chosen mod is the
+   raised, lit pad of a selector. */
+.av-root .mod-row { display: flex; align-items: center; gap: 11px; height: 56px; padding: 0 12px 0 8px; flex: none;
+  border-radius: 8px; text-align: left; color: var(--label); }
+.mod-row:hover { background: rgba(255, 255, 255, 0.05); }
+.av-root .mod-row.on { color: var(--ink); background: linear-gradient(var(--cap-hover-top), var(--cap-low)); box-shadow: var(--relief-in); }
+.mod-row-text { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.mod-row-text b { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mod-row-sub { display: flex; gap: 8px; font-size: 12px; color: var(--label-dim); white-space: nowrap; }
+.mod-row.on .mod-row-sub { color: var(--label); }
+/* A mod's mark: its initials engraved on a small enamel cap, lit in the colour of where the mod comes from. */
+.mono { width: 38px; height: 38px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 10px;
+  font: 600 15px/1 var(--font); letter-spacing: 0.02em; color: var(--label);
+  background: radial-gradient(90% 70% at 50% 0, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0)), var(--grain), linear-gradient(var(--cap-top), var(--cap-low));
+  box-shadow: var(--relief-up-sm); text-shadow: 0 1px 0 rgba(0, 0, 0, 0.5); }
+.mono.official { color: var(--lamp); }
+.mono.curated { color: var(--good); }
+.mono.big { width: 68px; height: 68px; border-radius: 16px; font-size: 26px; box-shadow: var(--relief-up); }
+/* The chosen mod's page: a sunk plate with its card, its summary, the preset buttons and its settings. */
+.mod-detail { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 16px; padding: 18px 20px 20px; overflow-y: auto;
+  border-radius: 10px; background: var(--well); box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.55), inset 0 -1px 0 rgba(255, 255, 255, 0.05); }
+.mod-card { display: flex; align-items: center; gap: 16px; flex: none; }
+.mod-card-text { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.mod-head { display: flex; align-items: center; gap: 10px; }
+.mod-head b { font-size: 21px; font-weight: 600; color: var(--ink); }
+.mod-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; font-size: 13px; color: var(--label-dim); }
+.mod-state { display: inline-flex; align-items: center; gap: 6px; }
+.mod-state.on { color: var(--label); }
+.mod-summary, .mod-summary-none { margin: 0; font-size: 14px; line-height: 1.45; color: var(--body-text); flex: none; }
+.mod-summary-none { color: var(--label-dim); }
+.mod-tools { display: flex; align-items: center; gap: 10px; padding-top: 14px; flex: none; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06); }
+.mod-tools b { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-dim); }
+.av-root .mod-tools .btn { height: 32px; padding: 0 14px; font-size: 13px; }
+.mod-controls { display: flex; flex-direction: column; gap: 12px; flex: none; }
+.mod-controls .empty { justify-content: flex-start; padding: 0; font-size: 13px; }
+.mod-controls .field { grid-template-columns: 200px 1fr auto; }
+.mod-controls .field.pinned b { font-weight: 500; color: var(--label-dim); }
+.mod-controls .field.pinned .check.locked { grid-column: 1 / -1; color: var(--label-dim); }
+.mod-controls .field.pinned .check.locked .box { opacity: 0.55; }
+.mod-controls .search.mod-text { width: auto; height: 32px; padding: 0 10px; }
+.mod-controls .field .btn { height: 32px; }
+/* A number's box between its steppers: its value, or the quantity being typed (session-driven, like the search). */
+.mod-controls .search.numbox { width: 92px; height: 32px; padding: 0 10px; }
+.numbox .txt { justify-content: center; font-size: 14px; }
+.numbox .ph.cur { color: var(--ink); font-weight: 600; }
+/* Where a mod comes from, engraved rather than lit: Avenue's own, trusted by the player, or not trusted yet. */
+.mod-badge { padding: 1px 8px; border-radius: 4px; font-size: 12px; font-weight: 500; letter-spacing: 0.02em; color: var(--label-dim);
+  background: rgba(255, 255, 255, 0.04); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 0 rgba(0, 0, 0, 0.5); }
+.mod-badge.official { color: var(--lamp); }
+.mod-badge.curated { color: var(--good); }

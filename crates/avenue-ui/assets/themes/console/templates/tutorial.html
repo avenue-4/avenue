@@ -1,0 +1,12 @@
+<!-- The tutorial's instruction window: a frosted card at the top right with the title, the text and the answers that
+     move the tutorial on (the last one is the primary). -->
+<div class="tutorial slab" av-if="tutorial" data-tutorial>
+  <h3>{{ tutorial.title }}</h3>
+  <div class="tutorial-text">
+    <p av-for="p in tutorial.paragraphs" class:strong="p.bold">{{ p.text }}</p>
+  </div>
+  <div class="tutorial-actions">
+    <button av-for="(b, k) in tutorial.buttons" class="gbtn" class:primary="k == tutorial.buttons.length - 1" data-tutorial-answer="{{ k }}"
+            on:click="call('tutorial.answer', k)">{{ b }}</button>
+  </div>
+</div>

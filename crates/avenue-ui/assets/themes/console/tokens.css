@@ -1,0 +1,157 @@
+/* Default theme: one enamel body along the bottom edge of the screen.
+
+   Notes for modders
+   - These tokens are the whole skin. Colour tokens restyle every part; geometry tokens move and size the parts.
+     A theme folder that `extends = "default"` and ships only a tokens.css with new values recolours everything.
+   - The body: a status strip on the bottom edge, a full-width key bar standing on it, the map block at the bar's
+     left end, and parts that rise from the bar (mode switch, build menu, mayor panel). Each raised part is a
+     `.riser`: its ::before and ::after are the concave fillets, so its joints follow --fillet and --mat.
+   - Selected states are made of light and relief only: a key sinks in, a selector raises
+     its pad. There are no coloured outlines, rings or stripes; keep it that way when you restyle.
+   - Controls show icons, never names: text changes length with every language. A control's name (and a short
+     detail after a colon) is its `title`, which the HUD shows on its tooltip plate (materials.css, .tip-at).
+   - Pictures: `url(tex/<file>)` names a file of the theme's tex/ folder (here only the grain). Item art and
+     advisor faces are never files of the theme: the game draws them from the player's install, into the
+     `<av-view>` holes (minimap, advisor-face) or as `game://` pictures it serves.
+   - Templates: one per screen or panel (hud, city-hud, key-bar, view-*, budget-window, region-hud, ...), built from
+     small components named `av-cx-*` (av-cx-key, av-cx-k, av-cx-win, av-cx-panel, av-cx-head, ...). A theme folder
+     that ships a template of the same name replaces it. Things the game places (city tags, the picked tile's card,
+     the query plate) stand on a `.pin`: a point with no size that holds them centred, so no layout is measured.
+   - The key bar has three columns: the readouts after the map block, the build keys centred on the screen, and the
+     demand meters, the mayor keys and the mods' keys at the right end.
+   - Screens narrower than 1800 px slim the bar through the two @media blocks after :root; below 1550 px the funds,
+     population and rating move from the bar into the strip. Below 1260 px the bar no longer fits.
+   - Every build menu's plate is one width: a row of ten tiles (--tile-w) and the zones' run gaps, so the plate holds
+     still from menu to menu. A longer row scrolls across (the wheel, a trackpad swipe, or its rail, whose thumb the
+     engine places: `data-av-rail` in templates/build-tray.html).
+   - The vertical layout (`.lay-v`, the `hud_layout` setting) has no bar: the menu rail, the group rail and the
+     catalog are separate frosted plates on the left, and the readouts, demand and mayor keys make a compact dock right
+     of the map block (menus.css). The strip under the dock ends with it.
+   - Fonts: Barlow Semi Condensed 500 and 600 (SIL Open Font License, fonts/OFL-Barlow.txt).
+   - Icons are inlined pictures: CSS `color` does not reach them. A template picks an icon's colour with the
+     `color` attribute of <av-icon>, which may name one of these tokens (`color="var(--lamp)"`). */
+:root {
+  /* Enamel: matte, soft-touch and opaque, so the plates join without seams. */
+  --mat: rgb(38, 45, 60);
+  --mat-low: rgb(30, 36, 48);
+  --edge: rgba(255, 255, 255, 0.18);
+  --grain: url(tex/grain.png);
+
+  /* Keycaps: the same enamel, one shade lighter. */
+  --cap-top: #4a556d;
+  --cap-low: #384256;
+  --cap-hover-top: #56627c;
+  --cap-hover-low: #414c62;
+  --cap-press-top: #2a3141;
+  --cap-press-low: #323b4e;
+  --cap-side: #141821;
+  /* Relief: a raised cap has a soft lit top edge (a tiny blurred inner shadow, never a solid line), a shaded foot and
+     its dark side (the ledge); a chosen selector pad is raised without the ledge; a pressed cap is shaded inside. */
+  --relief-up: inset 0 2px 2px -1px rgba(255, 255, 255, 0.3), inset 0 -3px 4px -2px rgba(0, 0, 0, 0.24), 0 2px 0 var(--cap-side), 0 3px 6px rgba(0, 0, 0, 0.24);
+  --relief-in: inset 0 2px 2px -1px rgba(255, 255, 255, 0.3), inset 0 -3px 4px -2px rgba(0, 0, 0, 0.25), 0 2px 4px rgba(0, 0, 0, 0.5);
+  --relief-down: inset 0 2px 4px rgba(0, 0, 0, 0.32), inset 0 -1px 2px rgba(255, 255, 255, 0.06), 0 1px 0 rgba(255, 255, 255, 0.07);
+  /* The same relief at the small keys' scale (the mayor keys). */
+  --relief-up-sm: inset 0 2px 2px -1px rgba(255, 255, 255, 0.3), inset 0 -2px 3px -1px rgba(0, 0, 0, 0.24), 0 2px 0 var(--cap-side), 0 2px 4px rgba(0, 0, 0, 0.24);
+  --relief-down-sm: inset 0 2px 3px rgba(0, 0, 0, 0.32), inset 0 -1px 2px rgba(255, 255, 255, 0.06), 0 1px 0 rgba(255, 255, 255, 0.07);
+
+  /* Smoked wells (readouts, lists) and the frosted slabs (notes, query, pop-ups). */
+  --well: rgba(7, 10, 16, 0.62);
+  --well-deep: rgba(7, 10, 16, 0.78);
+  --sheen: rgba(255, 255, 255, 0.05);
+  --glass: rgba(27, 32, 43, 0.86);
+  --scrim: rgba(6, 9, 12, 0.5);
+
+  /* Ink */
+  --ink: #f1ecdf;
+  --ink-dim: #9fa7b4;
+  --label: #c6cbd3;
+  --label-dim: #8d95a3;
+  --body-text: #cfd4da;
+
+  /* Signals: one accent (the lamp), the zone colours only where they mean zones. */
+  --lamp: #ffb547;
+  --lamp-soft: #ffd08a;
+  --lamp-glow: rgba(255, 170, 60, 0.5);
+  --accept: #e9a23b;
+  --accept-low: #c98422;
+  --accept-ink: #2a1a05;
+  --good: #8ad672;
+  --bad: #ff7d6a;
+  --res: #5cc24a;
+  --com: #4c9cf0;
+  --ind: #e8b524;
+  --civ: #b58be6;
+  --face-bg: #cfcdc8;
+
+  /* Geometry: compact, so the HUD leaves most of the screen to the city while every text stays at a legible size. */
+  --strip-h: 34px;
+  --date-w: 116px;
+  --bar-h: 78px;
+  /* The minimap hole is a square (the map is), --map-hole wide; the block is sized around it. */
+  --map-hole: 136px;
+  --map-w: 232px;
+  --map-h: 192px;
+  /* Keys: square caps with one icon, --key-gap apart; the build recess is as wide as the keys of the mode and stays
+     centred on the screen. */
+  --cap: 48px;
+  --cap-icon: 28px;
+  --key-gap: 10px;
+  --stats-w: 240px;
+  --rci-w: 106px;
+  /* The mayor keys: small caps in a grid three across and two high, inside the bar's recess. Their icons are the small
+     set (`c-*-sm`), drawn for --mini-icon on whole pixels. */
+  --mini-w: 32px;
+  --mini-h: 26px;
+  --mini-icon: 20px;
+  --mini-gap: 5px;
+  --mini-row-gap: 4px;
+  --mayor-w: calc(3 * var(--mini-w) + 2 * var(--mini-gap) + 16px);
+  /* Between the demand meters, the mayor keys and the mods' keys at the bar's right end. */
+  --end-gap: 10px;
+  --panel-w: 452px;
+  --notes-w: 416px;
+  --tray-h: 220px;
+  --fillet: 16px;
+  /* Build menu tiles. Every menu's plate is one width, ten tiles and the zones' run gaps (menus.css). */
+  --tile-w: 68px;
+  --tile-h: 92px;
+  --tile-gap: 4px;
+  --group-gap: 12px;
+  --panel-h: 416px;
+
+  --font: "Barlow Semi Condensed", "Barlow Semi Condensed Medium";
+
+  /* The Core's tokens, so the Core's own templates (mod panels, fallbacks) wear the same enamel. */
+  --av-font: var(--font);
+  --av-font-size: 14px;
+  --av-panel: var(--mat);
+  --av-panel-raised: var(--cap-top);
+  --av-well: var(--well);
+  --av-well-hover: rgba(255, 255, 255, 0.08);
+  --av-line: rgba(255, 255, 255, 0.08);
+  --av-ink: #f1ecdf;
+  --av-muted: #9fa7b4;
+  --av-accent: #ffb547;
+  --av-icon-color: #c6cbd3;
+  --av-outline: rgba(0, 0, 0, 0.4);
+  --av-res: #5cc24a;
+  --av-com: #4c9cf0;
+  --av-ind: #e8b524;
+  --av-good: #8ad672;
+  --av-warn: #ffb547;
+  --av-bad: #ff7d6a;
+  --av-radius: 14px;
+  --av-radius-small: 8px;
+  --av-bar-height: 40px;
+  --av-gap: 8px;
+  --av-shadow: 0 12px 26px rgba(0, 0, 0, 0.4);
+}
+
+/* Narrower screens: smaller keys and readouts, so the whole bar still fits (down to 1550 px wide). */
+@media (max-width: 1799px) {
+  :root { --cap: 44px; --cap-icon: 26px; --key-gap: 8px; --stats-w: 228px; --rci-w: 92px; --notes-w: 380px; }
+}
+/* Narrow screens: the readouts move into the strip and the keys shrink again (down to 1260 px wide). */
+@media (max-width: 1549px) {
+  :root { --cap: 40px; --cap-icon: 24px; --key-gap: 6px; --notes-w: 340px; }
+}

@@ -1,0 +1,4 @@
+<!-- <av-cx-key key="zones" icon="c-zones" label="Zones" title="Zones: ..." pip="{{ expr }}" chev="true" class:on="..." on:click="..."/>:
+     a square keycap with one icon and no name: `title` (or else `label`) is its tooltip, "Name: detail". `chev` marks a
+     key that opens a menu, with a chevron in the cap's lower corner. Chosen keys sink in (class `on`). -->
+<button class="key" class:drop="props.chev" data-key="{{ props.key }}" title="{{ props.title || props.label }}"><span class="cap"><av-icon name="{{ props.icon }}" size="32"/><av-icon av-if="props.chev" name="chev-d" size="10" color="var(--ink-dim)" class="chev"/><b class="pip" av-if="props.pip"></b></span></button>

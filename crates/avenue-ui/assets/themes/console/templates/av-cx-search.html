@@ -1,0 +1,11 @@
+<!-- <av-cx-search field="search-zones" title="Search this menu by name"/>: a one line text field. A click gives it the
+     keyboard (`local.editing`); its text is `local[props.field]`. While it has the keyboard the session reports the text
+     around the caret and the selection as `local.field` ({ before, selected, after }). `data-field`, `data-text` and
+     `data-caret` are what the engine looks for to place the caret at a click and to blink it. The text's spans are
+     written without space between them: every space inside the field is typed text. -->
+<div class="search well" class:on="local.editing == props.field" title="{{ props.title }}" data-field="{{ props.field }}"
+     on:click="set('editing', props.field)">
+  <av-icon name="search" size="14"/>
+  <span class="txt" data-text=""><span class="q">{{ local.editing == props.field ? local.field.before : (local[props.field] || '') }}</span><i class="caret" data-caret="" av-if="local.editing == props.field && !local.field.selected"></i><span class="q mark" av-if="local.editing == props.field && local.field.selected">{{ local.field.selected }}</span><span class="q" av-if="local.editing == props.field">{{ local.field.after }}</span><span class="ph" av-if="!local[props.field]">Search</span></span>
+  <span class="clear" av-if="local[props.field]" title="Clear" on:click="set(props.field, '', 'editing', props.field)"><av-icon name="close" size="10"/></span>
+</div>

@@ -1,0 +1,38 @@
+# cargo-nextest configuration (`cargo nextest run`, see tools/sc4affected.py).
+[profile.default]
+# One retry, so one bad run does not hide the other results. A test that passes only on the retry is reported
+# FLAKY, and the merge gate fails on it (profile `gate` below, tools/sc4kit/gate.py).
+retries = 1
+# Run everything even when a test fails: one run shows every failure.
+fail-fast = false
+# Flag a test as slow after 60 s; kill it after 5 periods (300 s).
+slow-timeout = { period = "60s", terminate-after = 5 }
+# av-test's `scenarios` (harness = false, own parent/worker runner, release only) is a runner, not a libtest
+# binary: nextest cannot list its tests, and `--list` would start the whole suite. Run it with
+# `cargo test --release -p av-test --test scenarios`. The other three harness = false binaries of av-test
+# (fake_runner, determinism, save_city) print libtest-like output but ignore `--list`: same treatment.
+default-filter = "not (package(av-test) and (binary(scenarios) or binary(fake_runner) or binary(determinism) or binary(save_city)))"
+
+# The merge gate's runs (`sc4 gate`, steps workspace and kernel): the default profile plus a JUnit report at
+# <target>/nextest/gate/junit.xml, where the gate finds the tests that passed only on a retry (<flakyFailure>).
+[profile.gate]
+
+[profile.gate.junit]
+path = "junit.xml"
+
+[profile.ci]
+retries = 2
+slow-timeout = { period = "120s", terminate-after = 5 }
+
+# av-e2e: every test boots the whole game in a child process (~1 GB each, minutes per test). At most two at
+# once (the crate's own SC4E2E_SLOTS lock agrees, so a slot wait never eats the timeout), no retry (a game
+# run is deterministic: a retry only doubles a red run), and 20 minutes before the kill (the child's own
+# SC4E2E_TIMEOUT_S, 900 s by default, fires first with the log tail).
+[test-groups]
+av-e2e = { max-threads = 2 }
+
+[[profile.default.overrides]]
+filter = "package(av-e2e) and kind(test)"
+test-group = "av-e2e"
+retries = 0
+slow-timeout = { period = "120s", terminate-after = 10 }

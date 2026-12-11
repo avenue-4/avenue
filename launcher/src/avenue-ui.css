@@ -1,0 +1,382 @@
+/* Avenue UI: the pieces the website and the launcher share, one file for both. The website links it before
+   styles.css (templates/base.html); the launcher imports it (launcher/src/index.css) and wraps the screens that
+   use it in `.av-ui`. Colour tokens, the raised keys, icons, status words and the seal, mod icons, avatars, tags,
+   and the whole mods browser (rail, search bar, toolbar menus, pager, view switch, grid cards, list rows).
+   Change it here and both apps follow. */
+
+:root {
+  --bg: #120c0a;
+  --raised: #1c1411;
+  --raised-2: #261b17;
+  --raised-3: #31241f;
+  --line: rgba(255, 180, 140, .09);
+  --line-2: rgba(255, 180, 140, .16);
+  --ink: #f5ebe6;
+  --ink-2: #b9a69c;
+  --ink-3: #a08c83;
+  /* The logo's three colours (same roles as the launcher): yellow, its letter faces, is the main action; orange,
+     the top of its faces, marks what is chosen; red, its walls and the "4", is depth and texture. */
+  --brand: #ffc21f;
+  --brand-hi: #ffd34d;
+  --brand-ink: #241500;
+  --orange: #ff7a1a;
+  --orange-hi: #ff9a45;
+  --red: #e8321f;
+  --red-hi: #ff5a45;
+  --ok: #5fbf7f;
+  --warn: #d9a441;
+  --bad: #e5675f;
+  --topbar-h: 56px;
+}
+
+/* ---- In an app without the site's base styles (the launcher): wrap the screen in .av-ui. Zero specificity
+   (:where), like the site's own element rules, so every class rule below still wins. ---- */
+.av-ui { font: 400 15px/1.6 var(--font-sans); color: var(--ink); }
+:where(.av-ui) h3 { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.25; letter-spacing: -0.01em; }
+:where(.av-ui) a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; cursor: pointer;
+  transition: color 120ms, text-decoration-color 120ms; }
+:where(.av-ui) a:hover { text-decoration-color: var(--ink-2); }
+:where(.av-ui) .mono { font-family: var(--font-mono); }
+:where(.av-ui) strong { font-weight: 600; }
+:where(.av-ui) input::placeholder { color: var(--ink-3); }
+:where(.av-ui) button.filter-row { width: 100%; text-align: left; }
+
+/* The city band behind a page head: a dense downtown rendered from the original game's own models and textures,
+   faint, across the full width, fading into the page at the bottom. */
+.page-band.tile-grid { position: absolute; left: 0; right: 0; top: 0; height: 340px; pointer-events: none;
+  background: url("brand/hero-city-1440.jpg") center 40% / cover no-repeat; opacity: .22;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 45%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 45%, transparent 100%); }
+@media (min-width: 1500px), (min-resolution: 2dppx) {
+  .page-band.tile-grid { background-image: url("brand/hero-city-2560.jpg"); } }
+
+.ico { flex-shrink: 0; vertical-align: -3px; }
+
+.status { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; }
+.status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.status.is-verified { color: var(--ok); }
+.status.is-verified::before { display: none; }
+/* The verified seal: inline, centred on the text it marks. */
+.seal { display: inline-block; flex-shrink: 0; vertical-align: -0.2em; }
+.seal-text { display: inline-flex; align-items: center; gap: 5px; }
+.status .seal { vertical-align: 0; }
+.status.is-unverified { color: var(--warn); }
+.status.is-blocked { color: var(--bad); }
+
+/* ---- Buttons: raised keys --------------------------------------------------------------------------------
+   Two parts, as in the launcher (launcher/src/index.css, .key). The .btn box is the face's size, so a key lines up
+   with a field next to it. Its base (::before) hangs --depth below and never moves; only the inner .btn-face moves:
+   a press drops it onto the base in 45ms and the release springs it back over 460ms. Only `transform` animates,
+   so face and base never drift apart. No border: the edges are the face's lit top line and the base below it.
+   The neutral base is a lit warm brown, not black: a black base vanishes on the dark page. */
+.btn {
+  --depth: 3px;
+  --face: #3a2c26;
+  --face-hi: #46352e;
+  --ext: #271a15;
+  --hl: rgb(255 228 214 / .1);
+  position: relative; isolation: isolate; display: inline-flex; align-items: stretch; flex-shrink: 0;
+  height: 36px; margin-bottom: var(--depth); padding: 0; border: 0; border-radius: 4px; background: transparent;
+  color: var(--ink); font: 500 14px/1 var(--font-sans); text-decoration: none; cursor: pointer; white-space: nowrap;
+}
+.btn::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+  background: var(--ext); transform: translateY(var(--depth)); box-shadow: 0 3px 6px -3px rgb(0 0 0 / .6);
+}
+.btn-face {
+  display: inline-flex; flex: 1; align-items: center; justify-content: center; gap: 8px; padding: 0 14px;
+  border-radius: inherit; background-color: var(--face); box-shadow: inset 0 1px 0 var(--hl);
+  transform: translateY(0); will-change: transform;
+  transition: transform 460ms cubic-bezier(.2, .9, .3, 1.3), background-color 140ms ease-out, color 140ms ease-out;
+}
+.btn:hover > .btn-face { background-color: var(--face-hi); }
+.btn:active > .btn-face {
+  transform: translateY(calc(var(--depth) - 1px));
+  transition-duration: 45ms, 140ms, 140ms; transition-timing-function: cubic-bezier(.3, 0, .6, 1);
+}
+.btn:disabled, .btn[aria-disabled="true"] { opacity: .42; cursor: default; }
+.btn:disabled > .btn-face { transform: none; }
+/* The wordmark's letter: a yellow face on its red side. */
+.btn-primary, .btn-brand {
+  --face: var(--brand); --face-hi: var(--brand-hi); --ext: #c42a15; --hl: rgb(255 255 255 / .45);
+  color: var(--brand-ink); font-weight: 600;
+}
+.btn-danger { --face: #3a1a17; --face-hi: #45201c; --ext: #140605; --hl: rgb(255 150 140 / .14); color: #ff8a80; }
+.btn-sm { --depth: 2px; height: 30px; font-size: 13px; }
+.btn-sm > .btn-face { padding: 0 10px; }
+.btn-xs { --depth: 2px; height: 26px; font-size: 12px; }
+.btn-xs > .btn-face { padding: 0 8px; }
+.btn-lg { --depth: 5px; height: 42px; font-size: 15px; }
+.btn-lg > .btn-face { padding: 0 18px; }
+.btn-block { width: 100%; }
+.btn-row { display: flex; flex-wrap: wrap; gap: 12px 10px; align-items: center; }
+.icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 4px; color: var(--ink-2); text-decoration: none; }
+.icon-btn:hover { color: var(--ink); background: var(--raised-2); }
+
+/* ---- Mods browser -------------------------------------------------------------------------------------- */
+.browse { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 40px; padding-bottom: 64px; }
+.filters-toggle { display: none; }
+/* The filters sit on their own panel, so the column reads as one sidebar over the grid band. */
+/* On wide screens the filters stay in view while the list scrolls, under the sticky top bar; a long filter list
+   scrolls inside its own column. */
+.browse-sidebar { align-self: start; position: sticky; top: calc(var(--topbar-h) + 16px);
+  max-height: calc(100vh - var(--topbar-h) - 32px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.filters { padding: 18px 12px 6px; background: var(--raised); border: 1px solid var(--line); border-radius: 6px; }
+.filters .filter-group legend { padding-left: 14px; }
+.filter-group { border: 0; margin: 0 0 22px; padding: 0; min-width: 0; }
+.filter-group legend { font-size: 12px; font-weight: 600; color: var(--ink-3); letter-spacing: .02em; margin-bottom: 8px; padding: 0; }
+.vh { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+
+/* Audit, runtime and category: rows with a right-aligned count. Hover shows a plate; the selected row is raised
+   (no marker), with its count in orange. */
+.row-list { display: flex; flex-direction: column; gap: 2px; }
+.filter-row {
+  position: relative; display: flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 4px;
+  color: var(--ink-2); font-size: 14px; cursor: pointer;
+  transition: background-color 200ms ease-out, color 200ms ease-out, box-shadow 200ms ease-out;
+}
+.filter-row:hover { background: rgb(255 228 214 / .04); color: var(--ink); }
+.filter-row .count { margin-left: auto; color: var(--ink-3); font-size: 12px; font-variant-numeric: tabular-nums; transition: color 200ms ease-out; }
+.filter-row.is-on, .filter-row:has(input:checked) {
+  /* Flat, like the launcher's sidebar (bg-orange/[0.11] font-medium text-orange-hi): an orange tint, the label in orange. */
+  background: rgb(255 122 26 / .11); color: var(--orange-hi); font-weight: 500;
+}
+.filter-row.is-on .count, .filter-row:has(input:checked) .count { color: var(--orange-hi); }
+.filter-row:has(input:focus-visible) { outline: 2px solid var(--ink-2); outline-offset: 2px; }
+
+/* The search bar and the toolbar stay under the top bar while the list scrolls. */
+.browse-head { position: sticky; top: var(--topbar-h); z-index: 30; margin: 0 -8px 6px; padding: 12px 8px 14px;
+  transition: background-color 120ms ease-out; }
+.browse-head .browse-toolbar { margin-bottom: 0; }
+.browse-head .searchbar { margin-bottom: 12px; }
+/* Stuck under the top bar: the page colour, a hairline, and a soft fade below instead of a clipped shadow. */
+.browse-head.is-stuck { background: var(--bg); border-bottom: 1px solid var(--line); }
+.browse-head.is-stuck::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 18px; pointer-events: none;
+  background: linear-gradient(180deg, rgb(18 12 10 / .85), transparent); }
+.browse-sidebar { top: calc(var(--topbar-h) + 12px); max-height: calc(100vh - var(--topbar-h) - 24px); }
+/* Compact, collapsible filter groups: the summary shows the group and its current choice, so the rail fits the
+   screen without scrolling inside itself. */
+.filters { padding: 8px 8px 4px; }
+.filters .filter-group { margin: 0; border-top: 1px solid var(--line); }
+.filters .filter-group:first-child { border-top: 0; }
+.filters .filter-group > summary { display: flex; align-items: center; gap: 8px; padding: 9px 8px; cursor: pointer; list-style: none;
+  border-radius: 4px; font-size: 12px; font-weight: 600; color: var(--ink-3); letter-spacing: .02em; user-select: none; }
+.filters .filter-group > summary::-webkit-details-marker { display: none; }
+.filters .filter-group > summary:hover { color: var(--ink-2); }
+.filters .filter-group > summary .pick { margin-left: auto; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-weight: 500; letter-spacing: 0; color: var(--ink-2); }
+.filters .filter-group > summary .pick.is-set { color: var(--orange-hi); }
+.filters .filter-group > summary .chev { flex-shrink: 0; color: var(--ink-3); transition: transform 160ms ease-out; }
+.filters .filter-group[open] > summary .chev { transform: rotate(180deg); }
+.filters .filter-group[open] > summary .pick { display: none; }
+.filters .filter-group > .row-list, .filters .filter-group > .tag-rail { padding-bottom: 8px; }
+.filters .filter-row { padding: 5px 10px; font-size: 13.5px; }
+.filters .tag-rail { padding: 0 4px 8px; }
+.filters .reset-link { margin: 8px 0 8px 8px; }
+
+.reset-link { font-size: 13px; color: var(--ink-2); }
+/* One sunken field: the magnifier, the text, and the Search key sitting inside the tray at its right end. */
+.searchbar { display: flex; align-items: center; gap: 10px; height: 46px; margin-bottom: 16px; padding: 0 5px 0 14px;
+  background: rgb(255 228 214 / .035); border: 1px solid rgb(255 180 140 / .13); border-radius: 6px; box-shadow: inset 0 1px 1px rgb(0 0 0 / .25);
+  transition: border-color 140ms ease-out, box-shadow 140ms ease-out; }
+.searchbar:hover { border-color: rgb(255 180 140 / .22); }
+.searchbar:focus-within { border-color: rgb(255 122 26 / .6); box-shadow: inset 0 1px 1px rgb(0 0 0 / .25), 0 0 0 3px rgb(255 122 26 / .13); }
+.searchbar input[type=search]:focus { box-shadow: none; background: none; }
+.searchbar > svg { flex-shrink: 0; width: 16px; height: 16px; color: var(--ink-3); }
+.searchbar:focus-within > svg { color: var(--orange); }
+.searchbar input[type=search] { flex: 1; min-width: 0; height: 100%; padding: 0; background: none; border: 0; box-shadow: none; outline: none; }
+.searchbar .btn { --depth: 2px; height: 32px; margin: -2px 0 0; font-size: 13px; }
+.searchbar .btn > .btn-face { padding: 0 12px; }
+.results-meta { font-size: 13px; color: var(--ink-3); margin-bottom: 4px; }
+
+/* A mod's icon: the creator's picture, or the first letter on a warm tile. */
+.mod-icon { --s: 80px; display: inline-flex; flex-shrink: 0; width: var(--s); height: var(--s); border-radius: 6px; overflow: hidden; }
+.mod-icon img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* The default icon: two letters extruded like the wordmark (a yellow face, its orange-to-red side stacked below and right,
+   a light top edge) on the tile grid over a tone picked from the letters (app/mod_media.py). Every size scales
+   from --s; the extrusion never drops under 1px, so it still reads at 32px. */
+.mod-icon-fallback {
+  --tone: #5b3d1e; --grid: max(6px, calc(var(--s) / 8));
+  position: relative; align-items: center; justify-content: center; border-radius: clamp(4px, calc(var(--s) * .06), 6px);
+  background-color: var(--tone);
+  background-image: radial-gradient(circle at 50% 35%, rgb(255 200 170 / .1), transparent 70%),
+    linear-gradient(rgb(255 190 150 / .1) 1px, transparent 1px), linear-gradient(90deg, rgb(255 190 150 / .1) 1px, transparent 1px);
+  background-size: auto, var(--grid) var(--grid), var(--grid) var(--grid); background-position: center;
+  box-shadow: inset 0 1px 0 rgb(255 228 214 / .2), inset 0 0 0 1px rgb(255 228 214 / .07);
+}
+.mod-letters {
+  color: var(--brand); font: 800 calc(var(--s) * .52) / 1 var(--font-sans); letter-spacing: -.01em;
+  transform: translate(calc(var(--s) * -.012), calc(var(--s) * -.018));
+  text-shadow:
+    0 min(-.5px, calc(var(--s) * -.008)) 0 #fff0b0,
+    max(1px, calc(var(--s) * .011)) max(1px, calc(var(--s) * .013)) 0 #ff8a1a,
+    max(1px, calc(var(--s) * .022)) max(1.5px, calc(var(--s) * .026)) 0 #e0461c,
+    max(1.5px, calc(var(--s) * .033)) max(2px, calc(var(--s) * .039)) 0 #a3200f,
+    0 calc(var(--s) * .05) calc(var(--s) * .07) rgb(0 0 0 / .55);
+}
+.mod-tone-0 { --tone: #5b3d1e; }  /* amber */
+.mod-tone-1 { --tone: #5f2e23; }  /* rust */
+.mod-tone-2 { --tone: #4b4a20; }  /* olive */
+.mod-tone-3 { --tone: #21504a; }  /* teal */
+.mod-tone-4 { --tone: #2c3d5c; }  /* slate */
+.mod-tone-5 { --tone: #4e2c4f; }  /* plum */
+.mod-tone-6 { --tone: #32502f; }  /* moss */
+.mod-tone-7 { --tone: #5d4035; }  /* clay */
+.mod-tone-8 { --tone: #3f3159; }  /* violet */
+.mod-tone-9 { --tone: #5c2636; }  /* wine */
+
+.tag { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 4px; background: var(--raised-2); color: var(--ink-2); font-size: 12px; white-space: nowrap; }
+
+/* ---- Avatars: a picture, or one plain person glyph for everyone without one (templates/_macros.html avatar()) ---
+   Square with a small radius (3px small, 4–5px larger, 6px on the profile), with the keys' 1px light top edge and
+   1px dark bottom edge. */
+.avatar-pic { display: inline-flex; flex-shrink: 0; vertical-align: middle; border-radius: 3px; }
+.avatar { display: inline-grid; place-items: center; flex-shrink: 0; border-radius: 3px; object-fit: cover; vertical-align: middle;
+  overflow: hidden; background-color: var(--raised-3); color: var(--ink-3); user-select: none;
+  box-shadow: inset 0 1px 0 rgb(255 228 214 / .10), inset 0 -1px 0 rgb(0 0 0 / .35); }
+.avatar svg { display: block; width: 66%; height: 66%; }
+img.avatar { background: var(--raised-2); box-shadow: inset 0 0 0 1px rgb(255 228 214 / .06); }
+.avatar-sm { width: 26px; height: 26px; }
+.avatar-md { width: 36px; height: 36px; border-radius: 4px; }
+.avatar-lg { width: 64px; height: 64px; border-radius: 5px; }
+.avatar-xl { width: 96px; height: 96px; border-radius: 6px; }
+
+/* The site's empty state: a dashed panel, centred, a short line and one key. */
+.empty-state { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 32px 20px; text-align: center;
+  border: 1px dashed var(--line-2); border-radius: 6px; color: var(--ink-2); font-size: 14px; }
+.empty-state p { margin: 0; max-width: 420px; }
+
+@media (max-width: 760px) {
+  .browse { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .browse-sidebar { position: static; max-height: none; overflow: visible; }
+  .filters-toggle { display: inline-flex; }
+  .browse-sidebar .filters { display: none; margin-top: 16px; }
+  .browse-sidebar.open .filters { display: block; }
+}
+
+/* ---- Mods browser: toolbar, menus, pager, grid cards and list rows (templates/_macros.html, app/browse.py) ----
+   Flat cards: a border and a lighter surface on hover, never a lift. Only the chosen view option is yellow. */
+.filter-legend { margin: 0 0 8px; padding: 0 0 0 14px; font-size: 12px; font-weight: 600; color: var(--ink-3); letter-spacing: .02em; }
+.filter-row .ico { flex-shrink: 0; color: var(--ink-3); transition: color 200ms ease-out; }
+.filter-row:hover .ico { color: var(--ink-2); }
+.filter-row.is-on .ico { color: var(--orange-hi); }
+.filters a.filter-row { text-decoration: none; }
+.tag-rail { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 8px; }
+.tag-chip { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 8px; border-radius: 4px;
+  background: var(--raised-2); color: var(--ink-2); font-size: 12px; text-decoration: none;
+  transition: background-color 160ms ease-out, color 160ms ease-out; }
+.tag-chip .count { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.tag-chip:hover { background: var(--raised-3); color: var(--ink); }
+.tag-chip.is-on { background: rgb(255 122 26 / .11); color: var(--orange-hi); font-weight: 500; }
+.tag-chip.is-on .count { color: var(--orange-hi); }
+.tag-chip:focus-visible { outline: 2px solid var(--ink-2); outline-offset: 2px; }
+.filters .reset-link { display: inline-block; margin: 0 0 16px 14px; }
+.reset-link:hover { color: var(--ink); }
+
+.browse-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; margin: 0 0 16px; }
+.browse-toolbar-left, .browse-toolbar-right { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; }
+.browse-toolbar-right { gap: 8px; }
+.browse-toolbar .results-meta { margin: 0 0 2px; }
+.browse-foot { display: flex; justify-content: center; margin-top: 24px; }
+
+.mod-pager { display: inline-flex; flex-direction: row; align-items: center; gap: 10px; }
+.pager-key { width: 30px; }
+.pager-key > .btn-face { padding: 0; justify-content: center; }
+.pager-key[aria-disabled="true"] { pointer-events: none; opacity: .4; }
+.pager-at { min-width: 56px; text-align: center; font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.menu-dd { position: relative; }
+.menu-dd > summary { list-style: none; }
+.menu-dd > summary::-webkit-details-marker, .menu-dd > summary::marker { display: none; content: ""; }
+.menu-key > .btn-face { gap: 6px; padding: 0 8px 0 10px; }
+.menu-key .ico { color: var(--ink-3); }
+.menu-key-label { color: var(--ink-3); }
+.menu-key-value { color: var(--ink); }
+.menu-chev { transition: transform 160ms ease-out; }
+.menu-dd[open] .menu-chev { transform: rotate(180deg); color: var(--orange); }
+.menu-key:focus-visible { outline: 2px solid var(--ink-2); outline-offset: 2px; }
+@keyframes menu-in { from { opacity: 0; transform: translateY(-4px); } }
+.menu-panel { position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; display: flex; flex-direction: column; gap: 1px;
+  min-width: 200px; padding: 6px; background: var(--raised); border: 1px solid var(--line); border-radius: 6px;
+  box-shadow: 0 24px 48px -16px rgb(0 0 0 / .85); animation: menu-in 140ms ease-out; }
+.menu-panel [role="menuitemradio"] { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 10px;
+  border-radius: 4px; color: var(--ink-2); font-size: 14px; text-decoration: none; white-space: nowrap; }
+.menu-panel [role="menuitemradio"]:hover, .menu-panel [role="menuitemradio"]:focus-visible { background: #36271f; color: var(--ink); outline: none; }
+.menu-panel [aria-checked="true"] { color: var(--ink); font-weight: 600; }
+.menu-check { visibility: hidden; color: var(--orange-hi); }
+.menu-panel [aria-checked="true"] .menu-check { visibility: visible; }
+@media (prefers-reduced-motion: reduce) { .menu-panel { animation: none; } .menu-chev { transition: none; } }
+
+.seg { display: inline-flex; gap: 2px; height: 32px; padding: 2px; margin-bottom: 2px; border-radius: 5px; background: var(--raised-2);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / .35); }
+.seg-opt { display: inline-flex; align-items: center; justify-content: center; width: 30px; border-radius: 3px; color: var(--ink-3);
+  transition: background-color 140ms ease-out, color 140ms ease-out; }
+.seg-opt:hover { background: var(--raised-3); color: var(--ink); }
+.seg-opt.is-on, .seg-opt.is-on:hover { background: var(--brand); color: var(--brand-ink); box-shadow: inset 0 1px 0 rgb(255 255 255 / .45); }
+.seg-opt:focus-visible { outline: 2px solid var(--ink-2); outline-offset: 1px; }
+
+.mod-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+.mod-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.mod-card { position: relative; display: flex; flex-direction: column; min-width: 0; overflow: hidden;
+  background: var(--raised); border: 1px solid var(--line); border-radius: 6px;
+  transition: background-color 160ms ease-out, border-color 160ms ease-out; }
+.mod-card:hover, .mod-card:focus-within { background: #221815; border-color: var(--line-2); }
+.mod-card-media { position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: var(--raised-2); border-bottom: 1px solid var(--line); }
+.mod-card-media picture, .mod-card-media img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.mod-card-letters { display: flex; width: 100%; height: 100%; border-radius: 0; }
+.mod-type-badge { position: absolute; top: 10px; left: 10px; display: inline-flex; align-items: center; gap: 5px; max-width: calc(100% - 20px);
+  height: 24px; padding: 0 8px; border-radius: 4px; background: rgb(18 12 10 / .78); color: var(--ink); font-size: 12px; font-weight: 500;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.mod-type-badge .ico { flex-shrink: 0; color: var(--orange); }
+.mod-card-body { display: flex; flex-direction: column; gap: 7px; flex: 1; padding: 12px 14px 12px; min-width: 0; }
+.mod-card-name { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 15px; font-weight: 600; line-height: 1.3; min-width: 0; }
+.mod-card-link { color: var(--ink); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mod-card-link::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+.mod-card-link:focus-visible { outline: none; }
+.mod-card:has(.mod-card-link:focus-visible) { outline: 2px solid var(--ink-2); outline-offset: 2px; }
+.mod-card-name .seal { flex-shrink: 0; }
+.mod-by { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-size: 13px; color: var(--ink-3); }
+.mod-by a { position: relative; z-index: 2; display: inline-flex; align-items: center; gap: 6px; min-width: 0; color: var(--ink-2); text-decoration: none; }
+.mod-by a span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mod-by a:hover { color: var(--ink); }
+.mod-by a:hover span { text-decoration: underline; text-decoration-color: var(--ink-3); }
+.mod-by .avatar-sm { width: 20px; height: 20px; font-size: 11px; }
+.mod-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.tag-more { color: var(--ink-3); }
+.mod-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 14px; border-top: 1px solid var(--line);
+  font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.mod-card-foot > span, .mod-line-meta > span:not(.mod-tags) { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+
+.mod-lines { display: flex; flex-direction: column; gap: 10px; }
+.mod-line { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 16px; padding: 14px;
+  background: var(--raised); border: 1px solid var(--line); border-radius: 6px;
+  transition: background-color 160ms ease-out, border-color 160ms ease-out; }
+.mod-line:hover, .mod-line:focus-within { background: #221815; border-color: var(--line-2); }
+.mod-line:has(.mod-card-link:focus-visible) { outline: 2px solid var(--ink-2); outline-offset: 2px; }
+.mod-line-main { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.mod-line-title { display: flex; align-items: baseline; gap: 6px 10px; flex-wrap: wrap; min-width: 0; }
+.mod-line-title h3 { margin: 0; font-size: 16px; font-weight: 600; }
+.mod-line-title .mono { font-size: 12px; color: var(--ink-3); }
+.mod-line-title .mod-by { align-self: center; }
+.mod-line-summary { margin: 0; color: var(--ink-2); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mod-line-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--ink-3); }
+.mod-line-meta .status { font-size: 12px; }
+.mod-line.is-compact { gap: 14px; padding: 10px 12px; }
+.mod-line.is-compact .mod-line-main { gap: 3px; }
+.mod-lines.is-compact { gap: 8px; }
+.mod-line.is-compact .mod-line-title h3 { font-size: 15px; }
+.mod-line.is-compact .mod-line-summary { font-size: 13px; }
+
+@media (max-width: 960px) {
+  .mod-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .browse-toolbar { align-items: flex-start; }
+  .menu-key-label { display: none; }
+  .mod-line:not(.is-compact) > .mod-icon { --s: 64px !important; }
+  .mod-line-summary { white-space: normal; }
+}
+@media (max-width: 480px) {
+  .mod-grid, .mod-grid-4 { grid-template-columns: minmax(0, 1fr); }
+  .menu-panel { right: auto; left: 0; }
+}

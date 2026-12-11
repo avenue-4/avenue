@@ -1,0 +1,19 @@
+[package]
+name = "net"
+version = "0.1.0"
+edition = "2024"
+# One integration-test binary (tests/it.rs) instead of one per file: each binary links the whole crate.
+autotests = false
+description = "GZFrame/Net - RZNetwork: the remote command console (cRZNetCommandGenerator)"
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+framework = { path = "../framework" }
+
+[[test]]
+name = "it"
+path = "tests/it.rs"
+
+[lints]
+workspace = true

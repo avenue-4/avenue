@@ -1,0 +1,39 @@
+<!-- Mods that break original saves: the question asked as a region is opened or one of its cities entered
+     (`compat.prompt`: ask, working, done, failed), and the notice that stops nobody (`compat.notice`). -->
+<div class="scrim" av-if="compat.prompt">
+  <av-cx-dialog name="region-compat" class="wide" title="Saves may stop working in the original game"
+                sub="{{ compat.prompt.region }} · {{ compat.prompt.size }} on disk">
+    <p av-if="compat.prompt.phase == 'ask'">These mods are on and change what a saved city holds:</p>
+    <div class="compat-mods" av-if="compat.prompt.phase == 'ask'">
+      <b av-for="m in compat.prompt.mods" class="compat-mod">{{ m }}</b>
+    </div>
+    <p av-if="compat.prompt.phase == 'ask'">Saving a city while they are on may be irreversible: the original SimCity 4 may
+      not be able to read it. Make sure you have a backup. A backup of this region takes
+      <b class="compat-size">{{ compat.prompt.size }}</b>.</p>
+    <p av-if="compat.prompt.phase == 'working'" class="compat-working">Backing up {{ compat.prompt.region }}
+      ({{ compat.prompt.size }}). Please wait…</p>
+    <p av-if="compat.prompt.phase == 'done'">The backup is complete. It was saved to:</p>
+    <p av-if="compat.prompt.phase == 'done'" class="compat-path">{{ compat.prompt.destination }}</p>
+    <p av-if="compat.prompt.phase == 'failed'">The backup could not be made.</p>
+    <p av-if="compat.prompt.phase == 'failed'" class="compat-path">{{ compat.prompt.error }}</p>
+    <button av-if="compat.prompt.phase == 'ask'" class="check" class:on="compat.prompt.remember" data-compat="remember"
+            on:click="call('compat.act', 'remember')"><span class="box"></span><span>Remember my choice (change it in Options, Game)</span></button>
+    <av-fill slot="foot">
+      <button av-if="compat.prompt.phase == 'ask' || compat.prompt.phase == 'failed'" class="btn" data-compat="cancel"
+              on:click="call('compat.act', 'cancel')">Cancel</button>
+      <button av-if="compat.prompt.phase == 'ask' || compat.prompt.phase == 'failed'" class="btn" data-compat="skip"
+              on:click="call('compat.act', 'skip')">Continue without backup</button>
+      <button av-if="compat.prompt.phase == 'ask'" class="btn primary" data-compat="backup"
+              on:click="call('compat.act', 'backup')">Back up region &amp; continue</button>
+      <button av-if="compat.prompt.phase == 'failed'" class="btn primary" data-compat="backup"
+              on:click="call('compat.act', 'backup')">Try again</button>
+      <button av-if="compat.prompt.phase == 'done'" class="btn primary" data-compat="proceed"
+              on:click="call('compat.act', 'proceed')">Continue</button>
+    </av-fill>
+  </av-cx-dialog>
+</div>
+<div class="compat-note slab {{ compat.notice.kind }}" av-if="compat.notice">
+  <span class="lamp" class:good="compat.notice.kind == 'info'"></span>
+  <div class="compat-note-text"><b>{{ compat.notice.title }}</b><span>{{ compat.notice.text }}</span></div>
+  <button class="k" data-compat="dismiss" title="Close" on:click="call('compat.act', 'dismiss')"><av-icon name="close" size="14" color="var(--label)"/></button>
+</div>

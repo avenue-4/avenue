@@ -1,0 +1,45 @@
+[package]
+name = "av-view"
+version = "0.1.0"
+edition = "2024"
+description = "The city view and its tools: the 3D view window, the input tools and the lot and network lot editors"
+license.workspace = true
+repository.workspace = true
+
+# A domain crate (layer 6) that owns windows: the base, av-api, av-win and the engines. Still names the
+# domain crates below it that avenue's views named (av-city, av-render, av-ui, av-sim, av-advisors,
+# av-networks, av-automata, av-audio, av-disasters, av-terrain); those sites go through av-api in the
+# cross-domain pass.
+[dependencies]
+framework = { path = "../framework" }
+av-base = { path = "../av-base" }
+graphic = { path = "../graphic" }
+av-win = { path = "../av-win" }
+persist = { path = "../persist" }
+av-scene3d = { path = "../av-scene3d" }
+av-api = { path = "../av-api" }
+av-iface = { path = "../av-iface" }
+av-lib = { path = "../av-lib" }
+av-res = { path = "../av-res" }
+av-advisors = { path = "../av-advisors" }
+av-audio = { path = "../av-audio" }
+av-automata = { path = "../av-automata" }
+av-city = { path = "../av-city" }
+av-disasters = { path = "../av-disasters" }
+av-networks = { path = "../av-networks" }
+av-render = { path = "../av-render" }
+av-sim = { path = "../av-sim" }
+av-terrain = { path = "../av-terrain" }
+av-ui = { path = "../av-ui" }
+
+[dev-dependencies]
+# The recording test fakes (::av_networks::fakes).
+av-networks = { path = "../av-networks", features = ["fakes"] }
+av-testkit = { path = "../av-testkit" }
+# The unit tests that set the app's SL globals, preferences block and resource manager by hand
+# (as they did inside avenue): a test-only edge back to the app, which links its own copy of this
+# crate; the tests reach the app only through its sl/res/prefs and the context.
+avenue = { path = "../avenue" }
+
+[lints]
+workspace = true

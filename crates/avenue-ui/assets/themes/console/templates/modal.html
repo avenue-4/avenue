@@ -1,0 +1,14 @@
+<!-- A question the game asks: a dialog behind a scrim. When an advisor asks, their face is drawn beside the text; a
+     dialog with a check box shows it under the text; a dialog with nothing to say shows only its answers, and one
+     without a title has no head. -->
+<div class="scrim" av-if="modal">
+  <av-cx-dialog name="game" title="{{ modal.title }}" class:bare="!modal.text && !modal.face && !modal.check"
+                class:untitled="!modal.title">
+    <div class="dialog-face" av-if="modal.face"><span class="portrait"><av-view av-if="advisorFaces" name="{{ 'advisor-face:' + modal.face }}"/><av-icon av-if="!advisorFaces" name="c-advisors"/></span><p>{{ modal.text }}</p></div>
+    <p av-if="!modal.face && modal.text">{{ modal.text }}</p>
+    <button av-if="modal.check" class="check" class:on="modal.checked" data-modal-check
+            on:click="call('modal.check', !modal.checked)"><span class="box"></span><span>{{ modal.check }}</span></button>
+    <av-fill slot="foot"><button av-for="(b, k) in modal.buttons" class="btn" class:primary="k == modal.buttons.length - 1" data-answer="{{ k }}"
+              on:click="call('modal.answer', k)">{{ b }}</button></av-fill>
+  </av-cx-dialog>
+</div>

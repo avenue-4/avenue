@@ -1,0 +1,265 @@
+/* Avenue Core: the structure of the HUD and a plain look made only of tokens. */
+html, body {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  overflow: hidden;
+}
+
+.av-root {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  overflow: hidden;
+  font-family: var(--av-font);
+  font-size: var(--av-font-size);
+  line-height: 1.25;
+  color: var(--av-ink);
+  /* The city owns every pixel the HUD does not draw on. */
+  pointer-events: none;
+}
+
+.av-hud {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+}
+
+.av-root button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.av-icon { display: block; flex: none; }
+.av-lbl {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--av-muted);
+}
+.neg { color: var(--av-bad); }
+
+/* Places for the mods. */
+.av-overlay { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.av-top-right { position: absolute; top: 12px; right: 12px; display: flex; gap: var(--av-gap); align-items: flex-start; }
+.av-left-rail { position: absolute; top: 12px; left: 12px; display: flex; flex-direction: column; gap: var(--av-gap); }
+.av-panels { position: absolute; top: 12px; left: 72px; display: flex; flex-direction: column; gap: var(--av-gap); align-items: flex-start; }
+.av-query-area { position: absolute; right: 12px; bottom: 220px; display: flex; flex-direction: column; gap: var(--av-gap); align-items: flex-end; }
+.av-toasts { position: absolute; top: 12px; left: 0; right: 0; display: flex; flex-direction: column; gap: var(--av-gap); align-items: center; }
+.av-fragment { pointer-events: auto; }
+
+/* The dock: two pills standing on the bar. */
+.av-dock {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+}
+.av-dock-pills { display: flex; align-items: flex-end; }
+.av-dock-space { flex: 1 1 0; }
+.av-shape {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  padding: 8px 8px 4px 8px;
+  background: var(--av-panel);
+  pointer-events: auto;
+}
+.av-map-dock { border-radius: 0 var(--av-radius) 0 0; }
+.av-city-dock { border-radius: var(--av-radius) 0 0 0; }
+.av-fillet { display: none; }
+
+.av-bar {
+  height: var(--av-bar-height);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--av-gap);
+  padding: 0 8px;
+  background: var(--av-panel);
+  pointer-events: auto;
+}
+.av-bar-group { display: flex; align-items: center; gap: var(--av-gap); }
+.av-bar-tools { flex: 1 1 0; justify-content: center; }
+
+.av-well { background: var(--av-well); border-radius: var(--av-radius); padding: 4px; }
+.av-pill {
+  height: 28px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  background: var(--av-well);
+  border-radius: var(--av-radius-small);
+  white-space: nowrap;
+}
+.av-pill b { font-weight: 800; }
+.av-net { font-weight: 700; color: var(--av-good); }
+.av-net.neg { color: var(--av-bad); }
+
+.av-speed { display: flex; gap: 2px; padding: 3px; border-radius: var(--av-radius-small); }
+.av-root .av-spd { width: 28px; height: 22px; border-radius: 5px; }
+.av-root .av-spd:hover { background: var(--av-well-hover); }
+.av-root .av-spd.on { background: var(--av-panel-raised); box-shadow: inset 0 0 0 1px var(--av-accent); }
+
+.av-root .av-tool {
+  height: 28px;
+  gap: 6px;
+  padding: 0 10px;
+  border-radius: var(--av-radius-small);
+  background: var(--av-well);
+  font-weight: 700;
+}
+.av-root .av-tool:hover { background: var(--av-well-hover); }
+.av-root .av-tool.on { background: var(--av-panel-raised); box-shadow: inset 0 0 0 1px var(--av-accent); }
+.av-root .av-x { width: 18px; height: 18px; border-radius: 9px; }
+.av-root .av-x:hover { background: var(--av-well-hover); }
+
+/* The map pill. */
+.av-modes { display: flex; flex-direction: column; gap: 4px; }
+.av-root .av-mode { width: 44px; height: 44px; border-radius: 8px; }
+.av-root .av-mode:hover { background: var(--av-well-hover); }
+.av-root .av-mode.on { background: var(--av-panel-raised); box-shadow: inset 0 0 0 1px var(--av-accent); }
+.av-mini {
+  width: 260px;
+  height: 148px;
+  border-radius: 9px;
+  border: 1px solid var(--av-line);
+  box-sizing: border-box;
+}
+/* The minimap is the game's own picture: an <av-view> is a hole in the UI's layer, with these round corners. */
+.av-view { width: 100%; height: 100%; border-radius: 8px; }
+.av-cam { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.av-root .av-cb { width: 28px; height: 28px; border-radius: 6px; }
+.av-root .av-cb:hover { background: var(--av-well-hover); }
+.av-root .av-cb:active { background: var(--av-panel-raised); }
+.av-zoom { margin-top: 2px; }
+
+/* The city pill. */
+.av-stats { width: 210px; display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 2px 4px; }
+.av-rating { display: flex; flex-direction: column; gap: 4px; margin-bottom: 2px; }
+.av-meter { height: 6px; border-radius: 3px; background: var(--av-well); overflow: hidden; }
+.av-meter-fill { height: 100%; border-radius: 3px; background: var(--av-good); }
+.av-kv { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.av-kv span { color: var(--av-muted); }
+.av-kv b { font-size: 15px; font-weight: 800; }
+.av-rci { display: flex; gap: 6px; padding: 6px 8px 4px 8px; }
+.av-rci-col { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.av-rci-track {
+  position: relative;
+  width: 18px;
+  height: 124px;
+  border-radius: 5px;
+  background: var(--av-panel-raised);
+  overflow: hidden;
+}
+.av-rci-mid { position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--av-line); }
+.av-rci-fill { position: absolute; left: 3px; right: 3px; bottom: 50%; border-radius: 3px 3px 0 0; background: var(--av-muted); }
+.av-rci-fill.neg { bottom: auto; top: 50%; border-radius: 0 0 3px 3px; opacity: 0.55; }
+.av-res .av-rci-fill { background: var(--av-res); }
+.av-com .av-rci-fill { background: var(--av-com); }
+.av-ind .av-rci-fill { background: var(--av-ind); }
+
+/* Panels, cards, toasts, the modal. */
+.av-panel {
+  min-width: 200px;
+  background: var(--av-panel);
+  border-radius: var(--av-radius);
+  border: 1px solid var(--av-line);
+  box-shadow: var(--av-shadow);
+  pointer-events: auto;
+  overflow: hidden;
+}
+.av-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--av-line);
+}
+.av-panel-head b { font-weight: 800; }
+.av-panel-body { display: flex; flex-direction: column; gap: 6px; padding: 10px; }
+.av-panel-body p { margin: 0; }
+.av-toast {
+  padding: 7px 12px;
+  border-radius: var(--av-radius-small);
+  background: var(--av-panel);
+  border: 1px solid var(--av-line);
+  box-shadow: var(--av-shadow);
+  font-weight: 600;
+  pointer-events: auto;
+}
+.av-toast-warn { border-color: var(--av-warn); }
+.av-toast-error { border-color: var(--av-bad); color: var(--av-bad); }
+.av-modal-veil {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(10, 20, 35, 0.35);
+  pointer-events: auto;
+}
+.av-modal { min-width: 320px; max-width: 480px; }
+.av-modal-buttons { display: flex; justify-content: flex-end; gap: var(--av-gap); margin-top: 6px; }
+
+/* Components. */
+.av-root .av-button {
+  height: 28px;
+  gap: 6px;
+  padding: 0 12px;
+  border-radius: var(--av-radius-small);
+  background: var(--av-well);
+  font-weight: 700;
+  pointer-events: auto;
+}
+.av-root .av-button:hover { background: var(--av-well-hover); }
+.av-root .av-button.on { background: var(--av-accent); color: #fff; }
+.av-root .av-toggle { gap: 8px; height: 24px; justify-content: flex-start; pointer-events: auto; }
+.av-toggle-track {
+  display: block;
+  width: 30px;
+  height: 16px;
+  border-radius: 8px;
+  background: var(--av-well-hover);
+  position: relative;
+  transition: background-color 0.15s;
+}
+.av-toggle-knob {
+  display: block;
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--av-panel-raised);
+  transition: left 0.15s;
+}
+.av-toggle.on .av-toggle-track { background: var(--av-accent); }
+.av-toggle.on .av-toggle-knob { left: 16px; }
+.av-slider { display: flex; align-items: center; gap: 8px; }
+.av-slider-label { color: var(--av-muted); }
+.av-slider-track { flex: 1 1 0; min-width: 80px; height: 6px; border-radius: 3px; background: var(--av-well); overflow: hidden; }
+.av-slider-fill { height: 100%; background: var(--av-accent); }

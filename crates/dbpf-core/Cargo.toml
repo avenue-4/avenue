@@ -1,0 +1,39 @@
+[package]
+name = "avenue-dbpf"
+version = "0.0.1"
+edition = "2024"
+rust-version = "1.88"
+description = "OS-free DBPF archive reader and writer with RefPack (QFS) compression, for Avenue 4 and its wasm32 mods"
+license.workspace = true
+repository.workspace = true
+homepage = "https://avenue4.dev/docs"
+documentation = "https://docs.rs/avenue-dbpf"
+readme = "README.md"
+keywords = ["dbpf", "refpack", "qfs", "simcity", "avenue"]
+categories = ["parser-implementations", "compression", "game-development", "wasm"]
+# The published package carries the library, its tests, the README and the license. The engine (`framework`,
+# `persist`) depends on this crate, so the tests that pin the engine's wrappers to it live in `persist`.
+include = [
+    "/src/**/*.rs",
+    "/tests/it.rs",
+    "/tests/adversarial_corpus.rs",
+    "/tests/purity.rs",
+    "/tests/reader_allocation.rs",
+    "/tests/refpack_vectors.rs",
+    "/Cargo.toml",
+    "/README.md",
+    "/LICENSE",
+]
+# One integration-test binary instead of one per file: each binary links the whole crate.
+autotests = false
+
+# No dependencies on purpose, not even for tests: this crate must build for wasm32-unknown-unknown, publish on its
+# own, and stay a leaf of the engine's dependency graph.
+[dependencies]
+
+[[test]]
+name = "it"
+path = "tests/it.rs"
+
+[lints]
+workspace = true

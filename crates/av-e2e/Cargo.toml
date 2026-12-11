@@ -1,0 +1,63 @@
+[package]
+name = "av-e2e"
+version = "0.1.0"
+edition = "2024"
+# One integration-test binary (tests/it.rs) instead of one per file: each binary links the whole game.
+# Each test still runs its game in a child process of that binary.
+autotests = false
+description = "Rust end-to-end tests of the game: #[test] functions boot the real game in-process headless (the av-test kernel) and play it through the real input path"
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+av-test = { path = "../av-test" }
+av-testkit = { path = "../av-testkit" }
+avenue = { path = "../avenue" }
+av-iface = { path = "../av-iface" }
+av-ui = { path = "../av-ui" }
+av-networks = { path = "../av-networks" }
+av-view = { path = "../av-view" }
+framework = { path = "../framework" }
+av-win = { path = "../av-win" }
+libc = "0.2"
+av-mods = { path = "../av-mods" }
+# Mod settings set by the QA session steps (src/qa.rs).
+avenue-mod-api = { path = "../mod-api" }
+serde_json = "1"
+av-terrain = { path = "../av-terrain" }
+
+# The HTML HUD's types, for the `hud` module (blitz-ui only).
+avenue-ui = { path = "../avenue-ui", optional = true }
+
+[features]
+# End-to-end tests of the HTML HUD (tests/blitz_hud.rs). Off by default: the default `it` run stays fast and classic.
+blitz-ui = ["avenue/blitz-ui", "av-test/blitz-ui", "dep:avenue-ui"]
+
+[dev-dependencies]
+av-render = { path = "../av-render" }
+av-lib = { path = "../av-lib" }
+av-automata = { path = "../av-automata" }
+av-sim = { path = "../av-sim" }
+persist = { path = "../persist" }
+
+[[test]]
+name = "it"
+path = "tests/it.rs"
+
+[[test]]
+name = "plugins_dir"
+path = "tests/plugins_dir/main.rs"
+
+# The HTML HUD on a real game, headless: only with `--features blitz-ui`.
+[[test]]
+name = "blitz_hud"
+path = "tests/blitz_hud/main.rs"
+required-features = ["blitz-ui"]
+
+# GPU live shields of the recent bugs (FINAL_PLAN_V1.md 3.1); run on the real GPU by the orchestrator.
+[[test]]
+name = "track2_bug_shields"
+path = "tests/track2_bug_shields.rs"
+
+[lints]
+workspace = true

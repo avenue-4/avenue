@@ -1,0 +1,36 @@
+[package]
+name = "graphic"
+version = "0.1.0"
+edition = "2024"
+# One integration-test binary (tests/it.rs) instead of one per file: each binary links the whole crate.
+autotests = false
+description = "GZFrame Graphic - GZBuffer, draw contexts, SimGL driver (wgpu backend), fonts"
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+framework = { path = "../framework" }
+wgpu = "30"
+# Mod shaders are parsed, validated and reflected on the CPU before any GPU object is made
+# (`wgpu_driver::shaders`). The version wgpu already pulls in (Cargo.lock); naga 30 has no
+# separate "validate" feature, validation is always built.
+naga = { version = "30.0.2", features = ["wgsl-in"] }
+winit = "0.30"
+bytemuck = { version = "1", features = ["derive"] }
+pollster = "0.4"
+freetype-rs = { version = "0.38", features = ["bundled"] }
+# Driver DXT textures go to the GPU compressed, as the Mac port did
+# (glCompressedTexImage2DARB); av_image::dxt (AspyrDXTTools) decodes them on
+# the CPU when the adapter has no BC support.
+av-image = { path = "../av-image" }
+
+[dev-dependencies]
+persist = { path = "../persist" }
+png = "0.17"
+
+[[test]]
+name = "it"
+path = "tests/it.rs"
+
+[lints]
+workspace = true

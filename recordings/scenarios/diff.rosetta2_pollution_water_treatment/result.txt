@@ -1,0 +1,1674 @@
+start rosetta2_pollution_water_treatment.no_treatment
+value rosetta2_pollution_water_treatment.no_treatment.city.size 64x64
+value rosetta2_pollution_water_treatment.no_treatment.s.-.plant 0 Up4x4_CoalPowerPlant 9,12 4x4
+value rosetta2_pollution_water_treatment.no_treatment.s.-.plant.buildings 1
+value rosetta2_pollution_water_treatment.no_treatment.s.-.road 0 11,16-11,50
+value rosetta2_pollution_water_treatment.no_treatment.s.-.road.occupants 35
+value rosetta2_pollution_water_treatment.no_treatment.s.-.zone.R 0 1160
+value rosetta2_pollution_water_treatment.no_treatment.s.-.zone.I8 0 2000
+value rosetta2_pollution_water_treatment.no_treatment.s.-.zone.I9 0 2000
+value rosetta2_pollution_water_treatment.no_treatment.s.-.pipe 0 13,15-13,44
+value rosetta2_pollution_water_treatment.no_treatment.s.-.tower 0 Uw1x1_Water Tower 13,15 1x1
+value rosetta2_pollution_water_treatment.no_treatment.s.-.tower.buildings 1
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.date 2000-01-04
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.pop 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.funds 484399
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.month_income 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.month_expense 309
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.tax_income 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.est_income 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.est_expenses 3708
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.dR1 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.dR2 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.dR3 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.dCs1 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.dCs2 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.dCs3 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.dCo2 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.dCo3 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.dIR 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.dID 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.dIM 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.dIHT 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.power_prod 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.power_cons 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.power_plants 1
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.powered 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.unpowered 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.water_cap 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.water_used 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.pipes 30
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.watered 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.unwatered 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.crime 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.crimes 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.landvalue 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.eq 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.hq 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.le 50
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.lots 162
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.occupants 942
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.mayor 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.mayor_max 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.mayor_min 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.advices 1
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.advice_list 00000017:aa355e8d:45
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.rewards 26
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.reward_list 03180000:1,031e0000:1,03210000:1,03380000:1,033a0000:1,03410000:1,03420000:1,03460000:1,03470000:1,03730000:1,03740000:1,03750000:1,03760000:1,03770000:1,03780000:1,03790000:1,037a0000:1,037b0000:1,037c0000:1,037d0000:1,037e0000:1,037f0000:1,03800000:1,03960000:1,03c10000:1,03c20000:1
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.histories 65
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.hist_4a5ba3d0 100
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.dept_hash 4478a5b8
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.grid_crime 51d88627df287325
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.grid_landvalue_intrinsic 51d88627df287325
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.grid_landvalue_total 51d88627df287325
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.grid_network_types 75fbd4255107be34
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.grid_pollution0 28c31cf8df2ec325
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.grid_pollution1 28c31cf8df2ec325
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.grid_pollution2 b9d103fd6854a325
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.grid_pollution3 28c31cf8df2ec325
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.grid_power fde5b7f77ab20565
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.grid_respop1 7da144b97d054b25
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.grid_respop2 7da144b97d054b25
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.grid_respop3 7da144b97d054b25
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.grid_terrain_altitude 85248e7e3a490fe5
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.grid_traffic_air b93a0c83ce3b6325
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.grid_traffic_commercial d80ac658736bb725
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.grid_traffic_congestion b93a0c83ce3b6325
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.grid_traffic_triplength b93a0c83ce3b6325
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.grid_water b93a0c83ce3b6325
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.grid_zone 299d8f8d478a0bc8
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.lots_hash 246c10cd
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.lots_I_s1 124
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.lots_R_s1 36
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.lots_X_s3 2
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.net0 35
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.net3 45
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.net4 30
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.occ_278128a0 2
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.occ_2a183167 1
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.occ_497f6d9d 162
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.occ_68fd0c69 2
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.occ_74758926 606
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.occ_895d1169 2
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.occ_a823821e 66
+value rosetta2_pollution_water_treatment.no_treatment.snap.m0.occ_c772bf98 101
+value rosetta2_pollution_water_treatment.no_treatment.m0.funds 484399
+value rosetta2_pollution_water_treatment.no_treatment.m0.buildings.R 0
+value rosetta2_pollution_water_treatment.no_treatment.m0.buildings.I8 0
+value rosetta2_pollution_water_treatment.no_treatment.m0.buildings.I9 0
+value rosetta2_pollution_water_treatment.no_treatment.m0.buildings.treatment 0
+value rosetta2_pollution_water_treatment.no_treatment.m0.dept dept aa4014b4 id=aa4014b4 ideal=53 expenses=53 income=0 spending=0
+value rosetta2_pollution_water_treatment.no_treatment.m0.line1 line aa4014b4 00000002 type=0 full=3 current=3 income=0
+value rosetta2_pollution_water_treatment.no_treatment.m0.line2 line aa4014b4 1f4a0000 type=0 full=50 current=50 income=0
+value rosetta2_pollution_water_treatment.no_treatment.m0.grid.pollution0 grid pollution0 i16 32x32 28c31cf8df2ec325
+value rosetta2_pollution_water_treatment.no_treatment.m0.grid.pollution1 grid pollution1 i16 32x32 28c31cf8df2ec325
+value rosetta2_pollution_water_treatment.no_treatment.m0.grid.pollution2 grid pollution2 i16 64x64 b9d103fd6854a325
+value rosetta2_pollution_water_treatment.no_treatment.m0.grid.pollution3 grid pollution3 i16 32x32 28c31cf8df2ec325
+value rosetta2_pollution_water_treatment.no_treatment.m0.plumbing sim plumbing capacity=0 consumed=0 demand=50 pipes=30 watered=0 unwatered=0
+value rosetta2_pollution_water_treatment.no_treatment.m0.net -309
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.date 2000-02-10
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.pop 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.funds 484133
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.month_income 48
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.month_expense 314
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.tax_income 48
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.est_income 576
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.est_expenses 3768
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.dR1 -120
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.dR2 -44
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.dR3 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.dCs1 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.dCs2 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.dCs3 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.dCo2 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.dCo3 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.dIR 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.dID -104
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.dIM 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.dIHT 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.power_prod 6000
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.power_cons 85
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.power_plants 1
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.powered 39
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.unpowered 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.water_cap 2400
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.water_used 175
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.pipes 30
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.watered 38
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.unwatered 1
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.crime 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.crimes 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.landvalue 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.eq 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.hq 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.le 50
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.lots 146
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.lots_powered 146
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.occupants 1662
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.mayor 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.mayor_max 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.mayor_min 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.advices 3
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.advice_list 00000017:aa355e8d:45,0000001d:8c151efd:20,0000001d:ac1726c8:20
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.rewards 26
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.reward_list 03180000:1,031e0000:1,03210000:1,03380000:1,033a0000:1,03410000:1,03420000:1,03460000:1,03470000:1,03730000:1,03740000:1,03750000:1,03760000:1,03770000:1,03780000:1,03790000:1,037a0000:1,037b0000:1,037c0000:1,037d0000:1,037e0000:1,037f0000:1,03800000:1,03960000:1,03c10000:1,03c20000:1
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.histories 141
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.hist_6a51178b 48
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.hist_ca5ba3fb 314
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.hist_4a5ba3d0 484
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.dept_hash 364ff103
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.grid_crime 51d88627df287325
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.grid_landvalue_intrinsic 6a9ecd36fe475525
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.grid_landvalue_total 51d88627df287325
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.grid_network_types 75fbd4255107be34
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.grid_pollution0 002ecdcdf34c0893
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.grid_pollution1 b95b93d1e4462308
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.grid_pollution2 b9d103fd6854a325
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.grid_pollution3 28c31cf8df2ec325
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.grid_power bbb916753addc32f
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.grid_respop1 7da144b97d054b25
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.grid_respop2 7da144b97d054b25
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.grid_respop3 7da144b97d054b25
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.grid_terrain_altitude 0412973a1fd94ec6
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.grid_traffic_air b93a0c83ce3b6325
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.grid_traffic_commercial d80ac658736bb725
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.grid_traffic_congestion 44cc55273e946576
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.grid_traffic_triplength f53520b7b023e6fc
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.grid_water 92d5e7660e9f161d
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.grid_zone 299d8f8d478a0bc8
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.lots_hash 197feca3
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.lots_I_s1 101
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.lots_I_s3 12
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.lots_R_s1 5
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.lots_R_s3 26
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.lots_X_s3 2
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.net0 35
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.net3 45
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.net4 30
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.occ_278128a0 40
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.occ_2a183167 1
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.occ_497f6d9d 146
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.occ_68fd0c69 38
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.occ_74758926 651
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.occ_895d1169 16
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.occ_a823821e 669
+value rosetta2_pollution_water_treatment.no_treatment.snap.m1.occ_c772bf98 101
+value rosetta2_pollution_water_treatment.no_treatment.m1.funds 484133
+value rosetta2_pollution_water_treatment.no_treatment.m1.buildings.R 26
+value rosetta2_pollution_water_treatment.no_treatment.m1.buildings.I8 8
+value rosetta2_pollution_water_treatment.no_treatment.m1.buildings.I9 4
+value rosetta2_pollution_water_treatment.no_treatment.m1.buildings.treatment 0
+value rosetta2_pollution_water_treatment.no_treatment.m1.dept dept aa4014b4 id=aa4014b4 ideal=53 expenses=53 income=0 spending=53
+value rosetta2_pollution_water_treatment.no_treatment.m1.line1 line aa4014b4 00000002 type=0 full=3 current=3 income=0
+value rosetta2_pollution_water_treatment.no_treatment.m1.line2 line aa4014b4 1f4a0000 type=0 full=50 current=50 income=0
+value rosetta2_pollution_water_treatment.no_treatment.m1.grid.pollution0 grid pollution0 i16 32x32 002ecdcdf34c0893
+value rosetta2_pollution_water_treatment.no_treatment.m1.grid.pollution1 grid pollution1 i16 32x32 b95b93d1e4462308
+value rosetta2_pollution_water_treatment.no_treatment.m1.grid.pollution2 grid pollution2 i16 64x64 b9d103fd6854a325
+value rosetta2_pollution_water_treatment.no_treatment.m1.grid.pollution3 grid pollution3 i16 32x32 28c31cf8df2ec325
+value rosetta2_pollution_water_treatment.no_treatment.m1.plumbing sim plumbing capacity=2400 consumed=175 demand=184 pipes=30 watered=38 unwatered=1
+value rosetta2_pollution_water_treatment.no_treatment.m1.net -266
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.date 2000-03-10
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.pop 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.funds 483947
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.month_income 127
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.month_expense 314
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.tax_income 128
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.est_income 1446
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.est_expenses 3768
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.dR1 -125
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.dR2 -44
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.dR3 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.dCs1 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.dCs2 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.dCs3 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.dCo2 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.dCo3 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.dIR 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.dID -199
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.dIM 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.dIHT 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.power_prod 5999
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.power_cons 157
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.power_plants 1
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.powered 45
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.unpowered 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.water_cap 2399
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.water_used 343
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.pipes 30
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.watered 44
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.unwatered 1
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.crime 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.crimes 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.landvalue 90
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.eq 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.hq 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.le 50
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.lots 137
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.lots_powered 137
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.occupants 1785
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.mayor 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.mayor_max 114
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.mayor_min 37
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.advices 3
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.advice_list 00000017:aa355e8d:45,0000001d:8c151efd:20,0000001d:ac1726c8:20
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.rewards 26
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.reward_list 03180000:1,031e0000:1,03210000:1,03380000:1,033a0000:1,03410000:1,03420000:1,03460000:1,03470000:1,03730000:1,03740000:1,03750000:1,03760000:1,03770000:1,03780000:1,03790000:1,037a0000:1,037b0000:1,037c0000:1,037d0000:1,037e0000:1,037f0000:1,03800000:1,03960000:1,03c10000:1,03c20000:1
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.histories 142
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.hist_0a5cbf37 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.hist_6a51178b 128
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.hist_ca5ba3fb 314
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.hist_4a5ba3d0 483
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.dept_hash 0798b7d5
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.grid_crime 51d88627df287325
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.grid_landvalue_intrinsic 14c1a72f06ffc291
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.grid_landvalue_total a0d3158c205bfc36
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.grid_network_types 75fbd4255107be34
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.grid_pollution0 0a9e4200d4627d17
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.grid_pollution1 b2678c65ee06b3c9
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.grid_pollution2 b9d103fd6854a325
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.grid_pollution3 28c31cf8df2ec325
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.grid_power bbb916753addc32f
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.grid_respop1 7da144b97d054b25
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.grid_respop2 7da144b97d054b25
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.grid_respop3 7da144b97d054b25
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.grid_terrain_altitude 72e998fb9aacbd7a
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.grid_traffic_air 9086eded143c7cc6
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.grid_traffic_commercial 74ef60d9b558eec3
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.grid_traffic_congestion 44cc55273e946576
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.grid_traffic_triplength edf3a5c95da351ad
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.grid_water 89212a9cc01de27f
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.grid_zone 299d8f8d478a0bc8
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.lots_hash 0626510e
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.lots_I_s1 87
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.lots_I_s3 17
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.lots_R_s1 4
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.lots_R_s3 27
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.lots_X_s3 2
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.net0 35
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.net3 45
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.net4 30
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.occ_278128a0 46
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.occ_2a183167 1
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.occ_497f6d9d 137
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.occ_68fd0c69 44
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.occ_74758926 649
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.occ_895d1169 20
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.occ_a823821e 787
+value rosetta2_pollution_water_treatment.no_treatment.snap.m2.occ_c772bf98 101
+value rosetta2_pollution_water_treatment.no_treatment.m2.funds 483947
+value rosetta2_pollution_water_treatment.no_treatment.m2.buildings.R 27
+value rosetta2_pollution_water_treatment.no_treatment.m2.buildings.I8 12
+value rosetta2_pollution_water_treatment.no_treatment.m2.buildings.I9 5
+value rosetta2_pollution_water_treatment.no_treatment.m2.buildings.treatment 0
+value rosetta2_pollution_water_treatment.no_treatment.m2.dept dept aa4014b4 id=aa4014b4 ideal=53 expenses=53 income=0 spending=106
+value rosetta2_pollution_water_treatment.no_treatment.m2.line1 line aa4014b4 00000002 type=0 full=3 current=3 income=0
+value rosetta2_pollution_water_treatment.no_treatment.m2.line2 line aa4014b4 1f4a0000 type=0 full=50 current=50 income=0
+value rosetta2_pollution_water_treatment.no_treatment.m2.grid.pollution0 grid pollution0 i16 32x32 0a9e4200d4627d17
+value rosetta2_pollution_water_treatment.no_treatment.m2.grid.pollution1 grid pollution1 i16 32x32 b2678c65ee06b3c9
+value rosetta2_pollution_water_treatment.no_treatment.m2.grid.pollution2 grid pollution2 i16 64x64 b9d103fd6854a325
+value rosetta2_pollution_water_treatment.no_treatment.m2.grid.pollution3 grid pollution3 i16 32x32 28c31cf8df2ec325
+value rosetta2_pollution_water_treatment.no_treatment.m2.plumbing sim plumbing capacity=2399 consumed=343 demand=352 pipes=30 watered=44 unwatered=1
+value rosetta2_pollution_water_treatment.no_treatment.m2.net -187
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.date 2000-04-10
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.pop 154
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.funds 483779
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.month_income 145
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.month_expense 314
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.tax_income 146
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.est_income 1627
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.est_expenses 3768
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.dR1 -125
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.dR2 -44
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.dR3 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.dCs1 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.dCs2 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.dCs3 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.dCo2 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.dCo3 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.dIR 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.dID -199
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.dIM 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.dIHT 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.power_prod 5999
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.power_cons 157
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.power_plants 1
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.powered 45
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.unpowered 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.water_cap 2399
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.water_used 343
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.pipes 30
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.watered 44
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.unwatered 1
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.crime 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.crimes 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.landvalue 54
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.eq 24.1922073
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.hq 24.1616497
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.le 56
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.lots 137
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.lots_powered 137
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.occupants 1785
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.mayor 63
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.mayor_max 93
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.mayor_min 34
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.advices 4
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.advice_list 00000017:0a84ac79:45,00000017:aa355e8d:45,0000001d:8c151efd:20,0000001d:ac1726c8:20
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.rewards 26
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.reward_list 03180000:1,031e0000:1,03210000:1,03380000:1,033a0000:1,03410000:1,03420000:1,03460000:1,03470000:1,03730000:1,03740000:1,03750000:1,03760000:1,03770000:1,03780000:1,03790000:1,037a0000:1,037b0000:1,037c0000:1,037d0000:1,037e0000:1,037f0000:1,03800000:1,03960000:1,03c10000:1,03c20000:1
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.histories 142
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.hist_0a5cbf37 63
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.hist_6a51178b 146
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.hist_ca5ba3fb 314
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.hist_4a5ba3d0 483
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.dept_hash 2454f735
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.grid_crime 51d88627df287325
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.grid_landvalue_intrinsic 4010b409fabd7adc
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.grid_landvalue_total 360f47389af2e458
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.grid_network_types 75fbd4255107be34
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.grid_pollution0 c67becfd416e6255
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.grid_pollution1 c90e8e54811a1c52
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.grid_pollution2 b9d103fd6854a325
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.grid_pollution3 28c31cf8df2ec325
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.grid_power bbb916753addc32f
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.grid_respop1 2288668d840368e4
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.grid_respop2 2f6995ce5841a07b
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.grid_respop3 7da144b97d054b25
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.grid_terrain_altitude 72e998fb9aacbd7a
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.grid_traffic_air a4aaebed9018d82d
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.grid_traffic_commercial a7344cce37ec0a3b
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.grid_traffic_congestion 44cc55273e946576
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.grid_traffic_triplength cc91822c6069b718
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.grid_water 89212a9cc01de27f
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.grid_zone 299d8f8d478a0bc8
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.lots_hash 0626510e
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.lots_I_s1 87
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.lots_I_s3 17
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.lots_R_s1 4
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.lots_R_s3 27
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.lots_X_s3 2
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.net0 35
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.net3 45
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.net4 30
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.occ_278128a0 46
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.occ_2a183167 1
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.occ_497f6d9d 137
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.occ_68fd0c69 44
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.occ_74758926 649
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.occ_895d1169 20
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.occ_a823821e 787
+value rosetta2_pollution_water_treatment.no_treatment.snap.m3.occ_c772bf98 101
+value rosetta2_pollution_water_treatment.no_treatment.m3.funds 483779
+value rosetta2_pollution_water_treatment.no_treatment.m3.buildings.R 27
+value rosetta2_pollution_water_treatment.no_treatment.m3.buildings.I8 12
+value rosetta2_pollution_water_treatment.no_treatment.m3.buildings.I9 5
+value rosetta2_pollution_water_treatment.no_treatment.m3.buildings.treatment 0
+value rosetta2_pollution_water_treatment.no_treatment.m3.dept dept aa4014b4 id=aa4014b4 ideal=53 expenses=53 income=0 spending=159
+value rosetta2_pollution_water_treatment.no_treatment.m3.line1 line aa4014b4 00000002 type=0 full=3 current=3 income=0
+value rosetta2_pollution_water_treatment.no_treatment.m3.line2 line aa4014b4 1f4a0000 type=0 full=50 current=50 income=0
+value rosetta2_pollution_water_treatment.no_treatment.m3.grid.pollution0 grid pollution0 i16 32x32 c67becfd416e6255
+value rosetta2_pollution_water_treatment.no_treatment.m3.grid.pollution1 grid pollution1 i16 32x32 c90e8e54811a1c52
+value rosetta2_pollution_water_treatment.no_treatment.m3.grid.pollution2 grid pollution2 i16 64x64 b9d103fd6854a325
+value rosetta2_pollution_water_treatment.no_treatment.m3.grid.pollution3 grid pollution3 i16 32x32 28c31cf8df2ec325
+value rosetta2_pollution_water_treatment.no_treatment.m3.plumbing sim plumbing capacity=2399 consumed=343 demand=352 pipes=30 watered=44 unwatered=1
+value rosetta2_pollution_water_treatment.no_treatment.m3.net -169
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.date 2000-05-10
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.pop 152
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.funds 483611
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.month_income 145
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.month_expense 314
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.tax_income 146
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.est_income 1628
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.est_expenses 3768
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.dR1 -125
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.dR2 -44
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.dR3 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.dCs1 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.dCs2 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.dCs3 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.dCo2 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.dCo3 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.dIR 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.dID -199
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.dIM 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.dIHT 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.power_prod 5999
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.power_cons 157
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.power_plants 1
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.powered 45
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.unpowered 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.water_cap 2399
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.water_used 343
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.pipes 30
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.watered 44
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.unwatered 1
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.crime 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.crimes 0
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.landvalue 54
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.eq 22.6427631
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.hq 22.5474415
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.le 55
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.lots 137
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.lots_powered 137
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.occupants 1787
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.mayor 56
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.mayor_max 78
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.mayor_min 33
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.advices 7
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.advice_list 00000015:6a5bdae8:20,00000017:0a84ac79:45,00000017:aa355e8d:45,00000019:6a74b73a:45,0000001c:6a89abf7:10,0000001d:8c151efd:20,0000001d:ac1726c8:20
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.rewards 26
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.reward_list 03180000:1,031e0000:1,03210000:1,03380000:1,033a0000:1,03410000:1,03420000:1,03460000:1,03470000:1,03730000:1,03740000:1,03750000:1,03760000:1,03770000:1,03780000:1,03790000:1,037a0000:1,037b0000:1,037c0000:1,037d0000:1,037e0000:1,037f0000:1,03800000:1,03960000:1,03c10000:1,03c20000:1
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.histories 142
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.hist_0a5cbf37 56
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.hist_6a51178b 146
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.hist_ca5ba3fb 314
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.hist_4a5ba3d0 483
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.dept_hash 450b5956
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.grid_crime 51d88627df287325
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.grid_landvalue_intrinsic 4010b409fabd7adc
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.grid_landvalue_total 360f47389af2e458
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.grid_network_types 75fbd4255107be34
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.grid_pollution0 a1e81786acd53a55
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.grid_pollution1 c90e8e54811a1c52
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.grid_pollution2 b9d103fd6854a325
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.grid_pollution3 28c31cf8df2ec325
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.grid_power bbb916753addc32f
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.grid_respop1 29eff1cbc3f257f8
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.grid_respop2 7c72992b05a8663b
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.grid_respop3 7da144b97d054b25
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.grid_terrain_altitude 72e998fb9aacbd7a
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.grid_traffic_air c215a776610dd89a
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.grid_traffic_commercial 363423f2ae0bc979
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.grid_traffic_congestion 44cc55273e946576
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.grid_traffic_triplength cc91822c6069b718
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.grid_water 89212a9cc01de27f
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.grid_zone 299d8f8d478a0bc8
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.lots_hash 0626510e
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.lots_I_s1 87
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.lots_I_s3 17
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.lots_R_s1 4
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.lots_R_s3 27
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.lots_X_s3 2
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.net0 35
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.net3 45
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.net4 30
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.occ_278128a0 46
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.occ_2a183167 1
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.occ_497f6d9d 137
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.occ_68fd0c69 44
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.occ_74758926 649
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.occ_895d1169 20
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.occ_a823821e 789
+value rosetta2_pollution_water_treatment.no_treatment.snap.m4.occ_c772bf98 101
+value rosetta2_pollution_water_treatment.no_treatment.m4.funds 483611
+value rosetta2_pollution_water_treatment.no_treatment.m4.buildings.R 27
+value rosetta2_pollution_water_treatment.no_treatment.m4.buildings.I8 12
+value rosetta2_pollution_water_treatment.no_treatment.m4.buildings.I9 5
+value rosetta2_pollution_water_treatment.no_treatment.m4.buildings.treatment 0
+value rosetta2_pollution_water_treatment.no_treatment.m4.dept dept aa4014b4 id=aa4014b4 ideal=53 expenses=53 income=0 spending=212
+value rosetta2_pollution_water_treatment.no_treatment.m4.line1 line aa4014b4 00000002 type=0 full=3 current=3 income=0
+value rosetta2_pollution_water_treatment.no_treatment.m4.line2 line aa4014b4 1f4a0000 type=0 full=50 current=50 income=0
+value rosetta2_pollution_water_treatment.no_treatment.m4.grid.pollution0 grid pollution0 i16 32x32 a1e81786acd53a55
+value rosetta2_pollution_water_treatment.no_treatment.m4.grid.pollution1 grid pollution1 i16 32x32 c90e8e54811a1c52
+value rosetta2_pollution_water_treatment.no_treatment.m4.grid.pollution2 grid pollution2 i16 64x64 b9d103fd6854a325
+value rosetta2_pollution_water_treatment.no_treatment.m4.grid.pollution3 grid pollution3 i16 32x32 28c31cf8df2ec325
+value rosetta2_pollution_water_treatment.no_treatment.m4.plumbing sim plumbing capacity=2399 consumed=343 demand=352 pipes=30 watered=44 unwatered=1
+value rosetta2_pollution_water_treatment.no_treatment.m4.net -169
+ok rosetta2_pollution_water_treatment.no_treatment
+start rosetta2_pollution_water_treatment.treatment_from_start
+value rosetta2_pollution_water_treatment.treatment_from_start.city.size 64x64
+value rosetta2_pollution_water_treatment.treatment_from_start.s.-.plant 0 Up4x4_CoalPowerPlant 9,12 4x4
+value rosetta2_pollution_water_treatment.treatment_from_start.s.-.plant.buildings 1
+value rosetta2_pollution_water_treatment.treatment_from_start.s.-.road 0 11,16-11,50
+value rosetta2_pollution_water_treatment.treatment_from_start.s.-.road.occupants 35
+value rosetta2_pollution_water_treatment.treatment_from_start.s.-.zone.R 0 1160
+value rosetta2_pollution_water_treatment.treatment_from_start.s.-.zone.I8 0 2000
+value rosetta2_pollution_water_treatment.treatment_from_start.s.-.zone.I9 0 2000
+value rosetta2_pollution_water_treatment.treatment_from_start.s.-.pipe 0 13,15-13,44
+value rosetta2_pollution_water_treatment.treatment_from_start.s.-.tower 0 Uw1x1_Water Tower 13,15 1x1
+value rosetta2_pollution_water_treatment.treatment_from_start.s.-.tower.buildings 1
+value rosetta2_pollution_water_treatment.treatment_from_start.s.-.treatment 0 Uw3x5_WaterPurificationPlant 13,8 6x7
+value rosetta2_pollution_water_treatment.treatment_from_start.s.-.treatment.buildings 1
+value rosetta2_pollution_water_treatment.treatment_from_start.s.-.treatment.pipe 0 13,14-13,15
+value rosetta2_pollution_water_treatment.treatment_from_start.treatment.cost 15822
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.date 2000-01-09
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.pop 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.funds 468578
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.month_income 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.month_expense 664
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.tax_income 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.est_income 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.est_expenses 7968
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.dR1 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.dR2 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.dR3 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.dCs1 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.dCs2 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.dCs3 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.dCo2 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.dCo3 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.dIR 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.dID 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.dIM 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.dIHT 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.power_prod 6000
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.power_cons 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.power_plants 1
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.powered 1
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.unpowered 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.water_cap 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.water_used 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.pipes 31
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.watered 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.unwatered 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.crime 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.crimes 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.landvalue 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.eq 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.hq 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.le 50
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.lots 171
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.lots_powered 170
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.occupants 1031
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.mayor 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.mayor_max 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.mayor_min 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.advices 1
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.advice_list 00000017:aa355e8d:45
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.rewards 26
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.reward_list 03180000:1,031e0000:1,03210000:1,03380000:1,033a0000:1,03410000:1,03420000:1,03460000:1,03470000:1,03730000:1,03740000:1,03750000:1,03760000:1,03770000:1,03780000:1,03790000:1,037a0000:1,037b0000:1,037c0000:1,037d0000:1,037e0000:1,037f0000:1,03800000:1,03960000:1,03c10000:1,03c20000:1
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.histories 104
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.hist_4a5ba3d0 100
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.dept_hash 0998fb39
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.grid_crime 51d88627df287325
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.grid_landvalue_intrinsic 1dc288f620670c19
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.grid_landvalue_total 1dc288f620670c19
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.grid_network_types 04d9d838f7c1174c
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.grid_pollution0 0d689a7cbce8402f
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.grid_pollution1 52855424f2b45e99
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.grid_pollution2 b9d103fd6854a325
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.grid_pollution3 28c31cf8df2ec325
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.grid_power 24f8eb14fb894d3b
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.grid_respop1 7da144b97d054b25
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.grid_respop2 7da144b97d054b25
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.grid_respop3 7da144b97d054b25
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.grid_terrain_altitude 4afe0648407bc9f1
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.grid_traffic_air b93a0c83ce3b6325
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.grid_traffic_commercial d80ac658736bb725
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.grid_traffic_congestion 005d2c63f9385bc6
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.grid_traffic_triplength b93a0c83ce3b6325
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.grid_water b93a0c83ce3b6325
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.grid_zone 72e0476fe96f3218
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.lots_hash 3a1ef8a9
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.lots_I_s1 124
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.lots_R_s1 44
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.lots_X_s3 3
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.net0 35
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.net3 50
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.net4 31
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.occ_278128a0 3
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.occ_2a183167 2
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.occ_497f6d9d 171
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.occ_68fd0c69 3
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.occ_74758926 610
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.occ_895d1169 3
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.occ_a823821e 133
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m0.occ_c772bf98 106
+value rosetta2_pollution_water_treatment.treatment_from_start.m0.funds 468578
+value rosetta2_pollution_water_treatment.treatment_from_start.m0.buildings.R 0
+value rosetta2_pollution_water_treatment.treatment_from_start.m0.buildings.I8 0
+value rosetta2_pollution_water_treatment.treatment_from_start.m0.buildings.I9 0
+value rosetta2_pollution_water_treatment.treatment_from_start.m0.buildings.treatment 1
+value rosetta2_pollution_water_treatment.treatment_from_start.m0.dept dept aa4014b4 id=aa4014b4 ideal=403 expenses=403 income=0 spending=0
+value rosetta2_pollution_water_treatment.treatment_from_start.m0.line1 line aa4014b4 00000002 type=0 full=3 current=3 income=0
+value rosetta2_pollution_water_treatment.treatment_from_start.m0.line2 line aa4014b4 1f4a0000 type=0 full=50 current=50 income=0
+value rosetta2_pollution_water_treatment.treatment_from_start.m0.line3 line aa4014b4 1f4b0000 type=0 full=350 current=350 income=0
+value rosetta2_pollution_water_treatment.treatment_from_start.m0.grid.pollution0 grid pollution0 i16 32x32 0d689a7cbce8402f
+value rosetta2_pollution_water_treatment.treatment_from_start.m0.grid.pollution1 grid pollution1 i16 32x32 52855424f2b45e99
+value rosetta2_pollution_water_treatment.treatment_from_start.m0.grid.pollution2 grid pollution2 i16 64x64 b9d103fd6854a325
+value rosetta2_pollution_water_treatment.treatment_from_start.m0.grid.pollution3 grid pollution3 i16 32x32 28c31cf8df2ec325
+value rosetta2_pollution_water_treatment.treatment_from_start.m0.plumbing sim plumbing capacity=0 consumed=0 demand=150 pipes=31 watered=0 unwatered=0
+value rosetta2_pollution_water_treatment.treatment_from_start.m0.net -664
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.date 2000-02-10
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.pop 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.funds 468020
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.month_income 105
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.month_expense 664
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.tax_income 106
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.est_income 1261
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.est_expenses 7968
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.dR1 -200
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.dR2 -22
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.dR3 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.dCs1 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.dCs2 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.dCs3 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.dCo2 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.dCo3 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.dIR 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.dID -216
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.dIM 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.dIHT 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.power_prod 6000
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.power_cons 175
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.power_plants 1
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.powered 46
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.unpowered 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.water_cap 2400
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.water_used 288
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.pipes 31
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.watered 54
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.unwatered 1
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.crime 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.crimes 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.landvalue 13
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.eq 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.hq 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.le 50
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.lots 145
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.lots_powered 145
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.occupants 1828
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.mayor 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.mayor_max 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.mayor_min 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.advices 3
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.advice_list 00000017:aa355e8d:45,0000001d:8c151efd:20,0000001d:ac1726c8:20
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.rewards 26
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.reward_list 03180000:1,031e0000:1,03210000:1,03380000:1,033a0000:1,03410000:1,03420000:1,03460000:1,03470000:1,03730000:1,03740000:1,03750000:1,03760000:1,03770000:1,03780000:1,03790000:1,037a0000:1,037b0000:1,037c0000:1,037d0000:1,037e0000:1,037f0000:1,03800000:1,03960000:1,03c10000:1,03c20000:1
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.histories 141
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.hist_6a51178b 106
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.hist_ca5ba3fb 664
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.hist_4a5ba3d0 468
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.dept_hash 4e03959f
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.grid_crime 51d88627df287325
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.grid_landvalue_intrinsic 1dc288f620670c19
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.grid_landvalue_total 1dc288f620670c19
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.grid_network_types 04d9d838f7c1174c
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.grid_pollution0 00d061dab557fb94
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.grid_pollution1 f7c9e17aed1f645d
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.grid_pollution2 b9d103fd6854a325
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.grid_pollution3 28c31cf8df2ec325
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.grid_power 419d693a1241be1f
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.grid_respop1 7da144b97d054b25
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.grid_respop2 7da144b97d054b25
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.grid_respop3 7da144b97d054b25
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.grid_terrain_altitude 871893d622af5aa9
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.grid_traffic_air b93a0c83ce3b6325
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.grid_traffic_commercial d80ac658736bb725
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.grid_traffic_congestion 005d2c63f9385bc6
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.grid_traffic_triplength 62a4e0412166c0d8
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.grid_water 086180e8c4971a09
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.grid_zone 72e0476fe96f3218
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.lots_hash 7b22d92f
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.lots_I_s1 87
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.lots_I_s2 4
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.lots_I_s3 11
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.lots_R_s2 8
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.lots_R_s3 32
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.lots_X_s3 3
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.net0 35
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.net3 50
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.net4 31
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.occ_096e763c 12
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.occ_278128a0 58
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.occ_2a183167 2
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.occ_496e5783 41
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.occ_497f6d9d 145
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.occ_68fd0c69 54
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.occ_74758926 646
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.occ_895d1169 17
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.occ_a823821e 747
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m1.occ_c772bf98 106
+value rosetta2_pollution_water_treatment.treatment_from_start.m1.funds 468020
+value rosetta2_pollution_water_treatment.treatment_from_start.m1.buildings.R 40
+value rosetta2_pollution_water_treatment.treatment_from_start.m1.buildings.I8 10
+value rosetta2_pollution_water_treatment.treatment_from_start.m1.buildings.I9 5
+value rosetta2_pollution_water_treatment.treatment_from_start.m1.buildings.treatment 1
+value rosetta2_pollution_water_treatment.treatment_from_start.m1.dept dept aa4014b4 id=aa4014b4 ideal=403 expenses=403 income=0 spending=403
+value rosetta2_pollution_water_treatment.treatment_from_start.m1.line1 line aa4014b4 00000002 type=0 full=3 current=3 income=0
+value rosetta2_pollution_water_treatment.treatment_from_start.m1.line2 line aa4014b4 1f4a0000 type=0 full=50 current=50 income=0
+value rosetta2_pollution_water_treatment.treatment_from_start.m1.line3 line aa4014b4 1f4b0000 type=0 full=350 current=350 income=0
+value rosetta2_pollution_water_treatment.treatment_from_start.m1.grid.pollution0 grid pollution0 i16 32x32 00d061dab557fb94
+value rosetta2_pollution_water_treatment.treatment_from_start.m1.grid.pollution1 grid pollution1 i16 32x32 f7c9e17aed1f645d
+value rosetta2_pollution_water_treatment.treatment_from_start.m1.grid.pollution2 grid pollution2 i16 64x64 b9d103fd6854a325
+value rosetta2_pollution_water_treatment.treatment_from_start.m1.grid.pollution3 grid pollution3 i16 32x32 28c31cf8df2ec325
+value rosetta2_pollution_water_treatment.treatment_from_start.m1.plumbing sim plumbing capacity=2400 consumed=288 demand=523 pipes=31 watered=54 unwatered=1
+value rosetta2_pollution_water_treatment.treatment_from_start.m1.net -559
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.date 2000-03-10
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.pop 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.funds 467520
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.month_income 163
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.month_expense 664
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.tax_income 164
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.est_income 1900
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.est_expenses 7968
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.dR1 -200
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.dR2 -22
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.dR3 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.dCs1 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.dCs2 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.dCs3 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.dCo2 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.dCo3 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.dIR 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.dID -216
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.dIM 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.dIHT 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.power_prod 5999
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.power_cons 238
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.power_plants 1
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.powered 57
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.unpowered 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.water_cap 2399
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.water_used 414
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.pipes 31
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.watered 56
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.unwatered 1
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.crime 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.crimes 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.landvalue 61
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.eq 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.hq 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.le 50
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.lots 145
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.lots_powered 145
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.occupants 1957
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.mayor 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.mayor_max 116
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.mayor_min 40
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.advices 3
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.advice_list 00000017:aa355e8d:45,0000001d:8c151efd:20,0000001d:ac1726c8:20
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.rewards 26
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.reward_list 03180000:1,031e0000:1,03210000:1,03380000:1,033a0000:1,03410000:1,03420000:1,03460000:1,03470000:1,03730000:1,03740000:1,03750000:1,03760000:1,03770000:1,03780000:1,03790000:1,037a0000:1,037b0000:1,037c0000:1,037d0000:1,037e0000:1,037f0000:1,03800000:1,03960000:1,03c10000:1,03c20000:1
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.histories 142
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.hist_0a5cbf37 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.hist_6a51178b 164
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.hist_ca5ba3fb 664
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.hist_4a5ba3d0 467
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.dept_hash 13a53ce5
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.grid_crime 51d88627df287325
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.grid_landvalue_intrinsic 8ff520a1fdcabd9e
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.grid_landvalue_total 55097776414ff6e1
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.grid_network_types 04d9d838f7c1174c
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.grid_pollution0 338ce4c079612d9c
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.grid_pollution1 28c31cf8df2ec325
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.grid_pollution2 b9d103fd6854a325
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.grid_pollution3 28c31cf8df2ec325
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.grid_power 419d693a1241be1f
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.grid_respop1 8414aa835074aef2
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.grid_respop2 65ebb235985a3fa6
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.grid_respop3 7da144b97d054b25
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.grid_terrain_altitude 871893d622af5aa9
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.grid_traffic_air c0fd817de20bdc40
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.grid_traffic_commercial 6e48897503c3f318
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.grid_traffic_congestion 005d2c63f9385bc6
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.grid_traffic_triplength 69cd00033965ac8d
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.grid_water 667970185f25a615
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.grid_zone 72e0476fe96f3218
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.lots_hash 48a4e909
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.lots_I_s1 87
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.lots_I_s3 15
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.lots_R_s3 40
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.lots_X_s3 3
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.net0 35
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.net3 50
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.net4 31
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.occ_278128a0 58
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.occ_2a183167 2
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.occ_497f6d9d 145
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.occ_68fd0c69 54
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.occ_74758926 662
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.occ_895d1169 17
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.occ_a823821e 913
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m2.occ_c772bf98 106
+value rosetta2_pollution_water_treatment.treatment_from_start.m2.funds 467520
+value rosetta2_pollution_water_treatment.treatment_from_start.m2.buildings.R 40
+value rosetta2_pollution_water_treatment.treatment_from_start.m2.buildings.I8 10
+value rosetta2_pollution_water_treatment.treatment_from_start.m2.buildings.I9 5
+value rosetta2_pollution_water_treatment.treatment_from_start.m2.buildings.treatment 1
+value rosetta2_pollution_water_treatment.treatment_from_start.m2.dept dept aa4014b4 id=aa4014b4 ideal=403 expenses=403 income=0 spending=806
+value rosetta2_pollution_water_treatment.treatment_from_start.m2.line1 line aa4014b4 00000002 type=0 full=3 current=3 income=0
+value rosetta2_pollution_water_treatment.treatment_from_start.m2.line2 line aa4014b4 1f4a0000 type=0 full=50 current=50 income=0
+value rosetta2_pollution_water_treatment.treatment_from_start.m2.line3 line aa4014b4 1f4b0000 type=0 full=350 current=350 income=0
+value rosetta2_pollution_water_treatment.treatment_from_start.m2.grid.pollution0 grid pollution0 i16 32x32 338ce4c079612d9c
+value rosetta2_pollution_water_treatment.treatment_from_start.m2.grid.pollution1 grid pollution1 i16 32x32 28c31cf8df2ec325
+value rosetta2_pollution_water_treatment.treatment_from_start.m2.grid.pollution2 grid pollution2 i16 64x64 b9d103fd6854a325
+value rosetta2_pollution_water_treatment.treatment_from_start.m2.grid.pollution3 grid pollution3 i16 32x32 28c31cf8df2ec325
+value rosetta2_pollution_water_treatment.treatment_from_start.m2.plumbing sim plumbing capacity=2399 consumed=414 demand=523 pipes=31 watered=56 unwatered=1
+value rosetta2_pollution_water_treatment.treatment_from_start.m2.net -501
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.date 2000-04-10
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.pop 216
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.funds 467020
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.month_income 163
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.month_expense 664
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.tax_income 164
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.est_income 1901
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.est_expenses 7968
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.dR1 -200
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.dR2 -22
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.dR3 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.dCs1 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.dCs2 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.dCs3 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.dCo2 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.dCo3 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.dIR 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.dID -216
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.dIM 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.dIHT 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.power_prod 5999
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.power_cons 238
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.power_plants 1
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.powered 57
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.unpowered 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.water_cap 2399
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.water_used 414
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.pipes 31
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.watered 56
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.unwatered 1
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.crime 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.crimes 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.landvalue 42
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.eq 20.8231468
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.hq 20.7965202
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.le 55
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.lots 145
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.lots_powered 145
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.occupants 1972
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.mayor 64
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.mayor_max 95
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.mayor_min 38
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.advices 5
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.advice_list 00000015:2a5bdb01:20,00000017:0a84ac79:45,00000017:aa355e8d:45,0000001d:8c151efd:20,0000001d:ac1726c8:20
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.rewards 26
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.reward_list 03180000:1,031e0000:1,03210000:1,03380000:1,033a0000:1,03410000:1,03420000:1,03460000:1,03470000:1,03730000:1,03740000:1,03750000:1,03760000:1,03770000:1,03780000:1,03790000:1,037a0000:1,037b0000:1,037c0000:1,037d0000:1,037e0000:1,037f0000:1,03800000:1,03960000:1,03c10000:1,03c20000:1
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.histories 142
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.hist_0a5cbf37 64
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.hist_6a51178b 164
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.hist_ca5ba3fb 664
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.hist_4a5ba3d0 467
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.dept_hash 74117da8
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.grid_crime 51d88627df287325
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.grid_landvalue_intrinsic 8ff520a1fdcabd9e
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.grid_landvalue_total bae45e8ff0ce2a57
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.grid_network_types 04d9d838f7c1174c
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.grid_pollution0 338ce4c079612d9c
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.grid_pollution1 28c31cf8df2ec325
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.grid_pollution2 b9d103fd6854a325
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.grid_pollution3 28c31cf8df2ec325
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.grid_power 419d693a1241be1f
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.grid_respop1 a4e2a984e4d1ec10
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.grid_respop2 aacc77ea62e27e79
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.grid_respop3 7da144b97d054b25
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.grid_terrain_altitude 871893d622af5aa9
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.grid_traffic_air baf4b7ecc794b899
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.grid_traffic_commercial ea03bdb8c26a94c9
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.grid_traffic_congestion 005d2c63f9385bc6
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.grid_traffic_triplength 1c22753d5aa56247
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.grid_water 667970185f25a615
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.grid_zone 72e0476fe96f3218
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.lots_hash 48a4e909
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.lots_I_s1 87
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.lots_I_s3 15
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.lots_R_s3 40
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.lots_X_s3 3
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.net0 35
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.net3 50
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.net4 31
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.occ_278128a0 58
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.occ_2a183167 2
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.occ_497f6d9d 145
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.occ_68fd0c69 54
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.occ_74758926 662
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.occ_895d1169 17
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.occ_a823821e 928
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m3.occ_c772bf98 106
+value rosetta2_pollution_water_treatment.treatment_from_start.m3.funds 467020
+value rosetta2_pollution_water_treatment.treatment_from_start.m3.buildings.R 40
+value rosetta2_pollution_water_treatment.treatment_from_start.m3.buildings.I8 10
+value rosetta2_pollution_water_treatment.treatment_from_start.m3.buildings.I9 5
+value rosetta2_pollution_water_treatment.treatment_from_start.m3.buildings.treatment 1
+value rosetta2_pollution_water_treatment.treatment_from_start.m3.dept dept aa4014b4 id=aa4014b4 ideal=403 expenses=403 income=0 spending=1209
+value rosetta2_pollution_water_treatment.treatment_from_start.m3.line1 line aa4014b4 00000002 type=0 full=3 current=3 income=0
+value rosetta2_pollution_water_treatment.treatment_from_start.m3.line2 line aa4014b4 1f4a0000 type=0 full=50 current=50 income=0
+value rosetta2_pollution_water_treatment.treatment_from_start.m3.line3 line aa4014b4 1f4b0000 type=0 full=350 current=350 income=0
+value rosetta2_pollution_water_treatment.treatment_from_start.m3.grid.pollution0 grid pollution0 i16 32x32 338ce4c079612d9c
+value rosetta2_pollution_water_treatment.treatment_from_start.m3.grid.pollution1 grid pollution1 i16 32x32 28c31cf8df2ec325
+value rosetta2_pollution_water_treatment.treatment_from_start.m3.grid.pollution2 grid pollution2 i16 64x64 b9d103fd6854a325
+value rosetta2_pollution_water_treatment.treatment_from_start.m3.grid.pollution3 grid pollution3 i16 32x32 28c31cf8df2ec325
+value rosetta2_pollution_water_treatment.treatment_from_start.m3.plumbing sim plumbing capacity=2399 consumed=414 demand=523 pipes=31 watered=56 unwatered=1
+value rosetta2_pollution_water_treatment.treatment_from_start.m3.net -501
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.date 2000-05-10
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.pop 211
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.funds 466520
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.month_income 163
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.month_expense 664
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.tax_income 164
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.est_income 1902
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.est_expenses 7968
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.dR1 -200
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.dR2 -22
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.dR3 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.dCs1 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.dCs2 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.dCs3 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.dCo2 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.dCo3 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.dIR 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.dID -216
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.dIM 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.dIHT 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.power_prod 5999
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.power_cons 238
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.power_plants 1
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.powered 57
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.unpowered 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.water_cap 2399
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.water_used 414
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.pipes 31
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.watered 56
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.unwatered 1
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.crime 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.crimes 0
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.landvalue 30
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.eq 20.8360157
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.hq 20.7820759
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.le 55
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.lots 145
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.lots_powered 145
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.occupants 1969
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.mayor 56
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.mayor_max 79
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.mayor_min 37
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.advices 8
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.advice_list 00000015:2a5bdb01:20,00000015:6a5bdae8:20,00000017:0a84ac79:45,00000017:aa355e8d:45,00000019:6a74b73a:45,0000001c:6a89abf7:10,0000001d:8c151efd:20,0000001d:ac1726c8:20
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.rewards 26
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.reward_list 03180000:1,031e0000:1,03210000:1,03380000:1,033a0000:1,03410000:1,03420000:1,03460000:1,03470000:1,03730000:1,03740000:1,03750000:1,03760000:1,03770000:1,03780000:1,03790000:1,037a0000:1,037b0000:1,037c0000:1,037d0000:1,037e0000:1,037f0000:1,03800000:1,03960000:1,03c10000:1,03c20000:1
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.histories 142
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.hist_0a5cbf37 56
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.hist_6a51178b 164
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.hist_ca5ba3fb 664
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.hist_4a5ba3d0 466
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.dept_hash 3cdce696
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.grid_crime 51d88627df287325
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.grid_landvalue_intrinsic 8ff520a1fdcabd9e
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.grid_landvalue_total d089cb811b8540f4
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.grid_network_types 04d9d838f7c1174c
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.grid_pollution0 338ce4c079612d9c
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.grid_pollution1 28c31cf8df2ec325
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.grid_pollution2 b9d103fd6854a325
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.grid_pollution3 28c31cf8df2ec325
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.grid_power 419d693a1241be1f
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.grid_respop1 5c228b638fc4cb83
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.grid_respop2 e4518fcb7b049cba
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.grid_respop3 7da144b97d054b25
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.grid_terrain_altitude 871893d622af5aa9
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.grid_traffic_air baf4b7ecc794b899
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.grid_traffic_commercial ea03bdb8c26a94c9
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.grid_traffic_congestion 005d2c63f9385bc6
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.grid_traffic_triplength 1c22753d5aa56247
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.grid_water 667970185f25a615
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.grid_zone 72e0476fe96f3218
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.lots_hash 48a4e909
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.lots_I_s1 87
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.lots_I_s3 15
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.lots_R_s3 40
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.lots_X_s3 3
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.net0 35
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.net3 50
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.net4 31
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.occ_278128a0 58
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.occ_2a183167 2
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.occ_497f6d9d 145
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.occ_68fd0c69 54
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.occ_74758926 662
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.occ_895d1169 17
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.occ_a823821e 925
+value rosetta2_pollution_water_treatment.treatment_from_start.snap.m4.occ_c772bf98 106
+value rosetta2_pollution_water_treatment.treatment_from_start.m4.funds 466520
+value rosetta2_pollution_water_treatment.treatment_from_start.m4.buildings.R 40
+value rosetta2_pollution_water_treatment.treatment_from_start.m4.buildings.I8 10
+value rosetta2_pollution_water_treatment.treatment_from_start.m4.buildings.I9 5
+value rosetta2_pollution_water_treatment.treatment_from_start.m4.buildings.treatment 1
+value rosetta2_pollution_water_treatment.treatment_from_start.m4.dept dept aa4014b4 id=aa4014b4 ideal=403 expenses=403 income=0 spending=1612
+value rosetta2_pollution_water_treatment.treatment_from_start.m4.line1 line aa4014b4 00000002 type=0 full=3 current=3 income=0
+value rosetta2_pollution_water_treatment.treatment_from_start.m4.line2 line aa4014b4 1f4a0000 type=0 full=50 current=50 income=0
+value rosetta2_pollution_water_treatment.treatment_from_start.m4.line3 line aa4014b4 1f4b0000 type=0 full=350 current=350 income=0
+value rosetta2_pollution_water_treatment.treatment_from_start.m4.grid.pollution0 grid pollution0 i16 32x32 338ce4c079612d9c
+value rosetta2_pollution_water_treatment.treatment_from_start.m4.grid.pollution1 grid pollution1 i16 32x32 28c31cf8df2ec325
+value rosetta2_pollution_water_treatment.treatment_from_start.m4.grid.pollution2 grid pollution2 i16 64x64 b9d103fd6854a325
+value rosetta2_pollution_water_treatment.treatment_from_start.m4.grid.pollution3 grid pollution3 i16 32x32 28c31cf8df2ec325
+value rosetta2_pollution_water_treatment.treatment_from_start.m4.plumbing sim plumbing capacity=2399 consumed=414 demand=523 pipes=31 watered=56 unwatered=1
+value rosetta2_pollution_water_treatment.treatment_from_start.m4.net -501
+ok rosetta2_pollution_water_treatment.treatment_from_start
+start rosetta2_pollution_water_treatment.treatment_added_month2
+value rosetta2_pollution_water_treatment.treatment_added_month2.city.size 64x64
+value rosetta2_pollution_water_treatment.treatment_added_month2.s.-.plant 0 Up4x4_CoalPowerPlant 9,12 4x4
+value rosetta2_pollution_water_treatment.treatment_added_month2.s.-.plant.buildings 1
+value rosetta2_pollution_water_treatment.treatment_added_month2.s.-.road 0 11,16-11,50
+value rosetta2_pollution_water_treatment.treatment_added_month2.s.-.road.occupants 35
+value rosetta2_pollution_water_treatment.treatment_added_month2.s.-.zone.R 0 1160
+value rosetta2_pollution_water_treatment.treatment_added_month2.s.-.zone.I8 0 2000
+value rosetta2_pollution_water_treatment.treatment_added_month2.s.-.zone.I9 0 2000
+value rosetta2_pollution_water_treatment.treatment_added_month2.s.-.pipe 0 13,15-13,44
+value rosetta2_pollution_water_treatment.treatment_added_month2.s.-.tower 0 Uw1x1_Water Tower 13,15 1x1
+value rosetta2_pollution_water_treatment.treatment_added_month2.s.-.tower.buildings 1
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.date 2000-01-08
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.pop 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.funds 484400
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.month_income 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.month_expense 312
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.tax_income 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.est_income 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.est_expenses 3744
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.dR1 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.dR2 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.dR3 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.dCs1 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.dCs2 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.dCs3 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.dCo2 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.dCo3 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.dIR 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.dID 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.dIM 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.dIHT 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.power_prod 6000
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.power_cons 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.power_plants 1
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.powered 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.unpowered 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.water_cap 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.water_used 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.pipes 30
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.watered 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.unwatered 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.crime 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.crimes 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.landvalue 13
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.eq 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.hq 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.le 50
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.lots 170
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.lots_powered 170
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.occupants 961
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.mayor 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.mayor_max 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.mayor_min 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.advices 1
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.advice_list 00000017:aa355e8d:45
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.rewards 26
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.reward_list 03180000:1,031e0000:1,03210000:1,03380000:1,033a0000:1,03410000:1,03420000:1,03460000:1,03470000:1,03730000:1,03740000:1,03750000:1,03760000:1,03770000:1,03780000:1,03790000:1,037a0000:1,037b0000:1,037c0000:1,037d0000:1,037e0000:1,037f0000:1,03800000:1,03960000:1,03c10000:1,03c20000:1
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.histories 104
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.hist_4a5ba3d0 100
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.dept_hash 2554bdf2
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.grid_crime 51d88627df287325
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.grid_landvalue_intrinsic 1dc288f620670c19
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.grid_landvalue_total 1dc288f620670c19
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.grid_network_types 87e70b35ba079d5c
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.grid_pollution0 f62d0636a3fc1382
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.grid_pollution1 52855424f2b45e99
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.grid_pollution2 b9d103fd6854a325
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.grid_pollution3 28c31cf8df2ec325
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.grid_power bbb916753addc32f
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.grid_respop1 7da144b97d054b25
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.grid_respop2 7da144b97d054b25
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.grid_respop3 7da144b97d054b25
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.grid_terrain_altitude fa592c05d1258f19
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.grid_traffic_air b93a0c83ce3b6325
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.grid_traffic_commercial d80ac658736bb725
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.grid_traffic_congestion 0da31c1c3cb1b7e6
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.grid_traffic_triplength b93a0c83ce3b6325
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.grid_water b93a0c83ce3b6325
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.grid_zone 5ec1e2f8c7d060a8
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.lots_hash 30a1fa19
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.lots_I_s1 124
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.lots_R_s1 44
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.lots_X_s3 2
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.net0 35
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.net3 50
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.net4 30
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.occ_278128a0 2
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.occ_2a183167 1
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.occ_497f6d9d 170
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.occ_68fd0c69 2
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.occ_74758926 609
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.occ_895d1169 2
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.occ_a823821e 70
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m0.occ_c772bf98 105
+value rosetta2_pollution_water_treatment.treatment_added_month2.m0.funds 484400
+value rosetta2_pollution_water_treatment.treatment_added_month2.m0.buildings.R 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.m0.buildings.I8 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.m0.buildings.I9 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.m0.buildings.treatment 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.m0.dept dept aa4014b4 id=aa4014b4 ideal=53 expenses=53 income=0 spending=0
+value rosetta2_pollution_water_treatment.treatment_added_month2.m0.line1 line aa4014b4 00000002 type=0 full=3 current=3 income=0
+value rosetta2_pollution_water_treatment.treatment_added_month2.m0.line2 line aa4014b4 1f4a0000 type=0 full=50 current=50 income=0
+value rosetta2_pollution_water_treatment.treatment_added_month2.m0.grid.pollution0 grid pollution0 i16 32x32 f62d0636a3fc1382
+value rosetta2_pollution_water_treatment.treatment_added_month2.m0.grid.pollution1 grid pollution1 i16 32x32 52855424f2b45e99
+value rosetta2_pollution_water_treatment.treatment_added_month2.m0.grid.pollution2 grid pollution2 i16 64x64 b9d103fd6854a325
+value rosetta2_pollution_water_treatment.treatment_added_month2.m0.grid.pollution3 grid pollution3 i16 32x32 28c31cf8df2ec325
+value rosetta2_pollution_water_treatment.treatment_added_month2.m0.plumbing sim plumbing capacity=0 consumed=0 demand=50 pipes=30 watered=0 unwatered=0
+value rosetta2_pollution_water_treatment.treatment_added_month2.m0.net -312
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.date 2000-02-10
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.pop 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.funds 484177
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.month_income 90
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.month_expense 314
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.tax_income 91
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.est_income 1081
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.est_expenses 3768
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.dR1 -209
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.dR2 -11
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.dR3 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.dCs1 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.dCs2 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.dCs3 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.dCo2 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.dCo3 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.dIR 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.dID -181
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.dIM 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.dIHT 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.power_prod 6000
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.power_cons 106
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.power_plants 1
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.powered 40
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.unpowered 7
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.water_cap 2400
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.water_used 236
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.pipes 30
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.watered 55
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.unwatered 1
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.crime 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.crimes 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.landvalue 13
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.eq 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.hq 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.le 50
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.lots 150
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.lots_powered 150
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.occupants 1740
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.mayor 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.mayor_max 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.mayor_min 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.advices 3
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.advice_list 00000017:aa355e8d:45,0000001d:8c151efd:20,0000001d:ac1726c8:20
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.rewards 26
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.reward_list 03180000:1,031e0000:1,03210000:1,03380000:1,033a0000:1,03410000:1,03420000:1,03460000:1,03470000:1,03730000:1,03740000:1,03750000:1,03760000:1,03770000:1,03780000:1,03790000:1,037a0000:1,037b0000:1,037c0000:1,037d0000:1,037e0000:1,037f0000:1,03800000:1,03960000:1,03c10000:1,03c20000:1
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.histories 141
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.hist_6a51178b 91
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.hist_ca5ba3fb 314
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.hist_4a5ba3d0 484
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.dept_hash 364ff103
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.grid_crime 51d88627df287325
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.grid_landvalue_intrinsic 223cf494edc4f1ce
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.grid_landvalue_total 1dc288f620670c19
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.grid_network_types 87e70b35ba079d5c
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.grid_pollution0 8f86541835cc6506
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.grid_pollution1 abcbd87f6db4f0a2
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.grid_pollution2 b9d103fd6854a325
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.grid_pollution3 28c31cf8df2ec325
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.grid_power bbb916753addc32f
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.grid_respop1 7da144b97d054b25
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.grid_respop2 7da144b97d054b25
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.grid_respop3 7da144b97d054b25
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.grid_terrain_altitude f45581111f6d99db
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.grid_traffic_air 4e25b4b4d7cddc80
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.grid_traffic_commercial e89cc95670de655a
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.grid_traffic_congestion 005d2c63f9385bc6
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.grid_traffic_triplength 7aff67e3e68ade50
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.grid_water 27c1b8852aff5eff
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.grid_zone 5ec1e2f8c7d060a8
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.lots_hash 018a8006
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.lots_I_s1 91
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.lots_I_s2 3
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.lots_I_s3 12
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.lots_R_s2 16
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.lots_R_s3 26
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.lots_X_s3 2
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.net0 35
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.net3 50
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.net4 30
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.occ_096e763c 19
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.occ_278128a0 59
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.occ_2a183167 1
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.occ_496e5783 76
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.occ_497f6d9d 150
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.occ_68fd0c69 54
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.occ_74758926 633
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.occ_895d1169 16
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.occ_a823821e 627
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m1.occ_c772bf98 105
+value rosetta2_pollution_water_treatment.treatment_added_month2.m1.funds 484177
+value rosetta2_pollution_water_treatment.treatment_added_month2.m1.buildings.R 42
+value rosetta2_pollution_water_treatment.treatment_added_month2.m1.buildings.I8 10
+value rosetta2_pollution_water_treatment.treatment_added_month2.m1.buildings.I9 5
+value rosetta2_pollution_water_treatment.treatment_added_month2.m1.buildings.treatment 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.m1.dept dept aa4014b4 id=aa4014b4 ideal=53 expenses=53 income=0 spending=53
+value rosetta2_pollution_water_treatment.treatment_added_month2.m1.line1 line aa4014b4 00000002 type=0 full=3 current=3 income=0
+value rosetta2_pollution_water_treatment.treatment_added_month2.m1.line2 line aa4014b4 1f4a0000 type=0 full=50 current=50 income=0
+value rosetta2_pollution_water_treatment.treatment_added_month2.m1.grid.pollution0 grid pollution0 i16 32x32 8f86541835cc6506
+value rosetta2_pollution_water_treatment.treatment_added_month2.m1.grid.pollution1 grid pollution1 i16 32x32 abcbd87f6db4f0a2
+value rosetta2_pollution_water_treatment.treatment_added_month2.m1.grid.pollution2 grid pollution2 i16 64x64 b9d103fd6854a325
+value rosetta2_pollution_water_treatment.treatment_added_month2.m1.grid.pollution3 grid pollution3 i16 32x32 28c31cf8df2ec325
+value rosetta2_pollution_water_treatment.treatment_added_month2.m1.plumbing sim plumbing capacity=2400 consumed=236 demand=325 pipes=30 watered=55 unwatered=1
+value rosetta2_pollution_water_treatment.treatment_added_month2.m1.net -224
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.date 2000-03-10
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.pop 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.funds 484023
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.month_income 159
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.month_expense 314
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.tax_income 160
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.est_income 1841
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.est_expenses 3768
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.dR1 -214
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.dR2 -11
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.dR3 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.dCs1 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.dCs2 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.dCs3 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.dCo2 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.dCo3 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.dIR 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.dID -249
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.dIM 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.dIHT 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.power_prod 5999
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.power_cons 155
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.power_plants 1
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.powered 58
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.unpowered 2
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.water_cap 2399
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.water_used 456
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.pipes 30
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.watered 59
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.unwatered 1
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.crime 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.crimes 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.landvalue 95
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.eq 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.hq 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.le 50
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.lots 144
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.lots_powered 144
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.occupants 1922
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.mayor 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.mayor_max 112
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.mayor_min 37
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.advices 3
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.advice_list 00000017:aa355e8d:45,0000001d:8c151efd:20,0000001d:ac1726c8:20
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.rewards 26
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.reward_list 03180000:1,031e0000:1,03210000:1,03380000:1,033a0000:1,03410000:1,03420000:1,03460000:1,03470000:1,03730000:1,03740000:1,03750000:1,03760000:1,03770000:1,03780000:1,03790000:1,037a0000:1,037b0000:1,037c0000:1,037d0000:1,037e0000:1,037f0000:1,03800000:1,03960000:1,03c10000:1,03c20000:1
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.histories 142
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.hist_0a5cbf37 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.hist_6a51178b 160
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.hist_ca5ba3fb 314
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.hist_4a5ba3d0 484
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.dept_hash 0798b7d5
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.grid_crime 51d88627df287325
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.grid_landvalue_intrinsic d5096b5c11c65c85
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.grid_landvalue_total 30c1eacb2b819548
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.grid_network_types 87e70b35ba079d5c
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.grid_pollution0 099fb22e465212d5
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.grid_pollution1 91015038c99f9fe8
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.grid_pollution2 b9d103fd6854a325
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.grid_pollution3 28c31cf8df2ec325
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.grid_power bbb916753addc32f
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.grid_respop1 97abcc95f15990d7
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.grid_respop2 380cb5474bd4f474
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.grid_respop3 7da144b97d054b25
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.grid_terrain_altitude e19e8b050bcf1dff
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.grid_traffic_air 4e25b4b4d7cddc80
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.grid_traffic_commercial 426507d0c3fd6f58
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.grid_traffic_congestion 005d2c63f9385bc6
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.grid_traffic_triplength be0066106c811177
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.grid_water ca1b265b39b5ce7f
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.grid_zone 5ec1e2f8c7d060a8
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.lots_hash 230ee692
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.lots_I_s1 83
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.lots_I_s2 2
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.lots_I_s3 15
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.lots_R_s3 42
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.lots_X_s3 2
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.net0 35
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.net3 50
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.net4 30
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.occ_096e763c 2
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.occ_278128a0 61
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.occ_2a183167 1
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.occ_496e5783 5
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.occ_497f6d9d 144
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.occ_68fd0c69 56
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.occ_74758926 657
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.occ_895d1169 18
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.occ_a823821e 873
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m2.occ_c772bf98 105
+value rosetta2_pollution_water_treatment.treatment_added_month2.m2.funds 484023
+value rosetta2_pollution_water_treatment.treatment_added_month2.m2.buildings.R 42
+value rosetta2_pollution_water_treatment.treatment_added_month2.m2.buildings.I8 12
+value rosetta2_pollution_water_treatment.treatment_added_month2.m2.buildings.I9 5
+value rosetta2_pollution_water_treatment.treatment_added_month2.m2.buildings.treatment 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.m2.dept dept aa4014b4 id=aa4014b4 ideal=53 expenses=53 income=0 spending=106
+value rosetta2_pollution_water_treatment.treatment_added_month2.m2.line1 line aa4014b4 00000002 type=0 full=3 current=3 income=0
+value rosetta2_pollution_water_treatment.treatment_added_month2.m2.line2 line aa4014b4 1f4a0000 type=0 full=50 current=50 income=0
+value rosetta2_pollution_water_treatment.treatment_added_month2.m2.grid.pollution0 grid pollution0 i16 32x32 099fb22e465212d5
+value rosetta2_pollution_water_treatment.treatment_added_month2.m2.grid.pollution1 grid pollution1 i16 32x32 91015038c99f9fe8
+value rosetta2_pollution_water_treatment.treatment_added_month2.m2.grid.pollution2 grid pollution2 i16 64x64 b9d103fd6854a325
+value rosetta2_pollution_water_treatment.treatment_added_month2.m2.grid.pollution3 grid pollution3 i16 32x32 28c31cf8df2ec325
+value rosetta2_pollution_water_treatment.treatment_added_month2.m2.plumbing sim plumbing capacity=2399 consumed=456 demand=465 pipes=30 watered=59 unwatered=1
+value rosetta2_pollution_water_treatment.treatment_added_month2.m2.net -155
+value rosetta2_pollution_water_treatment.treatment_added_month2.s.-.treatment 0 Uw3x5_WaterPurificationPlant 13,8 6x7
+value rosetta2_pollution_water_treatment.treatment_added_month2.s.-.treatment.buildings 1
+value rosetta2_pollution_water_treatment.treatment_added_month2.s.-.treatment.pipe 0 13,14-13,15
+value rosetta2_pollution_water_treatment.treatment_added_month2.treatment.cost 15822
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.date 2000-03-10
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.pop 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.funds 468201
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.month_income 159
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.month_expense 664
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.tax_income 160
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.est_income 1841
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.est_expenses 7268
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.dR1 -214
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.dR2 -11
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.dR3 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.dCs1 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.dCs2 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.dCs3 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.dCo2 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.dCo3 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.dIR 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.dID -249
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.dIM 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.dIHT 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.power_prod 5999
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.power_cons 155
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.power_plants 1
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.powered 61
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.unpowered 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.water_cap 2399
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.water_used 456
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.pipes 31
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.watered 59
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.unwatered 1
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.crime 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.crimes 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.landvalue 95
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.eq 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.hq 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.le 50
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.lots 145
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.lots_powered 144
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.occupants 1991
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.mayor 63
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.mayor_max 91
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.mayor_min 36
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.advices 4
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.advice_list 00000017:0a84ac79:45,00000017:aa355e8d:45,0000001d:8c151efd:20,0000001d:ac1726c8:20
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.rewards 26
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.reward_list 03180000:1,031e0000:1,03210000:1,03380000:1,033a0000:1,03410000:1,03420000:1,03460000:1,03470000:1,03730000:1,03740000:1,03750000:1,03760000:1,03770000:1,03780000:1,03790000:1,037a0000:1,037b0000:1,037c0000:1,037d0000:1,037e0000:1,037f0000:1,03800000:1,03960000:1,03c10000:1,03c20000:1
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.histories 142
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.hist_0a5cbf37 63
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.hist_6a51178b 160
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.hist_ca5ba3fb 314
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.hist_4a5ba3d0 484
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.dept_hash 5c48bd33
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.grid_crime 51d88627df287325
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.grid_landvalue_intrinsic d5096b5c11c65c85
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.grid_landvalue_total 4f53dbadc2e02bb3
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.grid_network_types 04d9d838f7c1174c
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.grid_pollution0 099fb22e465212d5
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.grid_pollution1 91015038c99f9fe8
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.grid_pollution2 b9d103fd6854a325
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.grid_pollution3 28c31cf8df2ec325
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.grid_power 24f8eb14fb894d3b
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.grid_respop1 97abcc95f15990d7
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.grid_respop2 380cb5474bd4f474
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.grid_respop3 7da144b97d054b25
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.grid_terrain_altitude 69d2716a6d105467
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.grid_traffic_air 4e25b4b4d7cddc80
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.grid_traffic_commercial 426507d0c3fd6f58
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.grid_traffic_congestion 005d2c63f9385bc6
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.grid_traffic_triplength be0066106c811177
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.grid_water ca1b265b39b5ce7f
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.grid_zone 72e0476fe96f3218
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.lots_hash 130dc3eb
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.lots_I_s1 83
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.lots_I_s2 2
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.lots_I_s3 15
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.lots_R_s3 42
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.lots_X_s3 3
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.net0 35
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.net3 50
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.net4 31
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.occ_096e763c 2
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.occ_278128a0 62
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.occ_2a183167 2
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.occ_496e5783 5
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.occ_497f6d9d 145
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.occ_68fd0c69 57
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.occ_74758926 658
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.occ_895d1169 19
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.occ_a823821e 935
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.treated.occ_c772bf98 106
+value rosetta2_pollution_water_treatment.treatment_added_month2.treated.funds 468201
+value rosetta2_pollution_water_treatment.treatment_added_month2.treated.buildings.R 42
+value rosetta2_pollution_water_treatment.treatment_added_month2.treated.buildings.I8 12
+value rosetta2_pollution_water_treatment.treatment_added_month2.treated.buildings.I9 5
+value rosetta2_pollution_water_treatment.treatment_added_month2.treated.buildings.treatment 1
+value rosetta2_pollution_water_treatment.treatment_added_month2.treated.dept dept aa4014b4 id=aa4014b4 ideal=403 expenses=403 income=0 spending=106
+value rosetta2_pollution_water_treatment.treatment_added_month2.treated.line1 line aa4014b4 00000002 type=0 full=3 current=3 income=0
+value rosetta2_pollution_water_treatment.treatment_added_month2.treated.line2 line aa4014b4 1f4a0000 type=0 full=50 current=50 income=0
+value rosetta2_pollution_water_treatment.treatment_added_month2.treated.line3 line aa4014b4 1f4b0000 type=0 full=350 current=350 income=0
+value rosetta2_pollution_water_treatment.treatment_added_month2.treated.grid.pollution0 grid pollution0 i16 32x32 099fb22e465212d5
+value rosetta2_pollution_water_treatment.treatment_added_month2.treated.grid.pollution1 grid pollution1 i16 32x32 91015038c99f9fe8
+value rosetta2_pollution_water_treatment.treatment_added_month2.treated.grid.pollution2 grid pollution2 i16 64x64 b9d103fd6854a325
+value rosetta2_pollution_water_treatment.treatment_added_month2.treated.grid.pollution3 grid pollution3 i16 32x32 28c31cf8df2ec325
+value rosetta2_pollution_water_treatment.treatment_added_month2.treated.plumbing sim plumbing capacity=2399 consumed=456 demand=565 pipes=31 watered=59 unwatered=1
+value rosetta2_pollution_water_treatment.treatment_added_month2.treated.net -505
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.date 2000-04-10
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.pop 219
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.funds 467712
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.month_income 174
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.month_expense 664
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.tax_income 175
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.est_income 1992
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.est_expenses 7268
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.dR1 -214
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.dR2 -11
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.dR3 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.dCs1 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.dCs2 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.dCs3 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.dCo2 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.dCo3 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.dIR 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.dID -249
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.dIM 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.dIHT 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.power_prod 5999
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.power_cons 261
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.power_plants 1
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.powered 61
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.unpowered 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.water_cap 2399
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.water_used 456
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.pipes 31
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.watered 60
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.unwatered 1
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.crime 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.crimes 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.landvalue 62
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.eq 20.1689491
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.hq 20.1404514
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.le 55
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.lots 145
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.lots_powered 145
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.occupants 2014
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.mayor 63
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.mayor_max 91
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.mayor_min 36
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.advices 6
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.advice_list 00000015:2a5bdb01:20,00000015:6a5bdae8:20,00000017:0a84ac79:45,00000017:aa355e8d:45,0000001d:8c151efd:20,0000001d:ac1726c8:20
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.rewards 26
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.reward_list 03180000:1,031e0000:1,03210000:1,03380000:1,033a0000:1,03410000:1,03420000:1,03460000:1,03470000:1,03730000:1,03740000:1,03750000:1,03760000:1,03770000:1,03780000:1,03790000:1,037a0000:1,037b0000:1,037c0000:1,037d0000:1,037e0000:1,037f0000:1,03800000:1,03960000:1,03c10000:1,03c20000:1
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.histories 142
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.hist_0a5cbf37 63
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.hist_6a51178b 175
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.hist_ca5ba3fb 664
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.hist_4a5ba3d0 467
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.dept_hash 2da3d7c1
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.grid_crime 51d88627df287325
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.grid_landvalue_intrinsic 213f501d8bb01b6d
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.grid_landvalue_total 75e8c05f81ac02b9
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.grid_network_types 04d9d838f7c1174c
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.grid_pollution0 901f0e05b193a758
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.grid_pollution1 df73be7a9dae7bc9
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.grid_pollution2 b9d103fd6854a325
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.grid_pollution3 28c31cf8df2ec325
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.grid_power 419d693a1241be1f
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.grid_respop1 80f44cf2625bbc90
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.grid_respop2 951d36fea6a16fdd
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.grid_respop3 7da144b97d054b25
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.grid_terrain_altitude 69d2716a6d105467
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.grid_traffic_air e73780226a714ec9
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.grid_traffic_commercial 8782d82a8819a2a2
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.grid_traffic_congestion 005d2c63f9385bc6
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.grid_traffic_triplength e9a954031075b362
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.grid_water 521b46eea9b77d4d
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.grid_zone 72e0476fe96f3218
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.lots_hash 6c71e7e4
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.lots_I_s1 83
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.lots_I_s3 17
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.lots_R_s3 42
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.lots_X_s3 3
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.net0 35
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.net3 50
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.net4 31
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.occ_278128a0 62
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.occ_2a183167 2
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.occ_497f6d9d 145
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.occ_68fd0c69 57
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.occ_74758926 658
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.occ_895d1169 19
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.occ_a823821e 965
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m3.occ_c772bf98 106
+value rosetta2_pollution_water_treatment.treatment_added_month2.m3.funds 467712
+value rosetta2_pollution_water_treatment.treatment_added_month2.m3.buildings.R 42
+value rosetta2_pollution_water_treatment.treatment_added_month2.m3.buildings.I8 12
+value rosetta2_pollution_water_treatment.treatment_added_month2.m3.buildings.I9 5
+value rosetta2_pollution_water_treatment.treatment_added_month2.m3.buildings.treatment 1
+value rosetta2_pollution_water_treatment.treatment_added_month2.m3.dept dept aa4014b4 id=aa4014b4 ideal=403 expenses=403 income=0 spending=509
+value rosetta2_pollution_water_treatment.treatment_added_month2.m3.line1 line aa4014b4 00000002 type=0 full=3 current=3 income=0
+value rosetta2_pollution_water_treatment.treatment_added_month2.m3.line2 line aa4014b4 1f4a0000 type=0 full=50 current=50 income=0
+value rosetta2_pollution_water_treatment.treatment_added_month2.m3.line3 line aa4014b4 1f4b0000 type=0 full=350 current=350 income=0
+value rosetta2_pollution_water_treatment.treatment_added_month2.m3.grid.pollution0 grid pollution0 i16 32x32 901f0e05b193a758
+value rosetta2_pollution_water_treatment.treatment_added_month2.m3.grid.pollution1 grid pollution1 i16 32x32 df73be7a9dae7bc9
+value rosetta2_pollution_water_treatment.treatment_added_month2.m3.grid.pollution2 grid pollution2 i16 64x64 b9d103fd6854a325
+value rosetta2_pollution_water_treatment.treatment_added_month2.m3.grid.pollution3 grid pollution3 i16 32x32 28c31cf8df2ec325
+value rosetta2_pollution_water_treatment.treatment_added_month2.m3.plumbing sim plumbing capacity=2399 consumed=456 demand=565 pipes=31 watered=60 unwatered=1
+value rosetta2_pollution_water_treatment.treatment_added_month2.m3.net -490
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.date 2000-05-10
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.pop 215
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.funds 467223
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.month_income 174
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.month_expense 664
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.tax_income 175
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.est_income 1993
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.est_expenses 7268
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.dR1 -214
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.dR2 -11
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.dR3 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.dCs1 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.dCs2 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.dCs3 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.dCo2 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.dCo3 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.dIR 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.dID -249
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.dIM 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.dIHT 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.power_prod 5999
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.power_cons 261
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.power_plants 1
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.powered 61
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.unpowered 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.water_cap 2399
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.water_used 456
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.pipes 31
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.watered 60
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.unwatered 1
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.crime 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.crimes 0
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.landvalue 46
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.eq 19.8846493
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.hq 19.8274593
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.le 54
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.lots 145
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.lots_powered 145
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.occupants 2014
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.mayor 49
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.mayor_max 63
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.mayor_min 36
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.advices 9
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.advice_list 00000015:2a5bdb01:20,00000015:6a5bdae8:20,00000017:0a84ac79:45,00000017:aa355e8d:45,00000018:8bf08937:45,00000019:6a74b73a:45,0000001c:8a898fea:10,0000001d:8c151efd:20,0000001d:ac1726c8:20
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.rewards 26
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.reward_list 03180000:1,031e0000:1,03210000:1,03380000:1,033a0000:1,03410000:1,03420000:1,03460000:1,03470000:1,03730000:1,03740000:1,03750000:1,03760000:1,03770000:1,03780000:1,03790000:1,037a0000:1,037b0000:1,037c0000:1,037d0000:1,037e0000:1,037f0000:1,03800000:1,03960000:1,03c10000:1,03c20000:1
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.histories 142
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.hist_0a5cbf37 49
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.hist_6a51178b 175
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.hist_ca5ba3fb 664
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.hist_4a5ba3d0 467
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.dept_hash 564b08d6
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.grid_crime 51d88627df287325
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.grid_landvalue_intrinsic 213f501d8bb01b6d
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.grid_landvalue_total ec8da23cb0606f39
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.grid_network_types 04d9d838f7c1174c
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.grid_pollution0 901f0e05b193a758
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.grid_pollution1 28c31cf8df2ec325
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.grid_pollution2 b9d103fd6854a325
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.grid_pollution3 28c31cf8df2ec325
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.grid_power 419d693a1241be1f
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.grid_respop1 a9f23195076ec241
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.grid_respop2 c380414ac76c5453
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.grid_respop3 7da144b97d054b25
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.grid_terrain_altitude 69d2716a6d105467
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.grid_traffic_air 7a5c91fcc0f8dce6
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.grid_traffic_commercial 8782d82a8819a2a2
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.grid_traffic_congestion 005d2c63f9385bc6
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.grid_traffic_triplength ded1b017e3b69a2a
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.grid_water 521b46eea9b77d4d
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.grid_zone 72e0476fe96f3218
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.lots_hash 6c71e7e4
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.lots_I_s1 83
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.lots_I_s3 17
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.lots_R_s3 42
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.lots_X_s3 3
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.net0 35
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.net3 50
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.net4 31
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.occ_278128a0 62
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.occ_2a183167 2
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.occ_497f6d9d 145
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.occ_68fd0c69 57
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.occ_74758926 658
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.occ_895d1169 19
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.occ_a823821e 965
+value rosetta2_pollution_water_treatment.treatment_added_month2.snap.m4.occ_c772bf98 106
+value rosetta2_pollution_water_treatment.treatment_added_month2.m4.funds 467223
+value rosetta2_pollution_water_treatment.treatment_added_month2.m4.buildings.R 42
+value rosetta2_pollution_water_treatment.treatment_added_month2.m4.buildings.I8 12
+value rosetta2_pollution_water_treatment.treatment_added_month2.m4.buildings.I9 5
+value rosetta2_pollution_water_treatment.treatment_added_month2.m4.buildings.treatment 1
+value rosetta2_pollution_water_treatment.treatment_added_month2.m4.dept dept aa4014b4 id=aa4014b4 ideal=403 expenses=403 income=0 spending=912
+value rosetta2_pollution_water_treatment.treatment_added_month2.m4.line1 line aa4014b4 00000002 type=0 full=3 current=3 income=0
+value rosetta2_pollution_water_treatment.treatment_added_month2.m4.line2 line aa4014b4 1f4a0000 type=0 full=50 current=50 income=0
+value rosetta2_pollution_water_treatment.treatment_added_month2.m4.line3 line aa4014b4 1f4b0000 type=0 full=350 current=350 income=0
+value rosetta2_pollution_water_treatment.treatment_added_month2.m4.grid.pollution0 grid pollution0 i16 32x32 901f0e05b193a758
+value rosetta2_pollution_water_treatment.treatment_added_month2.m4.grid.pollution1 grid pollution1 i16 32x32 28c31cf8df2ec325
+value rosetta2_pollution_water_treatment.treatment_added_month2.m4.grid.pollution2 grid pollution2 i16 64x64 b9d103fd6854a325
+value rosetta2_pollution_water_treatment.treatment_added_month2.m4.grid.pollution3 grid pollution3 i16 32x32 28c31cf8df2ec325
+value rosetta2_pollution_water_treatment.treatment_added_month2.m4.plumbing sim plumbing capacity=2399 consumed=456 demand=565 pipes=31 watered=60 unwatered=1
+value rosetta2_pollution_water_treatment.treatment_added_month2.m4.net -490
+ok rosetta2_pollution_water_treatment.treatment_added_month2
+done 3 0 0

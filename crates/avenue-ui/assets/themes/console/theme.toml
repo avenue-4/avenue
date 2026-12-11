@@ -1,0 +1,10 @@
+# The default theme, also a ready layout mod: copy this folder, change what you like (tokens.css first) and start the
+# game with AVENUE_HTML_UI_DIR=<your copy>. Saved changes are picked up while the game runs.
+id = "default"
+name = "Default"
+version = "1.0.0"
+kind = "ui-theme"
+# Stands on the Core alone, so every rule of the copy is yours to change or remove.
+extends = "core"
+# Stylesheets in cascade order.
+css = ["tokens.css", "materials.css", "hud.css", "menus.css", "panels.css", "windows.css", "region.css"]

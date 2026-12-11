@@ -1,0 +1,48 @@
+[package]
+name = "av-sim"
+version = "0.1.0"
+edition = "2024"
+# One integration-test binary (tests/it.rs) instead of one per file: each binary links the whole crate.
+autotests = false
+description = "The city simulation: demand, zones, budget, services, utilities and the other simulators"
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+framework = { path = "../framework" }
+av-image = { path = "../av-image" }
+av-base = { path = "../av-base" }
+graphic = { path = "../graphic" }
+av-win = { path = "../av-win" }
+# Mod hook call sites (docs/ARCHITECTURE.md, "Mods"): one relaxed load each with no mod loaded.
+avenue-mod-api = { path = "../mod-api" }
+av-mods = { path = "../av-mods" }
+persist = { path = "../persist" }
+av-scene3d = { path = "../av-scene3d" }
+av-advisors = { path = "../av-advisors" }
+av-audio = { path = "../av-audio" }
+av-automata = { path = "../av-automata" }
+av-disasters = { path = "../av-disasters" }
+av-effects = { path = "../av-effects" }
+av-iface = { path = "../av-iface" }
+av-lib = { path = "../av-lib" }
+av-networks = { path = "../av-networks" }
+av-res = { path = "../av-res" }
+av-ui = { path = "../av-ui" }
+script = { path = "../script" }
+sound = { path = "../sound" }
+
+rayon = "1"
+
+[dev-dependencies]
+# The recording test fakes (::av_networks::fakes).
+av-networks = { path = "../av-networks", features = ["fakes"] }
+tempfile = "3"
+av-testkit = { path = "../av-testkit" }
+
+[[test]]
+name = "it"
+path = "tests/it.rs"
+
+[lints]
+workspace = true

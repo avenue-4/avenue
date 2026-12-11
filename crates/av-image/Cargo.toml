@@ -1,0 +1,23 @@
+[package]
+name = "av-image"
+version = "0.1.0"
+edition = "2024"
+# One integration-test binary (tests/it.rs) instead of one per file: each binary links the whole crate.
+autotests = false
+build = "build.rs"
+description = "GZFrame/Gimex - GIMEX image codecs (FSH, Aspyr DXT, PNG, JPEG, BMP, TGA, GIF) and the GZGimexFactory pixel translation"
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+framework = { path = "../framework" }
+
+[build-dependencies]
+cc = "1"
+
+[[test]]
+name = "it"
+path = "tests/it.rs"
+
+[lints]
+workspace = true

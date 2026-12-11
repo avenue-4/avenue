@@ -1,0 +1,1339 @@
+start rosetta2_demand_cap_relief.baseline
+value rosetta2_demand_cap_relief.baseline.city.size 64x64
+value rosetta2_demand_cap_relief.baseline.s.-.plant 0 Up4x4_CoalPowerPlant 9,12 4x4
+value rosetta2_demand_cap_relief.baseline.s.-.plant.buildings 1
+value rosetta2_demand_cap_relief.baseline.s.-.road 0 11,16-11,50
+value rosetta2_demand_cap_relief.baseline.s.-.road.occupants 35
+value rosetta2_demand_cap_relief.baseline.s.-.zone.R 0 1160
+value rosetta2_demand_cap_relief.baseline.s.-.zone.C 0 440
+value rosetta2_demand_cap_relief.baseline.s.-.zone.I 0 1200
+value rosetta2_demand_cap_relief.baseline.s.-.pipe 0 13,15-13,44
+value rosetta2_demand_cap_relief.baseline.s.-.tower 0 Uw1x1_Water Tower 13,15 1x1
+value rosetta2_demand_cap_relief.baseline.s.-.tower.buildings 1
+value rosetta2_demand_cap_relief.baseline.snap.m0.date 2000-01-04
+value rosetta2_demand_cap_relief.baseline.snap.m0.pop 0
+value rosetta2_demand_cap_relief.baseline.snap.m0.funds 486759
+value rosetta2_demand_cap_relief.baseline.snap.m0.month_income 0
+value rosetta2_demand_cap_relief.baseline.snap.m0.month_expense 309
+value rosetta2_demand_cap_relief.baseline.snap.m0.tax_income 0
+value rosetta2_demand_cap_relief.baseline.snap.m0.est_income 0
+value rosetta2_demand_cap_relief.baseline.snap.m0.est_expenses 3708
+value rosetta2_demand_cap_relief.baseline.snap.m0.dR1 0
+value rosetta2_demand_cap_relief.baseline.snap.m0.dR2 0
+value rosetta2_demand_cap_relief.baseline.snap.m0.dR3 0
+value rosetta2_demand_cap_relief.baseline.snap.m0.dCs1 0
+value rosetta2_demand_cap_relief.baseline.snap.m0.dCs2 0
+value rosetta2_demand_cap_relief.baseline.snap.m0.dCs3 0
+value rosetta2_demand_cap_relief.baseline.snap.m0.dCo2 0
+value rosetta2_demand_cap_relief.baseline.snap.m0.dCo3 0
+value rosetta2_demand_cap_relief.baseline.snap.m0.dIR 0
+value rosetta2_demand_cap_relief.baseline.snap.m0.dID 0
+value rosetta2_demand_cap_relief.baseline.snap.m0.dIM 0
+value rosetta2_demand_cap_relief.baseline.snap.m0.dIHT 0
+value rosetta2_demand_cap_relief.baseline.snap.m0.power_prod 0
+value rosetta2_demand_cap_relief.baseline.snap.m0.power_cons 0
+value rosetta2_demand_cap_relief.baseline.snap.m0.power_plants 1
+value rosetta2_demand_cap_relief.baseline.snap.m0.powered 0
+value rosetta2_demand_cap_relief.baseline.snap.m0.unpowered 0
+value rosetta2_demand_cap_relief.baseline.snap.m0.water_cap 0
+value rosetta2_demand_cap_relief.baseline.snap.m0.water_used 0
+value rosetta2_demand_cap_relief.baseline.snap.m0.pipes 30
+value rosetta2_demand_cap_relief.baseline.snap.m0.watered 0
+value rosetta2_demand_cap_relief.baseline.snap.m0.unwatered 0
+value rosetta2_demand_cap_relief.baseline.snap.m0.crime 0
+value rosetta2_demand_cap_relief.baseline.snap.m0.crimes 0
+value rosetta2_demand_cap_relief.baseline.snap.m0.landvalue 0
+value rosetta2_demand_cap_relief.baseline.snap.m0.eq 0
+value rosetta2_demand_cap_relief.baseline.snap.m0.hq 0
+value rosetta2_demand_cap_relief.baseline.snap.m0.le 50
+value rosetta2_demand_cap_relief.baseline.snap.m0.lots 114
+value rosetta2_demand_cap_relief.baseline.snap.m0.occupants 894
+value rosetta2_demand_cap_relief.baseline.snap.m0.mayor 0
+value rosetta2_demand_cap_relief.baseline.snap.m0.mayor_max 0
+value rosetta2_demand_cap_relief.baseline.snap.m0.mayor_min 0
+value rosetta2_demand_cap_relief.baseline.snap.m0.advices 1
+value rosetta2_demand_cap_relief.baseline.snap.m0.advice_list 00000017:aa355e8d:45
+value rosetta2_demand_cap_relief.baseline.snap.m0.rewards 26
+value rosetta2_demand_cap_relief.baseline.snap.m0.reward_list 03180000:1,031e0000:1,03210000:1,03380000:1,033a0000:1,03410000:1,03420000:1,03460000:1,03470000:1,03730000:1,03740000:1,03750000:1,03760000:1,03770000:1,03780000:1,03790000:1,037a0000:1,037b0000:1,037c0000:1,037d0000:1,037e0000:1,037f0000:1,03800000:1,03960000:1,03c10000:1,03c20000:1
+value rosetta2_demand_cap_relief.baseline.snap.m0.histories 65
+value rosetta2_demand_cap_relief.baseline.snap.m0.hist_4a5ba3d0 100
+value rosetta2_demand_cap_relief.baseline.snap.m0.dept_hash 4478a5b8
+value rosetta2_demand_cap_relief.baseline.snap.m0.grid_crime 51d88627df287325
+value rosetta2_demand_cap_relief.baseline.snap.m0.grid_landvalue_intrinsic 51d88627df287325
+value rosetta2_demand_cap_relief.baseline.snap.m0.grid_landvalue_total 51d88627df287325
+value rosetta2_demand_cap_relief.baseline.snap.m0.grid_network_types d8a1ff0483e2ac14
+value rosetta2_demand_cap_relief.baseline.snap.m0.grid_pollution0 28c31cf8df2ec325
+value rosetta2_demand_cap_relief.baseline.snap.m0.grid_pollution1 28c31cf8df2ec325
+value rosetta2_demand_cap_relief.baseline.snap.m0.grid_pollution2 b9d103fd6854a325
+value rosetta2_demand_cap_relief.baseline.snap.m0.grid_pollution3 28c31cf8df2ec325
+value rosetta2_demand_cap_relief.baseline.snap.m0.grid_power fde5b7f77ab20565
+value rosetta2_demand_cap_relief.baseline.snap.m0.grid_respop1 7da144b97d054b25
+value rosetta2_demand_cap_relief.baseline.snap.m0.grid_respop2 7da144b97d054b25
+value rosetta2_demand_cap_relief.baseline.snap.m0.grid_respop3 7da144b97d054b25
+value rosetta2_demand_cap_relief.baseline.snap.m0.grid_terrain_altitude 1f15f5f5641f4bfa
+value rosetta2_demand_cap_relief.baseline.snap.m0.grid_traffic_air b93a0c83ce3b6325
+value rosetta2_demand_cap_relief.baseline.snap.m0.grid_traffic_commercial d80ac658736bb725
+value rosetta2_demand_cap_relief.baseline.snap.m0.grid_traffic_congestion b93a0c83ce3b6325
+value rosetta2_demand_cap_relief.baseline.snap.m0.grid_traffic_triplength b93a0c83ce3b6325
+value rosetta2_demand_cap_relief.baseline.snap.m0.grid_water b93a0c83ce3b6325
+value rosetta2_demand_cap_relief.baseline.snap.m0.grid_zone ea4773038177d968
+value rosetta2_demand_cap_relief.baseline.snap.m0.lots_C_s1 20
+value rosetta2_demand_cap_relief.baseline.snap.m0.lots_hash 5eee8ab2
+value rosetta2_demand_cap_relief.baseline.snap.m0.lots_I_s1 56
+value rosetta2_demand_cap_relief.baseline.snap.m0.lots_R_s1 36
+value rosetta2_demand_cap_relief.baseline.snap.m0.lots_X_s3 2
+value rosetta2_demand_cap_relief.baseline.snap.m0.net0 35
+value rosetta2_demand_cap_relief.baseline.snap.m0.net3 45
+value rosetta2_demand_cap_relief.baseline.snap.m0.net4 30
+value rosetta2_demand_cap_relief.baseline.snap.m0.occ_278128a0 2
+value rosetta2_demand_cap_relief.baseline.snap.m0.occ_2a183167 1
+value rosetta2_demand_cap_relief.baseline.snap.m0.occ_497f6d9d 114
+value rosetta2_demand_cap_relief.baseline.snap.m0.occ_68fd0c69 2
+value rosetta2_demand_cap_relief.baseline.snap.m0.occ_74758926 604
+value rosetta2_demand_cap_relief.baseline.snap.m0.occ_895d1169 2
+value rosetta2_demand_cap_relief.baseline.snap.m0.occ_a823821e 66
+value rosetta2_demand_cap_relief.baseline.snap.m0.occ_c772bf98 103
+value rosetta2_demand_cap_relief.baseline.m0.funds 486759
+value rosetta2_demand_cap_relief.baseline.m0.buildings.R 0
+value rosetta2_demand_cap_relief.baseline.m0.buildings.C 0
+value rosetta2_demand_cap_relief.baseline.m0.buildings.I 0
+value rosetta2_demand_cap_relief.baseline.m0.cap.00001810 demand 00001810 supply=100000 demand=0 active=-100000
+value rosetta2_demand_cap_relief.baseline.m0.cap.00001820 demand 00001820 supply=10000 demand=0 active=-10000
+value rosetta2_demand_cap_relief.baseline.m0.cap.00001830 demand 00001830 supply=5000 demand=0 active=-5000
+value rosetta2_demand_cap_relief.baseline.m0.cap.00003800 demand 00003800 supply=0 demand=0 active=0
+value rosetta2_demand_cap_relief.baseline.m0.cap.00004800 demand 00004800 supply=0 demand=0 active=0
+value rosetta2_demand_cap_relief.baseline.m0.cap.00004900 demand 00004900 supply=30000 demand=0 active=-30000
+value rosetta2_demand_cap_relief.baseline.m0.cap.00004a00 demand 00004a00 supply=70000 demand=0 active=-70000
+value rosetta2_demand_cap_relief.baseline.m0.cap.00004b00 demand 00004b00 supply=70000 demand=0 active=-70000
+value rosetta2_demand_cap_relief.baseline.m0.cap.00004c00 demand 00004c00 supply=20000 demand=0 active=-20000
+value rosetta2_demand_cap_relief.baseline.m0.net -309
+value rosetta2_demand_cap_relief.baseline.m0.dR 0
+value rosetta2_demand_cap_relief.baseline.m0.landvalue 0
+value rosetta2_demand_cap_relief.baseline.snap.m1.date 2000-02-10
+value rosetta2_demand_cap_relief.baseline.snap.m1.pop 0
+value rosetta2_demand_cap_relief.baseline.snap.m1.funds 486520
+value rosetta2_demand_cap_relief.baseline.snap.m1.month_income 73
+value rosetta2_demand_cap_relief.baseline.snap.m1.month_expense 314
+value rosetta2_demand_cap_relief.baseline.snap.m1.tax_income 75
+value rosetta2_demand_cap_relief.baseline.snap.m1.est_income 878
+value rosetta2_demand_cap_relief.baseline.snap.m1.est_expenses 3768
+value rosetta2_demand_cap_relief.baseline.snap.m1.dR1 -135
+value rosetta2_demand_cap_relief.baseline.snap.m1.dR2 -22
+value rosetta2_demand_cap_relief.baseline.snap.m1.dR3 0
+value rosetta2_demand_cap_relief.baseline.snap.m1.dCs1 -52
+value rosetta2_demand_cap_relief.baseline.snap.m1.dCs2 0
+value rosetta2_demand_cap_relief.baseline.snap.m1.dCs3 0
+value rosetta2_demand_cap_relief.baseline.snap.m1.dCo2 0
+value rosetta2_demand_cap_relief.baseline.snap.m1.dCo3 0
+value rosetta2_demand_cap_relief.baseline.snap.m1.dIR 0
+value rosetta2_demand_cap_relief.baseline.snap.m1.dID -108
+value rosetta2_demand_cap_relief.baseline.snap.m1.dIM 0
+value rosetta2_demand_cap_relief.baseline.snap.m1.dIHT 0
+value rosetta2_demand_cap_relief.baseline.snap.m1.power_prod 6000
+value rosetta2_demand_cap_relief.baseline.snap.m1.power_cons 95
+value rosetta2_demand_cap_relief.baseline.snap.m1.power_plants 1
+value rosetta2_demand_cap_relief.baseline.snap.m1.powered 39
+value rosetta2_demand_cap_relief.baseline.snap.m1.unpowered 0
+value rosetta2_demand_cap_relief.baseline.snap.m1.water_cap 2400
+value rosetta2_demand_cap_relief.baseline.snap.m1.water_used 230
+value rosetta2_demand_cap_relief.baseline.snap.m1.pipes 30
+value rosetta2_demand_cap_relief.baseline.snap.m1.watered 39
+value rosetta2_demand_cap_relief.baseline.snap.m1.unwatered 0
+value rosetta2_demand_cap_relief.baseline.snap.m1.crime 0
+value rosetta2_demand_cap_relief.baseline.snap.m1.crimes 0
+value rosetta2_demand_cap_relief.baseline.snap.m1.landvalue 0
+value rosetta2_demand_cap_relief.baseline.snap.m1.eq 0
+value rosetta2_demand_cap_relief.baseline.snap.m1.hq 0
+value rosetta2_demand_cap_relief.baseline.snap.m1.le 50
+value rosetta2_demand_cap_relief.baseline.snap.m1.lots 101
+value rosetta2_demand_cap_relief.baseline.snap.m1.lots_powered 101
+value rosetta2_demand_cap_relief.baseline.snap.m1.occupants 1601
+value rosetta2_demand_cap_relief.baseline.snap.m1.mayor 0
+value rosetta2_demand_cap_relief.baseline.snap.m1.mayor_max 0
+value rosetta2_demand_cap_relief.baseline.snap.m1.mayor_min 0
+value rosetta2_demand_cap_relief.baseline.snap.m1.advices 3
+value rosetta2_demand_cap_relief.baseline.snap.m1.advice_list 00000017:aa355e8d:45,0000001d:8c151efd:20,0000001d:ac1726c8:20
+value rosetta2_demand_cap_relief.baseline.snap.m1.rewards 26
+value rosetta2_demand_cap_relief.baseline.snap.m1.reward_list 03180000:1,031e0000:1,03210000:1,03380000:1,033a0000:1,03410000:1,03420000:1,03460000:1,03470000:1,03730000:1,03740000:1,03750000:1,03760000:1,03770000:1,03780000:1,03790000:1,037a0000:1,037b0000:1,037c0000:1,037d0000:1,037e0000:1,037f0000:1,03800000:1,03960000:1,03c10000:1,03c20000:1
+value rosetta2_demand_cap_relief.baseline.snap.m1.histories 141
+value rosetta2_demand_cap_relief.baseline.snap.m1.hist_6a51178b 75
+value rosetta2_demand_cap_relief.baseline.snap.m1.hist_ca5ba3fb 314
+value rosetta2_demand_cap_relief.baseline.snap.m1.hist_4a5ba3d0 486
+value rosetta2_demand_cap_relief.baseline.snap.m1.dept_hash 364ff103
+value rosetta2_demand_cap_relief.baseline.snap.m1.grid_crime 51d88627df287325
+value rosetta2_demand_cap_relief.baseline.snap.m1.grid_landvalue_intrinsic 5f690022022d21b3
+value rosetta2_demand_cap_relief.baseline.snap.m1.grid_landvalue_total 51d88627df287325
+value rosetta2_demand_cap_relief.baseline.snap.m1.grid_network_types d8a1ff0483e2ac14
+value rosetta2_demand_cap_relief.baseline.snap.m1.grid_pollution0 34a768825f6528c6
+value rosetta2_demand_cap_relief.baseline.snap.m1.grid_pollution1 a0af806259e42abc
+value rosetta2_demand_cap_relief.baseline.snap.m1.grid_pollution2 b9d103fd6854a325
+value rosetta2_demand_cap_relief.baseline.snap.m1.grid_pollution3 28c31cf8df2ec325
+value rosetta2_demand_cap_relief.baseline.snap.m1.grid_power cb6f84f9dd5754e7
+value rosetta2_demand_cap_relief.baseline.snap.m1.grid_respop1 7da144b97d054b25
+value rosetta2_demand_cap_relief.baseline.snap.m1.grid_respop2 7da144b97d054b25
+value rosetta2_demand_cap_relief.baseline.snap.m1.grid_respop3 7da144b97d054b25
+value rosetta2_demand_cap_relief.baseline.snap.m1.grid_terrain_altitude e4c02ff610672407
+value rosetta2_demand_cap_relief.baseline.snap.m1.grid_traffic_air 4dacff1a923b346b
+value rosetta2_demand_cap_relief.baseline.snap.m1.grid_traffic_commercial cc333017083dcc1f
+value rosetta2_demand_cap_relief.baseline.snap.m1.grid_traffic_congestion 25767c30f469c6da
+value rosetta2_demand_cap_relief.baseline.snap.m1.grid_traffic_triplength 1788306a19916708
+value rosetta2_demand_cap_relief.baseline.snap.m1.grid_water e5c8e8b3a106442b
+value rosetta2_demand_cap_relief.baseline.snap.m1.grid_zone ea4773038177d968
+value rosetta2_demand_cap_relief.baseline.snap.m1.lots_C_s1 18
+value rosetta2_demand_cap_relief.baseline.snap.m1.lots_C_s3 2
+value rosetta2_demand_cap_relief.baseline.snap.m1.lots_hash 03d5a23b
+value rosetta2_demand_cap_relief.baseline.snap.m1.lots_I_s1 36
+value rosetta2_demand_cap_relief.baseline.snap.m1.lots_I_s2 4
+value rosetta2_demand_cap_relief.baseline.snap.m1.lots_I_s3 6
+value rosetta2_demand_cap_relief.baseline.snap.m1.lots_R_s1 7
+value rosetta2_demand_cap_relief.baseline.snap.m1.lots_R_s3 26
+value rosetta2_demand_cap_relief.baseline.snap.m1.lots_X_s3 2
+value rosetta2_demand_cap_relief.baseline.snap.m1.net0 35
+value rosetta2_demand_cap_relief.baseline.snap.m1.net3 45
+value rosetta2_demand_cap_relief.baseline.snap.m1.net4 30
+value rosetta2_demand_cap_relief.baseline.snap.m1.occ_096e763c 4
+value rosetta2_demand_cap_relief.baseline.snap.m1.occ_278128a0 40
+value rosetta2_demand_cap_relief.baseline.snap.m1.occ_2a183167 1
+value rosetta2_demand_cap_relief.baseline.snap.m1.occ_496e5783 13
+value rosetta2_demand_cap_relief.baseline.snap.m1.occ_497f6d9d 101
+value rosetta2_demand_cap_relief.baseline.snap.m1.occ_68fd0c69 39
+value rosetta2_demand_cap_relief.baseline.snap.m1.occ_74758926 646
+value rosetta2_demand_cap_relief.baseline.snap.m1.occ_895d1169 16
+value rosetta2_demand_cap_relief.baseline.snap.m1.occ_a823821e 638
+value rosetta2_demand_cap_relief.baseline.snap.m1.occ_c772bf98 103
+value rosetta2_demand_cap_relief.baseline.m1.funds 486520
+value rosetta2_demand_cap_relief.baseline.m1.buildings.R 26
+value rosetta2_demand_cap_relief.baseline.m1.buildings.C 2
+value rosetta2_demand_cap_relief.baseline.m1.buildings.I 10
+value rosetta2_demand_cap_relief.baseline.m1.cap.00001810 demand 00001810 supply=100000 demand=30 active=-99970
+value rosetta2_demand_cap_relief.baseline.m1.cap.00001820 demand 00001820 supply=10000 demand=16 active=-9984
+value rosetta2_demand_cap_relief.baseline.m1.cap.00001830 demand 00001830 supply=5000 demand=2 active=-4998
+value rosetta2_demand_cap_relief.baseline.m1.cap.00003800 demand 00003800 supply=0 demand=0 active=0
+value rosetta2_demand_cap_relief.baseline.m1.cap.00004800 demand 00004800 supply=0 demand=0 active=0
+value rosetta2_demand_cap_relief.baseline.m1.cap.00004900 demand 00004900 supply=30000 demand=0 active=-30000
+value rosetta2_demand_cap_relief.baseline.m1.cap.00004a00 demand 00004a00 supply=70000 demand=0 active=-70000
+value rosetta2_demand_cap_relief.baseline.m1.cap.00004b00 demand 00004b00 supply=70000 demand=0 active=-70000
+value rosetta2_demand_cap_relief.baseline.m1.cap.00004c00 demand 00004c00 supply=20000 demand=0 active=-20000
+value rosetta2_demand_cap_relief.baseline.m1.net -241
+value rosetta2_demand_cap_relief.baseline.m1.dR -157
+value rosetta2_demand_cap_relief.baseline.m1.landvalue 0
+value rosetta2_demand_cap_relief.baseline.snap.m2.date 2000-03-10
+value rosetta2_demand_cap_relief.baseline.snap.m2.pop 0
+value rosetta2_demand_cap_relief.baseline.snap.m2.funds 486318
+value rosetta2_demand_cap_relief.baseline.snap.m2.month_income 109
+value rosetta2_demand_cap_relief.baseline.snap.m2.month_expense 314
+value rosetta2_demand_cap_relief.baseline.snap.m2.tax_income 112
+value rosetta2_demand_cap_relief.baseline.snap.m2.est_income 1277
+value rosetta2_demand_cap_relief.baseline.snap.m2.est_expenses 3768
+value rosetta2_demand_cap_relief.baseline.snap.m2.dR1 -150
+value rosetta2_demand_cap_relief.baseline.snap.m2.dR2 -22
+value rosetta2_demand_cap_relief.baseline.snap.m2.dR3 0
+value rosetta2_demand_cap_relief.baseline.snap.m2.dCs1 -52
+value rosetta2_demand_cap_relief.baseline.snap.m2.dCs2 0
+value rosetta2_demand_cap_relief.baseline.snap.m2.dCs3 0
+value rosetta2_demand_cap_relief.baseline.snap.m2.dCo2 0
+value rosetta2_demand_cap_relief.baseline.snap.m2.dCo3 0
+value rosetta2_demand_cap_relief.baseline.snap.m2.dIR 0
+value rosetta2_demand_cap_relief.baseline.snap.m2.dID -179
+value rosetta2_demand_cap_relief.baseline.snap.m2.dIM 0
+value rosetta2_demand_cap_relief.baseline.snap.m2.dIHT 0
+value rosetta2_demand_cap_relief.baseline.snap.m2.power_prod 5999
+value rosetta2_demand_cap_relief.baseline.snap.m2.power_cons 143
+value rosetta2_demand_cap_relief.baseline.snap.m2.power_plants 1
+value rosetta2_demand_cap_relief.baseline.snap.m2.powered 48
+value rosetta2_demand_cap_relief.baseline.snap.m2.unpowered 0
+value rosetta2_demand_cap_relief.baseline.snap.m2.water_cap 2399
+value rosetta2_demand_cap_relief.baseline.snap.m2.water_used 334
+value rosetta2_demand_cap_relief.baseline.snap.m2.pipes 30
+value rosetta2_demand_cap_relief.baseline.snap.m2.watered 48
+value rosetta2_demand_cap_relief.baseline.snap.m2.unwatered 0
+value rosetta2_demand_cap_relief.baseline.snap.m2.crime 0
+value rosetta2_demand_cap_relief.baseline.snap.m2.crimes 0
+value rosetta2_demand_cap_relief.baseline.snap.m2.landvalue 93
+value rosetta2_demand_cap_relief.baseline.snap.m2.eq 0
+value rosetta2_demand_cap_relief.baseline.snap.m2.hq 0
+value rosetta2_demand_cap_relief.baseline.snap.m2.le 50
+value rosetta2_demand_cap_relief.baseline.snap.m2.lots 95
+value rosetta2_demand_cap_relief.baseline.snap.m2.lots_powered 95
+value rosetta2_demand_cap_relief.baseline.snap.m2.occupants 1763
+value rosetta2_demand_cap_relief.baseline.snap.m2.mayor 0
+value rosetta2_demand_cap_relief.baseline.snap.m2.mayor_max 112
+value rosetta2_demand_cap_relief.baseline.snap.m2.mayor_min 37
+value rosetta2_demand_cap_relief.baseline.snap.m2.advices 3
+value rosetta2_demand_cap_relief.baseline.snap.m2.advice_list 00000017:aa355e8d:45,0000001d:8c151efd:20,0000001d:ac1726c8:20
+value rosetta2_demand_cap_relief.baseline.snap.m2.rewards 26
+value rosetta2_demand_cap_relief.baseline.snap.m2.reward_list 03180000:1,031e0000:1,03210000:1,03380000:1,033a0000:1,03410000:1,03420000:1,03460000:1,03470000:1,03730000:1,03740000:1,03750000:1,03760000:1,03770000:1,03780000:1,03790000:1,037a0000:1,037b0000:1,037c0000:1,037d0000:1,037e0000:1,037f0000:1,03800000:1,03960000:1,03c10000:1,03c20000:1
+value rosetta2_demand_cap_relief.baseline.snap.m2.histories 142
+value rosetta2_demand_cap_relief.baseline.snap.m2.hist_0a5cbf37 0
+value rosetta2_demand_cap_relief.baseline.snap.m2.hist_6a51178b 112
+value rosetta2_demand_cap_relief.baseline.snap.m2.hist_ca5ba3fb 314
+value rosetta2_demand_cap_relief.baseline.snap.m2.hist_4a5ba3d0 486
+value rosetta2_demand_cap_relief.baseline.snap.m2.dept_hash 0798b7d5
+value rosetta2_demand_cap_relief.baseline.snap.m2.grid_crime 51d88627df287325
+value rosetta2_demand_cap_relief.baseline.snap.m2.grid_landvalue_intrinsic 5f690022022d21b3
+value rosetta2_demand_cap_relief.baseline.snap.m2.grid_landvalue_total 4f483eaf798aed28
+value rosetta2_demand_cap_relief.baseline.snap.m2.grid_network_types d8a1ff0483e2ac14
+value rosetta2_demand_cap_relief.baseline.snap.m2.grid_pollution0 35a33912ab1d449b
+value rosetta2_demand_cap_relief.baseline.snap.m2.grid_pollution1 1e7990578ae9cdd4
+value rosetta2_demand_cap_relief.baseline.snap.m2.grid_pollution2 b9d103fd6854a325
+value rosetta2_demand_cap_relief.baseline.snap.m2.grid_pollution3 28c31cf8df2ec325
+value rosetta2_demand_cap_relief.baseline.snap.m2.grid_power cb6f84f9dd5754e7
+value rosetta2_demand_cap_relief.baseline.snap.m2.grid_respop1 deef84e2defe1bca
+value rosetta2_demand_cap_relief.baseline.snap.m2.grid_respop2 8db011c1615ca587
+value rosetta2_demand_cap_relief.baseline.snap.m2.grid_respop3 7da144b97d054b25
+value rosetta2_demand_cap_relief.baseline.snap.m2.grid_terrain_altitude c716e85333febbe4
+value rosetta2_demand_cap_relief.baseline.snap.m2.grid_traffic_air 279c05d278b3b11f
+value rosetta2_demand_cap_relief.baseline.snap.m2.grid_traffic_commercial 1200f4c366bb5a68
+value rosetta2_demand_cap_relief.baseline.snap.m2.grid_traffic_congestion 25767c30f469c6da
+value rosetta2_demand_cap_relief.baseline.snap.m2.grid_traffic_triplength 47f9d8fb816529b5
+value rosetta2_demand_cap_relief.baseline.snap.m2.grid_water beb6b4753bfd00d9
+value rosetta2_demand_cap_relief.baseline.snap.m2.grid_zone ea4773038177d968
+value rosetta2_demand_cap_relief.baseline.snap.m2.lots_C_s1 18
+value rosetta2_demand_cap_relief.baseline.snap.m2.lots_C_s3 2
+value rosetta2_demand_cap_relief.baseline.snap.m2.lots_hash 40501403
+value rosetta2_demand_cap_relief.baseline.snap.m2.lots_I_s1 24
+value rosetta2_demand_cap_relief.baseline.snap.m2.lots_I_s2 2
+value rosetta2_demand_cap_relief.baseline.snap.m2.lots_I_s3 14
+value rosetta2_demand_cap_relief.baseline.snap.m2.lots_R_s1 4
+value rosetta2_demand_cap_relief.baseline.snap.m2.lots_R_s3 29
+value rosetta2_demand_cap_relief.baseline.snap.m2.lots_X_s3 2
+value rosetta2_demand_cap_relief.baseline.snap.m2.net0 35
+value rosetta2_demand_cap_relief.baseline.snap.m2.net3 45
+value rosetta2_demand_cap_relief.baseline.snap.m2.net4 30
+value rosetta2_demand_cap_relief.baseline.snap.m2.occ_096e763c 2
+value rosetta2_demand_cap_relief.baseline.snap.m2.occ_278128a0 49
+value rosetta2_demand_cap_relief.baseline.snap.m2.occ_2a183167 1
+value rosetta2_demand_cap_relief.baseline.snap.m2.occ_496e5783 8
+value rosetta2_demand_cap_relief.baseline.snap.m2.occ_497f6d9d 95
+value rosetta2_demand_cap_relief.baseline.snap.m2.occ_68fd0c69 48
+value rosetta2_demand_cap_relief.baseline.snap.m2.occ_74758926 651
+value rosetta2_demand_cap_relief.baseline.snap.m2.occ_895d1169 21
+value rosetta2_demand_cap_relief.baseline.snap.m2.occ_a823821e 785
+value rosetta2_demand_cap_relief.baseline.snap.m2.occ_c772bf98 103
+value rosetta2_demand_cap_relief.baseline.m2.funds 486318
+value rosetta2_demand_cap_relief.baseline.m2.buildings.R 29
+value rosetta2_demand_cap_relief.baseline.m2.buildings.C 2
+value rosetta2_demand_cap_relief.baseline.m2.buildings.I 16
+value rosetta2_demand_cap_relief.baseline.m2.cap.00001810 demand 00001810 supply=100000 demand=176.920013 active=-99823.0781
+value rosetta2_demand_cap_relief.baseline.m2.cap.00001820 demand 00001820 supply=10000 demand=33.5999985 active=-9966.40039
+value rosetta2_demand_cap_relief.baseline.m2.cap.00001830 demand 00001830 supply=5000 demand=2 active=-4998
+value rosetta2_demand_cap_relief.baseline.m2.cap.00003800 demand 00003800 supply=0 demand=0 active=0
+value rosetta2_demand_cap_relief.baseline.m2.cap.00004800 demand 00004800 supply=0 demand=0 active=0
+value rosetta2_demand_cap_relief.baseline.m2.cap.00004900 demand 00004900 supply=30000 demand=342.440002 active=-29657.5605
+value rosetta2_demand_cap_relief.baseline.m2.cap.00004a00 demand 00004a00 supply=70000 demand=177.919998 active=-69822.0781
+value rosetta2_demand_cap_relief.baseline.m2.cap.00004b00 demand 00004b00 supply=70000 demand=0 active=-70000
+value rosetta2_demand_cap_relief.baseline.m2.cap.00004c00 demand 00004c00 supply=20000 demand=0 active=-20000
+value rosetta2_demand_cap_relief.baseline.m2.net -205
+value rosetta2_demand_cap_relief.baseline.m2.dR -172
+value rosetta2_demand_cap_relief.baseline.m2.landvalue 93
+value rosetta2_demand_cap_relief.baseline.snap.m3.date 2000-04-10
+value rosetta2_demand_cap_relief.baseline.snap.m3.pop 151
+value rosetta2_demand_cap_relief.baseline.snap.m3.funds 486135
+value rosetta2_demand_cap_relief.baseline.snap.m3.month_income 130
+value rosetta2_demand_cap_relief.baseline.snap.m3.month_expense 314
+value rosetta2_demand_cap_relief.baseline.snap.m3.tax_income 131
+value rosetta2_demand_cap_relief.baseline.snap.m3.est_income 1488
+value rosetta2_demand_cap_relief.baseline.snap.m3.est_expenses 3768
+value rosetta2_demand_cap_relief.baseline.snap.m3.dR1 -150
+value rosetta2_demand_cap_relief.baseline.snap.m3.dR2 -22
+value rosetta2_demand_cap_relief.baseline.snap.m3.dR3 0
+value rosetta2_demand_cap_relief.baseline.snap.m3.dCs1 -52
+value rosetta2_demand_cap_relief.baseline.snap.m3.dCs2 0
+value rosetta2_demand_cap_relief.baseline.snap.m3.dCs3 0
+value rosetta2_demand_cap_relief.baseline.snap.m3.dCo2 0
+value rosetta2_demand_cap_relief.baseline.snap.m3.dCo3 0
+value rosetta2_demand_cap_relief.baseline.snap.m3.dIR 0
+value rosetta2_demand_cap_relief.baseline.snap.m3.dID -179
+value rosetta2_demand_cap_relief.baseline.snap.m3.dIM 0
+value rosetta2_demand_cap_relief.baseline.snap.m3.dIHT 0
+value rosetta2_demand_cap_relief.baseline.snap.m3.power_prod 5999
+value rosetta2_demand_cap_relief.baseline.snap.m3.power_cons 143
+value rosetta2_demand_cap_relief.baseline.snap.m3.power_plants 1
+value rosetta2_demand_cap_relief.baseline.snap.m3.powered 48
+value rosetta2_demand_cap_relief.baseline.snap.m3.unpowered 0
+value rosetta2_demand_cap_relief.baseline.snap.m3.water_cap 2399
+value rosetta2_demand_cap_relief.baseline.snap.m3.water_used 334
+value rosetta2_demand_cap_relief.baseline.snap.m3.pipes 30
+value rosetta2_demand_cap_relief.baseline.snap.m3.watered 48
+value rosetta2_demand_cap_relief.baseline.snap.m3.unwatered 0
+value rosetta2_demand_cap_relief.baseline.snap.m3.crime 0
+value rosetta2_demand_cap_relief.baseline.snap.m3.crimes 0
+value rosetta2_demand_cap_relief.baseline.snap.m3.landvalue 55
+value rosetta2_demand_cap_relief.baseline.snap.m3.eq 24.0152321
+value rosetta2_demand_cap_relief.baseline.snap.m3.hq 23.9867744
+value rosetta2_demand_cap_relief.baseline.snap.m3.le 55
+value rosetta2_demand_cap_relief.baseline.snap.m3.lots 95
+value rosetta2_demand_cap_relief.baseline.snap.m3.lots_powered 95
+value rosetta2_demand_cap_relief.baseline.snap.m3.occupants 1772
+value rosetta2_demand_cap_relief.baseline.snap.m3.mayor 67
+value rosetta2_demand_cap_relief.baseline.snap.m3.mayor_max 91
+value rosetta2_demand_cap_relief.baseline.snap.m3.mayor_min 34
+value rosetta2_demand_cap_relief.baseline.snap.m3.advices 4
+value rosetta2_demand_cap_relief.baseline.snap.m3.advice_list 00000017:0a84ac79:45,00000017:aa355e8d:45,0000001d:8c151efd:20,0000001d:ac1726c8:20
+value rosetta2_demand_cap_relief.baseline.snap.m3.rewards 26
+value rosetta2_demand_cap_relief.baseline.snap.m3.reward_list 03180000:1,031e0000:1,03210000:1,03380000:1,033a0000:1,03410000:1,03420000:1,03460000:1,03470000:1,03730000:1,03740000:1,03750000:1,03760000:1,03770000:1,03780000:1,03790000:1,037a0000:1,037b0000:1,037c0000:1,037d0000:1,037e0000:1,037f0000:1,03800000:1,03960000:1,03c10000:1,03c20000:1
+value rosetta2_demand_cap_relief.baseline.snap.m3.histories 142
+value rosetta2_demand_cap_relief.baseline.snap.m3.hist_0a5cbf37 67
+value rosetta2_demand_cap_relief.baseline.snap.m3.hist_6a51178b 131
+value rosetta2_demand_cap_relief.baseline.snap.m3.hist_ca5ba3fb 314
+value rosetta2_demand_cap_relief.baseline.snap.m3.hist_4a5ba3d0 486
+value rosetta2_demand_cap_relief.baseline.snap.m3.dept_hash 2454f735
+value rosetta2_demand_cap_relief.baseline.snap.m3.grid_crime 51d88627df287325
+value rosetta2_demand_cap_relief.baseline.snap.m3.grid_landvalue_intrinsic 53b1bef5fd3456de
+value rosetta2_demand_cap_relief.baseline.snap.m3.grid_landvalue_total f043088ce71f20e1
+value rosetta2_demand_cap_relief.baseline.snap.m3.grid_network_types d8a1ff0483e2ac14
+value rosetta2_demand_cap_relief.baseline.snap.m3.grid_pollution0 32da3c3310c5cc37
+value rosetta2_demand_cap_relief.baseline.snap.m3.grid_pollution1 5a4c12eac2dae031
+value rosetta2_demand_cap_relief.baseline.snap.m3.grid_pollution2 b9d103fd6854a325
+value rosetta2_demand_cap_relief.baseline.snap.m3.grid_pollution3 28c31cf8df2ec325
+value rosetta2_demand_cap_relief.baseline.snap.m3.grid_power cb6f84f9dd5754e7
+value rosetta2_demand_cap_relief.baseline.snap.m3.grid_respop1 3668f776871cd14f
+value rosetta2_demand_cap_relief.baseline.snap.m3.grid_respop2 8db011c1615ca587
+value rosetta2_demand_cap_relief.baseline.snap.m3.grid_respop3 7da144b97d054b25
+value rosetta2_demand_cap_relief.baseline.snap.m3.grid_terrain_altitude c716e85333febbe4
+value rosetta2_demand_cap_relief.baseline.snap.m3.grid_traffic_air f5e1d5852ed7b5bd
+value rosetta2_demand_cap_relief.baseline.snap.m3.grid_traffic_commercial 7a940a1ab75e108b
+value rosetta2_demand_cap_relief.baseline.snap.m3.grid_traffic_congestion 25767c30f469c6da
+value rosetta2_demand_cap_relief.baseline.snap.m3.grid_traffic_triplength a4c3e1358c057dff
+value rosetta2_demand_cap_relief.baseline.snap.m3.grid_water beb6b4753bfd00d9
+value rosetta2_demand_cap_relief.baseline.snap.m3.grid_zone ea4773038177d968
+value rosetta2_demand_cap_relief.baseline.snap.m3.lots_C_s1 18
+value rosetta2_demand_cap_relief.baseline.snap.m3.lots_C_s3 2
+value rosetta2_demand_cap_relief.baseline.snap.m3.lots_hash 0e3d215f
+value rosetta2_demand_cap_relief.baseline.snap.m3.lots_I_s1 24
+value rosetta2_demand_cap_relief.baseline.snap.m3.lots_I_s3 16
+value rosetta2_demand_cap_relief.baseline.snap.m3.lots_R_s1 4
+value rosetta2_demand_cap_relief.baseline.snap.m3.lots_R_s3 29
+value rosetta2_demand_cap_relief.baseline.snap.m3.lots_X_s3 2
+value rosetta2_demand_cap_relief.baseline.snap.m3.net0 35
+value rosetta2_demand_cap_relief.baseline.snap.m3.net3 45
+value rosetta2_demand_cap_relief.baseline.snap.m3.net4 30
+value rosetta2_demand_cap_relief.baseline.snap.m3.occ_278128a0 49
+value rosetta2_demand_cap_relief.baseline.snap.m3.occ_2a183167 1
+value rosetta2_demand_cap_relief.baseline.snap.m3.occ_497f6d9d 95
+value rosetta2_demand_cap_relief.baseline.snap.m3.occ_68fd0c69 48
+value rosetta2_demand_cap_relief.baseline.snap.m3.occ_74758926 651
+value rosetta2_demand_cap_relief.baseline.snap.m3.occ_895d1169 21
+value rosetta2_demand_cap_relief.baseline.snap.m3.occ_a823821e 804
+value rosetta2_demand_cap_relief.baseline.snap.m3.occ_c772bf98 103
+value rosetta2_demand_cap_relief.baseline.m3.funds 486135
+value rosetta2_demand_cap_relief.baseline.m3.buildings.R 29
+value rosetta2_demand_cap_relief.baseline.m3.buildings.C 2
+value rosetta2_demand_cap_relief.baseline.m3.buildings.I 16
+value rosetta2_demand_cap_relief.baseline.m3.cap.00001810 demand 00001810 supply=100000 demand=174.670013 active=-99825.3281
+value rosetta2_demand_cap_relief.baseline.m3.cap.00001820 demand 00001820 supply=10000 demand=31.6199989 active=-9968.37988
+value rosetta2_demand_cap_relief.baseline.m3.cap.00001830 demand 00001830 supply=5000 demand=2 active=-4998
+value rosetta2_demand_cap_relief.baseline.m3.cap.00003800 demand 00003800 supply=0 demand=0 active=0
+value rosetta2_demand_cap_relief.baseline.m3.cap.00004800 demand 00004800 supply=0 demand=0 active=0
+value rosetta2_demand_cap_relief.baseline.m3.cap.00004900 demand 00004900 supply=30000 demand=331.929993 active=-29668.0703
+value rosetta2_demand_cap_relief.baseline.m3.cap.00004a00 demand 00004a00 supply=70000 demand=171.639999 active=-69828.3594
+value rosetta2_demand_cap_relief.baseline.m3.cap.00004b00 demand 00004b00 supply=70000 demand=0 active=-70000
+value rosetta2_demand_cap_relief.baseline.m3.cap.00004c00 demand 00004c00 supply=20000 demand=0 active=-20000
+value rosetta2_demand_cap_relief.baseline.m3.net -184
+value rosetta2_demand_cap_relief.baseline.m3.dR -172
+value rosetta2_demand_cap_relief.baseline.m3.landvalue 55
+ok rosetta2_demand_cap_relief.baseline
+start rosetta2_demand_cap_relief.parks_and_plazas
+value rosetta2_demand_cap_relief.parks_and_plazas.city.size 64x64
+value rosetta2_demand_cap_relief.parks_and_plazas.s.-.plant 0 Up4x4_CoalPowerPlant 9,12 4x4
+value rosetta2_demand_cap_relief.parks_and_plazas.s.-.plant.buildings 1
+value rosetta2_demand_cap_relief.parks_and_plazas.s.-.road 0 11,16-11,50
+value rosetta2_demand_cap_relief.parks_and_plazas.s.-.road.occupants 35
+value rosetta2_demand_cap_relief.parks_and_plazas.s.-.zone.R 0 1160
+value rosetta2_demand_cap_relief.parks_and_plazas.s.-.zone.C 0 440
+value rosetta2_demand_cap_relief.parks_and_plazas.s.-.zone.I 0 1200
+value rosetta2_demand_cap_relief.parks_and_plazas.s.-.pipe 0 13,15-13,44
+value rosetta2_demand_cap_relief.parks_and_plazas.s.-.tower 0 Uw1x1_Water Tower 13,15 1x1
+value rosetta2_demand_cap_relief.parks_and_plazas.s.-.tower.buildings 1
+value rosetta2_demand_cap_relief.parks_and_plazas.garden.a 0 PZ1x1_ParkFlowerGarden1 16,16 1x1
+value rosetta2_demand_cap_relief.parks_and_plazas.garden.a.buildings 1
+value rosetta2_demand_cap_relief.parks_and_plazas.garden.a.cost 84
+value rosetta2_demand_cap_relief.parks_and_plazas.garden.b 0 PZ1x1_ParkFlowerGarden1 16,17 1x1
+value rosetta2_demand_cap_relief.parks_and_plazas.garden.b.buildings 1
+value rosetta2_demand_cap_relief.parks_and_plazas.garden.b.cost 86
+value rosetta2_demand_cap_relief.parks_and_plazas.greens 0 PZ2x2_ParkGreens2 17,16 2x2
+value rosetta2_demand_cap_relief.parks_and_plazas.greens.buildings 1
+value rosetta2_demand_cap_relief.parks_and_plazas.greens.cost 177
+value rosetta2_demand_cap_relief.parks_and_plazas.plaza2 0 PZ2x2_Plaza2 16,20 2x2
+value rosetta2_demand_cap_relief.parks_and_plazas.plaza2.buildings 1
+value rosetta2_demand_cap_relief.parks_and_plazas.plaza2.cost 221
+value rosetta2_demand_cap_relief.parks_and_plazas.playground 0 PZ1x1_Playground 18,20 1x1
+value rosetta2_demand_cap_relief.parks_and_plazas.playground.buildings 1
+value rosetta2_demand_cap_relief.parks_and_plazas.playground.cost 90
+value rosetta2_demand_cap_relief.parks_and_plazas.plaza1 0 PZ1x1_Plaza1 19,20 1x1
+value rosetta2_demand_cap_relief.parks_and_plazas.plaza1.buildings 1
+value rosetta2_demand_cap_relief.parks_and_plazas.plaza1.cost 92
+value rosetta2_demand_cap_relief.parks_and_plazas.plaza3 0 PZ3x3_Plaza3 16,23 3x3
+value rosetta2_demand_cap_relief.parks_and_plazas.plaza3.buildings 1
+value rosetta2_demand_cap_relief.parks_and_plazas.plaza3.cost 445
+value rosetta2_demand_cap_relief.parks_and_plazas.recreation.placed 7
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.date 2000-01-12
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.pop 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.funds 485565
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.month_income 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.month_expense 417
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.tax_income 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.est_income 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.est_expenses 5004
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.dR1 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.dR2 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.dR3 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.dCs1 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.dCs2 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.dCs3 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.dCo2 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.dCo3 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.dIR 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.dID 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.dIM 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.dIHT 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.power_prod 6000
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.power_cons 1
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.power_plants 1
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.powered 1
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.unpowered 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.water_cap 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.water_used 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.pipes 30
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.watered 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.unwatered 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.crime 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.crimes 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.landvalue 13
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.eq 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.hq 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.le 50
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.lots 129
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.lots_powered 129
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.occupants 1160
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.mayor 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.mayor_max 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.mayor_min 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.advices 1
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.advice_list 00000017:aa355e8d:45
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.rewards 26
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.reward_list 03180000:1,031e0000:1,03210000:1,03380000:1,033a0000:1,03410000:1,03420000:1,03460000:1,03470000:1,03730000:1,03740000:1,03750000:1,03760000:1,03770000:1,03780000:1,03790000:1,037a0000:1,037b0000:1,037c0000:1,037d0000:1,037e0000:1,037f0000:1,03800000:1,03960000:1,03c10000:1,03c20000:1
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.histories 105
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.hist_4a5ba3d0 100
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.dept_hash 492449e1
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.grid_crime 51d88627df287325
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.grid_landvalue_intrinsic 1dc288f620670c19
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.grid_landvalue_total 1dc288f620670c19
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.grid_network_types 866bc2e6ef61e35c
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.grid_pollution0 7f17f15c47719e70
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.grid_pollution1 2f958bb83c27cb79
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.grid_pollution2 b9d103fd6854a325
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.grid_pollution3 28c31cf8df2ec325
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.grid_power c71bb2765fd534c5
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.grid_respop1 7da144b97d054b25
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.grid_respop2 7da144b97d054b25
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.grid_respop3 7da144b97d054b25
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.grid_terrain_altitude 83b736a86178182f
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.grid_traffic_air b93a0c83ce3b6325
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.grid_traffic_commercial d80ac658736bb725
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.grid_traffic_congestion 0da31c1c3cb1b7e6
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.grid_traffic_triplength 4c125513d01ae34b
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.grid_water d882b0de5bbce751
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.grid_zone 66ee0f09a0ddc04d
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.lots_C_s1 20
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.lots_hash 34136f7b
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.lots_I_s1 56
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.lots_R_s1 44
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.lots_X_s3 9
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.net0 35
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.net3 48
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.net4 30
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.occ_278128a0 9
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.occ_2a183167 1
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.occ_497f6d9d 129
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.occ_68fd0c69 6
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.occ_74758926 603
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.occ_895d1169 6
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.occ_a823821e 299
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m0.occ_c772bf98 107
+value rosetta2_demand_cap_relief.parks_and_plazas.m0.funds 485565
+value rosetta2_demand_cap_relief.parks_and_plazas.m0.buildings.R 0
+value rosetta2_demand_cap_relief.parks_and_plazas.m0.buildings.C 0
+value rosetta2_demand_cap_relief.parks_and_plazas.m0.buildings.I 0
+value rosetta2_demand_cap_relief.parks_and_plazas.m0.cap.00001810 demand 00001810 supply=108500 demand=30 active=-108470
+value rosetta2_demand_cap_relief.parks_and_plazas.m0.cap.00001820 demand 00001820 supply=18500 demand=16 active=-18484
+value rosetta2_demand_cap_relief.parks_and_plazas.m0.cap.00001830 demand 00001830 supply=13500 demand=2 active=-13498
+value rosetta2_demand_cap_relief.parks_and_plazas.m0.cap.00003800 demand 00003800 supply=0 demand=0 active=0
+value rosetta2_demand_cap_relief.parks_and_plazas.m0.cap.00004800 demand 00004800 supply=0 demand=0 active=0
+value rosetta2_demand_cap_relief.parks_and_plazas.m0.cap.00004900 demand 00004900 supply=30000 demand=0 active=-30000
+value rosetta2_demand_cap_relief.parks_and_plazas.m0.cap.00004a00 demand 00004a00 supply=70000 demand=0 active=-70000
+value rosetta2_demand_cap_relief.parks_and_plazas.m0.cap.00004b00 demand 00004b00 supply=70000 demand=0 active=-70000
+value rosetta2_demand_cap_relief.parks_and_plazas.m0.cap.00004c00 demand 00004c00 supply=20000 demand=0 active=-20000
+value rosetta2_demand_cap_relief.parks_and_plazas.m0.net -417
+value rosetta2_demand_cap_relief.parks_and_plazas.m0.dR 0
+value rosetta2_demand_cap_relief.parks_and_plazas.m0.landvalue 13
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.date 2000-02-10
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.pop 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.funds 485227
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.month_income 79
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.month_expense 419
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.tax_income 81
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.est_income 950
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.est_expenses 5028
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.dR1 -170
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.dR2 -42
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.dR3 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.dCs1 -52
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.dCs2 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.dCs3 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.dCo2 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.dCo3 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.dIR 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.dID -167
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.dIM 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.dIHT 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.power_prod 6000
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.power_cons 137
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.power_plants 1
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.powered 40
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.unpowered 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.water_cap 2400
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.water_used 369
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.pipes 30
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.watered 47
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.unwatered 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.crime 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.crimes 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.landvalue 13
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.eq 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.hq 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.le 50
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.lots 112
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.lots_powered 112
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.occupants 1875
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.mayor 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.mayor_max 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.mayor_min 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.advices 5
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.advice_list 00000015:2a89df31:80,00000017:aa355e8d:45,00000017:ea66447b:45,0000001d:8c151efd:20,0000001d:ac1726c8:20
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.rewards 26
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.reward_list 03180000:1,031e0000:1,03210000:1,03380000:1,033a0000:1,03410000:1,03420000:1,03460000:1,03470000:1,03730000:1,03740000:1,03750000:1,03760000:1,03770000:1,03780000:1,03790000:1,037a0000:1,037b0000:1,037c0000:1,037d0000:1,037e0000:1,037f0000:1,03800000:1,03960000:1,03c10000:1,03c20000:1
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.histories 141
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.hist_6a51178b 81
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.hist_ca5ba3fb 419
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.hist_4a5ba3d0 485
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.dept_hash 2ba37ddf
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.grid_crime 51d88627df287325
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.grid_landvalue_intrinsic 1dc288f620670c19
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.grid_landvalue_total 1dc288f620670c19
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.grid_network_types 866bc2e6ef61e35c
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.grid_pollution0 e1d6051b94af0592
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.grid_pollution1 a40632283b3e3a41
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.grid_pollution2 b9d103fd6854a325
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.grid_pollution3 28c31cf8df2ec325
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.grid_power ecc963e22d6012cd
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.grid_respop1 7da144b97d054b25
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.grid_respop2 7da144b97d054b25
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.grid_respop3 7da144b97d054b25
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.grid_terrain_altitude 5f0cd21b3831f179
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.grid_traffic_air 560bef0854cd359f
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.grid_traffic_commercial b87b7c1603800fcf
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.grid_traffic_congestion e107536daf0dbd2a
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.grid_traffic_triplength 01a49a640e692ce6
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.grid_water 0e1a5875fd3312fb
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.grid_zone 66ee0f09a0ddc04d
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.lots_C_s1 18
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.lots_C_s3 2
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.lots_hash 0a9c0f9b
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.lots_I_s1 34
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.lots_I_s2 4
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.lots_I_s3 8
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.lots_R_s2 12
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.lots_R_s3 25
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.lots_X_s3 9
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.net0 35
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.net3 48
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.net4 30
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.occ_096e763c 16
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.occ_278128a0 60
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.occ_2a183167 1
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.occ_496e5783 57
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.occ_497f6d9d 112
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.occ_68fd0c69 53
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.occ_74758926 630
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.occ_895d1169 18
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.occ_a823821e 821
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m1.occ_c772bf98 107
+value rosetta2_demand_cap_relief.parks_and_plazas.m1.funds 485227
+value rosetta2_demand_cap_relief.parks_and_plazas.m1.buildings.R 37
+value rosetta2_demand_cap_relief.parks_and_plazas.m1.buildings.C 2
+value rosetta2_demand_cap_relief.parks_and_plazas.m1.buildings.I 12
+value rosetta2_demand_cap_relief.parks_and_plazas.m1.cap.00001810 demand 00001810 supply=117500 demand=139 active=-117361
+value rosetta2_demand_cap_relief.parks_and_plazas.m1.cap.00001820 demand 00001820 supply=27500 demand=46.8399963 active=-27453.1602
+value rosetta2_demand_cap_relief.parks_and_plazas.m1.cap.00001830 demand 00001830 supply=22500 demand=2 active=-22498
+value rosetta2_demand_cap_relief.parks_and_plazas.m1.cap.00003800 demand 00003800 supply=0 demand=0 active=0
+value rosetta2_demand_cap_relief.parks_and_plazas.m1.cap.00004800 demand 00004800 supply=0 demand=0 active=0
+value rosetta2_demand_cap_relief.parks_and_plazas.m1.cap.00004900 demand 00004900 supply=30000 demand=305.76001 active=-29694.2402
+value rosetta2_demand_cap_relief.parks_and_plazas.m1.cap.00004a00 demand 00004a00 supply=70000 demand=165.919998 active=-69834.0781
+value rosetta2_demand_cap_relief.parks_and_plazas.m1.cap.00004b00 demand 00004b00 supply=70000 demand=0 active=-70000
+value rosetta2_demand_cap_relief.parks_and_plazas.m1.cap.00004c00 demand 00004c00 supply=20000 demand=0 active=-20000
+value rosetta2_demand_cap_relief.parks_and_plazas.m1.net -340
+value rosetta2_demand_cap_relief.parks_and_plazas.m1.dR -212
+value rosetta2_demand_cap_relief.parks_and_plazas.m1.landvalue 13
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.date 2000-03-10
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.pop 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.funds 484955
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.month_income 146
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.month_expense 419
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.tax_income 147
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.est_income 1688
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.est_expenses 5028
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.dR1 -170
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.dR2 -42
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.dR3 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.dCs1 -52
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.dCs2 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.dCs3 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.dCo2 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.dCo3 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.dIR 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.dID -201
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.dIM 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.dIHT 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.power_prod 5999
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.power_cons 149
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.power_plants 1
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.powered 52
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.unpowered 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.water_cap 2399
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.water_used 381
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.pipes 30
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.watered 59
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.unwatered 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.crime 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.crimes 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.landvalue 152
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.eq 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.hq 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.le 50
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.lots 109
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.lots_powered 109
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.occupants 2018
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.mayor 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.mayor_max 119
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.mayor_min 81
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.advices 4
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.advice_list 00000017:aa355e8d:45,00000017:ea66447b:45,0000001d:8c151efd:20,0000001d:ac1726c8:20
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.rewards 26
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.reward_list 03180000:1,031e0000:1,03210000:1,03380000:1,033a0000:1,03410000:1,03420000:1,03460000:1,03470000:1,03730000:1,03740000:1,03750000:1,03760000:1,03770000:1,03780000:1,03790000:1,037a0000:1,037b0000:1,037c0000:1,037d0000:1,037e0000:1,037f0000:1,03800000:1,03960000:1,03c10000:1,03c20000:1
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.histories 142
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.hist_0a5cbf37 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.hist_6a51178b 147
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.hist_ca5ba3fb 419
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.hist_4a5ba3d0 484
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.dept_hash 404fe0e0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.grid_crime 51d88627df287325
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.grid_landvalue_intrinsic 0d15089803a2e5e7
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.grid_landvalue_total fe7a132ce99d33de
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.grid_network_types 866bc2e6ef61e35c
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.grid_pollution0 72e9fcb85870bd51
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.grid_pollution1 16ba4709816352c4
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.grid_pollution2 b9d103fd6854a325
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.grid_pollution3 28c31cf8df2ec325
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.grid_power ecc963e22d6012cd
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.grid_respop1 2fb34e5f31f62351
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.grid_respop2 e6552835b2570e46
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.grid_respop3 7da144b97d054b25
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.grid_terrain_altitude 18eb9ef52a5fc513
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.grid_traffic_air db5bcb1d7a15939e
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.grid_traffic_commercial 43e26d5f9a0c31b2
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.grid_traffic_congestion e107536daf0dbd2a
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.grid_traffic_triplength 5e5ed79041c7e23b
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.grid_water 7ec0da448f52b51f
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.grid_zone 66ee0f09a0ddc04d
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.lots_C_s1 18
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.lots_C_s3 2
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.lots_hash 7c1499fb
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.lots_I_s1 30
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.lots_I_s2 1
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.lots_I_s3 12
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.lots_R_s3 37
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.lots_X_s3 9
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.net0 35
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.net3 48
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.net4 30
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.occ_096e763c 1
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.occ_278128a0 61
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.occ_2a183167 1
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.occ_496e5783 2
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.occ_497f6d9d 109
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.occ_68fd0c69 54
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.occ_74758926 647
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.occ_895d1169 19
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.occ_a823821e 1017
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m2.occ_c772bf98 107
+value rosetta2_demand_cap_relief.parks_and_plazas.m2.funds 484955
+value rosetta2_demand_cap_relief.parks_and_plazas.m2.buildings.R 37
+value rosetta2_demand_cap_relief.parks_and_plazas.m2.buildings.C 2
+value rosetta2_demand_cap_relief.parks_and_plazas.m2.buildings.I 13
+value rosetta2_demand_cap_relief.parks_and_plazas.m2.cap.00001810 demand 00001810 supply=117500 demand=200 active=-117300
+value rosetta2_demand_cap_relief.parks_and_plazas.m2.cap.00001820 demand 00001820 supply=27500 demand=54.2999954 active=-27445.6992
+value rosetta2_demand_cap_relief.parks_and_plazas.m2.cap.00001830 demand 00001830 supply=22500 demand=2 active=-22498
+value rosetta2_demand_cap_relief.parks_and_plazas.m2.cap.00003800 demand 00003800 supply=0 demand=0 active=0
+value rosetta2_demand_cap_relief.parks_and_plazas.m2.cap.00004800 demand 00004800 supply=0 demand=0 active=0
+value rosetta2_demand_cap_relief.parks_and_plazas.m2.cap.00004900 demand 00004900 supply=30000 demand=374.130005 active=-29625.8691
+value rosetta2_demand_cap_relief.parks_and_plazas.m2.cap.00004a00 demand 00004a00 supply=70000 demand=165.830002 active=-69834.1719
+value rosetta2_demand_cap_relief.parks_and_plazas.m2.cap.00004b00 demand 00004b00 supply=70000 demand=0 active=-70000
+value rosetta2_demand_cap_relief.parks_and_plazas.m2.cap.00004c00 demand 00004c00 supply=20000 demand=0 active=-20000
+value rosetta2_demand_cap_relief.parks_and_plazas.m2.net -273
+value rosetta2_demand_cap_relief.parks_and_plazas.m2.dR -212
+value rosetta2_demand_cap_relief.parks_and_plazas.m2.landvalue 152
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.date 2000-04-10
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.pop 207
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.funds 484691
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.month_income 153
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.month_expense 419
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.tax_income 155
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.est_income 1760
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.est_expenses 5028
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.dR1 -170
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.dR2 -42
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.dR3 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.dCs1 -52
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.dCs2 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.dCs3 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.dCo2 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.dCo3 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.dIR 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.dID -201
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.dIM 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.dIHT 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.power_prod 5999
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.power_cons 177
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.power_plants 1
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.powered 53
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.unpowered 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.water_cap 2399
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.water_used 451
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.pipes 30
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.watered 60
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.unwatered 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.crime 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.crimes 0
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.landvalue 130
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.eq 22.7985497
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.hq 22.7490044
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.le 55
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.lots 109
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.lots_powered 109
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.occupants 2039
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.mayor 83
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.mayor_max 97
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.mayor_min 59
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.advices 6
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.advice_list 00000015:2a5bdb01:20,00000017:0a84ac79:45,00000017:aa355e8d:45,00000017:ea66447b:45,0000001d:8c151efd:20,0000001d:ac1726c8:20
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.rewards 26
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.reward_list 03180000:1,031e0000:1,03210000:1,03380000:1,033a0000:1,03410000:1,03420000:1,03460000:1,03470000:1,03730000:1,03740000:1,03750000:1,03760000:1,03770000:1,03780000:1,03790000:1,037a0000:1,037b0000:1,037c0000:1,037d0000:1,037e0000:1,037f0000:1,03800000:1,03960000:1,03c10000:1,03c20000:1
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.histories 142
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.hist_0a5cbf37 83
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.hist_6a51178b 155
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.hist_ca5ba3fb 419
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.hist_4a5ba3d0 484
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.dept_hash 13490ec5
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.grid_crime 51d88627df287325
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.grid_landvalue_intrinsic 350c65b62d2a90e2
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.grid_landvalue_total a5b43a7dc8b8d3bf
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.grid_network_types 866bc2e6ef61e35c
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.grid_pollution0 fea170869d6c3d4c
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.grid_pollution1 7372b39002da1a16
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.grid_pollution2 b9d103fd6854a325
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.grid_pollution3 28c31cf8df2ec325
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.grid_power ecc963e22d6012cd
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.grid_respop1 2fb34e5f31f62351
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.grid_respop2 fbe165cb2a3bd4c7
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.grid_respop3 7da144b97d054b25
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.grid_terrain_altitude 18eb9ef52a5fc513
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.grid_traffic_air f4ed8188dc4fbe8e
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.grid_traffic_commercial 395b53d872f7d79b
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.grid_traffic_congestion e107536daf0dbd2a
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.grid_traffic_triplength 13eb9be9f4977033
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.grid_water c710c4932d6bb68b
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.grid_zone 66ee0f09a0ddc04d
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.lots_C_s1 18
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.lots_C_s3 2
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.lots_hash 6987fbdd
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.lots_I_s1 30
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.lots_I_s3 13
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.lots_R_s3 37
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.lots_X_s3 9
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.net0 35
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.net3 48
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.net4 30
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.occ_278128a0 61
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.occ_2a183167 1
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.occ_497f6d9d 109
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.occ_68fd0c69 54
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.occ_74758926 647
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.occ_895d1169 19
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.occ_a823821e 1041
+value rosetta2_demand_cap_relief.parks_and_plazas.snap.m3.occ_c772bf98 107
+value rosetta2_demand_cap_relief.parks_and_plazas.m3.funds 484691
+value rosetta2_demand_cap_relief.parks_and_plazas.m3.buildings.R 37
+value rosetta2_demand_cap_relief.parks_and_plazas.m3.buildings.C 2
+value rosetta2_demand_cap_relief.parks_and_plazas.m3.buildings.I 13
+value rosetta2_demand_cap_relief.parks_and_plazas.m3.cap.00001810 demand 00001810 supply=117500 demand=200 active=-117300
+value rosetta2_demand_cap_relief.parks_and_plazas.m3.cap.00001820 demand 00001820 supply=27500 demand=49.8199959 active=-27450.1797
+value rosetta2_demand_cap_relief.parks_and_plazas.m3.cap.00001830 demand 00001830 supply=22500 demand=2 active=-22498
+value rosetta2_demand_cap_relief.parks_and_plazas.m3.cap.00003800 demand 00003800 supply=0 demand=0 active=0
+value rosetta2_demand_cap_relief.parks_and_plazas.m3.cap.00004800 demand 00004800 supply=0 demand=0 active=0
+value rosetta2_demand_cap_relief.parks_and_plazas.m3.cap.00004900 demand 00004900 supply=30000 demand=392.26001 active=-29607.7402
+value rosetta2_demand_cap_relief.parks_and_plazas.m3.cap.00004a00 demand 00004a00 supply=70000 demand=188.440002 active=-69811.5625
+value rosetta2_demand_cap_relief.parks_and_plazas.m3.cap.00004b00 demand 00004b00 supply=70000 demand=0 active=-70000
+value rosetta2_demand_cap_relief.parks_and_plazas.m3.cap.00004c00 demand 00004c00 supply=20000 demand=0 active=-20000
+value rosetta2_demand_cap_relief.parks_and_plazas.m3.net -266
+value rosetta2_demand_cap_relief.parks_and_plazas.m3.dR -212
+value rosetta2_demand_cap_relief.parks_and_plazas.m3.landvalue 130
+ok rosetta2_demand_cap_relief.parks_and_plazas
+start rosetta2_demand_cap_relief.sports_grounds
+value rosetta2_demand_cap_relief.sports_grounds.city.size 64x64
+value rosetta2_demand_cap_relief.sports_grounds.s.-.plant 0 Up4x4_CoalPowerPlant 9,12 4x4
+value rosetta2_demand_cap_relief.sports_grounds.s.-.plant.buildings 1
+value rosetta2_demand_cap_relief.sports_grounds.s.-.road 0 11,16-11,50
+value rosetta2_demand_cap_relief.sports_grounds.s.-.road.occupants 35
+value rosetta2_demand_cap_relief.sports_grounds.s.-.zone.R 0 1160
+value rosetta2_demand_cap_relief.sports_grounds.s.-.zone.C 0 440
+value rosetta2_demand_cap_relief.sports_grounds.s.-.zone.I 0 1200
+value rosetta2_demand_cap_relief.sports_grounds.s.-.pipe 0 13,15-13,44
+value rosetta2_demand_cap_relief.sports_grounds.s.-.tower 0 Uw1x1_Water Tower 13,15 1x1
+value rosetta2_demand_cap_relief.sports_grounds.s.-.tower.buildings 1
+value rosetta2_demand_cap_relief.sports_grounds.soccer 0 PZ3x5_ParkSoccerField 16,16 3x5
+value rosetta2_demand_cap_relief.sports_grounds.soccer.buildings 1
+value rosetta2_demand_cap_relief.sports_grounds.soccer.cost 497
+value rosetta2_demand_cap_relief.sports_grounds.tennis 0 PZ1x2_ParkTennisCourt1 19,16 1x2
+value rosetta2_demand_cap_relief.sports_grounds.tennis.buildings 1
+value rosetta2_demand_cap_relief.sports_grounds.tennis.cost 133
+value rosetta2_demand_cap_relief.sports_grounds.baseball 0 PZ3x3_ParkBaseBall1 16,22 3x3
+value rosetta2_demand_cap_relief.sports_grounds.baseball.buildings 1
+value rosetta2_demand_cap_relief.sports_grounds.baseball.cost 456
+value rosetta2_demand_cap_relief.sports_grounds.basketball 0 Pz1x1_ParkBasketball1 19,22 2x1
+value rosetta2_demand_cap_relief.sports_grounds.basketball.buildings 1
+value rosetta2_demand_cap_relief.sports_grounds.basketball.cost 94
+value rosetta2_demand_cap_relief.sports_grounds.recreation.placed 4
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.date 2000-01-12
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.pop 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.funds 485580
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.month_income 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.month_expense 407
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.tax_income 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.est_income 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.est_expenses 4884
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.dR1 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.dR2 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.dR3 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.dCs1 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.dCs2 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.dCs3 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.dCo2 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.dCo3 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.dIR 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.dID 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.dIM 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.dIHT 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.power_prod 6000
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.power_cons 1
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.power_plants 1
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.powered 1
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.unpowered 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.water_cap 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.water_used 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.pipes 30
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.watered 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.unwatered 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.crime 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.crimes 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.landvalue 13
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.eq 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.hq 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.le 50
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.lots 126
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.lots_powered 124
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.occupants 1055
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.mayor 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.mayor_max 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.mayor_min 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.advices 1
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.advice_list 00000017:aa355e8d:45
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.rewards 26
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.reward_list 03180000:1,031e0000:1,03210000:1,03380000:1,033a0000:1,03410000:1,03420000:1,03460000:1,03470000:1,03730000:1,03740000:1,03750000:1,03760000:1,03770000:1,03780000:1,03790000:1,037a0000:1,037b0000:1,037c0000:1,037d0000:1,037e0000:1,037f0000:1,03800000:1,03960000:1,03c10000:1,03c20000:1
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.histories 105
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.hist_4a5ba3d0 100
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.dept_hash 6a0513de
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.grid_crime 51d88627df287325
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.grid_landvalue_intrinsic 1dc288f620670c19
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.grid_landvalue_total 1dc288f620670c19
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.grid_network_types 866bc2e6ef61e35c
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.grid_pollution0 b9dc48904ef3f066
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.grid_pollution1 c0550884ee7a6ab5
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.grid_pollution2 b9d103fd6854a325
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.grid_pollution3 28c31cf8df2ec325
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.grid_power 04bda358fcddcc78
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.grid_respop1 7da144b97d054b25
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.grid_respop2 7da144b97d054b25
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.grid_respop3 7da144b97d054b25
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.grid_terrain_altitude 55463f56d4551fd2
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.grid_traffic_air b93a0c83ce3b6325
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.grid_traffic_commercial d80ac658736bb725
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.grid_traffic_congestion 0da31c1c3cb1b7e6
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.grid_traffic_triplength 1d1187b236fea0f3
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.grid_water 8c7802f048fd264b
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.grid_zone 7bcee5084379a510
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.lots_C_s1 20
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.lots_hash 07f1563c
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.lots_I_s1 56
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.lots_R_s1 44
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.lots_X_s3 6
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.net0 35
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.net3 48
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.net4 30
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.occ_278128a0 6
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.occ_2a183167 1
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.occ_497f6d9d 126
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.occ_68fd0c69 6
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.occ_74758926 604
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.occ_895d1169 6
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.occ_a823821e 199
+value rosetta2_demand_cap_relief.sports_grounds.snap.m0.occ_c772bf98 107
+value rosetta2_demand_cap_relief.sports_grounds.m0.funds 485580
+value rosetta2_demand_cap_relief.sports_grounds.m0.buildings.R 0
+value rosetta2_demand_cap_relief.sports_grounds.m0.buildings.C 0
+value rosetta2_demand_cap_relief.sports_grounds.m0.buildings.I 0
+value rosetta2_demand_cap_relief.sports_grounds.m0.cap.00001810 demand 00001810 supply=109000 demand=30 active=-108970
+value rosetta2_demand_cap_relief.sports_grounds.m0.cap.00001820 demand 00001820 supply=19000 demand=16 active=-18984
+value rosetta2_demand_cap_relief.sports_grounds.m0.cap.00001830 demand 00001830 supply=14000 demand=2 active=-13998
+value rosetta2_demand_cap_relief.sports_grounds.m0.cap.00003800 demand 00003800 supply=0 demand=0 active=0
+value rosetta2_demand_cap_relief.sports_grounds.m0.cap.00004800 demand 00004800 supply=0 demand=0 active=0
+value rosetta2_demand_cap_relief.sports_grounds.m0.cap.00004900 demand 00004900 supply=30000 demand=0 active=-30000
+value rosetta2_demand_cap_relief.sports_grounds.m0.cap.00004a00 demand 00004a00 supply=70000 demand=0 active=-70000
+value rosetta2_demand_cap_relief.sports_grounds.m0.cap.00004b00 demand 00004b00 supply=70000 demand=0 active=-70000
+value rosetta2_demand_cap_relief.sports_grounds.m0.cap.00004c00 demand 00004c00 supply=20000 demand=0 active=-20000
+value rosetta2_demand_cap_relief.sports_grounds.m0.net -407
+value rosetta2_demand_cap_relief.sports_grounds.m0.dR 0
+value rosetta2_demand_cap_relief.sports_grounds.m0.landvalue 13
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.date 2000-02-10
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.pop 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.funds 485256
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.month_income 83
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.month_expense 409
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.tax_income 85
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.est_income 998
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.est_expenses 4908
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.dR1 -197
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.dR2 -21
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.dR3 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.dCs1 -52
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.dCs2 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.dCs3 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.dCo2 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.dCo3 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.dIR 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.dID -147
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.dIM 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.dIHT 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.power_prod 6000
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.power_cons 113
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.power_plants 1
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.powered 45
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.unpowered 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.water_cap 2400
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.water_used 433
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.pipes 30
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.watered 59
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.unwatered 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.crime 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.crimes 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.landvalue 13
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.eq 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.hq 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.le 50
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.lots 108
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.lots_powered 108
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.occupants 1876
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.mayor 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.mayor_max 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.mayor_min 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.advices 5
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.advice_list 00000015:2a89df31:80,00000017:aa355e8d:45,00000017:ea66447b:45,0000001d:8c151efd:20,0000001d:ac1726c8:20
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.rewards 26
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.reward_list 03180000:1,031e0000:1,03210000:1,03380000:1,033a0000:1,03410000:1,03420000:1,03460000:1,03470000:1,03730000:1,03740000:1,03750000:1,03760000:1,03770000:1,03780000:1,03790000:1,037a0000:1,037b0000:1,037c0000:1,037d0000:1,037e0000:1,037f0000:1,03800000:1,03960000:1,03c10000:1,03c20000:1
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.histories 141
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.hist_6a51178b 85
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.hist_ca5ba3fb 409
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.hist_4a5ba3d0 485
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.dept_hash 0e5ee55e
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.grid_crime 51d88627df287325
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.grid_landvalue_intrinsic f3a27a24d9f3a1b7
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.grid_landvalue_total 1dc288f620670c19
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.grid_network_types 866bc2e6ef61e35c
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.grid_pollution0 627346f8120f52ca
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.grid_pollution1 f58513a09b822597
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.grid_pollution2 b9d103fd6854a325
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.grid_pollution3 28c31cf8df2ec325
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.grid_power 7b6f9c6048bc454d
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.grid_respop1 7da144b97d054b25
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.grid_respop2 7da144b97d054b25
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.grid_respop3 7da144b97d054b25
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.grid_terrain_altitude 9f83d9a4fb7e4142
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.grid_traffic_air b93a0c83ce3b6325
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.grid_traffic_commercial d80ac658736bb725
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.grid_traffic_congestion e107536daf0dbd2a
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.grid_traffic_triplength bcaaca8095e6c0f8
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.grid_water 3d0edb36f6f286b2
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.grid_zone 7bcee5084379a510
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.lots_C_s1 18
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.lots_C_s3 2
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.lots_hash 65e52246
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.lots_I_s1 25
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.lots_I_s2 7
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.lots_I_s3 9
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.lots_R_s2 13
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.lots_R_s3 28
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.lots_X_s3 6
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.net0 35
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.net3 48
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.net4 30
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.occ_096e763c 20
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.occ_278128a0 65
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.occ_2a183167 1
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.occ_496e5783 75
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.occ_497f6d9d 108
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.occ_68fd0c69 59
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.occ_74758926 632
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.occ_895d1169 22
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.occ_a823821e 787
+value rosetta2_demand_cap_relief.sports_grounds.snap.m1.occ_c772bf98 107
+value rosetta2_demand_cap_relief.sports_grounds.m1.funds 485256
+value rosetta2_demand_cap_relief.sports_grounds.m1.buildings.R 41
+value rosetta2_demand_cap_relief.sports_grounds.m1.buildings.C 2
+value rosetta2_demand_cap_relief.sports_grounds.m1.buildings.I 16
+value rosetta2_demand_cap_relief.sports_grounds.m1.cap.00001810 demand 00001810 supply=116000 demand=166 active=-115834
+value rosetta2_demand_cap_relief.sports_grounds.m1.cap.00001820 demand 00001820 supply=26000 demand=27.8600006 active=-25972.1406
+value rosetta2_demand_cap_relief.sports_grounds.m1.cap.00001830 demand 00001830 supply=21000 demand=2 active=-20998
+value rosetta2_demand_cap_relief.sports_grounds.m1.cap.00003800 demand 00003800 supply=0 demand=0 active=0
+value rosetta2_demand_cap_relief.sports_grounds.m1.cap.00004800 demand 00004800 supply=0 demand=0 active=0
+value rosetta2_demand_cap_relief.sports_grounds.m1.cap.00004900 demand 00004900 supply=30000 demand=272.040009 active=-29727.9609
+value rosetta2_demand_cap_relief.sports_grounds.m1.cap.00004a00 demand 00004a00 supply=70000 demand=124.18 active=-69875.8203
+value rosetta2_demand_cap_relief.sports_grounds.m1.cap.00004b00 demand 00004b00 supply=70000 demand=0 active=-70000
+value rosetta2_demand_cap_relief.sports_grounds.m1.cap.00004c00 demand 00004c00 supply=20000 demand=0 active=-20000
+value rosetta2_demand_cap_relief.sports_grounds.m1.net -326
+value rosetta2_demand_cap_relief.sports_grounds.m1.dR -218
+value rosetta2_demand_cap_relief.sports_grounds.m1.landvalue 13
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.date 2000-03-10
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.pop 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.funds 485008
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.month_income 160
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.month_expense 409
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.tax_income 161
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.est_income 1846
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.est_expenses 4908
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.dR1 -202
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.dR2 -21
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.dR3 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.dCs1 -52
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.dCs2 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.dCs3 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.dCo2 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.dCo3 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.dIR 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.dID -209
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.dIM 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.dIHT 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.power_prod 5999
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.power_cons 167
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.power_plants 1
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.powered 62
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.unpowered 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.water_cap 2399
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.water_used 537
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.pipes 30
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.watered 65
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.unwatered 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.crime 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.crimes 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.landvalue 115
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.eq 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.hq 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.le 50
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.lots 95
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.lots_powered 95
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.occupants 2043
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.mayor 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.mayor_max 114
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.mayor_min 80
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.advices 4
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.advice_list 00000017:aa355e8d:45,00000017:ea66447b:45,0000001d:8c151efd:20,0000001d:ac1726c8:20
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.rewards 26
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.reward_list 03180000:1,031e0000:1,03210000:1,03380000:1,033a0000:1,03410000:1,03420000:1,03460000:1,03470000:1,03730000:1,03740000:1,03750000:1,03760000:1,03770000:1,03780000:1,03790000:1,037a0000:1,037b0000:1,037c0000:1,037d0000:1,037e0000:1,037f0000:1,03800000:1,03960000:1,03c10000:1,03c20000:1
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.histories 142
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.hist_0a5cbf37 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.hist_6a51178b 161
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.hist_ca5ba3fb 409
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.hist_4a5ba3d0 485
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.dept_hash 1aba1731
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.grid_crime 51d88627df287325
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.grid_landvalue_intrinsic f3a27a24d9f3a1b7
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.grid_landvalue_total 6d01a3b88cab344b
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.grid_network_types 866bc2e6ef61e35c
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.grid_pollution0 2d632cdb4c4ba88a
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.grid_pollution1 454182f756bfed2e
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.grid_pollution2 b9d103fd6854a325
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.grid_pollution3 28c31cf8df2ec325
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.grid_power 7b6f9c6048bc454d
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.grid_respop1 adc3c46ed988da6f
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.grid_respop2 f446647120ec2ce3
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.grid_respop3 7da144b97d054b25
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.grid_terrain_altitude 8e8fce01bdfdd282
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.grid_traffic_air 8173ad72e50da91f
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.grid_traffic_commercial 55b63362af06835e
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.grid_traffic_congestion e107536daf0dbd2a
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.grid_traffic_triplength 1b1e7bff6a2ee4fa
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.grid_water 5204bbb4fd1e3cda
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.grid_zone 7bcee5084379a510
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.lots_C_s1 18
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.lots_C_s3 2
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.lots_hash 4022243a
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.lots_I_s1 9
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.lots_I_s2 2
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.lots_I_s3 17
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.lots_R_s3 41
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.lots_X_s3 6
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.net0 35
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.net3 48
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.net4 30
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.occ_096e763c 2
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.occ_278128a0 68
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.occ_2a183167 1
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.occ_496e5783 8
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.occ_497f6d9d 95
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.occ_68fd0c69 62
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.occ_74758926 655
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.occ_895d1169 23
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.occ_a823821e 1022
+value rosetta2_demand_cap_relief.sports_grounds.snap.m2.occ_c772bf98 107
+value rosetta2_demand_cap_relief.sports_grounds.m2.funds 485008
+value rosetta2_demand_cap_relief.sports_grounds.m2.buildings.R 41
+value rosetta2_demand_cap_relief.sports_grounds.m2.buildings.C 2
+value rosetta2_demand_cap_relief.sports_grounds.m2.buildings.I 19
+value rosetta2_demand_cap_relief.sports_grounds.m2.cap.00001810 demand 00001810 supply=116000 demand=232 active=-115768
+value rosetta2_demand_cap_relief.sports_grounds.m2.cap.00001820 demand 00001820 supply=26000 demand=31.6800003 active=-25968.3203
+value rosetta2_demand_cap_relief.sports_grounds.m2.cap.00001830 demand 00001830 supply=21000 demand=2 active=-20998
+value rosetta2_demand_cap_relief.sports_grounds.m2.cap.00003800 demand 00003800 supply=0 demand=0 active=0
+value rosetta2_demand_cap_relief.sports_grounds.m2.cap.00004800 demand 00004800 supply=0 demand=0 active=0
+value rosetta2_demand_cap_relief.sports_grounds.m2.cap.00004900 demand 00004900 supply=30000 demand=394.76001 active=-29605.2402
+value rosetta2_demand_cap_relief.sports_grounds.m2.cap.00004a00 demand 00004a00 supply=70000 demand=177.080002 active=-69822.9219
+value rosetta2_demand_cap_relief.sports_grounds.m2.cap.00004b00 demand 00004b00 supply=70000 demand=0 active=-70000
+value rosetta2_demand_cap_relief.sports_grounds.m2.cap.00004c00 demand 00004c00 supply=20000 demand=0 active=-20000
+value rosetta2_demand_cap_relief.sports_grounds.m2.net -249
+value rosetta2_demand_cap_relief.sports_grounds.m2.dR -223
+value rosetta2_demand_cap_relief.sports_grounds.m2.landvalue 115
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.date 2000-04-10
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.pop 218
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.funds 484772
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.month_income 172
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.month_expense 409
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.tax_income 173
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.est_income 1967
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.est_expenses 4908
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.dR1 -202
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.dR2 -21
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.dR3 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.dCs1 -52
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.dCs2 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.dCs3 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.dCo2 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.dCo3 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.dIR 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.dID -237
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.dIM 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.dIHT 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.power_prod 5999
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.power_cons 211
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.power_plants 1
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.powered 64
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.unpowered 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.water_cap 2399
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.water_used 649
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.pipes 30
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.watered 67
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.unwatered 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.crime 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.crimes 0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.landvalue 144
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.eq 21.0853195
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.hq 21.0325127
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.le 55
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.lots 95
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.lots_powered 95
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.occupants 2062
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.mayor 64
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.mayor_max 77
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.mayor_min 45
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.advices 6
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.advice_list 00000015:2a5bdb01:20,00000017:0a84ac79:45,00000017:aa355e8d:45,00000017:ea66447b:45,0000001d:8c151efd:20,0000001d:ac1726c8:20
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.rewards 26
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.reward_list 03180000:1,031e0000:1,03210000:1,03380000:1,033a0000:1,03410000:1,03420000:1,03460000:1,03470000:1,03730000:1,03740000:1,03750000:1,03760000:1,03770000:1,03780000:1,03790000:1,037a0000:1,037b0000:1,037c0000:1,037d0000:1,037e0000:1,037f0000:1,03800000:1,03960000:1,03c10000:1,03c20000:1
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.histories 142
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.hist_0a5cbf37 64
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.hist_6a51178b 173
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.hist_ca5ba3fb 409
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.hist_4a5ba3d0 484
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.dept_hash 7dce9641
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.grid_crime 51d88627df287325
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.grid_landvalue_intrinsic f3a27a24d9f3a1b7
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.grid_landvalue_total d11023efdefcfc9d
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.grid_network_types 866bc2e6ef61e35c
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.grid_pollution0 d7a610e9768edf4d
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.grid_pollution1 2ae0eded0b172f2f
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.grid_pollution2 b9d103fd6854a325
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.grid_pollution3 28c31cf8df2ec325
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.grid_power 7b6f9c6048bc454d
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.grid_respop1 adc3c46ed988da6f
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.grid_respop2 b20bd8a966464e32
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.grid_respop3 7da144b97d054b25
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.grid_terrain_altitude 8e8fce01bdfdd282
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.grid_traffic_air 7277af29f147a434
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.grid_traffic_commercial 3ff90c8b3ebab4e0
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.grid_traffic_congestion e107536daf0dbd2a
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.grid_traffic_triplength 7e8db45087b29db3
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.grid_water f8c664e581a087de
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.grid_zone 7bcee5084379a510
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.lots_C_s1 18
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.lots_C_s3 2
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.lots_hash 21a1a496
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.lots_I_s1 9
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.lots_I_s3 19
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.lots_R_s3 41
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.lots_X_s3 6
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.net0 35
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.net3 48
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.net4 30
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.occ_278128a0 68
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.occ_2a183167 1
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.occ_497f6d9d 95
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.occ_68fd0c69 62
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.occ_74758926 655
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.occ_895d1169 23
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.occ_a823821e 1051
+value rosetta2_demand_cap_relief.sports_grounds.snap.m3.occ_c772bf98 107
+value rosetta2_demand_cap_relief.sports_grounds.m3.funds 484772
+value rosetta2_demand_cap_relief.sports_grounds.m3.buildings.R 41
+value rosetta2_demand_cap_relief.sports_grounds.m3.buildings.C 2
+value rosetta2_demand_cap_relief.sports_grounds.m3.buildings.I 19
+value rosetta2_demand_cap_relief.sports_grounds.m3.cap.00001810 demand 00001810 supply=116000 demand=232 active=-115768
+value rosetta2_demand_cap_relief.sports_grounds.m3.cap.00001820 demand 00001820 supply=26000 demand=31.5699997 active=-25968.4297
+value rosetta2_demand_cap_relief.sports_grounds.m3.cap.00001830 demand 00001830 supply=21000 demand=2 active=-20998
+value rosetta2_demand_cap_relief.sports_grounds.m3.cap.00003800 demand 00003800 supply=0 demand=0 active=0
+value rosetta2_demand_cap_relief.sports_grounds.m3.cap.00004800 demand 00004800 supply=0 demand=0 active=0
+value rosetta2_demand_cap_relief.sports_grounds.m3.cap.00004900 demand 00004900 supply=30000 demand=441.530029 active=-29558.4707
+value rosetta2_demand_cap_relief.sports_grounds.m3.cap.00004a00 demand 00004a00 supply=70000 demand=223.960007 active=-69776.0391
+value rosetta2_demand_cap_relief.sports_grounds.m3.cap.00004b00 demand 00004b00 supply=70000 demand=0 active=-70000
+value rosetta2_demand_cap_relief.sports_grounds.m3.cap.00004c00 demand 00004c00 supply=20000 demand=0 active=-20000
+value rosetta2_demand_cap_relief.sports_grounds.m3.net -237
+value rosetta2_demand_cap_relief.sports_grounds.m3.dR -223
+value rosetta2_demand_cap_relief.sports_grounds.m3.landvalue 144
+ok rosetta2_demand_cap_relief.sports_grounds
+done 3 0 0

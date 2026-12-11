@@ -1,0 +1,55 @@
+<!-- One build menu (props.cat). Top to bottom: the group's name and size, one row of equal tiles in a well, and the
+     group tabs (icons; the group's name is the tooltip) with the usage hints. When the groups sit side by side (zones),
+     each run has a caption and there are no tabs. The chosen group of each menu is kept in `local['group-' + menu id]`.
+     Every menu's plate is one width (menus.css), so the plate holds still from menu to menu. A row longer than the
+     plate scrolls across: the wheel, a trackpad swipe and the rail under it (`data-av-rail`, whose thumb the engine
+     keeps over the shown part and which a press or a drag scrolls) all move it. -->
+<section class="riser tray mat" data-menu="{{ props.cat.id }}">
+  <div class="tray-head" av-if="props.cat.sideBySide">
+    <div class="zcaps"><span class="zcap" av-for="g in props.cat.groups" style="--n: {{ g.items.length }}"><i class="sw {{ g.id }}"></i>{{ g.label }}</span></div>
+  </div>
+  <div class="tray-head" av-for="g in props.cat.groups" av-if="!props.cat.sideBySide && g.id == (local['group-' + props.cat.id] || props.cat.groups[0].id)">
+    <b class="tray-title">{{ local['search-' + props.cat.id] ? 'Search in ' + props.cat.label : g.label }}</b>
+    <span class="tray-count" av-for="n in [local['search-' + props.cat.id] ? (props.cat.groups | search: local['search-' + props.cat.id]).length : g.items.length]">{{ n }} {{ local['search-' + props.cat.id] ? (n == 1 ? 'result' : 'results') : (n == 1 ? 'item' : 'items') }}</span>
+    <span class="grow"></span>
+    <av-cx-search field="{{ 'search-' + props.cat.id }}" title="Search this menu by name"/>
+  </div>
+  <div class="tray-body well">
+    <div class="tiles" av-if="props.cat.sideBySide">
+      <div class="zg" av-for="g in props.cat.groups" data-group="{{ g.id }}">
+        <av-cx-tile av-for="it in g.items" label="{{ it.label }}" cost="{{ it.cost }}" hotkey="{{ it.hotkey }}" art="{{ it.art }}"
+                 hint="{{ it.hint }}" locked="{{ it.locked }}" on="{{ activeTool && activeTool.kind == it.kind && activeTool.id == it.id }}"
+                 data-item="{{ it.id }}" on:click="call('tool.select', { kind: it.kind, id: it.id })"/>
+      </div>
+    </div>
+    <div class="tgroup" av-for="g in props.cat.groups" av-if="!props.cat.sideBySide && !local['search-' + props.cat.id] && g.id == (local['group-' + props.cat.id] || props.cat.groups[0].id)">
+      <div class="tiles" data-group="{{ g.id }}" data-scroll="{{ props.cat.id + '/' + g.id }}">
+        <av-cx-tile av-for="it in g.items" label="{{ it.label }}" cost="{{ it.cost }}" hotkey="{{ it.hotkey }}" art="{{ it.art }}" hint="{{ it.hint }}" locked="{{ it.locked }}"
+                 on="{{ activeTool && activeTool.kind == it.kind && activeTool.id == it.id }}" data-item="{{ it.id }}"
+                 on:click="call('tool.select', { kind: it.kind, id: it.id })"/>
+        <div class="empty" av-if="g.items.length == 0">Nothing to build here yet</div>
+      </div>
+      <div class="rail" av-if="g.items.length > 10" title="Scroll: drag the rail, or turn the wheel over the tiles" data-av-rail="{{ g.id }}" data-rail="{{ g.id }}"><b></b></div>
+    </div>
+    <!-- The search results: the items of every group of the menu whose name holds the text, in one row like a group. -->
+    <div class="tgroup results" av-for="r in [props.cat.sideBySide ? [] : (props.cat.groups | search: local['search-' + props.cat.id])]" av-if="!props.cat.sideBySide && local['search-' + props.cat.id]">
+      <div class="tiles" data-scroll="{{ 'search/' + local['search-' + props.cat.id] }}">
+        <av-cx-tile av-for="it in r" label="{{ it.label }}" cost="{{ it.cost }}" hotkey="{{ it.hotkey }}" art="{{ it.art }}" hint="{{ it.hint }}" locked="{{ it.locked }}"
+                 on="{{ activeTool && activeTool.kind == it.kind && activeTool.id == it.id }}" data-item="{{ it.id }}"
+                 on:click="call('tool.select', { kind: it.kind, id: it.id })"/>
+        <div class="empty none" av-if="r.length == 0">Nothing in {{ props.cat.label }} matches "{{ local['search-' + props.cat.id] }}". Try a shorter word.</div>
+      </div>
+      <div class="rail" av-if="r.length > 10" title="Scroll: drag the rail, or turn the wheel over the tiles" data-av-rail="search" data-rail="search"><b></b></div>
+    </div>
+    <div class="tiles" av-if="props.cat.groups.length == 0"><div class="empty">Nothing to build here yet</div></div>
+  </div>
+  <div class="tray-foot">
+    <div class="sel icons groups" av-if="!props.cat.sideBySide && props.cat.groups.length > 1">
+      <button av-for="g in props.cat.groups" class:on="!local['search-' + props.cat.id] && g.id == (local['group-' + props.cat.id] || props.cat.groups[0].id)" data-group="{{ g.id }}"
+              title="{{ g.label }}: {{ g.items.length }} {{ g.items.length == 1 ? 'item' : 'items' }}"
+              on:click="set('group-' + props.cat.id, g.id, 'search-' + props.cat.id, '')"><av-icon name="{{ g.icon || 'c-data' }}" size="24"/></button>
+    </div>
+    <span class="grow"></span>
+    <span class="hint" av-if="props.cat.hints.length"><span av-for="h in props.cat.hints" class="hk"><span class="kbd">{{ h.key }}</span><span>{{ h.text }}</span></span></span>
+  </div>
+</section>

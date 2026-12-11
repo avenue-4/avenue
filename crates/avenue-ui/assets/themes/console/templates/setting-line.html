@@ -1,0 +1,14 @@
+<!-- One option (props.setting): a check box, a selector of choices, or a level 0..1 with steppers. -->
+<av-cx-check av-if="props.setting.kind == 'toggle'" label="{{ props.setting.label }}" key="{{ props.setting.id }}" on="{{ props.setting.value }}"
+          on:click="call('settings.set', props.setting.id, !props.setting.value)"/>
+<div class="field" av-if="props.setting.kind == 'choice'" data-setting="{{ props.setting.id }}"><span>{{ props.setting.label }}</span>
+  <div class="sel"><button av-for="c in props.setting.choices" class:on="c.value == props.setting.value" on:click="call('settings.set', props.setting.id, c.value)">{{ c.label }}</button></div>
+</div>
+<div class="field" av-if="props.setting.kind == 'level'" data-setting="{{ props.setting.id }}"><span>{{ props.setting.label }}</span>
+  <div class="slider-row">
+    <button class="k" on:click="call('settings.set', props.setting.id, props.setting.value - 0.1 < 0 ? 0 : props.setting.value - 0.1)"><av-icon name="minus" size="14" color="var(--label)"/></button>
+    <av-cx-vu value="{{ props.setting.value }}" tone="lamp"/>
+    <button class="k" on:click="call('settings.set', props.setting.id, props.setting.value + 0.1 > 1 ? 1 : props.setting.value + 0.1)"><av-icon name="plus" size="14" color="var(--label)"/></button>
+    <b class="num">{{ props.setting.value | percent }}</b>
+  </div>
+</div>

@@ -1,0 +1,13 @@
+<!-- The submenu of one build menu (props.cat): a slim rail with one icon per group; the group's name and size are its
+     tooltip. The open group's key is the tab of the catalog. -->
+<div class="side-col sub">
+<section class="side-sub slab" data-level="submenu" data-menu="{{ props.cat.id }}">
+  <div class="side-list" data-scroll="sub-{{ props.cat.id }}">
+    <!-- The same cap as `av-cx-key`, written out to carry `data-group`. -->
+    <button class="key tab" av-for="g in props.cat.groups" data-group="{{ g.id }}"
+            title="{{ g.label }}: {{ g.items.length }} {{ g.items.length == 1 ? 'item' : 'items' }}"
+            class:on="!local['search-' + props.cat.id] && g.id == (local['group-' + props.cat.id] || props.cat.groups[0].id)"
+            on:click="set('group-' + props.cat.id, g.id, 'search-' + props.cat.id, '')"><span class="cap"><av-icon name="{{ g.icon || 'c-data' }}" size="32"/></span></button>
+  </div>
+</section>
+</div>

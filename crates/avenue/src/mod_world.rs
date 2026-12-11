@@ -1,0 +1,639 @@
+//! This layer exists only in Avenue: the mod host's view of the open city (`av_mods::WorldView`)
+//! and the application of the commands the mods queued (`av_mods::WorldCommand`).
+//! No original function matches this layer. Each read goes through the same interface the
+//! game's own code uses (the simulator, budget, residential, zone, ordinance and demand
+//! simulators, and the simulation grid maps), so a mod sees what the game sees.
+//! With no city open every read answers a default. The render hints a mod sets are kept
+//! here for the renderer ([`active_render_hints`]).
+//! The camera commands drive the free camera of the live camera control
+//! (`av_render::free_camera`), and [`sync_mod_shaders`] / [`free_camera_frame`] hand the running
+//! mods' WGSL and parameters to the wgpu driver once per drawn frame
+//! (`graphic::wgpu_driver::shaders`). The city view's mouse and keys reach the mods' `MouseInput`
+//! / `Key` hooks before the game ([`input`]), and [`frame_services`] keeps the mods'
+//! cursor capture, settings and in-game UI (toolbar buttons, panels and toasts, [`ui`]) in step
+//! once per frame. The same call lays the mods' ground paint on the terrain ([`ground`]) and carries out what a mod
+//! asked for during its call and could not be done there: lot zoning ([`lots`]) and autosave ([`save`]). The rule
+//! values the mods set ([`rules`]) are merged and published for the engine once per frame, outside every mod call.
+
+mod build;
+mod bulk;
+mod catalog;
+mod domain;
+mod economy;
+mod grid;
+mod grids;
+mod ground;
+pub mod input;
+mod lots;
+mod networks;
+mod query;
+pub mod rules;
+mod save;
+mod ui;
+mod visuals;
+
+pub use input::{MainThreadInput, cursor_capture_wanted, install_event_pump};
+pub use visuals::{free_camera_frame, mod_cas_strength, set_mod_cas_strength, sync_mod_shaders, track_renderer};
+
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
+use std::time::{Duration, Instant};
+
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+use av_iface::prelude::ctx;
+use av_iface::{DepartmentBudgetInterface, LineItemInterface, Percentage};
+use av_mods::WorldView;
+use avenue_mod_api::{
+    CameraCommand, CameraPose, CellGrid, CellRect, CellXZ, Command, Date, EconomyCommand, GridData, GridMap, Money,
+    ObjRef, Query, QueryReply, RenderHint, ZoneType,
+};
+use framework::cast::*;
+
+/// The render hints in force (one per kind, the last one wins), already checked and clamped by the host.
+static RENDER_HINTS: Mutex<Vec<RenderHint>> = Mutex::new(Vec::new());
+/// Goes up by one on every hint stored, so the renderer can poll cheaply.
+static RENDER_HINTS_REVISION: AtomicU64 = AtomicU64::new(0);
+
+/// This exists only in Avenue: the render hints the mods set, one per kind, for `av_render` /
+/// `av_scene3d` to read at their own pace (any thread). Each one already passed the `render-hints`
+/// capability check and `RenderHint::clamped`.
+pub fn active_render_hints() -> Vec<RenderHint> {
+    RENDER_HINTS.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone()
+}
+
+/// This exists only in Avenue: goes up by one each time [`active_render_hints`] changes.
+pub fn render_hints_revision() -> u64 {
+    RENDER_HINTS_REVISION.load(Ordering::Acquire)
+}
+
+/// Keeps `hint` in place of the earlier one of its kind.
+fn store_render_hint(hint: RenderHint) {
+    let mut hints = RENDER_HINTS.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    match hints.iter_mut().find(|held| held.kind() == hint.kind()) {
+        Some(held) => *held = hint,
+        None => hints.push(hint),
+    }
+    RENDER_HINTS_REVISION.fetch_add(1, Ordering::AcqRel);
+}
+
+/// The render property a hint maps to, set where it is safe. Only `ZoomLodBias` has a property with the same meaning: `kModelLODOffset` (int property 22), which the model maker reads at init and clamps to 0..=2 itself; the property has no negative rows, so a negative bias stores 0. The other hints have no property of the same unit (pool sizes, fade distance in metres, a vehicle count) and stay in [`active_render_hints`] for the renderer.
+fn apply_render_property(hint: RenderHint) {
+    let RenderHint::ZoomLodBias(bias) = hint else { return };
+    let Some(props) = ctx().try_render_properties() else { return };
+    let id = props.int_property_id_from_name("ModelLODOffset");
+    if let Ok(id) = u32::try_from(id) {
+        props.set_int_value(id, i32::from(bias.max(0)));
+    }
+}
+
+/// Runs `build` (which makes windows) and puts the keyboard back where it was: a generic window takes the keyboard
+/// when it is made, and the mods' overlays (the toolbar strip, the panels, the toasts) must
+/// not take it from the city view just by showing up.
+fn keeping_keyboard<T>(build: impl FnOnce() -> T) -> T {
+    let wm = av_win::services::wm();
+    let keyboard = wm.as_ref().and_then(|wm| wm.get_focus());
+    let built = build();
+    if let Some(wm) = &wm {
+        wm.set_focus(keyboard.as_ref());
+    }
+    built
+}
+
+/// How long a changed setting waits before it is written, so a dragged slider writes its file once, not every frame.
+const SETTINGS_WRITE_DELAY: Duration = Duration::from_millis(500);
+/// How long a settings file that could not be written waits before the next try.
+const SETTINGS_RETRY: Duration = Duration::from_secs(30);
+
+thread_local! {
+    /// Since when some mod's settings are waiting to be written.
+    static SETTINGS_DIRTY_SINCE: Cell<Option<Instant>> = const { Cell::new(None) };
+    /// The mods' toasts the in-game HUD has not taken yet, oldest first.
+    static HUD_TOASTS: RefCell<Vec<HudToast>> = const { RefCell::new(Vec::new()) };
+}
+
+/// A message a mod asked to show, as the HUD takes it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct HudToast {
+    pub owner: String,
+    pub text: String,
+    pub seconds: f32,
+}
+
+/// Queues a message for the HUD to draw. Without a HUD nobody takes them: only the newest few are kept.
+pub fn push_hud_toast(toast: HudToast) {
+    HUD_TOASTS.with_borrow_mut(|queue| {
+        if queue.len() >= avenue_mod_api::ui::MAX_PENDING_TOASTS {
+            queue.remove(0);
+        }
+        queue.push(toast);
+    });
+}
+
+/// The toasts the mods queued since the last call, for the HUD to draw; oldest first.
+pub fn take_hud_toasts() -> Vec<HudToast> {
+    HUD_TOASTS.with_borrow_mut(std::mem::take)
+}
+
+/// Hands the HUD theme a running UI mod names to the HTML HUD (the classic UI when there is none). A theme chosen on
+/// the command line or in the environment wins; a build without the `blitz-ui` feature keeps the classic UI.
+fn sync_ui_theme(theme: Option<&str>, dir: Option<std::path::PathBuf>) {
+    #[cfg(feature = "blitz-ui")]
+    crate::ui_bridge::set_mod_theme(theme, dir.as_deref());
+    #[cfg(not(feature = "blitz-ui"))]
+    let _ = &dir;
+    #[cfg(not(feature = "blitz-ui"))]
+    if let Some(theme) = theme {
+        static TOLD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+        if !TOLD.swap(true, Ordering::Relaxed) {
+            crate::log_line!(
+                "[mods] the UI theme \"{theme}\" needs a build with --features blitz-ui: the classic UI is used"
+            );
+        }
+    }
+}
+
+/// The screen the input events of this moment belong to.
+pub(crate) fn current_scope() -> avenue_mod_api::Scope {
+    if ctx().try_city().is_some() { avenue_mod_api::Scope::City } else { avenue_mod_api::Scope::Region }
+}
+
+/// This exists only in Avenue. Once per drawn frame, after `av_mods::site::frame` on the game thread:
+/// the held keys and the cursor capture ([`input::frame`]); the settings a `SetSetting` changed
+/// written to their `<id>.toml` (`Mods::persist_settings`, [`SETTINGS_WRITE_DELAY`] after the first
+/// change); the toasts the mods queued logged to stderr and handed, with the rest of the mods'
+/// in-game UI, to the windows that show them ([`ui::frame`]); and the engine's rules and decision sites brought in
+/// line with the running mods ([`rules::sync_session`], [`crate::mod_boot::sync_decisions_of`]). No-op without a
+/// mod session.
+pub fn frame_services() {
+    input::frame();
+    deferred_requests();
+    av_mods::site::with_mods(|mods| {
+        rules::sync_session(mods);
+        crate::mod_boot::sync_decisions_of(mods);
+    });
+    rules::publish_current();
+    ground::frame();
+    let Some(toasts) = av_mods::site::with_mods(|mods| {
+        if mods.dirty_settings().is_empty() {
+            SETTINGS_DIRTY_SINCE.set(None);
+        } else {
+            let since = SETTINGS_DIRTY_SINCE.get().unwrap_or_else(Instant::now);
+            SETTINGS_DIRTY_SINCE.set(Some(since));
+            if since.elapsed() >= SETTINGS_WRITE_DELAY {
+                for id in mods.persist_settings() {
+                    crate::log_line!("[mods] settings of {id} saved");
+                }
+                // A file that could not be written (the error is in the Mods screen's problems) is tried again later,
+                // not every frame.
+                let retry = (!mods.dirty_settings().is_empty()).then(|| Instant::now() + SETTINGS_RETRY);
+                SETTINGS_DIRTY_SINCE.set(retry);
+            }
+        }
+        // The theme's files were unpacked at boot into the content folder (`mod_boot`); a built-in theme has none.
+        let dir = mods
+            .paths()
+            .map(|paths| paths.settings_dir.join("content"))
+            .and_then(|root| mods.active_ui_theme_dir(&root));
+        sync_ui_theme(mods.active_ui_theme(), dir);
+        mods.take_toasts()
+    }) else {
+        return;
+    };
+    for toast in &toasts {
+        crate::log_line!("[mods] {}: {}", toast.owner, toast.text);
+        push_hud_toast(HudToast {
+            owner: toast.owner.as_str().to_owned(),
+            text: toast.text.clone(),
+            seconds: toast.seconds,
+        });
+    }
+    ui::frame(toasts);
+}
+
+/// Carries out what mods asked for during their calls. Queued commands go before a save, so a save asked
+/// for with them holds them. Waits while a modal window is up; with no city the city-scoped requests are dropped,
+/// while region commands (such as opening a city) still run.
+fn deferred_requests() {
+    let modal = av_win::services::wm().is_some_and(|wm| wm.get_modal_win().is_some());
+    if ctx().try_city().is_none() {
+        save::discard();
+        domain::discard_city_commands();
+        if !modal {
+            domain::drain();
+        }
+        return;
+    }
+    if modal {
+        return;
+    }
+    domain::drain();
+    save::drain();
+}
+
+/// The tax type (index taken by the tax-rate getter and setter, 0..=11) of a tax group and wealth: the group's column of the tax-type table and the wealth's row, as the taxes window uses it.
+fn tax_type(zone: u32, wealth: u32) -> Option<i32> {
+    let row = match wealth {
+        1..=3 => i32::try_from(wealth).ok()? - 1,
+        _ => return None,
+    };
+    match zone {
+        avenue_mod_api::sim::TAX_RESIDENTIAL => Some(row),
+        avenue_mod_api::sim::TAX_COMMERCIAL => Some(3 + row),
+        avenue_mod_api::sim::TAX_INDUSTRIAL => Some(9 + row),
+        _ => None,
+    }
+}
+
+/// The residential demand ids by wealth (R$ 0x1010, R$$ 0x1020, R$$$ 0x1030).
+fn residential_demand(wealth: u32) -> Option<u32> {
+    (1..=3).contains(&wealth).then(|| 0x1000 + wealth * 0x10)
+}
+
+/// The open city, read through `ctx().try_city()` on every call (a host is valid for one call only).
+#[derive(Clone, Copy, Debug, Default)]
+pub struct CityWorld;
+
+impl WorldView for CityWorld {
+    /// The simulator's date, as built for the tick and month events.
+    fn date(&self) -> Date {
+        let Some(date) = ctx().try_city().and_then(|c| c.get_simulator()).and_then(|s| s.get_sim_date()) else {
+            return Date::default();
+        };
+        Date {
+            day_number: date.day_number(),
+            day: date.day_of_month().trunc::<u8>(),
+            month: date.month().trunc::<u8>(),
+            year: date.year(),
+        }
+    }
+
+    /// The total funds held by the budget.
+    fn funds(&self) -> Money {
+        let funds = ctx().try_city().and_then(|c| c.get_budget_simulator()).map_or(0, |b| b.get_total_funds());
+        Money(funds)
+    }
+
+    /// The residential population total.
+    fn residential_population(&self) -> u32 {
+        ctx()
+            .try_city()
+            .and_then(|c| c.get_residential_simulator())
+            .map_or(0, |r| u32::try_from(r.get_population()).unwrap_or(0))
+    }
+
+    fn city_cells(&self) -> (u32, u32) {
+        ctx().try_city().map_or((0, 0), |c| {
+            (u32::try_from(c.cell_count_x()).unwrap_or(0), u32::try_from(c.cell_count_z()).unwrap_or(0))
+        })
+    }
+
+    /// Zone type at the given cell; `None` outside the city or when there is no city.
+    fn zone_at(&self, cell: CellXZ) -> Option<ZoneType> {
+        let city = ctx().try_city()?;
+        if cell.x < 0 || cell.z < 0 || cell.x >= city.cell_count_x() || cell.z >= city.cell_count_z() {
+            return None;
+        }
+        let zone = city.get_zone_manager()?.get_zone_type(cell.x, cell.z);
+        u32::try_from(zone).ok().map(ZoneType)
+    }
+
+    /// No object has an id that survives a save and a load: a lot's or occupant's creation serial is a counter of
+    /// this run, given anew on every load, and the saves keep none. So attachments on objects stay in memory.
+    fn saved_id(&self, _object: ObjRef) -> Option<u64> {
+        None
+    }
+
+    /// The region screen is up whenever no city is open.
+    fn scope(&self) -> avenue_mod_api::Scope {
+        if ctx().try_city().is_some() { avenue_mod_api::Scope::City } else { avenue_mod_api::Scope::Region }
+    }
+
+    /// Whether the player paused the simulation; `false` with no city.
+    fn paused(&self) -> bool {
+        ctx().try_city().and_then(|c| c.get_simulator()).is_some_and(|s| s.is_paused())
+    }
+
+    /// The tax rate, in percent, for the tax type ([`tax_type`]).
+    fn tax_rate(&self, zone: u32, wealth: u32) -> Option<f32> {
+        let tax_type = tax_type(zone, wealth)?;
+        Some(ctx().try_city()?.get_budget_simulator()?.get_tax_rate(tax_type))
+    }
+
+    /// The funding percentage of the department's budget, as a whole percent.
+    fn funding(&self, department: u32) -> Option<u32> {
+        let budget = ctx().try_city()?.get_budget_simulator()?.get_department_budget(department)?;
+        let fraction = budget.get_funding_percentage().0;
+        fraction.is_finite().then(|| (fraction * 100.0).round().max(0.0).trunc_sat::<u32>())
+    }
+
+    /// Whether the ordinance is currently on.
+    fn ordinance_active(&self, id: u32) -> bool {
+        ctx().try_city().and_then(|c| c.get_ordinance_simulator()).is_some_and(|o| o.is_ordinance_on(id))
+    }
+
+    /// The active demand value for `id`, the value the RCI meter is drawn from.
+    fn demand(&self, id: u32) -> f32 {
+        ctx()
+            .try_city()
+            .and_then(|c| c.get_demand_simulator())
+            .and_then(|d| d.get_demand(id, 0))
+            .map_or(0.0, |d| d.query_active_demand_value())
+    }
+
+    /// The supply side of the residential demand of the wealth (`QuerySupplyValue` of 0x1010 / 0x1020 / 0x1030):
+    /// the residents the residential simulator counts for that wealth.
+    fn population_by_wealth(&self, wealth: u32) -> u32 {
+        let Some(id) = residential_demand(wealth) else { return 0 };
+        let supply = ctx()
+            .try_city()
+            .and_then(|c| c.get_demand_simulator())
+            .and_then(|d| d.get_demand(id, 0))
+            .map_or(0.0, |d| d.query_supply_value());
+        if supply.is_finite() { supply.max(0.0).trunc_sat::<u32>() } else { 0 }
+    }
+
+    fn grid(&self, map: GridMap, rect: CellRect) -> Option<GridData> {
+        grid::read(map, rect)
+    }
+
+    /// The free camera's pose of the live `CameraControlImpl` (`free_pose`), also while the game's camera is on.
+    fn camera_pose(&self) -> Option<CameraPose> {
+        visuals::camera_pose()
+    }
+
+    /// What is on each cell of the rectangle: its networks, zone, water and lot.
+    fn cells(&self, rect: CellRect) -> Option<CellGrid> {
+        build::cells(rect)
+    }
+
+    /// The city cell under the cursor, from the 3D view's terrain pick.
+    fn hovered_cell(&self) -> Option<CellXZ> {
+        build::hovered_cell()
+    }
+
+    /// The ground point under a window point, from the 3D view's terrain pick.
+    fn ground_at(&self, x: f32, y: f32) -> Option<[f32; 3]> {
+        build::ground_at(x, y)
+    }
+
+    fn resource_loaded(&self, type_id: u32, group: u32, instance: u32) -> bool {
+        build::resource_loaded(type_id, group, instance)
+    }
+
+    fn plugin_file_loaded(&self, name_part: &str) -> bool {
+        build::plugin_file_loaded(name_part)
+    }
+
+    fn query(&self, query: &Query) -> QueryReply {
+        query::answer(query, self.date())
+    }
+
+    fn placed_objects(&self, owner: &str, request: u32) -> QueryReply {
+        domain::placed_objects(owner, request)
+    }
+
+    /// The one way a command reaches the game. The simple, in-order effects (the economy's direct changes, the
+    /// camera, the render hints) are carried out at once; the rest is checked and queued for [`domain::drain`],
+    /// which runs once the mod's call is over.
+    fn apply_command(&self, owner: &str, command: &Command) -> Result<(), String> {
+        match command {
+            Command::Economy(economy) if is_immediate(economy) => {
+                economy.check()?;
+                economy_now(economy);
+                Ok(())
+            }
+            Command::Camera(CameraCommand::SetRenderHint(hint)) => {
+                store_render_hint(*hint);
+                apply_render_property(*hint);
+                Ok(())
+            }
+            Command::Camera(camera) => {
+                visuals::apply_camera(camera);
+                Ok(())
+            }
+            Command::System { system, command, .. } => {
+                crate::log_line!("[mods] system command {command} for {system:?} dropped: no system is wired");
+                Ok(())
+            }
+            Command::Rules(rules_command) => rules::apply_rule_command(owner, rules_command),
+            other => domain::request(owner, other, framework::clock::deterministic()),
+        }
+    }
+}
+
+/// The label and the value a read-only widget shows as one line, for the windows and the HUD that draw the widgets
+/// that have no control of their own here: a text field and a choice show what they hold, a progress bar its percent,
+/// a swatch its colour as hex and an icon its tooltip. `None` for the other widgets.
+pub(crate) fn readout(widget: &avenue_mod_api::UiWidget) -> Option<(String, String)> {
+    use avenue_mod_api::UiWidget;
+    match widget {
+        UiWidget::TextInput { label, value, .. } => Some((label.clone(), value.clone())),
+        UiWidget::Choice { label, options, selected, .. } => {
+            Some((label.clone(), options.get(usize::from(*selected)).cloned().unwrap_or_default()))
+        }
+        UiWidget::Progress { label, value, .. } => {
+            let percent = (value.clamp(0.0, 1.0) * 100.0).round().trunc_sat::<u32>();
+            Some((label.clone(), format!("{percent}%")))
+        }
+        UiWidget::Swatch { label, rgba: [r, g, b, a], .. } => {
+            let value =
+                if *a == 255 { format!("#{r:02x}{g:02x}{b:02x}") } else { format!("#{r:02x}{g:02x}{b:02x}{a:02x}") };
+            Some((label.clone(), value))
+        }
+        UiWidget::Icon { tooltip, .. } => Some((tooltip.clone(), String::new())),
+        _ => None,
+    }
+}
+
+/// The lines of a table, the header first, with the cells of a line side by side.
+pub(crate) fn table_lines(columns: &[String], rows: &[Vec<String>]) -> Vec<String> {
+    std::iter::once(columns).chain(rows.iter().map(Vec::as_slice)).map(|cells| cells.join("   ")).collect()
+}
+
+/// Whether an economy command is carried out at once, inside the mod's call ([`economy_now`]); the others are
+/// checked and queued ([`domain::request`]).
+fn is_immediate(command: &EconomyCommand) -> bool {
+    !matches!(
+        command,
+        EconomyCommand::IssueBond { .. }
+            | EconomyCommand::SetTransientCapRelief { .. }
+            | EconomyCommand::SetYearToDate { .. }
+    )
+}
+
+/// A department's budget and one of its line items.
+type BudgetLine = (Rc<dyn DepartmentBudgetInterface>, Rc<dyn LineItemInterface>);
+
+/// The department budget and its line item `item`, of the open city.
+fn line_item(department: u32, item: u32) -> Option<BudgetLine> {
+    let budget = ctx().try_city()?.get_budget_simulator()?.get_department_budget(department)?;
+    let line = budget.get_line_item(item)?;
+    Some((budget, line))
+}
+
+/// Carries out one economy command that has an immediate effect on the open city's budget; with no city it does
+/// nothing. `Deposit`/`Withdraw` go to the budget simulator's deposit and withdraw, tax rates and funding are set as
+/// the budget windows do, and an ordinance is turned on only if the city has it available.
+fn economy_now(command: &EconomyCommand) {
+    match *command {
+        EconomyCommand::Deposit(Money(amount)) => {
+            if let Some(budget) = ctx().try_city().and_then(|c| c.get_budget_simulator()) {
+                budget.deposit_funds(amount);
+                grids::invalidate();
+            }
+        }
+        EconomyCommand::Withdraw(Money(amount)) => {
+            if let Some(budget) = ctx().try_city().and_then(|c| c.get_budget_simulator()) {
+                budget.withdraw_funds(amount);
+                grids::invalidate();
+            }
+        }
+        EconomyCommand::SetTaxRate { zone, wealth, rate } => {
+            let budget = ctx().try_city().and_then(|c| c.get_budget_simulator());
+            match (tax_type(zone, wealth), budget) {
+                (Some(tax_type), Some(budget)) => {
+                    budget.set_tax_rate(tax_type, rate);
+                    grids::invalidate();
+                }
+                (None, _) => crate::log_line!("[mods] no tax rate for group {zone}, wealth {wealth}; dropped"),
+                (_, None) => {}
+            }
+        }
+        // The game caps the funding at the department's maximum and ignores it when the funding is fixed.
+        EconomyCommand::SetFunding { department, pct } => {
+            let budget = ctx().try_city().and_then(|c| c.get_budget_simulator());
+            match budget.and_then(|b| b.get_department_budget(department)) {
+                Some(d) => {
+                    d.set_funding_percentage(&Percentage(pct.to_f32_lossy() / 100.0), 0);
+                    grids::invalidate();
+                }
+                None => crate::log_line!("[mods] no department {department:#x}; the funding change was dropped"),
+            }
+        }
+        EconomyCommand::SetOrdinance { id, enabled } => {
+            let Some(ordinances) = ctx().try_city().and_then(|c| c.get_ordinance_simulator()) else { return };
+            if enabled && !ordinances.is_ordinance_available(id) {
+                crate::log_line!("[mods] ordinance {id:#x} is not available; it was not turned on");
+            } else if !ordinances.set_ordinance_on(id, enabled) {
+                crate::log_line!("[mods] SetOrdinanceOn({id:#x}, {enabled}) was refused");
+            } else {
+                grids::invalidate();
+            }
+        }
+        // The line's current expense follows its full expense, as when the game itself changes it.
+        EconomyCommand::SetLineItemFullExpenses { department, item, amount: Money(amount) } => {
+            if ctx().try_city().is_none() {
+                return;
+            }
+            match line_item(department, item) {
+                Some((budget, line)) => {
+                    line.set_full_expenses(amount);
+                    budget.recalculate_all_line_item_current_expenses();
+                    grids::invalidate();
+                }
+                None => crate::log_line!("[mods] no line item {item:#x} in department {department:#x}; dropped"),
+            }
+        }
+        EconomyCommand::RemoveLineItem { department, item } => {
+            if ctx().try_city().is_none() {
+                return;
+            }
+            match line_item(department, item) {
+                Some((budget, _)) => {
+                    budget.remove_line_item(item);
+                    grids::invalidate();
+                }
+                None => crate::log_line!("[mods] no line item {item:#x} in department {department:#x}; dropped"),
+            }
+        }
+        // Queued, not immediate ([`is_immediate`]).
+        EconomyCommand::IssueBond { .. }
+        | EconomyCommand::SetTransientCapRelief { .. }
+        | EconomyCommand::SetYearToDate { .. } => {}
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Behaviour: the tax group and wealth pick the tax type of the taxes window.
+    /// Why: the tax-type table's columns are R from index 0, C from 3, I from 9.
+    #[test]
+    fn tax_groups_map_to_the_windows_tax_types() {
+        assert_eq!(tax_type(0, 1), Some(0));
+        assert_eq!(tax_type(0, 3), Some(2));
+        assert_eq!(tax_type(1, 1), Some(3));
+        assert_eq!(tax_type(2, 3), Some(11));
+        assert_eq!(tax_type(3, 1), None);
+        assert_eq!(tax_type(0, 0), None);
+        assert_eq!(tax_type(0, 4), None);
+        assert_eq!(residential_demand(2), Some(0x1020));
+        assert_eq!(residential_demand(0), None);
+    }
+
+    /// Behaviour: with no city open every sim read answers its default and a hint is still kept for the renderer.
+    /// Why: port-only; a mod may run before a city is open (the Mods screen, live enable).
+    #[test]
+    fn with_no_city_the_reads_are_defaults_and_hints_are_kept() {
+        let world = CityWorld;
+        assert_eq!(world.tax_rate(0, 1), None);
+        assert_eq!(world.funding(1), None);
+        assert!(!world.ordinance_active(1));
+        assert_eq!(world.demand(0x1010), 0.0);
+        assert_eq!(world.population_by_wealth(1), 0);
+        assert_eq!(world.grid(GridMap::Crime, CellRect { x0: 0, z0: 0, x1: 4, z1: 4 }), None);
+        assert!(!world.paused());
+        assert_eq!(world.ground_at(10.0, 10.0), None);
+        assert_eq!(world.saved_id(ObjRef::from_raw(1)), None);
+        let before = render_hints_revision();
+        let hint = |mb| Command::Camera(CameraCommand::SetRenderHint(RenderHint::TexturePoolMb(mb)));
+        world.apply_command("test", &hint(512)).expect("kept");
+        world.apply_command("test", &hint(1024)).expect("kept");
+        assert!(render_hints_revision() >= before + 2);
+        let hints = active_render_hints();
+        assert_eq!(hints.iter().filter(|h| matches!(h, RenderHint::TexturePoolMb(_))).count(), 1);
+        assert!(hints.contains(&RenderHint::TexturePoolMb(1024)));
+    }
+
+    #[test]
+    fn world_view_wires_queries_placed_objects_and_commands() {
+        use avenue_mod_api::SimGrid;
+        use avenue_mod_api::{EnvCommand, RegionCommand, ToolCommand};
+        let world = CityWorld;
+        assert_eq!(world.query(&Query::SeaLevel), QueryReply::Unsupported);
+        assert_eq!(world.query(&Query::Grid { kind: SimGrid::Crime }), QueryReply::Grid(None));
+        assert_eq!(world.placed_objects("test-mod", 1), QueryReply::Unsupported);
+        assert_eq!(world.apply_command("test-mod", &Command::Env(EnvCommand::SetPaused(true))), Ok(()));
+        assert_eq!(world.apply_command("test-mod", &Command::Tool(ToolCommand::Disarm)), Ok(()));
+        assert!(world.apply_command("test-mod", &Command::Region(RegionCommand::RefreshThumbnail)).is_err());
+        // Draining deferred requests with no city open discards city-scoped commands cleanly.
+        deferred_requests();
+    }
+
+    /// Behaviour: the API 1.1 commands reach the world: a rule out of its range, a date that is not one and the
+    /// commands the game cannot carry out yet are refused at once; a bulk bracket is taken.
+    /// Why: a mod learns in its own call what the game will not do, and no exhaustive match drops a command.
+    #[test]
+    fn api_1_1_commands_are_routed_or_refused() {
+        use avenue_mod_api::{EnvCommand, JobCommand, Rule, RuleCommand, WorldEditCommand};
+        let world = CityWorld;
+        let apply = |command: Command| world.apply_command("test-mod", &command);
+        assert!(apply(Command::Rules(RuleCommand::Set(Rule::MaxCitySide(100)))).is_err(), "not whole region units");
+        assert!(apply(Command::Env(EnvCommand::SetDate { year: 2001, month: 2, day: 29 })).is_err());
+        assert_eq!(apply(Command::Env(EnvCommand::StepTimePassage)), Ok(()), "queued for live play");
+        assert_eq!(apply(Command::Economy(EconomyCommand::RemoveLineItem { department: 1, item: 2 })), Ok(()));
+        let relief =
+            EconomyCommand::SetTransientCapRelief { building_type: avenue_mod_api::BuildingTypeId(1), amount: 1.0 };
+        assert!(apply(Command::Economy(relief)).is_err());
+        assert!(apply(Command::Economy(EconomyCommand::SetYearToDate { line: 1, values: vec![] })).is_err());
+        assert_eq!(apply(Command::WorldEdit(WorldEditCommand::BeginBulk)), Ok(()));
+        assert_eq!(apply(Command::WorldEdit(WorldEditCommand::EndBulk)), Ok(()));
+        let found = WorldEditCommand::FoundCity { name: "Town".to_owned(), funds: Money(1), date: Date::default() };
+        assert!(apply(Command::WorldEdit(found)).is_err());
+        assert!(apply(Command::Job(JobCommand::Progress { done: 1, total: 2 })).is_err());
+        deferred_requests();
+    }
+}

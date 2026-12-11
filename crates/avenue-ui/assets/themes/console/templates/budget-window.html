@@ -1,0 +1,37 @@
+<!-- The budget: the totals over one page (overview, taxes, services, loans; `local.tab`). The steppers and loan keys
+     ask the game; the game applies the change and the numbers here follow. -->
+<av-cx-win class="budget" title="Budget" sub="{{ budget.period || date.label }}" close="budget">
+  <av-fill slot="tabs">
+    <div class="sel tabs">
+      <button av-for="t in [['overview', 'Overview'], ['taxes', 'Taxes'], ['services', 'Services'], ['loans', 'Loans']]"
+              class:on="(local.tab || 'overview') == t[0]" data-tab="{{ t[0] }}" on:click="set('tab', t[0])">{{ t[1] }}</button>
+    </div>
+  </av-fill>
+  <div class="totals">
+    <div><span>Income</span><b class="num">{{ funds.monthlyIncome | money }}</b></div>
+    <div><span>Expenses</span><b class="num">{{ funds.monthlyExpense | money }}</b></div>
+    <div class="net" class:neg="funds.monthlyNet < 0"><span>Net a month</span><b class="num">{{ funds.monthlyNet > 0 ? '+' : '' }}{{ funds.monthlyNet | money }}</b></div>
+    <div><span>Funds</span><b class="num">{{ funds.balance | money }}</b></div>
+  </div>
+  <div class="pages">
+    <av-include av-if="(local.tab || 'overview') == 'overview'" template="budget-taxes" lines="{{ budget.taxGroups }}"/>
+    <av-include av-if="(local.tab || 'overview') == 'overview'" template="budget-services" lines="{{ budget.services }}"/>
+    <av-include av-if="local.tab == 'taxes'" template="budget-taxes" lines="{{ budget.taxes }}"/>
+    <av-include av-if="local.tab == 'services'" template="budget-services" lines="{{ budget.services }}" steps="{{ true }}"/>
+    <div class="grid loans" av-if="local.tab == 'loans'">
+      <div class="gh"><span>Loan</span><span>Term</span><span>Payment a month</span><span>Status</span><span></span></div>
+      <div class="gr" av-for="l in budget.loans" data-loan="{{ l.id }}">
+        <b class="num">{{ l.amount | money }}</b><span>{{ l.term }}</span><span class="num neg">{{ l.payment | money }}</span>
+        <span class:dim="!l.taken">{{ l.taken ? 'Owed, ' + l.left : 'Available' }}</span>
+        <span class="r"><button class="gbtn" av-if="!l.taken" on:click="call('budget.loan', 'take', l.id)">Take loan</button></span>
+      </div>
+      <div class="empty" av-if="budget.loans.length == 0">The bank has nothing to offer</div>
+    </div>
+  </div>
+  <av-fill slot="foot">
+    <button class="btn ask" title="Ask advisors about the budget" on:click="set('view', 'advisors', 'adv', 'finance', 'win', null)"><av-cx-head role="finance"/></button>
+    <span class="foot-note">Changes apply next month.</span>
+    <span class="grow"></span>
+    <button class="btn primary" on:click="set('win', null)">Done</button>
+  </av-fill>
+</av-cx-win>

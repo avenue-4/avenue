@@ -1,0 +1,68 @@
+<!-- The region's questions, one at a time (`local.win`). What the game asks itself (a new region's name and land,
+     abandoning a city) it asks in its own dialogs, after these. The mega city question is the game's state
+     (`region.largeConfirmOpen`): it stays up while the backup and the conversion run, and says why one failed. So is
+     the list of backups to restore (`region.restoreOpen`); a backup picked there is restored only once a second
+     question is answered (`local.win == 'restore-confirm'`), as the game's own Restore Backup asks twice. -->
+<div class="scrim" av-if="local.win == 'delete'">
+  <av-cx-dialog name="delete" title="Delete {{ region.name }}?" sub="{{ region.tiles }}">
+    <p>The region and every city in it are removed from your disk. This cannot be undone.</p>
+    <av-fill slot="foot"><button class="btn" on:click="set('win', null)">Keep it</button>
+      <button class="btn danger" on:click="call('region.act', 'delete'); set('win', null)">Delete region</button></av-fill>
+  </av-cx-dialog>
+</div>
+<div class="scrim" av-if="local.win == 'new'">
+  <av-cx-dialog name="new" title="New region" sub="Every region starts as empty land">
+    <p class="dim">You name the region and pick its land in the next step.</p>
+    <av-fill slot="foot"><button class="btn" on:click="set('win', null)">Cancel</button>
+      <button class="btn primary" on:click="call('region.act', 'new'); set('win', null)">Create region</button></av-fill>
+  </av-cx-dialog>
+</div>
+<div class="scrim" av-if="local.win == 'found' && region.picked">
+  <av-cx-dialog name="found" title="Found a city here?" sub="{{ region.picked.sub }}">
+    <p>The city opens in God mode, where you shape its land. You name it and its mayor when you found it in Mayor
+      mode.</p>
+    <av-fill slot="foot"><button class="btn" on:click="set('win', null)">Cancel</button>
+      <button class="btn primary" on:click="call('region.act', 'found'); set('win', null)">Found city</button></av-fill>
+  </av-cx-dialog>
+</div>
+<div class="scrim" av-if="local.win == 'quit'">
+  <av-cx-dialog name="quit" title="Quit Avenue?" sub="Back to the desktop">
+    <p>Your region and its cities stay on disk exactly as you left them.</p>
+    <av-fill slot="foot"><button class="btn" on:click="set('win', null)">Stay</button>
+      <button class="btn primary" on:click="call('game.command', 'quit')">Quit</button></av-fill>
+  </av-cx-dialog>
+</div>
+<div class="scrim" av-if="region.largeConfirmOpen">
+  <av-cx-dialog name="mega-city" title="Convert {{ region.name }} to a mega city?" sub="{{ region.tiles }}">
+    <p>Converting joins the region's tiles into one mega city as wide as the whole region. Before anything changes the
+      region folder is backed up, once: converting never asks again, and loading or saving makes no more backups.</p>
+    <p class="dim">The mega city keeps the region's land; the buildings of its cities are not carried over. The backup
+      stays in your RegionBackups folder.</p>
+    <p class="mega-state" av-if="region.giantWorking">Backing up and converting the region. Please wait…</p>
+    <p class="mega-state bad" av-if="region.giantError">{{ region.giantError }}</p>
+    <av-fill slot="foot"><button class="btn" av-if="!region.giantWorking" on:click="call('region.act', 'megaCityCancel')">Cancel</button>
+      <button class="btn primary" av-if="!region.giantWorking" data-key="mega-city-confirm" on:click="call('region.act', 'megaCityConfirm')">Convert &amp; Backup Once</button></av-fill>
+  </av-cx-dialog>
+</div>
+<div class="scrim" av-if="region.restoreOpen && local.win != 'restore-confirm'">
+  <av-cx-dialog name="restore-backup" title="Restore {{ region.name }}" sub="Backups, newest first">
+    <p>Restoring puts the region back as the backup holds it. The region as it is now is kept as a new backup first.</p>
+    <div class="backup-list" av-if="!region.restoreWorking">
+      <div class="backup-row" av-for="b in region.backups"><b>{{ b.made }}</b><span>{{ b.tiles }}</span>
+        <button class="btn primary" data-backup="{{ b.id }}"
+                on:click="set('restorePick', b.id); set('restoreMade', b.made); set('win', 'restore-confirm')">Restore</button></div>
+    </div>
+    <p class="mega-state" av-if="region.restoreWorking">Restoring the backup. Please wait…</p>
+    <p class="mega-state bad" av-if="region.restoreError">{{ region.restoreError }}</p>
+    <av-fill slot="foot"><button class="btn" av-if="!region.restoreWorking" on:click="call('region.act', 'restoreBackupCancel')">Cancel</button></av-fill>
+  </av-cx-dialog>
+</div>
+<div class="scrim" av-if="region.restoreOpen && local.win == 'restore-confirm'">
+  <av-cx-dialog name="restore-confirm" title="Restore {{ region.name }}?" sub="{{ local.restoreMade }}">
+    <p>The region goes back to its backup of {{ local.restoreMade }}. The region as it is now is kept as a new backup
+      first.</p>
+    <av-fill slot="foot"><button class="btn" on:click="set('win', null); call('region.act', 'restoreBackupCancel')">Cancel</button>
+      <button class="btn primary" data-key="restore-confirm"
+              on:click="call('region.act', 'restoreBackupConfirm', local.restorePick); set('win', null)">Restore</button></av-fill>
+  </av-cx-dialog>
+</div>

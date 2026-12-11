@@ -1,0 +1,4 @@
+<!-- <av-cx-tile label="Road" cost="§15/tile" hotkey="1" art="game://..." hint="..." locked="{{ expr }}" on="{{ expr }}"/>:
+     one item of a build menu. Its picture is the game's own, served at run time; without one the picture well stays
+     plain. The game's description of the item is its tooltip; an item the game does not allow yet is dimmed. -->
+<button class="tile" class:on="props.on" class:locked="props.locked" title="{{ props.hint || props.label }}"><span class="art" class:has-art="props.art" style="{{ props.art ? 'background-image: url(' + props.art + ')' : '' }}"></span><b>{{ props.label }}</b><span class="cost num">{{ props.cost }}</span><span class="kbd" av-if="props.hotkey != null && props.hotkey != ''">{{ props.hotkey }}</span></button>

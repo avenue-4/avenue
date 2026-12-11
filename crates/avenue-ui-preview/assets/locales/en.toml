@@ -1,0 +1,111 @@
+# The strings the preview's state carries, in English: what the HUD shows from the data (the date, the build menus'
+# and groups' labels, the sample mods, the preview's own dialogs and messages). The templates' own words stay
+# English in every language. Every other language falls back to this file for what it leaves out.
+
+# `{month}` is a name of `months`, `{day}` and `{year}` are numbers.
+date = "{month} {day}, {year}"
+months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+[menus]
+zones = "Zones"
+transport = "Transport"
+utilities = "Utilities"
+civic = "Civic"
+landscape = "Landscape"
+terraform = "Terraform"
+disasters = "Disasters"
+daynight = "Day/Night"
+sims = "MySims"
+
+[groups]
+residential = "Residential"
+commercial = "Commercial"
+industrial = "Industrial"
+other = "Other"
+roads = "Roads"
+highways = "Highways"
+rail = "Rail"
+mass-transit = "Mass Transit"
+airports = "Airports"
+seaports = "Seaports"
+power = "Power"
+water = "Water"
+garbage = "Garbage"
+police = "Police"
+fire = "Fire"
+health = "Health"
+education = "Education"
+parks = "Parks"
+rewards = "Rewards"
+trees = "Trees"
+terrain = "Terrain"
+terraform = "Terraform"
+effects = "Effects"
+disasters = "Disasters"
+day-and-night = "Day and night"
+sims = "Sims"
+
+[text]
+establish_title = "Establish City"
+establish_text = "Name the city and its mayor. Once it is founded, the city is built in Mayor mode."
+cancel = "Cancel"
+establish = "Establish"
+abandon_title = "Abandon {name}?"
+abandon_text = "The city is removed from the region and its land becomes unclaimed. This cannot be undone."
+abandon = "Abandon"
+saved = "City saved"
+snapshot = "Snapshot taken"
+restored = "Restored the backup of {made}"
+following = "Following {name}"
+unclaimed = "Unclaimed land"
+unclaimed_sub = "Medium tile, 2×2 km"
+unclaimed_text = "Nobody has founded a city here yet."
+new_city = "New City"
+new_region = "New Region"
+new_region_detail = "Empty land"
+
+[mods.sample_hud]
+name = "Avenue Default HUD"
+summary = "The default HTML/CSS HUD in place of the classic UI."
+
+[mods.sample_hud.settings]
+hud_layout = "HUD layout"
+show_fps = "Show FPS"
+region_backup_on_compat_mod = "Region backup"
+
+[mods.sample_a]
+name = "Autosave"
+summary = "Saves the open city every few game months, so a crash or a power cut never costs more than a few minutes of play. The copies it keeps are rotated, oldest first."
+
+[mods.sample_a.settings]
+enabled = "Save on a timer"
+interval = "Minutes between saves"
+volume = "Chime volume"
+backup = "Keep copies"
+prefix = "File name prefix"
+
+[mods.traffic_tint]
+name = "Traffic Tint"
+summary = "Tints the busiest routes."
+
+[mods.traffic_tint.settings]
+overlay = "Route overlay"
+labels = "Street labels"
+opacity = "Tint strength"
+
+[mods.sample_b]
+name = "Visual Clarity"
+
+[mods.sample_c]
+name = "Giant City"
+summary = "Joins a whole region into one mega city."
+
+[mods.sample_c.settings]
+backup = "Back the region up first"
+
+[mods.sample_d]
+name = "Community Fixes"
+summary = "Fixes long-standing bugs of the original game."
+
+[mods.sample_d.settings]
+ferries = "Ferries carry commuters"

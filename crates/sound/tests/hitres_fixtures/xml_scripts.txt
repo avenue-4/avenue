@@ -1,0 +1,134 @@
+# Event scripts replayed on the game's cGZPropertySetSerializerXmlT and
+# cPropertySetUint32XmlReader callbacks (hitres_roundtrip.rs). "#name" starts a script with fresh objects;
+# "S elem att=value ...", "E elem", "C text" ("\n" "\t" "\s" escapes),
+# "D" dumps both sets.
+#xml_types
+S Foo
+S cGZPropertySetUint32
+C \n\s\s\s
+S AnyUint32 key=0x00000010 type=0xeb61e4f7
+C 123
+E AnyUint32
+S AnyUint32 key=11 type=0xEB61E4F7
+C -1
+E AnyUint32
+S AnyUint32 key=ff type=eb61e4f7
+C abc
+E AnyUint32
+S AnyUint32 key=\s\s0x1f type=0xeb61e4f7
+E AnyUint32
+S AnyUint32 key=0xFFFFFFFFFF type=0xeb61e4f7
+C 4294967296
+E AnyUint32
+S AnySint32 key=0x20 type=0x0c264712
+C -5
+E AnySint32
+S AnySint32 key=0x21 type=0x0c264712
+C 4294967295
+E AnySint32
+S AnyFloat32 key=0x30 type=0xabc78708
+C 1.5
+E AnyFloat32
+S AnyFloat32 key=0x31 type=0xabc78708
+C \s\s2.5x
+E AnyFloat32
+S AnyFloat32 key=0x32 type=0xabc78708
+C 1e-3
+E AnyFloat32
+S AnyFloat32 key=0x33 type=0xabc78708
+C 0x1p3
+E AnyFloat32
+S AnyFloat32 key=0x34 type=0xabc78708
+C -inf
+E AnyFloat32
+S AnyFloat32 key=0x35 type=0xabc78708
+C 0.1
+E AnyFloat32
+S AnyBoolean key=0x40 type=0xcba908e1
+C true
+E AnyBoolean
+S AnyBoolean key=0x41 type=0xcba908e1
+C True
+E AnyBoolean
+S AnyBoolean key=0x42 type=0xcba908e1
+C true\s
+E AnyBoolean
+S AnyBoolean key=0x43 type=0xcba908e1
+C 1
+E AnyBoolean
+S AnyString key=0x50 type=0x0b8bea18
+C hello
+E AnyString
+S AnyString key=0x51 type=0x0b8bea18
+C first
+C \n
+C second
+E AnyString
+S AnyString key=0x52 type=0x0b8bea18
+E AnyString
+S Weird key=0x60 type=0x12345678
+C 5
+E Weird
+C \n
+E cGZPropertySetUint32
+D
+#xml_key_type_persist
+S cGZPropertySetUint32
+S AnyUint32 key=0x70 type=0xeb61e4f7
+C 1
+E AnyUint32
+S AnyUint32
+C 2
+E AnyUint32
+S AnyUint32 type=0x0c264712
+C 3
+E AnyUint32
+S AnyUint32 key=0x71 Type=0xeb61e4f7 KEY=0x72
+C 4
+E AnyUint32
+E cGZPropertySetUint32
+D
+#reader_props
+S Properties
+S PropertyUint32Uint32 Name=Volume Value=12
+E PropertyUint32Uint32
+S PropertyUint32Uint32 Name=Hex Value=0x10
+E PropertyUint32Uint32
+S PropertyUint32Uint32 Name=FromText
+C 4
+C 2
+E PropertyUint32Uint32
+S PropertyUint32Uint32 Name=Bad Value=x1
+E PropertyUint32Uint32
+S PropertyUint32String Value=kept-name
+E PropertyUint32String
+S PropertyUint32String
+E PropertyUint32String
+S PropertyUint32String Name=Title Value=abc
+E PropertyUint32String
+S PropertyUint32Float32 Name=F1 Value=2.5e1
+E PropertyUint32Float32
+S PropertyUint32Float32 Name=F2 Value=0x10
+E PropertyUint32Float32
+S PropertyUint32Float32 Name=F3 Value=7
+E PropertyUint32Float32
+S PropertyUint32Float32 Name=F4 Value=5-3
+E PropertyUint32Float32
+S PropertyUint32Float32 Name=F5 Value=1.5.2
+E PropertyUint32Float32
+S PropertyUint32Float32 Name=F6 Value=16777217
+E PropertyUint32Float32
+S PropertyUint32Float32 Name=F7 Value=0.1
+E PropertyUint32Float32
+S PropertyUint32Float32 Name=F8 Value=3e2e1
+E PropertyUint32Float32
+S PropertyUint32Float32 Name=F9 Value=1e-2
+E PropertyUint32Float32
+S PropertyStringString Name=S Value=t
+E PropertyStringString
+S Other Name=O Value=1
+E Other
+S PropertyUint32Uint32 Value=99
+E PropertyUint32Uint32
+E Properties
+D

@@ -1,0 +1,35 @@
+<!-- The map block at the bar's left end: the minimap hole, the zoom pips and the map-view picker under it, the
+     camera rockers and the tool keys; the mode switch stands on top of it. The picker shows the current view's icon and
+     the mode switch one icon per mode: their names are tooltips. -->
+<div class="riser mapblock mat flush-l">
+  <div class="map well">
+    <av-view name="minimap"/>
+    <div class="map-band">
+      <div class="map-pips" title="Zoom {{ camera.zoom }} of 6"><b av-for="k in 6" class:on="k < camera.zoom"></b></div>
+      <button av-for="v in dataViews.views" av-if="v.id == dataViews.active && (city.established || city.mode != 'god')" class="map-view" class:on="local.win == 'pop-map'" title="Map view: {{ v.label }}"
+              on:click="set('win', local.win == 'pop-map' ? null : 'pop-map')"><av-icon name="{{ { zones: 'c-zones', crime: 'c-police', fire: 'c-fire', health: 'c-health', education: 'c-edu', 'land-value': 'c-simoleon', 'air-pollution': 'c-ind', 'water-pollution': 'c-pipe', garbage: 'c-garbage', traffic: 'c-road', power: 'c-power', water: 'c-water', desirability: 'c-res', 'mayor-rating': 'c-rating', age: 'c-people' }[v.id] || 'c-data' }}" size="18"/><av-icon name="chev-u" size="10" color="var(--ink-dim)"/></button>
+      <button av-if="!dataViews.active && (city.established || city.mode != 'god')" class="map-view" class:on="local.win == 'pop-map'" title="Map view: City"
+              on:click="set('win', local.win == 'pop-map' ? null : 'pop-map')"><av-icon name="c-data" size="18"/><av-icon name="chev-u" size="10" color="var(--ink-dim)"/></button>
+    </div>
+  </div>
+  <div class="cam">
+    <div class="rocker zoom" title="Zoom">
+      <button title="Zoom out" data-cam="zoom-out" on:click="call('camera.zoom', -1)"><av-icon name="minus" size="16" color="var(--label)"/></button>
+      <button title="Zoom in" data-cam="zoom-in" on:click="call('camera.zoom', 1)"><av-icon name="plus" size="16" color="var(--label)"/></button>
+    </div>
+    <div class="rocker rotate" title="Rotate">
+      <button title="Rotate left" data-cam="rotate-ccw" on:click="call('camera.rotate', -1)"><av-icon name="rot-l" size="16" color="var(--label)"/></button>
+      <button title="Rotate right" data-cam="rotate-cw" on:click="call('camera.rotate', 1)"><av-icon name="rot-r" size="16" color="var(--label)"/></button>
+    </div>
+    <av-cx-k key="day-night" icon="sun" title="Day and night" on:click="call('game.command', 'dayNight')"/>
+    <av-cx-k key="hide" icon="hide" title="Hide the console" on:click="set('bare', true)"/>
+    <av-cx-k key="options" icon="dots" title="Options: save, snapshot, region, quit" on="{{ local.win == 'pop-options' }}" on:click="set('win', local.win == 'pop-options' ? null : 'pop-options')"/>
+  </div>
+</div>
+<div class="riser hump mat flush-l">
+  <div class="sel icons modes">
+    <button av-for="m in [['god', 'God mode: shape the land, weather and disasters'], ['mayor', 'Mayor mode: build and run the city'], ['mysim', 'MySim mode: move your Sims into town']]"
+            av-if="m[0] != 'mysim' || (city.established || city.mode != 'god')"
+            class:on="(city.mode || 'mayor') == m[0]" data-mode="{{ m[0] }}" title="{{ m[1] }}" on:click="call('city.setMode', m[0])"><av-icon name="{{ 'c-' + m[0] }}" size="28"/></button>
+  </div>
+</div>

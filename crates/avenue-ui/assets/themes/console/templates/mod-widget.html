@@ -1,0 +1,21 @@
+<!-- <av-include template="mod-widget" w="{{ widget }}" mod="{{ mod id }}"/>: one control of a mod's panel. A label is
+     text; a button calls the mod; a toggle sends its new state; a slider steps down or up by its step and sends the
+     new value; a row lays its controls side by side (the first label reads as a caption, the last as the value). -->
+<b av-if="props.w.kind == 'heading'" class="modw-heading">{{ props.w.text }}</b>
+<span av-if="props.w.kind == 'label'" class="modw-label">{{ props.w.text }}</span>
+<i av-if="props.w.kind == 'separator'" class="modw-sep"></i>
+<button av-if="props.w.kind == 'button'" class="gbtn modw-button" data-action="{{ props.w.action }}"
+        on:click="call('mod.action', props.mod, props.w.action)">{{ props.w.text }}</button>
+<button av-if="props.w.kind == 'toggle'" class="check modw-toggle" class:on="props.w.on" data-action="{{ props.w.action }}"
+        on:click="call('mod.action', props.mod, props.w.action, !props.w.on)"><span class="box"></span>{{ props.w.text }}</button>
+<div av-if="props.w.kind == 'slider'" class="modw-slider" data-action="{{ props.w.action }}">
+  <span>{{ props.w.text }}</span><span class="grow"></span>
+  <div class="step">
+    <button data-step="down" title="Lower"
+            on:click="call('mod.action', props.mod, props.w.action, props.w.value - props.w.step < props.w.min ? props.w.min : props.w.value - props.w.step)"><av-icon name="minus" size="13" color="var(--label)"/></button>
+    <span class="num">{{ props.w.value | fixed: 1 }}</span>
+    <button data-step="up" title="Raise"
+            on:click="call('mod.action', props.mod, props.w.action, props.w.value + props.w.step > props.w.max ? props.w.max : props.w.value + props.w.step)"><av-icon name="plus" size="13" color="var(--label)"/></button>
+  </div>
+</div>
+<div av-if="props.w.kind == 'row'" class="modw-row"><av-include av-for="c in props.w.children" template="mod-widget" w="{{ c }}" mod="{{ props.mod }}"/></div>

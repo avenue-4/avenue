@@ -1,0 +1,32 @@
+<!-- The card of the picked tile, pinned to it by its tail and dot: a city, or unclaimed land to found one on. Its
+     buttons are icons: their names are tooltips. -->
+<div class="pin card-pin" class:below="region.picked.y < 420" style="left: {{ region.picked.x }}px; top: {{ region.picked.y }}px; --px: {{ region.picked.x }}px"><div class="rcard">
+  <div class="q-plate slab">
+    <div class="q-head">
+      <div class="q-title"><b>{{ region.picked.name }}</b><span>{{ region.picked.sub }}</span></div>
+      <button class="gkey" title="Close" data-key="unpick" on:click="call('region.act', 'unpick')"><av-icon name="close" size="13" color="var(--ink-dim)"/></button>
+    </div>
+    <div class="rc-body" av-if="region.picked.city">
+      <div class="rows q-rows">
+        <div class="row"><span>Population</span><b class="num">{{ region.picked.population | int }}</b></div>
+        <div class="row" av-if="region.picked.mix.length == 3"><span>Residential · Commercial · Industrial</span><b class="num">{{ region.picked.mix[0] }} · {{ region.picked.mix[1] }} · {{ region.picked.mix[2] }}%</b></div>
+      </div>
+      <span class="rc-mix" av-if="region.picked.mix.length == 3"><i class="res" style="width: {{ region.picked.mix[0] }}%"></i><i class="com" style="width: {{ region.picked.mix[1] }}%"></i><i class="ind" style="width: {{ region.picked.mix[2] }}%"></i></span>
+      <div class="rows q-rows">
+        <div class="row"><span>Mayor rating</span><av-cx-segs value="{{ region.picked.rating }}"/></div>
+        <div class="row"><span>Funds</span><b class="num">{{ region.picked.funds | money }}</b></div>
+        <div class="row" av-if="region.picked.played"><span>Last played</span><b>{{ region.picked.played }}</b></div>
+      </div>
+    </div>
+    <div class="rc-body" av-if="!region.picked.city"><p>{{ region.picked.text }}</p></div>
+    <div class="q-actions rc-actions" av-if="region.picked.city">
+      <button class="btn primary ico" data-key="play" title="Play this city" on:click="call('region.act', 'play', region.picked.city)"><av-icon name="play" size="18" color="var(--accept-ink)"/></button>
+      <button class="gbtn ico" data-key="abandon" title="Abandon this city: the land becomes unclaimed" on:click="call('region.act', 'abandon', region.picked.city)"><av-icon name="c-delete" size="20"/></button>
+    </div>
+    <div class="q-actions rc-actions" av-if="!region.picked.city">
+      <button class="btn primary ico" data-key="found" title="Found a city on this tile" on:click="set('win', 'found')"><av-icon name="c-region-new" size="20"/></button>
+    </div>
+  </div>
+  <div class="q-tail"></div>
+  <div class="q-dot"></div>
+</div></div>

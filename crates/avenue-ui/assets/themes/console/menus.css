@@ -1,0 +1,254 @@
+/* Default theme build menu: one plate standing on the bar over the build keys. Top to bottom: the group's name and size, one
+   row of equal tiles in a well, and the group tabs with the usage hints. Zones have no tabs: the whole row is split
+   into runs with a caption over each. The God and MySim menus use the same plate. */
+
+/* The dock runs the width of the screen and only centres the plate; the map beside the plate stays the game's. Every
+   menu's plate is one width (a row of ten tiles, with room for the zones' run gaps), so the plate holds still from
+   menu to menu: a short menu leaves room at the end of its row, a long one scrolls across. The 40px are the plate's
+   and the well's side padding. */
+.tray-dock { position: absolute; left: 0; right: 0; bottom: calc(var(--strip-h) + var(--bar-h) - 2px); z-index: 22;
+  display: flex; justify-content: center; align-items: flex-end; pointer-events: none;
+  --tray-w: calc(10 * (var(--tile-w) + var(--tile-gap)) - var(--tile-gap) + 3 * (var(--group-gap) - var(--tile-gap)) + 40px); }
+.tray { padding: 6px 12px 0; border-radius: 16px 16px 0 0; display: flex; flex-direction: column; }
+.tray-dock > .tray { position: relative; flex: none; max-width: 100%; width: var(--tray-w); }
+.tray-head { display: flex; align-items: center; gap: 8px; height: 30px; padding-left: 4px; }
+.tray-title { font-size: 15px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+.tray-count { font-size: 13px; color: var(--label-dim); white-space: nowrap; }
+/* The search field of a build menu: the text is typed through the session (see UiSession::input), which reports the
+   caret and the selection to the template (av-cx-search). */
+.search { width: 172px; height: 28px; display: flex; align-items: center; gap: 7px; padding: 0 4px 0 10px; cursor: text; flex: none;
+  border-radius: 8px; overflow: hidden; }
+.search .av-icon { flex: none; color: var(--ink-dim); }
+/* The line is a row of boxes (before, caret or selection, after, placeholder), so each can be measured by itself. */
+.search .txt { display: flex; align-items: center; flex: 1 1 0; min-width: 0; height: 18px; font-size: 13px; line-height: 18px;
+  white-space: pre; overflow: hidden; }
+.search .txt > * { flex: none; }
+.search .q { color: var(--ink); }
+/* The placeholder stays apart from typed text but keeps 4.5:1 against the well. */
+.search .ph { color: var(--label-dim); }
+/* The caret takes no room in the line; the engine blinks it with `data-off`. */
+.search .caret { width: 1px; height: 15px; margin-right: -1px; background: var(--lamp); }
+.search .caret[data-off] { opacity: 0; }
+.search .mark { background: rgba(255, 181, 71, 0.45); }
+/* Focused: the well sinks deeper (relief, no coloured ring); the lit caret says where typing goes. */
+.search.on { box-shadow: inset 0 3px 5px rgba(0, 0, 0, 0.7), inset 0 -1px 0 rgba(255, 255, 255, 0.06); }
+.search .clear { margin-left: auto; width: 24px; height: 24px; flex: none; display: grid; place-items: center; color: var(--ink-dim); }
+.zcaps { display: flex; gap: var(--group-gap); padding-left: 4px; }
+/* A caption is as wide as its group's tiles: --n of them. */
+.zcap { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; color: var(--label); white-space: nowrap; flex: none;
+  width: calc(var(--n) * (var(--tile-w) + var(--tile-gap)) - var(--tile-gap)); }
+/* The zone groups' captions carry the zone's colour; other groups have none. */
+.zcap .sw { display: none; width: 12px; height: 12px; border-radius: 3px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3); }
+.zcap .sw.residential { display: block; background: var(--res); }
+.zcap .sw.commercial { display: block; background: var(--com); }
+.zcap .sw.industrial { display: block; background: var(--ind); }
+
+/* One row of tiles in a well. A row longer than the plate scrolls across, under the wheel (either way it turns), a
+   trackpad swipe or its rail. */
+.tray-body { display: flex; flex-direction: column; gap: 5px; margin-top: 2px; padding: 6px 8px; border-radius: 10px; }
+.tiles { display: flex; gap: var(--tile-gap); overflow-x: auto; overflow-y: hidden; height: var(--tile-h); }
+.zg { position: relative; display: flex; gap: var(--tile-gap); flex: none; }
+.zg + .zg { margin-left: calc(var(--group-gap) - var(--tile-gap)); }
+.zg + .zg::before { content: ''; position: absolute; left: calc(var(--group-gap) / -2 - 1px); top: 10px; bottom: 10px; width: 2px;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.5) 50%, rgba(255, 255, 255, 0.07) 50%); }
+.av-root .tile { position: relative; flex: none; width: var(--tile-w); height: var(--tile-h); display: flex; flex-direction: column;
+  align-items: center; justify-content: flex-start; padding: 5px 3px 0; border-radius: 9px; text-align: center; }
+/* The item's picture comes from the game (a `game://` picture); without one the well stays plain. */
+.tile .art { display: block; width: 40px; height: 40px; flex: none; margin-bottom: 3px; border-radius: 9px;
+  background: radial-gradient(circle at 50% 30%, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.02) 70%); }
+.tile .art.has-art { background-position: center; background-size: 36px 36px; background-repeat: no-repeat; }
+/* Names at 13px in the medium weight: at 12px semibold the condensed face runs the dot of an i into its stem. */
+.tile b { font-size: 13px; font-weight: 500; line-height: 15px; max-height: 30px; overflow: hidden; }
+.tile .cost { font-size: 12px; line-height: 14px; color: var(--ink-dim); white-space: nowrap; }
+.tile .kbd { position: absolute; top: 5px; left: 5px; min-width: 16px; padding: 2px 4px; text-align: center; }
+.tile:hover { background: rgba(255, 255, 255, 0.06); }
+.av-root .tile.on { background: linear-gradient(rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.07));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 2px 6px rgba(0, 0, 0, 0.45); }
+.tile.on .art { background-color: rgba(255, 190, 100, 0.16); box-shadow: 0 0 14px rgba(255, 170, 60, 0.25); }
+.tile.locked .art, .tile.locked b, .tile.locked .cost { opacity: 0.4; }
+.tiles .empty { height: var(--tile-h); flex: 1 1 0; }
+/* A row short enough to need no rail keeps the rail's room, so the plate is one height whatever the menu. */
+.tgroup { display: flex; flex-direction: column; gap: 5px; min-height: calc(var(--tile-h) + 10px); }
+.tray-body > .tiles { margin-bottom: 10px; }
+.tiles .empty.none { display: flex; align-items: center; padding-left: 8px; font-size: 13px; color: var(--label-dim); }
+/* The rail: a groove with a lit thumb over the part of the row that is shown (placed by the engine). A press sends the
+   row there and a drag pulls it along. The rail is taller than the groove, to be easy to hit. */
+.av-root .rail { position: relative; display: block; height: 11px; margin: -3px 2px; padding: 0; border-radius: 3px; cursor: pointer; }
+.rail::before { content: ''; position: absolute; left: 0; right: 0; top: 3px; height: 5px; border-radius: 3px; background: rgba(0, 0, 0, 0.4);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.06); }
+.rail b { position: absolute; left: 0; top: 3px; height: 5px; border-radius: 3px;
+  background: linear-gradient(var(--cap-hover-top), var(--cap-low)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+.rail:hover b { background: linear-gradient(var(--lamp-soft), var(--lamp)); }
+
+/* Foot: the group tabs, right over the build keys, and the usage hints. */
+.tray-foot { height: 40px; display: flex; align-items: center; gap: 10px; padding: 0 2px 2px; }
+.groups { flex: none; --pad: 42px; --pad-icon: 22px; gap: 3px; }
+.av-root .groups button { height: 30px; }
+.hint { display: flex; align-items: center; gap: 5px; font-size: 13px; color: var(--label-dim); white-space: nowrap; }
+.hint .hk { display: flex; align-items: center; gap: 5px; }
+.hint .hk + .hk { margin-left: 6px; }
+
+/* Narrow screens: the build menu stays centred over the build keys while that clears the map block, and starts right
+   after the map block once it would not. */
+@media (max-width: 1549px) {
+  .tray-dock { justify-content: flex-start; padding-left: max(calc(var(--map-w) + 24px), calc((100vw - var(--tray-w)) / 2)); }
+}
+/* Too narrow for a row of ten: the tiles get slimmer, so the plate (always ten tiles wide) stays on the screen. The
+   144px are the dock's margin, the plate's and the well's padding and the gaps between tiles and zone runs. */
+@media (max-width: 1189px) {
+  .tray-dock { --tile-w: calc((100vw - var(--map-w) - 144px) / 10); }
+}
+
+/* ---------------- Vertical layout: the folder-tab menu on the left and a compact dock in the corner ---------------- */
+/* The menu rail, the group rail and the catalog are one frame of three touching columns, standing over the mode switch
+   (the folder tabs at the end of this file). A chosen key sinks in, like the bar's keys.
+   The dock is the enamel body: the map block, the readouts, demand and mayor keys right of it, and the strip under
+   them, only as wide as what they hold (--dock-w), so the city shows to their right. */
+.cx-hud.lay-v { --side-x: 12px; --side-top: 14px; --side-w: 58px; --cat-cols: 1;
+  --cat-tile: 196px; --cat-w: calc(var(--cat-tile) + 21px);
+  --side-bottom: calc(var(--strip-h) + var(--map-h) + 66px);
+  --cat-x: calc(var(--side-x) + 2 * var(--side-w));
+  --stats-w: 240px; --rci-w: 104px; --strip-extra: 96px;
+  --dock-w: calc(var(--stats-w) + var(--rci-w) + var(--mayor-w) + 2 * var(--end-gap) + 24px); }
+.side-menu, .side-sub, .side-cat { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 14px;
+  pointer-events: auto; }
+/* The rails: one column of keys. Their lists leave room (--tab-room) over the first key and under the last for the
+   fillets of an open key's tab, which flare up to that far past the key; the menu rail leaves it over its search key
+   too, and 4px more at both ends, so that a tab's fillets there stay clear of the frame's round corners. */
+.side-menu, .side-sub { width: var(--side-w); align-items: center; padding: 0; gap: 0; --cap: 46px; --cap-icon: 30px; }
+.side-menu { flex: none; padding: calc(var(--tab-room) + 4px) 0 4px; }
+/* The three columns stand in one row on the rail's bottom edge, over the other plates (so that a mod menu dropping
+   from the rail's foot is too). The row is as tall as its tallest column, up to the screen; every column runs its full
+   height and starts level at the top, and a list longer than its column scrolls. */
+.side-wrap { position: absolute; z-index: 26; left: var(--side-x); bottom: var(--side-bottom); display: flex; align-items: stretch;
+  max-height: calc(100% - var(--side-top) - var(--side-bottom)); pointer-events: none; }
+.side-col { flex: none; display: flex; flex-direction: column; pointer-events: none; }
+.side-col.sub { width: var(--side-w); }
+.side-col.cat { width: var(--cat-w); }
+.side-sub, .side-cat { flex: 1 1 auto; min-height: 0; }
+/* The catalog is one column of items inside a well that fills the plate and scrolls. */
+.side-cat { --tile-w: var(--cat-tile); }
+.side-head { display: flex; flex: none; }
+/* What stands over and under a scrolling list is stacked over it: a row scrolled out of sight takes no click. */
+.side-head, .side-foot, .cat-head, .cat-foot { position: relative; z-index: 1; }
+/* The menu's search key and the catalog's search field are one height and level at the frame's top. */
+.av-root .side-menu .side-head .k { width: var(--cap); height: 34px; }
+.side-cat .side-head .search { width: auto; height: 34px; flex: 1 1 0; min-width: 0; }
+.side-menu > .side-list, .side-sub > .side-list, .cat-body { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+.side-cat > .cat-body { flex: 1 1 0; }
+.side-menu > .side-list, .side-sub > .side-list { width: 100%; display: flex; flex-direction: column; align-items: center;
+  gap: 6px; padding: var(--tab-room) 0; }
+.side-menu .groove, .side-foot .groove { width: calc(var(--cap) - 8px); height: 2px;
+  background: linear-gradient(rgba(0, 0, 0, 0.5) 50%, rgba(255, 255, 255, 0.1) 50%); }
+.side-menu .key .cap, .side-sub .key .cap { border-radius: 11px; }
+.side-menu .key .pip { top: 4px; right: 4px; width: 6px; height: 6px; }
+.side-foot { flex: none; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; padding-bottom: 8px; }
+.side-mods { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; width: 100%; }
+/* More than three mod keys: small caps, two across. */
+.side-mods.many { --cap: 28px; --cap-icon: 18px; gap: 4px; }
+.side-menu .mod-drop { left: 100%; right: auto; bottom: -14px; }
+.cat-head { display: flex; align-items: baseline; gap: 8px; flex: none; padding: 2px 4px 0; overflow: hidden; }
+.cat-body { padding: 8px; border-radius: 10px; }
+.cat-grid { display: grid; grid-template-columns: repeat(var(--cat-cols), var(--tile-w)); grid-auto-rows: var(--tile-h); gap: var(--tile-gap); }
+.cat-cap { display: block; padding: 2px 2px 4px; font-size: 13px; font-weight: 500; color: var(--label-dim); }
+.cat-sec + .cat-sec { margin-top: 10px; }
+.cat-body .empty, .cat-body .none { grid-column: 1 / -1; font-size: 13px; color: var(--label-dim); }
+.cat-sec ~ .none { display: none; }
+/* The usage hints under the catalog wrap between whole hints (a key and its words), so that none runs past the
+   plate's edge; a hint longer than the plate breaks between its words. */
+.cat-foot { flex: none; padding: 2px 4px 0; }
+.cat-foot .hint { flex-wrap: wrap; column-gap: 8px; row-gap: 3px; white-space: normal; font-size: 11px; line-height: 14px; }
+.cat-foot .hint .hk { gap: 3px; min-width: 0; }
+.cat-foot .hint .hk + .hk { margin-left: 0; }
+.cat-foot .hint .kbd { flex: none; white-space: nowrap; font-size: 10px; padding: 2px 3px; }
+/* The vertical catalog lists its items as slim rows (a small picture, then the name over the cost), so that more of
+   them fit in the card; the wider tiles of the bar's tray stay as they are. */
+.lay-v .side-cat { --tile-h: 46px; --tile-gap: 2px; gap: 4px; padding: var(--tab-room) 5px 5px; }
+.lay-v .cat-body { padding: 3px; }
+.lay-v .cat-head { padding: 0 4px; }
+.lay-v .side-cat .tile { display: grid; grid-template-columns: 38px 1fr; grid-template-rows: auto auto; align-content: center;
+  column-gap: 8px; row-gap: 0; padding: 0 6px; text-align: left; justify-content: start; align-items: center; }
+.lay-v .side-cat .tile .art { grid-row: 1 / 3; width: 38px; height: 38px; margin: 0; border-radius: 8px; }
+.lay-v .side-cat .tile .art.has-art { background-size: 34px 34px; }
+.lay-v .side-cat .tile b { align-self: end; font-size: 12px; line-height: 15px; max-height: 15px; white-space: nowrap; text-overflow: ellipsis; }
+.lay-v .side-cat .tile .cost { align-self: start; margin: 0; font-size: 11px; line-height: 14px; }
+.lay-v .side-cat .tile .kbd { top: 4px; left: auto; right: 5px; }
+
+/* The dock stands on the strip where the bar would, from the map block's right side. */
+.vdock { left: calc(var(--map-w) - 2px); bottom: calc(var(--strip-h) - 2px); height: calc(var(--bar-h) + 2px);
+  min-width: var(--dock-w); display: flex; align-items: center; gap: var(--end-gap); padding: 8px 12px 10px;
+  border-radius: 0 18px 0 0; z-index: 21; }
+/* The strip ends with the dock: the readouts are in the dock, and the radio keeps its keys alone. */
+.lay-v .strip { right: auto; width: calc(var(--map-w) - 2px + var(--dock-w) + var(--strip-extra)); border-radius: 0 14px 0 0; }
+.lay-v .status > .s-mini, .lay-v .strip .radio, .lay-v .s-city span { display: none; }
+.lay-v .status > div { padding: 0 10px; }
+.lay-v .status > .s-city { box-shadow: none; }
+/* The mayor views are part of the footer: they stand on the strip against the dock's right side, and the strip runs on
+   under them. The concave joint is where the view's side leaves the top of the dock. */
+.lay-v .panel { left: calc(var(--map-w) - 2px + var(--dock-w)); right: auto; bottom: calc(var(--strip-h) - 2px);
+  --stand: var(--bar-h); border-radius: 16px 16px 0 0; }
+.lay-v .panel.flush-r::after { display: block; --stand: 0px; }
+.cx-hud.lay-v:not(.v-none) { --strip-extra: calc(var(--panel-w) + var(--fillet) + 14px); }
+.cx-hud.lay-v:not(.v-none) .vdock { border-radius: 0; }
+.cx-hud.lay-v:not(.v-none) .vdock::after { display: none; }
+.lay-v .notes, .lay-v .notes.over-tray { bottom: calc(var(--strip-h) + 14px); }
+.lay-v .notes.over-panel { bottom: calc(var(--strip-h) + var(--panel-h) + 14px); }
+.cx-hud.lay-v.win-open .tutorial { bottom: calc(var(--strip-h) + 14px); }
+/* The mods' left parts and panels stand right of where the catalog opens. */
+.lay-v .cx-slots-left, .lay-v .cx-mod-panels { left: calc(var(--cat-x) + var(--cat-w) + 14px); }
+/* Screens too narrow for a view beside the dock: the view and the notes stand over it. */
+@media (max-width: 1259px) {
+  .lay-v .panel { left: auto; right: 0; bottom: calc(var(--strip-h) + var(--bar-h) - 2px); --stand: 0px; border-radius: 16px 0 0 0; }
+  .lay-v .panel.flush-r::after { display: none; }
+  .cx-hud.lay-v:not(.v-none) { --strip-extra: 96px; }
+  .cx-hud.lay-v:not(.v-none) .vdock { border-radius: 0 18px 0 0; }
+  .lay-v .notes, .lay-v .notes.over-tray { bottom: calc(var(--strip-h) + var(--bar-h) + 14px); }
+  .lay-v .notes.over-panel { bottom: calc(var(--strip-h) + var(--bar-h) + var(--panel-h) + 14px); }
+}
+/* Narrow screens: the strip ends just past the dock, to leave the mayor panel its corner. */
+@media (max-width: 1549px) {
+  .cx-hud.lay-v.v-none { --strip-extra: calc(var(--fillet) + 14px); }
+}
+
+/* Folder tabs. The columns touch, and each has its own shade of the enamel, lighter the deeper it opens. A dark wall
+   stands between touching columns: the right edge of the rail and of the submenu, but not of the frame's last column.
+   The open key of a column (`.tab.on`; while the rail's search is up, the search key) is the tab of the next: its cap
+   keeps its place and its round left corners, but its right side is square and runs on across the rest of the column
+   (--reach) to the column's edge, covering the wall at its row, and its face is the next column's shade and grain with
+   no relief of its own, so the tab and the next column are one surface; concave fillets --br high flare it into the
+   wall over and under the cap. The tab is the key's own cap, so it follows the key wherever it stands or scrolls to.
+   Only the open chain has tabs. One soft shadow falls under the whole frame, so no column shades the one beside it. */
+.lay-v { --lv-1: rgb(30, 36, 47); --lv-2: rgb(45, 53, 68); --lv-3: rgb(62, 72, 91); --wall: rgba(0, 0, 0, 0.5);
+  --br: 8px; --tab-room: calc(var(--br) + 2px);
+  --side-lit: inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 -1px 0 rgba(0, 0, 0, 0.35); }
+.side-wrap { border-radius: 14px; box-shadow: 0 8px 14px -4px rgba(0, 0, 0, 0.45); }
+.side-wrap .side-menu, .side-wrap .side-sub, .side-wrap .side-cat { border-radius: 0; box-shadow: var(--side-lit); }
+.side-wrap .side-menu { background: var(--grain), var(--lv-1); border-radius: 14px 0 0 14px; }
+.side-wrap .side-sub { background: var(--grain), var(--lv-2); }
+.side-wrap .side-cat { background: var(--grain), var(--lv-3); border-radius: 0 14px 14px 0; }
+.side-wrap .side-menu:not(:last-child), .side-wrap .side-sub { box-shadow: var(--side-lit), inset -1px 0 0 var(--wall); }
+.side-wrap .side-menu:last-child { border-radius: 14px; }
+
+/* The tab: the open cap widened by --reach (the room between a centred key and its column's edge) with as much padding
+   on its right, so its icon stays where it was. The search key's head keeps its width, so the rail does not move.
+   A rail key's cap eases only its press, not its relief, so becoming a tab or leaving it (while the rail's search is
+   up) changes the cap at once and leaves no animation running. */
+.side-wrap .key.tab .cap { transition: transform 0.08s; }
+.side-menu, .side-sub { --reach: calc((var(--side-w) - var(--cap)) / 2); }
+.side-wrap .side-menu .key.tab { --tab: var(--lv-2); }
+.side-wrap .side-sub .key.tab, .side-wrap .side-menu .side-head { --tab: var(--lv-3); }
+.side-wrap .side-menu .side-head .k { position: relative; }
+.side-wrap:not(.searching) .key.tab.on .cap, .side-wrap.searching .side-menu .side-head .k {
+  width: calc(var(--cap) + var(--reach)); padding-right: var(--reach);
+  border-top-right-radius: 0; border-bottom-right-radius: 0; background: var(--grain), var(--tab); box-shadow: none; }
+.side-wrap.searching .side-menu .side-head .k { margin-right: calc(-1 * var(--reach)); }
+.side-wrap:not(.searching) .key.tab.on .pip { right: calc(4px + var(--reach)); }
+/* The fillets (::after on the tab: the next column's shade in a --br square at the wall over and under the tab, with a
+   quarter circle cut out), so they move with the tab as it sinks or scrolls. */
+.side-wrap:not(.searching) .key.tab.on .cap::after, .side-wrap.searching .side-menu .side-head .k::after {
+  content: ''; position: absolute; pointer-events: none; right: 0; width: var(--br);
+  top: calc(-1 * var(--br)); bottom: calc(-1 * var(--br));
+  background-image: radial-gradient(circle farthest-corner at 0 0, transparent 69%, var(--tab) 71%),
+    radial-gradient(circle farthest-corner at 0 100%, transparent 69%, var(--tab) 71%);
+  background-repeat: no-repeat, no-repeat; background-size: var(--br) var(--br), var(--br) var(--br);
+  background-position: 0 0, 0 100%; }

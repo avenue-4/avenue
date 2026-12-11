@@ -1,0 +1,29 @@
+[package]
+name = "av-testkit"
+version = "0.1.0"
+edition = "2024"
+# One integration-test binary (tests/it.rs) instead of one per file: each binary links the whole crate.
+autotests = false
+description = "Test facade for the game crates (World, bus helpers, shared fakes); a dev-dependency only"
+license.workspace = true
+repository.workspace = true
+
+# Only crates below av-lib: av-lib and every domain crate take this crate as a dev-dependency, and a
+# dependency on any of them here would compile a second copy of it (docs/ARCHITECTURE-TARGET.md section 9).
+[dependencies]
+framework = { path = "../framework" }
+av-base = { path = "../av-base" }
+graphic = { path = "../graphic" }
+# cIGZSndMgr (av_win::ctrl_mgr), re-exported by api.rs until av_api::gz names it (board note).
+av-win = { path = "../av-win" }
+persist = { path = "../persist", features = ["fakes"] }
+av-scene3d = { path = "../av-scene3d" }
+av-api = { path = "../av-api", features = ["fakes"] }
+av-core = { path = "../av-core" }
+
+[[test]]
+name = "it"
+path = "tests/it.rs"
+
+[lints]
+workspace = true

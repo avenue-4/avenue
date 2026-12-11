@@ -1,0 +1,17 @@
+case = "diff.rosetta_road_hierarchy_commute"
+name = "diff/rosetta_road_hierarchy_commute.lua"
+script = "scenarios/diff/rosetta_road_hierarchy_commute.lua"
+args = ""
+key = "9292132f78f5d283453e9482efb202550b7db74f92a144f5709cc7f5765d1a5c"
+dylib_sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+binary_sha256 = "0d7a18ffee1d2abbdc5f58d364a7ef515b093fb7f85fa09840f8f022a8874224"
+recorded_utc = "2026-12-09T03:56:13Z"
+recorder = "sc4record 0.1"
+runs = 2
+secs = 84
+
+[files]
+"scenarios/diff/rosetta_road_hierarchy_commute.lua" = "2bc5d99e4440618fdbf6570c77d19532e28e289efa743303db9bdc897b0bf431"
+"scenarios/lua/catalog.lua" = "ed16272720cace1b6a299ca4f406848442ec3815c720a48c696fcc6bef559080"
+"scenarios/lua/play.lua" = "2eff56159e7f7b4daf74a9b9485f212765ee1087acb35d88e69fb064230bfbe1"
+"scenarios/lua/prelude.lua" = "c01673eef19cfe29467562e4d32f2c271170ae3629d8be2877ed47fb125943c5"

@@ -1,0 +1,161 @@
+{
+  "delete_in": {
+    "fields": [
+      "delete_secret",
+      "install_id"
+    ],
+    "required": [
+      "delete_secret",
+      "install_id"
+    ]
+  },
+  "engine_signatures": [
+    {
+      "gate": {},
+      "message": "avenue-engine-update\nversion=0.2.0\ntarget=macos-aarch64\nsha256=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n",
+      "public_key": "ea4a6c63e29c520abef5507b132ec5f9954776aebebe7b92421eea691446d22c",
+      "seed": "0707070707070707070707070707070707070707070707070707070707070707",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "signature": "1851ff2da7a4f1db57ce4f99bae962e0c30af305062a0d8660fefb0e0b602d7f7a5a60ebf2b37bbe4121a0851fe628500a3e9f575ef3664791b9c449792f4706",
+      "target": "macos-aarch64",
+      "version": "0.2.0"
+    },
+    {
+      "gate": {
+        "breaking_changes": [
+          "Removed legacy API",
+          "New save format"
+        ],
+        "min_launcher_version": "0.3.0",
+        "mod_api_line": "2.0",
+        "required_capabilities": [
+          "shaders"
+        ]
+      },
+      "message": "avenue-engine-update\nversion=0.3.0\ntarget=windows-x86_64\nsha256=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\nmod_api_line=2.0\nmin_launcher_version=0.3.0\nbreaking_change=Removed legacy API\nbreaking_change=New save format\nrequired_capability=shaders\n",
+      "public_key": "ea4a6c63e29c520abef5507b132ec5f9954776aebebe7b92421eea691446d22c",
+      "seed": "0707070707070707070707070707070707070707070707070707070707070707",
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "signature": "d9eecb51121b477fc95f22d09b36e45e72ef28c20e487576e3b36f77b90a58ab88629f403168e7cce88a95ad8581482ea8e1ef0162af5923ed2f9b40f12f6308",
+      "target": "windows-x86_64",
+      "version": "0.3.0"
+    }
+  ],
+  "error_report_in": {
+    "fields": [
+      "arch",
+      "created_at",
+      "delete_key_sha256",
+      "engine_version",
+      "exit_code",
+      "install_id",
+      "kind",
+      "launcher_version",
+      "log_tail",
+      "message",
+      "mods",
+      "os",
+      "report_id",
+      "signal"
+    ],
+    "required": [
+      "arch",
+      "created_at",
+      "install_id",
+      "kind",
+      "launcher_version",
+      "message",
+      "os",
+      "report_id"
+    ]
+  },
+  "mod_summary": {
+    "api": "1.0",
+    "audit_status": "unverified",
+    "authors": [
+      "alice"
+    ],
+    "breaks_original_saves": false,
+    "capabilities": [
+      "ui"
+    ],
+    "category": "interface",
+    "compatibility_reason": null,
+    "conflicts": [
+      "old_roads"
+    ],
+    "cover_url": null,
+    "created_at": "2026-12-01T10:00:00Z",
+    "creator": {
+      "avatar_url": null,
+      "display_name": "Alice",
+      "is_verified_creator": false,
+      "profile_url": "https://mods.example/u/alice",
+      "username": "alice"
+    },
+    "curation_status": "creator_published",
+    "dependencies": [
+      {
+        "id": "lib",
+        "settings": {
+          "some_fix": true
+        },
+        "version": "^1.2"
+      }
+    ],
+    "download_url": "https://mods.example/api/v1/mods/city-lens/versions/0.1.0/download",
+    "downloads": 3,
+    "featured": false,
+    "format": "avenue",
+    "good_code_quality": false,
+    "icon_url": null,
+    "id": "city_lens",
+    "immutable": true,
+    "install_uri": "avenue://install/city-lens/0.1.0",
+    "is_fork": false,
+    "kind": "content",
+    "latest_version": "0.1.0",
+    "license": "MIT",
+    "lifecycle_status": "active",
+    "likes": 1,
+    "name": "City Lens",
+    "open_source": false,
+    "original_author": "",
+    "page_url": "https://mods.example/mods/city-lens",
+    "project_id": 7,
+    "quality_score": 0,
+    "readme_locales": [],
+    "revoked": false,
+    "runtime": "Content",
+    "security_warning": "Unverified Mod: This mod version has not been audited by the Avenue security team. Review the creator profile and SHA-256 checksum, and install at your own risk.",
+    "sha256": "abababababababababababababababababababababababababababababababab",
+    "size_bytes": 1234,
+    "slug": "city-lens",
+    "source_repo_url": null,
+    "source_url": "",
+    "status": "unverified",
+    "summary": "A HUD lens.",
+    "tags": [
+      "ui",
+      "hud"
+    ],
+    "type": "interface",
+    "updated_at": "2026-12-01T10:00:00Z",
+    "upstream_repo_url": null,
+    "url": "https://mods.example/api/v1/mods/city-lens",
+    "verified": false
+  },
+  "revoked": {
+    "count": 1,
+    "revoked": [
+      {
+        "mod_id": "city_lens",
+        "reason": "malware",
+        "sha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+        "slug": "city-lens",
+        "version": "0.1.0",
+        "withdrawn_at": "2026-12-02T00:00:00Z"
+      }
+    ]
+  }
+}

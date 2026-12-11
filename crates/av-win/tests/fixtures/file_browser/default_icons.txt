@@ -1,0 +1,190 @@
+# cGZWinFileBrowser::CreateDefaultIcon (GZWinFileBrowser.cpp:1397):
+# the cIGZBuffer calls of each IconType, read off the original switch
+# (every Lock succeeding). Colours are MakeFillColor(r, g, b) as #rrggbb.
+# kind op args...
+0 Lock 0x8001
+0 FillAll #ff00ff
+0 Unlock 0x8001
+0 SetTransparency #ff00ff
+0 Lock 0x8001
+0 Fill #fff890 1 4 16 15
+0 Unlock 0x8001
+0 Lock 0x8004
+0 Line 1 4 15 4 #000000 1
+0 Line 1 5 1 14 #000000 1
+0 Line 2 14 15 14 #000000 1
+0 Line 15 5 15 13 #000000 1
+0 Line 3 3 8 3 #fff890 1
+0 Line 3 2 8 2 #000000 1
+0 Line 2 3 2 4 #000000 1
+0 Line 9 3 9 4 #000000 1
+0 Line 6 6 6 12 #000000 1
+0 Line 7 12 12 12 #000000 1
+0 Line 5 7 7 7 #000000 1
+0 Line 4 8 8 8 #000000 1
+0 Unlock 0x8004
+1 Lock 0x8001
+1 FillAll #ff00ff
+1 Unlock 0x8001
+1 SetTransparency #ff00ff
+1 Lock 0x8001
+1 Fill #fff890 1 4 16 15
+1 Unlock 0x8001
+1 Lock 0x8004
+1 Line 1 4 15 4 #000000 1
+1 Line 1 5 1 14 #000000 1
+1 Line 2 14 15 14 #000000 1
+1 Line 15 5 15 13 #000000 1
+1 Line 3 3 8 3 #fff890 1
+1 Line 3 2 8 2 #000000 1
+1 Line 2 3 2 4 #000000 1
+1 Line 9 3 9 4 #000000 1
+1 Unlock 0x8004
+2 Lock 0x8001
+2 FillAll #ff00ff
+2 Unlock 0x8001
+2 SetTransparency #ff00ff
+2 Lock 0x8001
+2 Fill #ffffff 4 2 14 15
+2 Unlock 0x8001
+2 Lock 0x8004
+2 Line 3 16 15 16 #000000 1
+2 Line 15 15 15 4 #000000 1
+2 Line 12 4 14 4 #000000 1
+2 Line 4 15 14 15 #bfb8bf 1
+2 Line 14 14 14 5 #bfb8bf 1
+2 Line 12 2 12 3 #bfb8bf 1
+2 Line 3 2 3 15 #7f787f 1
+2 Line 3 1 11 1 #7f787f 1
+2 Line 12 1 14 3 #7f787f 1
+2 Unlock 0x8004
+3 Lock 0x8001
+3 FillAll #ff00ff
+3 Unlock 0x8001
+3 SetTransparency #ff00ff
+3 Lock 0x8001
+3 Fill #afb0af 3 5 15 11
+3 Unlock 0x8001
+3 Lock 0x8004
+3 Line 2 12 14 12 #000000 1
+3 Line 15 11 15 11 #000000 1
+3 Line 16 10 16 5 #000000 1
+3 Line 3 4 15 4 #707070 1
+3 Line 15 5 15 10 #707070 1
+3 Line 2 11 14 11 #707070 1
+3 Line 1 6 1 11 #707070 1
+3 Line 2 5 2 5 #707070 1
+3 Line 3 9 12 9 #707070 1
+3 Line 2 6 13 6 #ffffff 1
+3 Line 3 10 12 10 #ffffff 1
+3 Line 14 6 14 10 #909090 1
+3 Line 2 7 2 10 #d0d0d0 1
+3 Line 11 7 11 7 #00c800 1
+3 Line 12 7 12 7 #007800 1
+3 Unlock 0x8004
+4 Lock 0x8001
+4 FillAll #ff00ff
+4 Unlock 0x8001
+4 SetTransparency #ff00ff
+4 Lock 0x8001
+4 Fill #afb0af 3 3 15 9
+4 Unlock 0x8001
+4 Lock 0x8004
+4 Line 2 10 14 10 #000000 1
+4 Line 15 9 15 9 #000000 1
+4 Line 16 9 16 3 #000000 1
+4 Line 3 2 15 2 #707070 1
+4 Line 15 3 15 8 #707070 1
+4 Line 2 9 14 9 #707070 1
+4 Line 1 4 1 9 #707070 1
+4 Line 2 3 2 3 #707070 1
+4 Line 3 7 12 7 #707070 1
+4 Line 2 4 13 4 #ffffff 1
+4 Line 3 8 12 8 #ffffff 1
+4 Line 14 4 14 8 #909090 1
+4 Line 2 5 2 8 #d0d0d0 1
+4 Line 11 5 11 5 #00c800 1
+4 Line 12 5 12 5 #007800 1
+4 Line 8 10 9 10 #000000 1
+4 Line 9 11 9 11 #000000 1
+4 Line 1 13 6 13 #000000 1
+4 Line 11 13 16 13 #000000 1
+4 Line 7 14 9 14 #000000 1
+4 Line 10 12 10 14 #000000 1
+4 Line 8 11 8 11 #bfb8bf 1
+4 Line 1 12 6 12 #bfb8bf 1
+4 Line 11 12 16 12 #bfb8bf 1
+4 Line 7 12 8 12 #007800 1
+4 Line 9 12 9 13 #007800 1
+4 Line 7 13 7 13 #ffff00 1
+4 Unlock 0x8004
+5 Lock 0x8001
+5 FillAll #ff00ff
+5 Unlock 0x8001
+5 SetTransparency #ff00ff
+5 Lock 0x8004
+5 Line 2 15 14 15 #000000 1
+5 Line 15 14 15 14 #000000 1
+5 Line 16 13 16 10 #000000 1
+5 Line 2 9 15 9 #707070 1
+5 Line 15 10 15 13 #707070 1
+5 Line 2 14 14 14 #707070 1
+5 Line 1 10 1 14 #707070 1
+5 Line 3 12 12 12 #707070 1
+5 Line 3 10 13 10 #ffffff 1
+5 Line 2 10 2 13 #ffffff 1
+5 Line 5 13 12 13 #ffffff 1
+5 Line 14 10 14 13 #909090 1
+5 Line 3 11 12 11 #afafaf 1
+5 Line 13 11 13 13 #afafaf 1
+5 Line 3 13 3 13 #00f800 1
+5 Line 4 13 4 13 #007800 1
+5 Unlock 0x8004
+5 Lock 0x8200
+5 Circle 4 1 16 13 #000000 1
+5 Unlock 0x8200
+5 Lock 0x8100
+5 Ellipse 5 2 15 12 #bfbfbf
+5 Unlock 0x8100
+5 Lock 0x8004
+5 Line 10 7 10 7 #ff00ff 1
+5 Line 9 7 9 7 #000000 1
+5 Line 10 6 10 6 #000000 1
+5 Line 11 7 11 7 #000000 1
+5 Line 10 8 10 8 #000000 1
+5 Unlock 0x8004
+6 Lock 0x8001
+6 FillAll #ff00ff
+6 Unlock 0x8001
+6 SetTransparency #ff00ff
+6 Lock 0x8004
+6 Line 2 15 14 15 #000000 1
+6 Line 15 14 15 14 #000000 1
+6 Line 16 13 16 10 #000000 1
+6 Line 2 9 15 9 #707070 1
+6 Line 15 10 15 13 #707070 1
+6 Line 2 14 14 14 #707070 1
+6 Line 1 10 1 14 #707070 1
+6 Line 3 12 12 12 #707070 1
+6 Line 3 10 13 10 #ffffff 1
+6 Line 2 10 2 13 #ffffff 1
+6 Line 5 13 12 13 #ffffff 1
+6 Line 14 10 14 13 #909090 1
+6 Line 3 11 12 11 #afafaf 1
+6 Line 13 11 13 13 #afafaf 1
+6 Line 3 13 3 13 #00f800 1
+6 Line 4 13 4 13 #007800 1
+6 Line 9 2 9 8 #707070 1
+6 Line 10 1 15 1 #707070 1
+6 Line 16 2 16 8 #000000 1
+6 Line 10 9 15 9 #000000 1
+6 Line 10 6 15 6 #afb0af 1
+6 Line 10 7 10 8 #afb0af 1
+6 Line 15 7 15 8 #afb0af 1
+6 Line 11 7 14 7 #7f787f 1
+6 Line 11 7 14 7 #7f787f 1
+6 Line 11 8 11 8 #7f787f 1
+6 Line 14 8 14 8 #7f787f 1
+6 Line 12 8 12 8 #000000 1
+6 Line 15 4 15 4 #000000 1
+6 Unlock 0x8004

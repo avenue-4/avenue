@@ -1,0 +1,28 @@
+<!-- The strip along the bottom edge, the base of the console: speed, date and city, the news, the radio. On narrow
+     screens the funds, population and rating move here from the key bar (`.s-mini`). Mods add readouts to the
+     status well (slot `status-strip`) and small keys before the message log (slot `toolbar`); their own keys stand
+     on the key bar. Before the city is founded there is no news to tell: the ticker's place stays empty. -->
+<footer class="strip">
+  <div class="sel speed">
+    <button av-for="s in [0, 1, 2, 3]" class:on="speed == s" data-speed="{{ s }}" title="{{ ['Pause', 'Slow', 'Medium speed', 'Fast'][s] }}"
+            on:click="call('sim.setSpeed', s)"><av-icon name="{{ ['pause', 'play', 'fast', 'faster'][s] }}" size="16" color="{{ speed == s ? 'var(--lamp)' : 'var(--label-dim)' }}"/></button>
+  </div>
+  <div class="status well">
+    <div class="s-date" title="Date"><av-icon name="calendar" size="15" color="var(--label-dim)"/><b class="num">{{ date.label }}</b></div>
+    <div class="s-city"><b>{{ city.name }}</b><span av-if="region.name">{{ region.name }} region</span></div>
+    <div class="s-mini" av-if="(city.established || city.mode != 'god')" title="Funds, population and mayor rating"><b class="num">{{ funds.balance | money }}</b><span class="num">{{ city.population | int }} Sims</span><av-cx-segs value="{{ city.rating }}"/></div>
+    <av-slot name="status-strip"/>
+  </div>
+  <div class="news well" av-if="(city.established || city.mode != 'god')">
+    <div class="ticker">
+      <div av-for="n in news" class:bad="n.urgent"><span class="lamp" class:bad="n.urgent" class:good="n.good && !n.urgent"></span>{{ n.title }}</div>
+      <div av-if="news.length == 0" class="dim">No news</div>
+    </div>
+  </div>
+  <span class="grow" av-if="!(city.established || city.mode != 'god')"></span>
+  <div class="cx-mod-tools"><av-slot name="toolbar"/></div>
+  <av-cx-k av-if="(city.established || city.mode != 'god')" icon="menu" title="Message log: the news and the advisors' briefings" size="15" key="message-log" class:on="local.view == 'advisors'" on:click="set('view', local.view == 'advisors' ? null : 'advisors')"/>
+  <div class="radio well" av-if="radio.station"><av-icon name="note" size="15" color="var(--lamp)"/><b>{{ radio.station }}</b><span>{{ radio.track }}</span></div>
+  <av-cx-k icon="{{ radio.playing ? 'pause' : 'play' }}" title="{{ radio.playing ? 'Pause radio' : 'Play radio' }}" size="13" key="radio-toggle" on:click="call('game.command', 'radioToggle')"/>
+  <av-cx-k icon="next" title="Next track" size="13" key="radio-next" on:click="call('game.command', 'radioNext')"/>
+</footer>

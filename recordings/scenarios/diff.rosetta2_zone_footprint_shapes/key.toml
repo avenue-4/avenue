@@ -1,0 +1,17 @@
+case = "diff.rosetta2_zone_footprint_shapes"
+name = "diff/rosetta2_zone_footprint_shapes.lua"
+script = "scenarios/diff/rosetta2_zone_footprint_shapes.lua"
+args = ""
+key = "ae728ab7736ee89cfc5488a33ee98bdeacb9a572aaabeba91d89a783914e5c2c"
+dylib_sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+binary_sha256 = "0d7a18ffee1d2abbdc5f58d364a7ef515b093fb7f85fa09840f8f022a8874224"
+recorded_utc = "2026-12-09T03:41:24Z"
+recorder = "sc4record 0.1"
+runs = 2
+secs = 49
+
+[files]
+"scenarios/diff/rosetta2_zone_footprint_shapes.lua" = "5795a77b8ade6d5a1bd11fcde2db7d14c9e16aa8555d3944f935ba05e425fe2e"
+"scenarios/lua/catalog.lua" = "ed16272720cace1b6a299ca4f406848442ec3815c720a48c696fcc6bef559080"
+"scenarios/lua/play.lua" = "2eff56159e7f7b4daf74a9b9485f212765ee1087acb35d88e69fb064230bfbe1"
+"scenarios/lua/prelude.lua" = "c01673eef19cfe29467562e4d32f2c271170ae3629d8be2877ed47fb125943c5"

@@ -1,0 +1,27 @@
+<!-- The right pill: the city at a glance and the demand bars. -->
+<div class="av-shape av-city-dock">
+  <div class="av-fillet av-fillet-left"></div>
+  <div class="av-stats">
+    <div class="av-rating">
+      <span class="av-lbl">Mayor rating</span>
+      <div class="av-meter"><div class="av-meter-fill" style="width: {{ city.rating }}%"></div></div>
+    </div>
+    <div class="av-kv"><span>Funds</span><b>{{ funds.balance | money }}</b></div>
+    <div class="av-kv"><span>Monthly</span><b class:neg="funds.monthlyNet < 0">{{ funds.monthlyNet | signed }}</b></div>
+    <div class="av-kv"><span>Population</span><b>{{ city.population | int }}</b></div>
+  </div>
+  <div class="av-well av-rci">
+    <div class="av-rci-col av-res">
+      <div class="av-rci-track"><div class="av-rci-fill" class:neg="rci.residential < 0" style="height: {{ (rci.residential < 0 ? 0 - rci.residential : rci.residential) * 50 | int }}%"></div><div class="av-rci-mid"></div></div>
+      <span class="av-lbl">R</span>
+    </div>
+    <div class="av-rci-col av-com">
+      <div class="av-rci-track"><div class="av-rci-fill" class:neg="rci.commercial < 0" style="height: {{ (rci.commercial < 0 ? 0 - rci.commercial : rci.commercial) * 50 | int }}%"></div><div class="av-rci-mid"></div></div>
+      <span class="av-lbl">C</span>
+    </div>
+    <div class="av-rci-col av-ind">
+      <div class="av-rci-track"><div class="av-rci-fill" class:neg="rci.industrial < 0" style="height: {{ (rci.industrial < 0 ? 0 - rci.industrial : rci.industrial) * 50 | int }}%"></div><div class="av-rci-mid"></div></div>
+      <span class="av-lbl">I</span>
+    </div>
+  </div>
+</div>

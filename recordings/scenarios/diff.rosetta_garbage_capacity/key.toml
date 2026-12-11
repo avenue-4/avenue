@@ -1,0 +1,17 @@
+case = "diff.rosetta_garbage_capacity"
+name = "diff/rosetta_garbage_capacity.lua"
+script = "scenarios/diff/rosetta_garbage_capacity.lua"
+args = ""
+key = "a992628080931171569cff2541d14602de2338ac7fcb59128eeac45162d446fe"
+dylib_sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+binary_sha256 = "0d7a18ffee1d2abbdc5f58d364a7ef515b093fb7f85fa09840f8f022a8874224"
+recorded_utc = "2026-12-09T03:49:29Z"
+recorder = "sc4record 0.1"
+runs = 2
+secs = 88
+
+[files]
+"scenarios/diff/rosetta_garbage_capacity.lua" = "7163e8900550cbf68c7d34c042de63bca09e2582871a32041a466941d554811e"
+"scenarios/lua/catalog.lua" = "ed16272720cace1b6a299ca4f406848442ec3815c720a48c696fcc6bef559080"
+"scenarios/lua/play.lua" = "2eff56159e7f7b4daf74a9b9485f212765ee1087acb35d88e69fb064230bfbe1"
+"scenarios/lua/prelude.lua" = "c01673eef19cfe29467562e4d32f2c271170ae3629d8be2877ed47fb125943c5"

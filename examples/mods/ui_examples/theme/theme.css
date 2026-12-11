@@ -1,0 +1,25 @@
+/* Restyles one part of the default theme without copying it: the toasts become enamel plates, like the strip, with a
+   lit amber lamp instead of frosted glass. Only these rules change; everything else still comes from the default
+   theme. */
+.cx-toasts .toast.slab {
+  height: 46px;
+  padding: 0 22px 0 14px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  background: var(--grain), linear-gradient(var(--mat), var(--mat-low));
+  box-shadow: inset 0 1px 0 var(--edge), inset 0 -1px 0 rgba(0, 0, 0, 0.45), 0 10px 22px rgba(0, 0, 0, 0.45);
+}
+.cx-toasts .toast .lamp {
+  width: 10px;
+  height: 10px;
+  background: radial-gradient(circle at 40% 35%, #fff4d8, var(--lamp) 60%);
+  box-shadow: 0 0 7px var(--lamp-glow);
+}
+
+/* The Quick key takes room on the key bar, next to the code mod's two keys: below 2000 px the readouts move to the
+   strip, as the default theme does for its own narrow screens. */
+@media (max-width: 1999px) {
+  .cx-city .bar .stats { display: none; }
+  .cx-city .status > .s-mini { display: flex; }
+}

@@ -1,0 +1,55 @@
+# Cases the port skips before running them (crates/sc4test/src/runner.rs): `<pattern> <reason>`,
+# the pattern a substring of the case name or of the file path. A case of a whole script (no
+# run_family), named by its full name, still runs with the script, since the cases after it start
+# from the state it leaves: only its verdict becomes the skip ("it passed: its line can go" once it
+# passes). Only game bugs already filed; remove a line when its bug is fixed.
+
+# The triage of stage 1 (2026-11-18, original runs in scenarios/evidence/original-stage1/) found the
+# rest of the old skips here were expectations the original does not meet either (B0277, B0279,
+# B0291-B0297, B0274): the scenarios now expect the original's behaviour and those cases pass.
+# T5 (cSC4BuildingOccupant never installed) is fixed; the zone tools pass.
+
+# Exact values against the original's recording (scenarios/evidence/original-snapshots/, prelude
+# compare_original; 2026-11-18, one port run against two original runs): the bug of the first
+# difference, B0312 (two port runs differed) is fixed; B0330 where they still can (RI_wind_adj_none_none_high_ordinances). Exact matches: city.Rfirst_coal_adj_pump_none_low_hightax, kensington.*.
+# 2026-11-19 (fix/sim-month1b): the e2e dylib moves its clock only on the game's own reads since
+# cff3368c, which changes the original's schedule; the recordings of the city.* lines marked B0438
+# and of city.Rfirst_coal_adj_pump_none_low_hightax (still an exact match) were made again with it.
+# The other recordings predate it.
+cities.Fulham B0318: 140 of 1217 values differ from the original's recording; first m02 funds: port 19797, original 19796
+cities.Kensington B0318 B0315: 170 of 1878 values differ from the original's recording; first m04 pop: port 7809, original 7813
+cities.Spandau B0314: 644 of 1865 values differ from the original's recording; first m00 occupants: port 13043, original 13044
+cities.Tegel B0319: 525 of 1850 values differ from the original's recording; first m02 eq: port 58.3368874, original 58.4084663
+city.Ifirst_gas_late_pump_normal_high_hightax B0316: 10 of 1531 values differ from the original's recording (134 before B0324's fix); first m07 occupants: port 1834, original 1830; m09.. landvalue 39 vs 25
+city.RI_coal_line_pump_early_medium_hightax B0315: 76 of 1521 values differ from the original's recording; first m01 funds: port 478171, original 478166
+city.RI_gas_late_late_normal_medium_ordinances B0315: 604 of 1566 values differ from the original's recording; first m07 dCs1: port -30, original -28
+city.Rfirst_coal_line_tower_normal_high_sane B0315: 727 of 1628 values differ from the original's recording; first m04 dID: port -115, original -128
+city.noR_coal_adj_late_early_high_ordinances B0315: 645 of 1625 values differ from the original's recording; first m01 funds: port 465164, original 465159
+city.noR_coal_line_none_normal_low_hightax B0315: 429 of 1506 values differ from the original's recording; first m01 funds: port 481058, original 481051
+city.noR_gas_late_tower_none_medium_sane B0315: 477 of 1541 values differ from the original's recording; first m07 funds: port 479998, original 480001
+city.noR_wind_adj_pump_normal_medium_sane B0315: 631 of 1586 values differ from the original's recording; first m01 funds: port 487976, original 487973
+
+# 2026-12-05: B0438, B0330 and B0317 are fixed; run again after B0475's fix (fix/sim): the cases that now match
+# lost their lines, these still differ, each from its own first value (month 9-21): B0476 until each is drilled.
+# city.broke_overspend runs ~620 s alone, over the runner's 300 s case timeout (--timeout).
+city.canon B0476: 705 of 2501 values differ from the original's recording; first snap.m11.funds: port 475622, original 475626..475632
+city.broke_zero_tax B0476: 989 of 2491 values differ from the original's recording; first snap.m09.eq: port 18.9663391, original 18.9002323
+city.broke_overspend B0476: 486 of 2774 values differ from the original's recording; first snap.m21.month_expense: port 10648, original 10678..10679
+city.Ifirst_coal_adj_none_normal_medium_sane B0476: 280 of 1544 values differ from the original's recording; first snap.m12.eq: port 23.079155, original 23.1266747..23.9000206
+city.Rfirst_coal_adj_tower_normal_medium_ordinances B0476: 466 of 1607 values differ from the original's recording; first snap.m11.funds: port 470932, original 470920
+city.Rfirst_wind_adj_late_early_low_sane B0476: 358 of 1580 values differ from the original's recording; first snap.m12.funds: port 469280, original 469278
+
+# Fixture generator for the ORIGINAL (scenarios/fixtures/README.md): builds and saves a big city, ~10 game years; not a test.
+fixtures/ generator of the big test city, run on the original only
+
+# save -> reload -> save (check_invariants{save=true}): compared as object graphs without the writer's addresses
+# (sc4test.save_records_diff), the reloaded city's save still differs from the one it was loaded from. Part of it is
+# the original's own load (B0566 and parts of the others, settled with the original's resave of the big city); the
+# port-only part is subway/building occupants, demand, lot developer, regional record, residential, helicopters.
+regress/mega_16_mixed_use_metropolis.lua B0567 B0568 B0569: save -> reload -> save, 51 differences (39 classes in their own bytes)
+regress/mega_25_giant_city_save_reload_soak.lua B0567 B0568 B0569: save -> reload -> save, 54 differences (32 records/classes in their own bytes)
+
+# 2026-12-06 (B0644, wontfix vs original, owner rule heap order -> creation order): the original ticks its
+# animations in a pointer-hashed set; the port walks them in registration order, so the construction random chain
+# is one draw apart from step 261 and one construction crew has a pedestrian fewer at m6.
+hunt_sim_commute_insert.day3 B0644: 1 of 528 values differ from the original's recording; first snap.m6.occupants: port 1694, original 1696 (animation tick order)

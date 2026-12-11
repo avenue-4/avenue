@@ -1,0 +1,9 @@
+<!-- <av-cx-sel options="{{ [{ value, label, icon, title }] }}" value="{{ expr }}" call="sim.setSpeed"/> or local="tab":
+     a selector. The chosen position is the raised, lit pad. A choice either calls the game (`call`) or sets the UI's
+     own state (`local`). -->
+<div class="sel">
+  <button av-for="o in props.options" av-if="props.call" class:on="o.value == props.value" title="{{ o.title || o.label }}"
+          data-value="{{ o.value }}" on:click="call(props.call, o.value)"><av-icon av-if="o.icon" name="{{ o.icon }}" size="{{ props.size || 16 }}" color="{{ o.value == props.value ? 'var(--lamp)' : 'var(--label-dim)' }}"/><span av-if="o.label">{{ o.label }}</span></button>
+  <button av-for="o in props.options" av-if="props.local" class:on="o.value == props.value" title="{{ o.title || o.label }}"
+          data-value="{{ o.value }}" on:click="set(props.local, o.value)"><av-icon av-if="o.icon" name="{{ o.icon }}" size="{{ props.size || 16 }}" color="{{ o.value == props.value ? 'var(--lamp)' : 'var(--label-dim)' }}"/><span av-if="o.label">{{ o.label }}</span></button>
+</div>

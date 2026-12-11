@@ -1,0 +1,84 @@
+[package]
+name = "avenue-launcher"
+version = "0.0.1"
+description = "Avenue Launcher: picks the game data, mods, profile and display options, then starts the engine"
+edition = "2024"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/avenue-4/avenue"
+homepage = "https://avenue4.dev"
+publish = false
+
+# Standalone: the launcher is not a member of the root workspace and builds with its own lock file.
+[workspace]
+
+[lib]
+name = "avenue_launcher_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Same majors as crates/av-mods, so the files it writes are byte-for-byte what the engine writes.
+toml = "1"
+semver = "1"
+dirs = "6"
+zip = { version = "9", default-features = false, features = ["deflate"] }
+# The Avenue registry client (`registry.rs`): the OS TLS stack (Security.framework / SChannel / OpenSSL), no
+# bundled crypto provider. reqwest 0.13 is already in the tree through Tauri.
+reqwest = { version = "0.13", default-features = false, features = ["native-tls", "json", "query"] }
+sha2 = "0.11"
+hex = "0.4"
+# Random ids of error reports (`error_reports.rs`); already in the tree through Tauri.
+uuid = { version = "1", features = ["v4"] }
+# Launcher self-update (`updates.rs`): signed (minisign) bundles, verified against the public key compiled in.
+# The OS TLS stack, like reqwest above.
+tauri-plugin-updater = { version = "2", default-features = false, features = ["native-tls", "zip"] }
+# Engine updates (`updates.rs`): the manifest's ed25519 signature, against the public key compiled in.
+ed25519-dalek = "2"
+# Native mod builds (`native_build/`): the signed source package is a gzip'd tar, and the extracted tree is walked
+# again to refuse links. All three are already in the tree.
+tar = { version = "0.4", default-features = false }
+flate2 = "1"
+walkdir = "2"
+
+[target.'cfg(unix)'.dependencies]
+# Process groups and `kill` for cancelling a native build (`native_build/job.rs`), `O_NOFOLLOW` for extraction.
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+# The MSVC linker discovery rustc itself uses (vswhere, the VS setup API, the registry): `native_build/toolchain.rs`.
+find-msvc-tools = "0.1"
+# Job Objects so cancelling a native build ends cargo and every process it started (`native_build/job.rs`).
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_JobObjects",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Threading",
+] }
+
+[features]
+# Lets integration tests reach local plain-HTTP mock hosts (the registry and the engine release host) in every
+# profile. Never enabled in shipped builds.
+test-http = []
+# Swaps the mod signing keys compiled in (`AVENUE_MOD_PUBKEYS`) for the public key of the fixed test seed, so the
+# integration tests can sign source packages. Never enabled in shipped builds.
+test-keys = []
+
+[dev-dependencies]
+# The integration tests (`tests/`) build the library with `test-http`, so none of them is skipped in a release-mode
+# test run; dev-dependencies never reach a shipped build.
+avenue-launcher = { path = ".", features = ["test-http", "test-keys"] }
+# A loopback HTTPS server for the redirect tests; already in the tree through reqwest.
+native-tls = "0.2"
+
+[profile.release]
+strip = true
+lto = "thin"

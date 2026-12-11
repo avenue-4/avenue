@@ -1,0 +1,38 @@
+2026-12-08T05:42:18Z	diff.bulldoze_and_rezone_redevelopment	b0964bf1d0a122e3774e9ba729c05c8449ee65681112713f59bd1cda3a7d4f1f	fail	0	1	setup error (rc 2): 
+2026-12-08T05:43:02Z	diff.bulldoze_and_rezone_redevelopment	b0964bf1d0a122e3774e9ba729c05c8449ee65681112713f59bd1cda3a7d4f1f	fail	0	1	setup error (rc 2): 
+2026-12-08T05:45:00Z	diff.bulldoze_and_rezone_redevelopment	b0964bf1d0a122e3774e9ba729c05c8449ee65681112713f59bd1cda3a7d4f1f	ok	65	2	
+2026-12-08T05:46:02Z	diff.civic_funding_strike_and_recovery	c380642b3be8cd640c116ef4bdc1d69bc22e6491c3e9fc8b8d8b6e9ca4c420bc	ok	61	2	
+2026-12-08T05:46:56Z	diff.multi_network_bridge_and_tunnel_commute	117504301c0615ee9260e937856624754469e87b0b41168742d848f23ae3ffdc	ok	53	2	
+2026-12-08T05:47:53Z	diff.neighbor_deal_water_power_and_garbage	7e1c857cc27819fc49475a46083d092b943508433b9e825d1a6dd80e97ce6cb2	ok	57	2	
+2026-12-08T05:48:43Z	diff.ordinance_and_tax_budget_cycle	6de81abb940ec31fb581540917bfc0cfa463ed158a4a3b24d421ece464614694	ok	50	2	
+2026-12-09T03:26:11Z	diff.rosetta2_city_budget_deficit_recovery	03820f7d4e160343d9412bd8b2879e83ce003133cab84859ba28ee54f84fa251	fail	0	1	setup error (rc 2): 
+2026-12-09T03:28:15Z	diff.rosetta2_city_budget_deficit_recovery	03820f7d4e160343d9412bd8b2879e83ce003133cab84859ba28ee54f84fa251	ok	60	2	
+2026-12-09T03:29:18Z	diff.rosetta2_demand_cap_relief	e6e74393a4f6d0d54f6ecaf26b6028e26802cc7e1135ca2b83ab9eb869bb317a	ok	62	2	
+2026-12-09T03:30:09Z	diff.rosetta2_diagonal_network_costs	596bbd4c23ef94d43ec812c532fbc6a0455a5c45cbad89716e997f612351e4a0	ok	51	2	
+2026-12-09T03:31:19Z	diff.rosetta2_education_tier_stack	e8c820dc0e6ab2e3783736ebca3311cfdd4ec5565ec3e0e55ebe390b6a769495	ok	70	2	
+2026-12-09T03:32:00Z	diff.rosetta2_ferry_and_waterfront_plop	8e6de79b0eb49aa631d8eba6bbe6ddf1807a2c87b1917cdf80d6485b5daa7c1f	ok	41	2	
+2026-12-09T03:32:58Z	diff.rosetta2_freight_rail_and_depot	bec274fcb5704a3c684555e9960a51536e256714129c0d649ac9667c101846cc	ok	57	2	
+2026-12-09T03:33:58Z	diff.rosetta2_health_clinic_vs_hospital	e2be918df3673d86857044d667005576133fe19ea2330add209c0d80faf5898b	ok	59	2	
+2026-12-09T03:34:56Z	diff.rosetta2_ordinance_revenue_vs_cost	5c80e9a185c46cc0045e860d731ff4dfb30d1dddd83fac42a6fea445d2de6e35	ok	57	2	
+2026-12-09T03:35:49Z	diff.rosetta2_police_fire_coverage_radius	b2fe48b20fcae8bb948e57dfe6437247c8fe06898599c00edf52f9026d7b9c9d	ok	53	2	
+2026-12-09T03:36:46Z	diff.rosetta2_pollution_water_treatment	95212a0b24857acc5f17005f75aa01ac401a9bf78320cac382c75baa8dcc11ad	ok	56	2	
+2026-12-09T03:37:42Z	diff.rosetta2_power_funding_brownout_recovery	85f926b103fd455454f8dbfeb7a92086b8bdad7fba087b4dcf2e26c13fd82e9e	ok	56	2	
+2026-12-09T03:38:42Z	diff.rosetta2_rezone_occupied_lots	a4578d38ac7aafeb370f2abaf3f90e2892249bbae48f27de9fd59c270b90eb0f	ok	59	2	
+2026-12-09T03:39:38Z	diff.rosetta2_tax_extremes_boom_exodus	0194bef1ab45257f4f446cc8651402a2772171cf8ad9a434921cfb8792e3ce54	ok	56	2	
+2026-12-09T03:40:35Z	diff.rosetta2_water_funding_pressure_drop	1994b42cbd9c7ec14c864cf936eb4ed62139f162b398b13e2286b73cb42235a0	ok	56	2	
+2026-12-09T03:41:24Z	diff.rosetta2_zone_footprint_shapes	ae728ab7736ee89cfc5488a33ee98bdeacb9a572aaabeba91d89a783914e5c2c	ok	49	2	
+2026-12-09T03:42:33Z	diff.rosetta_bond_amortization_trace	772bf70de502a67435df91d675a0698134635c76f2e543bffc3b519ab3c1f474	ok	69	2	
+2026-12-09T03:43:37Z	diff.rosetta_bulldoze_dezone_cleanup	938e465fb254f6734de78e40e3a989abbf798b31ae38fd49833f515084e79ead	ok	63	2	
+2026-12-09T03:45:22Z	diff.rosetta_city_balance_24m	ef913c066baa889775dbaffbe394af929d0e261b9d955fb62dff9bb86722fa44	ok	104	2	
+2026-12-09T03:46:28Z	diff.rosetta_civic_funding_sweep	12d5a4dae86ae00ee7463d4b09b245c7041e1ce05d903da82072b426f739f9f7	ok	66	2	
+2026-12-09T03:48:01Z	diff.rosetta_density_stage_census	3faefc92e2d3ade9a370d76140282a903485475fc66fea9bb4d67fedefadb869	ok	92	2	
+2026-12-09T03:49:29Z	diff.rosetta_garbage_capacity	a992628080931171569cff2541d14602de2338ac7fcb59128eeac45162d446fe	ok	88	2	
+2026-12-09T03:50:43Z	diff.rosetta_mixed_zoning_interleave	752a81fdeefd1d5c1d583287c26df76de1ac304eb4d09279115167e1b36e4896	ok	73	2	
+2026-12-09T03:52:08Z	diff.rosetta_ordinance_staggered_repeal	42ca23bc7ff70ef879134999258aec663e28bab50bed774979fa15dac61b3302	ok	85	2	
+2026-12-09T03:53:22Z	diff.rosetta_park_buffer_belt	be195fec8361290c425db1fe789ebb8a8b35d862a43129792bdc202050ff9ea2	ok	74	2	
+2026-12-09T03:54:48Z	diff.rosetta_power_mix_overload	0fdde624dcb283ed5afffb2f6ac1935d9e0c27043f4820d529b3da138090ed89	ok	85	2	
+2026-12-09T03:56:13Z	diff.rosetta_road_hierarchy_commute	9292132f78f5d283453e9482efb202550b7db74f92a144f5709cc7f5765d1a5c	ok	84	2	
+2026-12-09T03:57:47Z	diff.rosetta_tax_tier_crossfade	c5ed72affcb8c1d85150a5fc717ef86c08a5908937330cf94d9f7f195782c101	ok	93	2	
+2026-12-09T03:57:50Z	diff.rosetta_terrain_stroke_costs	6bf0493916a7779284781909fce9006824180e83e8de3357870c965b22b01736	ok	2	2	
+2026-12-09T03:59:31Z	diff.rosetta_transit_retrofit_shift	366815864e8d3d746923af2e9ce25a1d110781fb5a3910b59cab0692c3b30fdb	ok	100	2	
+2026-12-09T04:00:51Z	diff.rosetta_water_dry_to_wet	7e9b781e3f9c5a84d890061179ecf387e518062663187112d4ae20e3a048db04	ok	79	2	

@@ -1,0 +1,50 @@
+[package]
+name = "av-qa"
+version = "0.1.0"
+edition = "2024"
+description = "Tooling, not part of the game: a Code Mode MCP server and CLI for the agents that fix the game. One tool, `execute`, runs a short TypeScript script against a typed API over headless game sessions (av-e2e) and a hidden live game (avenue's QA socket)"
+license.workspace = true
+repository.workspace = true
+publish = false
+autotests = false
+
+[dependencies]
+# The script runtime: QuickJS, with TypeScript stripped by oxc first.
+rquickjs = "0.15"
+oxc_allocator = "0.161"
+oxc_parser = "0.161"
+oxc_semantic = "0.161"
+oxc_ast = "0.161"
+oxc_span = "0.161"
+oxc_transformer = "0.161"
+oxc_codegen = "0.161"
+# The MCP server (stdio).
+rmcp = { version = "3.12", features = ["server", "transport-io"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "io-std", "io-util", "sync"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Engine <-> session host: Unix sockets / Windows named pipes.
+interprocess = "2.4"
+# The session host: the headless game.
+av-e2e = { path = "../av-e2e" }
+av-test = { path = "../av-test" }
+avenue = { path = "../avenue" }
+av-mods = { path = "../av-mods" }
+avenue-mod-api = { path = "../mod-api" }
+framework = { path = "../framework" }
+libc = "0.2"
+
+[[bin]]
+name = "av-qa"
+path = "src/bin/av-qa.rs"
+
+[[bin]]
+name = "av-qa-host"
+path = "src/bin/av-qa-host.rs"
+
+[[test]]
+name = "it"
+path = "tests/it.rs"
+
+[lints]
+workspace = true

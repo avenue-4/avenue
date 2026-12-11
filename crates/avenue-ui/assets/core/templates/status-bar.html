@@ -1,0 +1,23 @@
+<!-- The bar along the bottom edge. Slots: bar-left, toolbar (also open to mods), bar-right. -->
+<div class="av-bar">
+  <div class="av-bar-group">
+    <div class="av-pill av-city-name"><b>{{ city.name }}</b></div>
+    <div class="av-pill av-date">{{ date.label }}</div>
+    <div class="av-well av-speed">
+      <button av-for="s in [0, 1, 2, 3]" class="av-spd" class:on="speed == s" data-speed="{{ s }}"
+              on:click="call('sim.setSpeed', s)"><av-icon name="{{ 'speed-' + s }}" size="14"/></button>
+    </div>
+    <av-slot name="bar-left"/>
+  </div>
+  <div class="av-bar-group av-bar-tools">
+    <button av-for="b in modToolbar" class="av-tool" class:on="b.active" title="{{ b.label }}"
+            on:click="call('mod.action', b.modId, b.action)"><av-icon av-if="b.icon" name="{{ b.icon }}" size="14"/><span>{{ b.label }}</span></button>
+    <av-slot name="toolbar"/>
+  </div>
+  <div class="av-bar-group av-bar-end">
+    <av-slot name="bar-right"/>
+    <div class="av-pill av-tool-name" av-if="activeTool"><span>{{ activeTool.name }}</span><button class="av-x" on:click="call('tool.cancel')"><av-icon name="close" size="10"/></button></div>
+    <div class="av-pill av-funds"><av-icon name="coin" size="14"/><b>{{ funds.balance | money }}</b><span class="av-net" class:neg="funds.monthlyNet < 0">{{ funds.monthlyNet | signed }}</span></div>
+    <div class="av-pill av-pop"><av-icon name="people" size="14"/><b>{{ city.population | compact }}</b></div>
+  </div>
+</div>

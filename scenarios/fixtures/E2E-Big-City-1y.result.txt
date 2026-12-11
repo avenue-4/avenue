@@ -1,0 +1,151 @@
+start fixture.big_city.01_tile_terrain
+value fixture.big_city.01_tile_terrain.tile.large 2
+value fixture.big_city.01_tile_terrain.tile.medium 0
+value fixture.big_city.01_tile_terrain.city.tile medium
+value fixture.big_city.01_tile_terrain.city.size 128x128
+note terrain skipped (terrain:off or no sc4test click/map_drag)
+value fixture.big_city.01_tile_terrain.city.name E2E Big City
+ok fixture.big_city.01_tile_terrain
+start fixture.big_city.02_funds
+value fixture.big_city.02_funds.funds.start 500000
+value fixture.big_city.02_funds.bond true borrowed=100000
+value fixture.big_city.02_funds.tax.0 9
+value fixture.big_city.02_funds.tax.1 9
+value fixture.big_city.02_funds.tax.2 9.5
+value fixture.big_city.02_funds.tax.3 10
+value fixture.big_city.02_funds.tax.4 10
+value fixture.big_city.02_funds.tax.5 10
+value fixture.big_city.02_funds.tax.6 11
+value fixture.big_city.02_funds.tax.7 11
+value fixture.big_city.02_funds.tax.8 7
+value fixture.big_city.02_funds.tax.9 9
+value fixture.big_city.02_funds.tax.10 9
+value fixture.big_city.02_funds.tax.11 10
+value fixture.big_city.02_funds.funds.after 100100000
+ok fixture.big_city.02_funds
+start fixture.big_city.03_transport
+value fixture.big_city.03_transport.netfail.highway.125,48-125,64 2
+value fixture.big_city.03_transport.netfail.highway.125,64-125,80 2
+value fixture.big_city.03_transport.netfail.highway.125,80-125,96 2
+value fixture.big_city.03_transport.netfail.highway.125,96-125,104 2
+value fixture.big_city.03_transport.netfail.ghighway.125,48-125,64 2
+value fixture.big_city.03_transport.netfail.ghighway.125,64-125,80 2
+value fixture.big_city.03_transport.netfail.ghighway.125,80-125,96 2
+value fixture.big_city.03_transport.netfail.ghighway.125,96-125,104 2
+value fixture.big_city.03_transport.netfail.road_v.96,72-96,80 2
+value fixture.big_city.03_transport.netfail.road_v.96,80-96,88 2
+value fixture.big_city.03_transport.netfail.road_v.96,88-96,96 2
+value fixture.big_city.03_transport.netfail.road_v.96,96-96,104 2
+value fixture.big_city.03_transport.netfail.road_v.104,64-104,72 2
+value fixture.big_city.03_transport.netfail.road_v.104,72-104,80 2
+value fixture.big_city.03_transport.netfail.road_v.104,80-104,88 2
+value fixture.big_city.03_transport.netfail.road_v.104,88-104,96 2
+value fixture.big_city.03_transport.netfail.road_v.104,96-104,104 2
+value fixture.big_city.03_transport.netfail.road_h_strip.96,72-104,72 2
+value fixture.big_city.03_transport.netfail.road_h_strip.104,72-112,72 2
+value fixture.big_city.03_transport.netfail.road_h_strip.112,72-120,72 2
+value fixture.big_city.03_transport.netfail.road_h_strip.120,72-122,72 2
+value fixture.big_city.03_transport.netfail.street_e.88,80-96,80 2
+value fixture.big_city.03_transport.netfail.street_e.96,80-104,80 2
+value fixture.big_city.03_transport.netfail.street_e.88,88-96,88 2
+value fixture.big_city.03_transport.netfail.street_e.96,88-104,88 2
+value fixture.big_city.03_transport.netfail.road_h.88,96-96,96 2
+value fixture.big_city.03_transport.netfail.road_h.96,96-104,96 2
+value fixture.big_city.03_transport.netfail.road_h.88,104-96,104 2
+value fixture.big_city.03_transport.netfail.road_h.96,104-104,104 2
+value fixture.big_city.03_transport.netfail.oneway_west no alternative accepted
+value fixture.big_city.03_transport.net.calls 35 refused 30
+ok fixture.big_city.03_transport
+start fixture.big_city.04_transit
+value fixture.big_city.04_transit.lot.rail_station Utils2x2_PassengerRailStation_035B 2,40 f0 buildings=1
+value fixture.big_city.04_transit.lot.freight_station Utils3x2_FreightRailStation_035C 3,70 f0 buildings=1
+value fixture.big_city.04_transit.lot.bus_av30 Utils12x4_BusStation_035A 57,30 f0 buildings=1
+value fixture.big_city.04_transit.lot.bus_ah30 Utils12x4_BusStation_035A 30,57 f0 buildings=1
+value fixture.big_city.04_transit.lot.bus_av42 Utils12x4_BusStation_035A 57,42 f0 buildings=1
+value fixture.big_city.04_transit.lot.bus_ah42 Utils12x4_BusStation_035A 42,57 f0 buildings=1
+value fixture.big_city.04_transit.lot.bus_av70 Utils12x4_BusStation_035A 57,70 f0 buildings=1
+value fixture.big_city.04_transit.lot.bus_ah70 Utils12x4_BusStation_035A 70,57 f0 buildings=1
+value fixture.big_city.04_transit.lot.bus_av82 Utils12x4_BusStation_035A 57,82 f0 buildings=1
+value fixture.big_city.04_transit.lot.bus_ah82 Utils12x4_BusStation_035A 82,57 f0 buildings=1
+value fixture.big_city.04_transit.lot.subway_n Utils1x1_SubwayStation_0359 57,25 f0 buildings=1
+value fixture.big_city.04_transit.lot.subway_s Utils1x1_SubwayStation_0359 57,88 f0 buildings=1
+value fixture.big_city.04_transit.lot.subway_w Utils1x1_SubwayStation_0359 25,57 f0 buildings=1
+value fixture.big_city.04_transit.lot.subway_e Utils1x1_SubwayStation_0359 89,57 f0 buildings=1
+value fixture.big_city.04_transit.lot.subway_c Utils1x1_SubwayStation_0359 57,57 f0 buildings=1
+ok fixture.big_city.04_transit
+start fixture.big_city.05_utilities
+value fixture.big_city.05_utilities.lot.coal Up4x4_CoalPowerPlant 108,20 f0 buildings=1
+value fixture.big_city.05_utilities.lot.gas Up4x4_NaturalGasPowerPlant 114,20 f0 buildings=1
+value fixture.big_city.05_utilities.lot.wind1 Up2x1_WindPower 118,23 f0 buildings=1
+value fixture.big_city.05_utilities.lot.wind2 Up2x1_WindPower 120,23 f0 buildings=1
+value fixture.big_city.05_utilities.netfail.pipe_h.88,96-96,96 2
+value fixture.big_city.05_utilities.netfail.pipe_h.88,104-96,104 2
+value fixture.big_city.05_utilities.lot.pump20 Uw1x1_WaterPumpingStation 7,20 f0 buildings=1
+value fixture.big_city.05_utilities.lot.tower20 Uw1x1_Water Tower 7,30 f0 buildings=1
+value fixture.big_city.05_utilities.lot.pump44 Uw1x1_WaterPumpingStation 7,44 f0 buildings=1
+value fixture.big_city.05_utilities.lot.tower44 Uw1x1_Water Tower 7,54 f0 buildings=1
+value fixture.big_city.05_utilities.lot.pump68 Uw1x1_WaterPumpingStation 7,68 f0 buildings=1
+value fixture.big_city.05_utilities.lot.tower68 Uw1x1_Water Tower 7,78 f0 buildings=1
+value fixture.big_city.05_utilities.lot.pump92 Uw1x1_WaterPumpingStation 7,92 f0 buildings=1
+value fixture.big_city.05_utilities.lot.tower92 Uw1x1_Water Tower 7,102 f0 buildings=1
+value fixture.big_city.05_utilities.lot.treatment Uw3x5_WaterPurificationPlant 118,41 f0 buildings=1
+value fixture.big_city.05_utilities.lot.wte Up4x4_Waste to Energy 108,41 f0 buildings=1
+value fixture.big_city.05_utilities.lot.recycling U3x2_Recycling Center 114,41 f0 buildings=1
+value fixture.big_city.05_utilities.zonefail.landfill.108,73-114,78 2
+value fixture.big_city.05_utilities.zonefail.landfill.115,73-122,78 2
+value fixture.big_city.05_utilities.zonefail.landfill.108,79-114,83 2
+value fixture.big_city.05_utilities.zonefail.landfill.115,79-122,83 2
+value fixture.big_city.05_utilities.utilities.refused lots 0 nets 32
+ok fixture.big_city.05_utilities
+start fixture.big_city.06_services
+value fixture.big_city.06_services.lot.jail CV3x4_Jail_0337 81,25 f0 buildings=1
+value fixture.big_city.06_services.lot.kiosk CV1x1_PoliceKiosk 85,25 f0 buildings=1
+value fixture.big_city.06_services.lot.precinct_deluxe CV3x4_DeluxePrecinct 85,26 f0 buildings=1
+value fixture.big_city.06_services.lot.fire_large CV3x2_4engineStationHouse_030B lot 81,30 f0 buildings=1
+value fixture.big_city.06_services.lot.precinct_local CV3X2_4carLocalPrecinct 85,30 f0 buildings=1
+value fixture.big_city.06_services.lot.park_flower PZ1x1_ParkFlowerGarden1 57,33 f0 buildings=1
+value fixture.big_city.06_services.lot.park_greens1 Pz1x1_ParkGreens1 58,33 f0 buildings=1
+value fixture.big_city.06_services.lot.playground PZ1x1_Playground 59,33 f0 buildings=1
+value fixture.big_city.06_services.lot.plaza2 PZ2x2_Plaza2 57,35 f0 buildings=1
+value fixture.big_city.06_services.lot.park2 PZ2x2_ParkGreens2 61,33 f0 buildings=1
+value fixture.big_city.06_services.lot.museum CV2x3_ScienceHistoryArtMuseum_031D 61,35 f0 buildings=1
+value fixture.big_city.06_services.lot.hospital CV3x4_LargeMedicalCenter_0313 97,49 f1 buildings=1
+value fixture.big_city.06_services.lot.clinic CV1x2_UrgentCareClinic_0311 97,53 f0 buildings=1
+value fixture.big_city.06_services.lot.fire_small CV1x2_2engineStationHouse 101,49 f0 buildings=1
+value fixture.big_city.06_services.lot.elementary CV3x4_larger_elementary_school 49,73 f0 buildings=1
+value fixture.big_city.06_services.lot.school_k8 CV3x3_K-8SmallSchool_0314 49,77 f0 buildings=1
+value fixture.big_city.06_services.lot.library_small CV2x2_SmallLibrary_0319 53,73 f0 buildings=1
+value fixture.big_city.06_services.lot.library_main CV3x4_MainCityLibrary_031B 52,76 f0 buildings=1
+value fixture.big_city.06_services.lot.college_city CV4x4_CityCollege_031C 73,73 f1 buildings=1
+value fixture.big_city.06_services.lot.precinct_big CV3x4_36carLocalPrecinct_030F 77,73 f0 buildings=1
+value fixture.big_city.06_services.lot.high_school_large CV4x6_large-high-school 108,34 f0 buildings=1
+value fixture.big_city.06_services.lot.high_school CV4x3_9-12LargeSchool_0317 112,36 f0 buildings=1
+value fixture.big_city.06_services.lot.college CV4x4_CityCollege_031C 116,37 f0 buildings=1
+value fixture.big_city.06_services.services.refused lots 0
+ok fixture.big_city.06_services
+start fixture.big_city.07_zones
+value fixture.big_city.07_zones.zone.calls 304 refused 4
+ok fixture.big_city.07_zones
+start fixture.big_city.08_ordinances
+value fixture.big_city.08_ordinances.ordinance.Neighborhood_Watch available=0 set=true on=0
+value fixture.big_city.08_ordinances.ordinance.Smoke_Detectors available=0 set=true on=0
+value fixture.big_city.08_ordinances.ordinance.Pro-reading available=0 set=true on=0
+value fixture.big_city.08_ordinances.ordinance.Free_Clinics available=0 set=true on=0
+value fixture.big_city.08_ordinances.ordinance.Junior_Sports available=0 set=true on=0
+value fixture.big_city.08_ordinances.ordinance.Water_Conservation available=0 set=true on=0
+value fixture.big_city.08_ordinances.ordinance.Power_Conservation available=0 set=true on=0
+note SUMMARY built date=2000-1-15 pop=0 funds=99850937 lotsR=1089 lotsC=533 lotsI=942 power=9400/152 unpowered=0 water=0/0 unwatered=2 buildings=53 networkcells=5761 power_occupants=1283 road=1910 rail=42 highway=98 street=932 pipe=2396 avenue=456 subway=139 oneway=7
+ok fixture.big_city.08_ordinances
+start fixture.big_city.09_simulate
+note SUMMARY y00m06 date=2000-7-3 pop=2207 funds=99886593 lotsR=991 lotsC=533 lotsI=846 power=10057/1100 unpowered=0 water=89592/3249 unwatered=0 buildings=1021 networkcells=5761 power_occupants=1283 road=1910 rail=42 highway=98 street=932 pipe=2396 avenue=456 subway=139 oneway=7
+note SUMMARY end_probe date=2001-1-2 pop=6346 funds=99787281 lotsR=990 lotsC=527 lotsI=845 power=10401/2393 unpowered=0 water=89584/5003 unwatered=0 buildings=1640 networkcells=5761 power_occupants=1283 road=1910 rail=42 highway=98 street=932 pipe=2396 avenue=456 subway=139 oneway=7
+value fixture.big_city.09_simulate.simulate.wall_seconds 50
+note SUMMARY final date=2001-1-3 pop=6346 funds=99787281 lotsR=990 lotsC=527 lotsI=845 power=10401/2393 unpowered=0 water=89584/5003 unwatered=0 buildings=1640 networkcells=5761 power_occupants=1283 road=1910 rail=42 highway=98 street=932 pipe=2396 avenue=456 subway=139 oneway=7
+ok fixture.big_city.09_simulate
+start fixture.big_city.10_save
+value fixture.big_city.10_save.save.status 0
+value fixture.big_city.10_save.save.file /var/folders/2g/kqfllbyx3bq4xw9r7dv05r7c0000gn/T/sc4e2e-ayz9p2f_/Documents/SimCity 4/Regions/Timbuktu/City - E2E Big City.sc4 2875701 bytes
+value fixture.big_city.10_save.save.exported /tmp/bigcity2/E2E-Big-City.sc4
+value fixture.big_city.10_save.reload.buildings 1640 -> 1640
+value fixture.big_city.10_save.reload.network 5761 -> 5761
+note SUMMARY reloaded date=2001-1-7 pop=6346 funds=99787281 lotsR=990 lotsC=527 lotsI=845 power=10520/2393 unpowered=0 water=89584/5247 unwatered=0 buildings=1640 networkcells=5761 power_occupants=1283 road=1910 rail=42 highway=98 street=932 pipe=2396 avenue=456 subway=139 oneway=7

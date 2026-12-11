@@ -1,0 +1,18 @@
+<!-- The city: query plate and advisor notes over the world, then the console from the bottom edge up. Hiding the
+     console (`local.bare`) leaves only a small tab with the key that brings it back. With mod keys on the bar
+     (`mod-keys`), the readouts move to the strip on screens narrower than 1800 px to make room for them. Before the
+     city is founded the mayor's views, the budget and the advisors' notes stay closed: they read a city that is not
+     there yet. -->
+<div class="cx-city" class:mod-keys="modToolbar.length > 0">
+  <av-include av-if="!local.bare && local.win != 'budget' && local.win != 'options'" template="query-card"/>
+  <av-include av-if="!local.bare && (city.established || city.mode != 'god')" template="notes"/>
+  <av-include av-if="!local.bare" template="status-strip"/>
+  <av-include av-if="!local.bare && hudLayout != 'vertical'" template="key-bar"/>
+  <av-include av-if="!local.bare && hudLayout == 'vertical'" template="side-dock"/>
+  <av-include av-if="!local.bare" template="map-block"/>
+  <av-include av-if="!local.bare && hudLayout != 'vertical'" template="build-menu"/>
+  <av-include av-if="!local.bare && (city.established || city.mode != 'god')" template="mayor-panel"/>
+  <av-include av-if="!local.bare" template="pops"/>
+  <av-include template="windows"/>
+  <div class="unhide mat" av-if="local.bare"><av-cx-k icon="eye" title="Show the console" on:click="set('bare', false)"/></div>
+</div>

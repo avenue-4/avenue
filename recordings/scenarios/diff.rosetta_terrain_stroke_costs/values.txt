@@ -1,0 +1,1 @@
+# diff.rosetta_terrain_stroke_costs: the ORIGINAL's value lines over 2 run(s) (sc4record 0.1)

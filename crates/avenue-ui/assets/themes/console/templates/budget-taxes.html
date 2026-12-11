@@ -1,0 +1,10 @@
+<!-- A page of tax lines (props.lines): the zone, the rate with its stepper, the monthly income. -->
+<div class="grid taxes">
+  <div class="gh"><span class="wide">Taxes</span><span>Rate</span><span class="r">Monthly</span></div>
+  <div class="gr" av-for="t in props.lines" data-tax="{{ t.id }}">
+    <span class="ico"><span class="swatch {{ t.zone }}"></span></span><span>{{ t.label }}</span>
+    <div class="step"><button on:click="call('budget.step', 'tax', t.id, -1)">−</button><span class="num">{{ t.value | fixed: 1 }}%</span><button on:click="call('budget.step', 'tax', t.id, 1)">+</button></div>
+    <span class="r num">{{ t.monthly | money }}</span>
+  </div>
+  <div class="empty" av-if="props.lines.length == 0">No taxes collected yet</div>
+</div>

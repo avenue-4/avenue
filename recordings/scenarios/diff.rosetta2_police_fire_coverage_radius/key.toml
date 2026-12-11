@@ -1,0 +1,17 @@
+case = "diff.rosetta2_police_fire_coverage_radius"
+name = "diff/rosetta2_police_fire_coverage_radius.lua"
+script = "scenarios/diff/rosetta2_police_fire_coverage_radius.lua"
+args = ""
+key = "b2fe48b20fcae8bb948e57dfe6437247c8fe06898599c00edf52f9026d7b9c9d"
+dylib_sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+binary_sha256 = "0d7a18ffee1d2abbdc5f58d364a7ef515b093fb7f85fa09840f8f022a8874224"
+recorded_utc = "2026-12-09T03:35:49Z"
+recorder = "sc4record 0.1"
+runs = 2
+secs = 53
+
+[files]
+"scenarios/diff/rosetta2_police_fire_coverage_radius.lua" = "9ab2d0cb6bab601d7222d2564ce7b277e24f67cd9fdee132560a6bdd81871368"
+"scenarios/lua/catalog.lua" = "ed16272720cace1b6a299ca4f406848442ec3815c720a48c696fcc6bef559080"
+"scenarios/lua/play.lua" = "2eff56159e7f7b4daf74a9b9485f212765ee1087acb35d88e69fb064230bfbe1"
+"scenarios/lua/prelude.lua" = "c01673eef19cfe29467562e4d32f2c271170ae3629d8be2877ed47fb125943c5"

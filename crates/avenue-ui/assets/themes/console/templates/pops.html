@@ -1,0 +1,16 @@
+<!-- Pop-up lists that open from the map block: the map view picker and the options list. -->
+<div class="pop slab map-pop" av-if="local.win == 'pop-map'">
+  <div class="pick cols2">
+    <button class:on="!dataViews.active" on:click="call('map.dataView', 'none'); set('win', null)">City<span></span></button>
+    <button av-for="v in dataViews.views" class:on="v.id == dataViews.active" data-view-id="{{ v.id }}" on:click="call('map.dataView', v.id); set('win', null)">{{ v.label }}<span></span></button>
+  </div>
+</div>
+<div class="pop slab options-pop" av-if="local.win == 'pop-options'">
+  <div class="pick">
+    <button on:click="call('game.command', 'save'); set('win', null)">Save city<span class="kbd">Ctrl S</span></button>
+    <button on:click="call('game.command', 'snapshot'); set('win', null)">Take a snapshot</button>
+    <button on:click="set('win', 'options')">Game options</button>
+    <button on:click="set('win', 'exit')">Exit to region</button>
+    <button on:click="set('win', 'quit')">Quit</button>
+  </div>
+</div>

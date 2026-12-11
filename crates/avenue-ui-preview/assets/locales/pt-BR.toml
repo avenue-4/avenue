@@ -1,0 +1,107 @@
+# Brazilian Portuguese. What is left out falls back to en.toml.
+
+date = "{day} de {month} de {year}"
+months = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"]
+
+[menus]
+zones = "Zonas"
+transport = "Transporte"
+utilities = "Serviços"
+civic = "Cívico"
+landscape = "Paisagem"
+terraform = "Terreno"
+disasters = "Desastres"
+daynight = "Dia/Noite"
+sims = "MySims"
+
+[groups]
+residential = "Residencial"
+commercial = "Comercial"
+industrial = "Industrial"
+other = "Outros"
+roads = "Ruas"
+highways = "Rodovias"
+rail = "Trilhos"
+mass-transit = "Transporte público"
+airports = "Aeroportos"
+seaports = "Portos"
+power = "Energia"
+water = "Água"
+garbage = "Lixo"
+police = "Polícia"
+fire = "Bombeiros"
+health = "Saúde"
+education = "Educação"
+parks = "Parques"
+rewards = "Recompensas"
+trees = "Árvores"
+terrain = "Terreno"
+terraform = "Terreno"
+effects = "Efeitos"
+disasters = "Desastres"
+day-and-night = "Dia e noite"
+sims = "Sims"
+
+[text]
+establish_title = "Fundar cidade"
+establish_text = "Dê um nome à cidade e ao prefeito. Depois de fundada, a cidade é construída no modo Prefeito."
+cancel = "Cancelar"
+establish = "Fundar"
+abandon_title = "Abandonar {name}?"
+abandon_text = "A cidade sai da região e o terreno fica livre. Isso não pode ser desfeito."
+abandon = "Abandonar"
+saved = "Cidade salva"
+snapshot = "Foto tirada"
+restored = "Backup de {made} restaurado"
+following = "Seguindo {name}"
+unclaimed = "Terreno livre"
+unclaimed_sub = "Lote médio, 2×2 km"
+unclaimed_text = "Ninguém fundou uma cidade aqui ainda."
+new_city = "Nova cidade"
+new_region = "Nova região"
+new_region_detail = "Terreno vazio"
+
+[mods.sample_hud]
+name = "HUD padrão do Avenue"
+summary = "O HUD HTML/CSS padrão no lugar da interface clássica."
+
+[mods.sample_hud.settings]
+hud_layout = "Layout do HUD"
+show_fps = "Mostrar FPS"
+
+[mods.sample_a]
+name = "Salvamento automático"
+summary = "Salva a cidade aberta a cada poucos meses de jogo, para que uma queda ou falta de luz nunca custe mais que alguns minutos. As cópias guardadas são trocadas, a mais antiga primeiro."
+
+[mods.sample_a.settings]
+enabled = "Salvar por tempo"
+interval = "Minutos entre salvamentos"
+volume = "Volume do aviso"
+backup = "Guardar cópias"
+prefix = "Prefixo do arquivo"
+
+[mods.traffic_tint]
+name = "Cor do trânsito"
+summary = "Colore as rotas mais movimentadas."
+
+[mods.traffic_tint.settings]
+overlay = "Camada de rotas"
+labels = "Nomes das ruas"
+opacity = "Intensidade da cor"
+
+[mods.sample_b]
+name = "Clareza visual"
+
+[mods.sample_c]
+name = "Cidade gigante"
+summary = "Junta uma região inteira numa só megacidade."
+
+[mods.sample_c.settings]
+backup = "Fazer backup da região antes"
+
+[mods.sample_d]
+name = "Correções da comunidade"
+summary = "Corrige bugs antigos do jogo original."
+
+[mods.sample_d.settings]
+ferries = "Balsas levam passageiros"

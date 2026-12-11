@@ -1,0 +1,267 @@
+/* Default theme city HUD: the status strip, the key bar, the map block, the mode switch, the pop-up lists, the advisor
+   notes, the query plate and the toasts. Every position comes from the geometry tokens. */
+
+/* ---------------- Status and music strip, along the bottom edge ---------------- */
+.strip { position: absolute; left: 0; right: 0; bottom: 0; height: var(--strip-h); z-index: 20; display: flex;
+  align-items: center; gap: 8px; padding: 2px 10px 0; pointer-events: auto;
+  background: var(--grain), linear-gradient(var(--mat), var(--mat-low));
+  box-shadow: inset 0 1px 0 var(--edge), 0 -6px 14px -6px rgba(0, 0, 0, 0.45); }
+.strip .well { height: 26px; display: flex; align-items: center; border-radius: 8px; flex: none; }
+.strip .speed { padding: 3px; border-radius: 9px; flex: none; }
+.av-root .strip .speed button { width: 34px; min-width: 0; height: 20px; padding: 0; border-radius: 6px; }
+.status > div { height: 20px; display: flex; align-items: center; gap: 8px; padding: 0 14px; white-space: nowrap;
+  box-shadow: 1px 0 0 rgba(255, 255, 255, 0.06), 2px 0 0 rgba(0, 0, 0, 0.5); }
+.status > div:last-child, .status > .s-city { box-shadow: none; }
+.s-date b, .s-city b { font-size: 15px; font-weight: 600; }
+/* The date keeps one width, so a new day repaints only the date and not the strip after it. */
+.status > .s-date { box-sizing: border-box; min-width: var(--date-w); }
+.s-city span { font-size: 13px; color: var(--ink-dim); }
+/* The funds, population and rating in short, for narrow screens (see the end of this file). */
+.status > .s-mini { display: none; gap: 10px; }
+.s-mini b { font-size: 15px; font-weight: 600; }
+.s-mini span { font-size: 13px; color: var(--ink-dim); }
+.s-mini .segs { margin-left: 2px; }
+.strip .news { flex: 1 1 0; min-width: 0; padding: 0 12px; overflow: hidden; }
+.ticker { flex: 1 1 0; display: flex; gap: 30px; white-space: nowrap; overflow: hidden; font-size: 13px; color: var(--ink-dim); }
+.ticker > div { display: flex; align-items: center; gap: 7px; flex: none; }
+.ticker > div:first-child { color: var(--ink); }
+.ticker .lamp { width: 6px; height: 6px; }
+.radio { gap: 8px; padding: 0 12px; font-size: 13px; color: var(--ink-dim); white-space: nowrap; }
+.radio b { color: var(--lamp); font-weight: 600; }
+.av-root .strip .k { width: 30px; height: 24px; border-radius: 7px; }
+
+/* ---------------- Key bar: full width on the strip; the map block stands at its left end ---------------- */
+/* Three columns, the same width each side: the readouts after the map block, the build keys centred on the screen
+   (where the build menu stands), and the demand meters with the mayor and mods' keys at the right end. */
+.bar { position: absolute; left: 0; right: 0; bottom: calc(var(--strip-h) - 2px); height: calc(var(--bar-h) + 2px); z-index: 21;
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 8px 10px 10px;
+  pointer-events: auto; }
+.bar > .stats { grid-column: 1; justify-self: start; margin-left: calc(var(--map-w) + 14px); }
+.bar > .keys.build { grid-column: 2; }
+.bar-end { grid-column: 3; justify-self: end; display: flex; align-items: center; gap: var(--end-gap); }
+.keys { height: 62px; flex: none; display: flex; align-items: center; justify-content: center; gap: var(--key-gap); padding: 0 12px; }
+/* Mayor keys: small caps in a grid three across, filled row by row; MySim mode's three keys make one row, centred in
+   the recess. The same cap and pip as the large keys, at the small scale. */
+.keys.mayor { width: var(--mayor-w); display: grid; grid-template-columns: var(--mini-w) var(--mini-w) var(--mini-w);
+  grid-auto-rows: calc(var(--mini-h) + 2px); gap: var(--mini-row-gap) var(--mini-gap); align-content: center;
+  justify-content: center; padding: 0; }
+.av-root .keys.mayor .key { width: var(--mini-w); height: calc(var(--mini-h) + 2px); }
+.keys.mayor .key .cap { width: var(--mini-w); height: var(--mini-h); border-radius: 8px; box-shadow: var(--relief-up-sm); }
+.keys.mayor .key:active .cap, .keys.mayor .key.on .cap { box-shadow: var(--relief-down-sm); }
+.keys.mayor .key .cap .av-icon { width: var(--mini-icon); height: var(--mini-icon); }
+.keys.mayor .key .pip { top: 3px; right: 3px; width: 6px; height: 6px; }
+
+/* More than three mod keys: the mayor keys' small caps, two rows high and as many columns as it takes. */
+.keys.mods.many { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, calc(var(--mini-h) + 2px));
+  grid-auto-columns: var(--mini-w); gap: var(--mini-row-gap) var(--mini-gap); align-content: center; padding: 0 8px; }
+.av-root .keys.mods.many .key { width: var(--mini-w); height: calc(var(--mini-h) + 2px); }
+.keys.mods.many .key .cap { width: var(--mini-w); height: var(--mini-h); border-radius: 8px; box-shadow: var(--relief-up-sm); }
+.keys.mods.many .key:active .cap, .keys.mods.many .key.on .cap { box-shadow: var(--relief-down-sm); }
+.keys.mods.many .key .cap .av-icon { width: var(--mini-icon); height: var(--mini-icon); }
+.keys.mods.many .key .pip { top: 3px; right: 3px; width: 6px; height: 6px; }
+
+/* Funds, population and mayor rating: three readout rows of icon, value and change (the rating's change is its segment
+   meter). No names: the icon says what it is and the tooltip names it. */
+.stats { width: var(--stats-w); height: 62px; flex: none; display: flex; flex-direction: column; justify-content: center; padding: 0 14px 0 12px; }
+.st { height: 20px; display: grid; grid-template-columns: 20px 1fr auto; align-items: center; gap: 10px; white-space: nowrap; }
+.st + .st { box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.35), inset 0 2px 0 rgba(255, 255, 255, 0.04); }
+.st .av-icon { width: 16px; height: 16px; }
+.st b { font-size: 15px; font-weight: 600; }
+.st em { justify-self: end; font-style: normal; font-size: 13px; }
+/* The value and the change share one text baseline. */
+.st b, .st em { align-self: baseline; }
+.st .segs { justify-self: end; }
+
+/* Demand: R, C and I as vertical meters; opens the detailed view. */
+.av-root .rci { width: var(--rci-w); height: 62px; flex: none; display: flex; align-items: center; justify-content: center; gap: 16px; padding-top: 4px; }
+.rci:hover { background: linear-gradient(rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.02)); }
+.av-root .rci.on { background: linear-gradient(rgba(0, 0, 0, 0.34), rgba(0, 0, 0, 0.18)); }
+.rc { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.rc .bi { --seg: 5px; }
+.rc b { font-size: 12px; font-weight: 600; line-height: 1; }
+.rc.res b { color: var(--res); } .rc.com b { color: var(--com); } .rc.ind b { color: var(--ind); }
+
+/* Before the city is founded: one lit key that founds it (the game's Establish City dialog). It is the bar's one word,
+   the step that has to come before any other, so it reads at a glance; it stands where demand and the mayor keys
+   come once the city is founded. The amber relief is the theme's primary action (the tutorial's too). */
+.av-root .establish { height: 48px; display: flex; align-items: center; gap: 10px; padding: 0 20px 0 14px; border-radius: 12px; flex: none;
+  font-size: 17px; font-weight: 600; color: var(--accept-ink); white-space: nowrap;
+  background: linear-gradient(#ffc76f, var(--accept) 55%, var(--accept-low));
+  box-shadow: inset 0 2px 2px -1px rgba(255, 255, 255, 0.55), 0 2px 0 #6e430b, 0 4px 8px rgba(0, 0, 0, 0.4); }
+.av-root .establish:hover { background: linear-gradient(#ffd38a, #f2b04f 55%, var(--accept)); }
+.av-root .establish:active { transform: translateY(2px); box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3), 0 0 0 #6e430b; }
+
+/* ---------------- Map block: the minimap, and beside it the camera keys and tools ---------------- */
+.mapblock { left: 0; width: var(--map-w); bottom: calc(var(--strip-h) - 2px); height: calc(var(--map-h) + 2px); --stand: var(--bar-h);
+  display: flex; gap: 8px; padding: 10px 10px 12px; border-radius: 0 16px 0 0; }
+/* The map well: the game draws the minimap into the hole; the zoom pips and the map-view picker sit on a band under
+   it, because the hole is the game's alone. */
+.map { position: relative; flex: none; padding: 4px; border-radius: 10px; display: flex; flex-direction: column; gap: 4px; }
+.map .av-view { flex: none; width: var(--map-hole); height: var(--map-hole); border-radius: 6px; }
+.map-band { height: 22px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 2px 0 4px; }
+.map-pips { display: flex; gap: 2px; }
+.map-pips b { display: block; width: 5px; height: 10px; border-radius: 1px; background: rgba(255, 255, 255, 0.18); }
+.map-pips b.on { background: var(--lamp); }
+/* Map view picker: the current view's icon and a chevron; the view's name is the tooltip. */
+.av-root .map-view { height: 22px; padding: 0 4px 0 3px; border-radius: 6px; display: flex; align-items: center; gap: 2px;
+  background: rgba(5, 9, 12, 0.78); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14); }
+.av-root .map-view.on { box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.6); }
+.cam { flex: none; display: grid; grid-template-columns: 28px 28px; gap: 4px; align-content: space-between; }
+.cam .rocker { grid-column: span 2; }
+.av-root .cam .k { width: 28px; height: 28px; }
+.rocker { display: flex; width: 60px; height: 28px; border-radius: 8px; overflow: hidden; flex: none;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0) 28.5px, rgba(0, 0, 0, 0.5) 29.5px, rgba(255, 255, 255, 0.1) 30.5px, rgba(0, 0, 0, 0) 31.5px),
+    linear-gradient(var(--cap-top), var(--cap-low));
+  box-shadow: var(--relief-up); }
+.av-root .rocker button { flex: 1 1 0; height: 28px; }
+.rocker button:hover { background: rgba(255, 255, 255, 0.07); }
+.rocker button:active { background: rgba(0, 0, 0, 0.3); }
+
+/* The mode switch stands on the map block, flush with the left edge: three square pads (God, Mayor, MySim). */
+.hump { left: 0; bottom: calc(var(--strip-h) + var(--map-h) - 2px); height: 46px; padding: 6px 8px 0; border-radius: 0 14px 0 0; }
+.modes { --pad: 42px; --pad-icon: 24px; gap: 4px; }
+.av-root .modes button { height: 32px; }
+
+/* ---------------- Pop-up lists that open from the map block ---------------- */
+.pop { position: absolute; z-index: 40; padding: 6px; border-radius: 12px;
+  left: calc(var(--map-w) + 10px); bottom: calc(var(--strip-h) + var(--bar-h) + 10px); }
+.pop.slab { background: linear-gradient(rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.01) 46%, rgba(0, 0, 0, 0.08)), var(--grain), rgba(27, 32, 43, 0.93); }
+.pop.map-pop { width: 340px; }
+.pop.options-pop { width: auto; min-width: 220px; }
+
+/* ---------------- Advisor notes: frosted bubbles with the advisor's face ---------------- */
+.notes { position: absolute; right: 18px; bottom: calc(var(--strip-h) + var(--bar-h) + 14px); width: var(--notes-w); z-index: 15;
+  display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
+.notes.over-panel { bottom: calc(var(--strip-h) + var(--bar-h) + var(--panel-h) + 14px); }
+.note { display: flex; gap: 12px; padding: 9px 10px 9px 9px; border-radius: 43px 16px 16px 43px; }
+.note-body { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 4px; padding-top: 3px; }
+.note-top { display: flex; align-items: baseline; gap: 10px; }
+.note-top b { font-size: 15px; font-weight: 600; }
+.note-top span { font-size: 12px; color: var(--ink-dim); }
+.note p { margin: 0; font-size: 14px; color: var(--body-text); line-height: 1.3; }
+.note-actions { display: flex; gap: 6px; margin-top: 5px; }
+.note.brief { align-items: center; padding: 5px 6px 5px 5px; border-radius: 22px 12px 12px 22px; width: 340px; align-self: flex-end; }
+.note.brief .head { width: 34px; height: 34px; }
+.note.brief .head .av-view { left: 2px; top: 2px; right: 2px; bottom: 2px; }
+.note.brief b { font-size: 14px; }
+.note.urgent .note-top b::after { content: ''; display: inline-block; width: 8px; height: 8px; margin-left: 8px; border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #ffe0d9, var(--bad) 60%); box-shadow: 0 0 6px rgba(255, 125, 106, 0.7); }
+
+/* ---------------- Query plate: a frosted slab for what the query tool picked ---------------- */
+.query { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 14; pointer-events: none; }
+.q-dock { position: absolute; right: 24px; top: 84px; width: 300px; display: flex; flex-direction: column; gap: 8px; }
+/* A pin is a point the game reports: what it holds stands on it, centred, so nothing is measured or moved after layout. */
+.pin { position: absolute; width: 0; height: 0; display: flex; justify-content: center; align-items: flex-end; }
+/* The plate pinned over the picked thing (a building, a region tile) by its tail and reticle. */
+.card-pin { justify-content: flex-start; }
+.rcard { position: relative; flex: none; margin: 0 0 70px -151px; }
+.rcard .q-plate { width: 302px; }
+.q-tail { position: absolute; left: 150px; top: 100%; width: 2px; height: 48px;
+  background: linear-gradient(rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.3)); }
+.q-reticle { position: absolute; left: 121px; top: calc(100% + 48px); width: 60px; height: 44px;
+  background:
+    linear-gradient(#fff, #fff) 0 0 / 12px 2px no-repeat, linear-gradient(#fff, #fff) 0 0 / 2px 12px no-repeat,
+    linear-gradient(#fff, #fff) 100% 0 / 12px 2px no-repeat, linear-gradient(#fff, #fff) 100% 0 / 2px 12px no-repeat,
+    linear-gradient(#fff, #fff) 0 100% / 12px 2px no-repeat, linear-gradient(#fff, #fff) 0 100% / 2px 12px no-repeat,
+    linear-gradient(#fff, #fff) 100% 100% / 12px 2px no-repeat, linear-gradient(#fff, #fff) 100% 100% / 2px 12px no-repeat,
+    rgba(255, 255, 255, 0.08); }
+
+.q-plate { width: 300px; padding: 12px 12px 10px; border-radius: 14px; display: flex; flex-direction: column; gap: 8px; }
+.q-head { display: flex; gap: 10px; align-items: flex-start; }
+.q-title { flex: 1 1 0; display: flex; flex-direction: column; }
+.q-title b { font-size: 15px; font-weight: 600; }
+.q-title span { font-size: 12px; color: var(--ink-dim); }
+.q-head .gkey { margin: -4px -4px 0 0; }
+.q-status { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 5px 8px; border-radius: 7px; background: rgba(0, 0, 0, 0.25);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4); }
+.q-rows .row { min-height: 23px; box-shadow: none; }
+.q-status .lamp { width: 7px; height: 7px; background: radial-gradient(circle at 40% 35%, #e9ffdf, var(--good) 60%);
+  box-shadow: 0 0 5px rgba(138, 214, 114, 0.6); }
+.q-rows .segs i { width: 8px; height: 8px; }
+.q-actions { display: flex; gap: 4px; padding-top: 2px; }
+.av-root .q-actions .gbtn { flex: 1 1 0; padding: 0 6px; justify-content: center; }
+/* Icon buttons: the name is the tooltip. */
+.gbtn.ico .av-icon { width: 20px; height: 20px; }
+
+/* An open window (the budget, the options) has the notes' column to itself: the notes wait behind it. */
+.cx-hud.win-open .notes { display: none; }
+/* The tutorial card is the guide while it is up: the notes step aside (they stay in the advisors' view and the
+   ticker), and an open window sends the card down to the corner above the key bar, out of the window's way. */
+.cx-hud.has-tutorial .notes { display: none; }
+.cx-hud.win-open .tutorial { top: auto; bottom: calc(var(--strip-h) + var(--bar-h) + 14px); }
+
+/* ---------------- The tutorial's instruction window: a frosted card at the top right ---------------- */
+.tutorial { position: absolute; top: 14px; right: 18px; width: 400px; z-index: 50; display: flex; flex-direction: column; gap: 10px;
+  padding: 14px 16px 12px; border-radius: 16px; pointer-events: auto; }
+.tutorial h3 { margin: 0; font-size: 17px; font-weight: 600; color: var(--ink); }
+.tutorial-text { display: flex; flex-direction: column; gap: 8px; max-height: 360px; overflow: hidden; }
+.tutorial-text p { margin: 0; font-size: 14px; line-height: 1.35; color: var(--body-text); }
+.tutorial-text p.strong { font-weight: 600; color: var(--ink); }
+.tutorial-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 2px; }
+.tutorial-actions .gbtn { flex: 1 1 0; }
+.av-root .tutorial-actions .gbtn.primary { color: var(--accept-ink); background: linear-gradient(#ffc76f, var(--accept) 55%, var(--accept-low));
+  box-shadow: inset 0 2px 2px -1px rgba(255, 255, 255, 0.55), 0 2px 0 #6e430b, 0 4px 8px rgba(0, 0, 0, 0.4); }
+
+/* ---------------- Toasts: short frosted slabs at the top centre ---------------- */
+.cx-toasts { position: absolute; top: 14px; left: 0; right: 0; z-index: 45; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.toast { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 16px 0 12px; border-radius: 12px; font-size: 14px; }
+.toast.error .lamp, .toast.warn .lamp { background: radial-gradient(circle at 40% 35%, #ffe0d9, var(--bad) 60%); box-shadow: 0 0 5px rgba(255, 125, 106, 0.6); }
+
+/* ---------------- The frame-rate badge: a small smoked pill at the top right that never takes the pointer. It sits
+   under the region's top strip and beside the tutorial card; the mods' top-right parts move below it. ---------------- */
+.fps-pill { position: absolute; top: 12px; right: 12px; z-index: 90; pointer-events: none; min-width: 112px; height: 26px;
+  display: flex; align-items: center; justify-content: center; padding: 0 12px; border-radius: 13px;
+  background: var(--glass); border: 1px solid var(--edge); box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
+  color: var(--ink); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cx-region .fps-pill { top: calc(var(--strip-h) + 8px); }
+.cx-hud.has-tutorial .fps-pill { right: 430px; }
+.cx-hud.has-fps .cx-slots-top { top: 46px; }
+
+/* ---------------- Mod slots inside the console ---------------- */
+.cx-slots-top { position: absolute; top: 14px; right: 14px; z-index: 16; display: flex; gap: 8px; align-items: flex-start; }
+.cx-slots-left { position: absolute; top: 14px; left: 14px; z-index: 16; display: flex; flex-direction: column; gap: 8px; }
+.cx-mod-panels { position: absolute; top: 64px; left: 14px; z-index: 16; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.cx-mod-tools { display: flex; gap: 4px; flex: none; }
+
+/* A mod's keys, after the mayor keys. A mod menu drops from its key as a pick list on a slab. */
+.mod-key { position: relative; }
+/* The menu's drop area: the menu stands at its foot, 14px over the key and 10px past its right edge; the padding (inside
+   the width) takes in the menu's shadow. */
+.mod-drop { position: absolute; z-index: 40; right: -40px; bottom: 100%; width: 310px; height: 520px; padding: 0 30px 14px;
+  display: flex; flex-direction: column; justify-content: flex-end; pointer-events: none; }
+.mod-drop > .pop.mod-menu { position: static; width: auto; min-width: 250px; align-self: flex-end; }
+.mod-menu-title { display: block; padding: 4px 10px 6px; font-size: 13px; font-weight: 500; color: var(--label-dim); white-space: nowrap; }
+
+/* A mod's panel: a frosted slab with a head, its controls in a well. */
+.modp { width: 330px; padding: 4px 8px 10px; border-radius: 14px; }
+.modp-head { display: flex; align-items: center; gap: 8px; height: 38px; padding-left: 4px; }
+.modp-title { font-size: 16px; font-weight: 600; white-space: nowrap; }
+.modp-body { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; }
+.modw-heading { margin-top: 4px; font-size: 12px; font-weight: 600; color: var(--label-dim); text-transform: uppercase; }
+.modw-label { font-size: 14px; white-space: nowrap; }
+.modw-sep { display: block; height: 2px; margin: 3px 0; box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.4), inset 0 -1px 0 rgba(255, 255, 255, 0.06); }
+.modw-row { display: flex; align-items: center; gap: 8px; min-height: 26px; }
+.modw-row > .modw-label:first-child { flex: 1 1 0; font-size: 13px; color: var(--label-dim); }
+.modw-row > .modw-label:last-child { font-weight: 600; }
+.modw-row > .modw-button { flex: 1 1 0; }
+.av-root .modw-toggle { width: 100%; }
+.modw-slider { display: flex; align-items: center; gap: 8px; min-height: 34px; font-size: 14px; color: var(--label); }
+
+/* ---------------- Hide the console: a small tab with the show key stays ---------------- */
+.unhide { position: absolute; left: 0; bottom: 0; z-index: 30; padding: 10px 12px 10px 10px; border-radius: 0 16px 0 0; pointer-events: auto; }
+
+/* ---------------- Smaller screens: the geometry tokens slim the bar (tokens.css); these move whole parts ---------------- */
+@media (max-width: 1799px) {
+  /* The build menu may reach the notes' column: the notes then stand above it. */
+  .notes.over-tray { bottom: calc(var(--strip-h) + var(--bar-h) + var(--tray-h) + 14px); }
+  /* Mod keys on the bar: the readouts move to the strip to make room for them. */
+  .mod-keys .bar .stats { display: none; }
+  .mod-keys .status > .s-mini { display: flex; }
+  .mod-keys .status > .s-city { box-shadow: 1px 0 0 rgba(255, 255, 255, 0.06), 2px 0 0 rgba(0, 0, 0, 0.5); }
+}
+@media (max-width: 1549px) {
+  .bar .stats { display: none; }
+  .status > .s-mini { display: flex; }
+  .status > .s-city { box-shadow: 1px 0 0 rgba(255, 255, 255, 0.06), 2px 0 0 rgba(0, 0, 0, 0.5); }
+  .radio span { display: none; }
+}

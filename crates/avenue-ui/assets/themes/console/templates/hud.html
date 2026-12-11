@@ -1,0 +1,29 @@
+<!-- The default HUD. Over a city: the enamel body along the bottom edge and what rises from it, or with the vertical
+     layout (`lay-v`) separate plates on the left and a compact dock in the corner in place of the key bar and the build
+     menu. Over the region: one strip along the top and a plate of keys hanging from it. Every piece is a template of its own. The mod slots
+     (overlay, top-right, left-rail, panel, query-card, toast, toolbar) stay where mods expect them; the default theme adds
+     key-bar, mayor-view, status-strip and region-top. A mod's open panels float at the top left, except a menu,
+     which drops from its key (key-bar.html). -->
+<div class="cx-hud v-{{ local.view || 'none' }}" class:bare="local.bare" class:cx-region="scene == 'region'" class:win-open="local.win" class:has-tutorial="tutorial" class:lay-v="hudLayout == 'vertical' && scene != 'region'" class:has-fps="showFps && fpsText">
+  <div class="av-overlay"><av-slot name="overlay"/></div>
+  <div class="cx-slots-top"><av-slot name="top-right"/></div>
+  <div class="cx-slots-left"><av-slot name="left-rail"/></div>
+  <div class="cx-mod-panels">
+    <av-include av-for="panel in modPanels" av-if="panel.open && !(scene != 'region' && modControls[panel.modId + '/' + panel.id].menu)" template="mod-panel" panel="{{ panel }}"/>
+    <av-slot name="panel"/>
+  </div>
+  <av-include av-if="scene == 'region'" template="region-hud"/>
+  <av-include av-if="scene != 'region'" template="city-hud"/>
+  <av-include template="toasts"/>
+  <av-include template="tutorial"/>
+  <av-include template="compat"/>
+  <av-include template="modal"/>
+  <!-- The frame-rate badge, over the city and the region alike. -->
+  <div class="fps-pill" av-if="showFps && fpsText">{{ fpsText }}</div>
+  <!-- The tooltip: the controls show icons, their names are tooltips. The session puts the hovered control's name and
+       detail in `local.tip` after a short pause, with the point the plate hangs from (materials.css, .tip-at). -->
+  <div class="tip-at" av-if="local.tip" class:below="local.tip.below" class:from-l="local.tip.align == 'l'" class:from-r="local.tip.align == 'r'"
+       style="--tx: {{ local.tip.x }}px; --ty: {{ local.tip.y }}px">
+    <div class="tip slab"><b>{{ local.tip.name }}</b><span av-if="local.tip.detail">{{ local.tip.detail }}</span></div>
+  </div>
+</div>

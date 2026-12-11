@@ -1,0 +1,2225 @@
+{
+ "scene": "city",
+ "city": {
+  "name": "Big City",
+  "population": 182440,
+  "mode": "mayor",
+  "established": true,
+  "rating": 72,
+  "growth": 312
+ },
+ "funds": {
+  "balance": 1248300,
+  "monthlyIncome": 38900,
+  "monthlyExpense": 34780,
+  "monthlyNet": 4120
+ },
+ "date": {
+  "year": 2015,
+  "month": 9,
+  "day": 25,
+  "label": "Sep 25, 2015"
+ },
+ "speed": 2,
+ "rci": {
+  "residential": 0.68,
+  "commercial": 0.36,
+  "industrial": -0.24
+ },
+ "camera": {
+  "zoom": 4,
+  "rotation": 0
+ },
+ "minimap": {
+  "available": true,
+  "revision": 1
+ },
+ "polls": [
+  {
+   "id": "environment",
+   "label": "Environment",
+   "value": 0.18,
+   "trend": 0
+  },
+  {
+   "id": "health",
+   "label": "Health",
+   "value": 0.7,
+   "trend": 1
+  },
+  {
+   "id": "safety",
+   "label": "Safety",
+   "value": 0.25,
+   "trend": -1
+  },
+  {
+   "id": "traffic",
+   "label": "Traffic",
+   "value": 0.62,
+   "trend": -1
+  },
+  {
+   "id": "education",
+   "label": "Education",
+   "value": 0.66,
+   "trend": 1
+  },
+  {
+   "id": "landValue",
+   "label": "Land value",
+   "value": 0.4,
+   "trend": -1
+  }
+ ],
+ "news": [
+  {
+   "title": "Fire coverage is thin in East Riverside",
+   "urgent": true
+  },
+  {
+   "title": "Commuters report jams on 5th Avenue",
+   "urgent": false
+  },
+  {
+   "title": "Mayor's House unlocked",
+   "urgent": false,
+   "good": true
+  },
+  {
+   "title": "Oak Valley offers a power deal",
+   "urgent": false
+  }
+ ],
+ "buildMenu": [
+  {
+   "id": "zones",
+   "label": "Zones",
+   "icon": "c-zones",
+   "mode": "mayor",
+   "sideBySide": true,
+   "fresh": false,
+   "hints": [
+    {
+     "key": "Drag",
+     "text": "paint"
+    },
+    {
+     "key": "Shift",
+     "text": "no streets"
+    },
+    {
+     "key": "Ctrl",
+     "text": "orient"
+    }
+   ],
+   "groups": [
+    {
+     "id": "residential",
+     "label": "Residential",
+     "icon": "c-res",
+     "items": [
+      {
+       "kind": "zone",
+       "id": "low-density-residential",
+       "label": "Low Density",
+       "cost": "§10/tile",
+       "hotkey": "1",
+       "art": ""
+      },
+      {
+       "kind": "zone",
+       "id": "medium-density-residential",
+       "label": "Medium Density",
+       "cost": "§20/tile",
+       "hotkey": "2",
+       "art": ""
+      },
+      {
+       "kind": "zone",
+       "id": "high-density-resdiential",
+       "label": "High Density",
+       "cost": "§50/tile",
+       "hotkey": "3",
+       "art": ""
+      }
+     ]
+    },
+    {
+     "id": "commercial",
+     "label": "Commercial",
+     "icon": "c-com",
+     "items": [
+      {
+       "kind": "zone",
+       "id": "low-density-commercial",
+       "label": "Low Density",
+       "cost": "§10/tile",
+       "hotkey": "4",
+       "art": ""
+      },
+      {
+       "kind": "zone",
+       "id": "medium-density-commercial",
+       "label": "Medium Density",
+       "cost": "§20/tile",
+       "hotkey": "5",
+       "art": ""
+      },
+      {
+       "kind": "zone",
+       "id": "high-density-commercial",
+       "label": "High Density",
+       "cost": "§50/tile",
+       "hotkey": "6",
+       "art": ""
+      }
+     ]
+    },
+    {
+     "id": "industrial",
+     "label": "Industrial",
+     "icon": "c-ind",
+     "items": [
+      {
+       "kind": "zone",
+       "id": "agricultural",
+       "label": "Farms",
+       "cost": "§10/tile",
+       "hotkey": "7",
+       "art": ""
+      },
+      {
+       "kind": "zone",
+       "id": "light-industrial",
+       "label": "Medium Density",
+       "cost": "§20/tile",
+       "hotkey": "8",
+       "art": ""
+      },
+      {
+       "kind": "zone",
+       "id": "heavy-industrial",
+       "label": "High Density",
+       "cost": "§50/tile",
+       "hotkey": "9",
+       "art": ""
+      }
+     ]
+    },
+    {
+     "id": "other",
+     "label": "Other",
+     "icon": "c-dezone",
+     "items": [
+      {
+       "kind": "zone",
+       "id": "dezone",
+       "label": "De-zone",
+       "cost": "free",
+       "hotkey": "0",
+       "art": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "transport",
+   "label": "Transport",
+   "icon": "c-road",
+   "mode": "mayor",
+   "sideBySide": false,
+   "fresh": false,
+   "hints": [
+    {
+     "key": "Drag",
+     "text": "lay"
+    },
+    {
+     "key": "Shift",
+     "text": "straight"
+    },
+    {
+     "key": "Ctrl",
+     "text": "diagonal"
+    }
+   ],
+   "groups": [
+    {
+     "id": "roads",
+     "label": "Roads",
+     "icon": "c-road",
+     "items": [
+      {
+       "kind": "network",
+       "id": "streets",
+       "label": "Street",
+       "cost": "§10/tile",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "network",
+       "id": "roads",
+       "label": "Road",
+       "cost": "§15/tile",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "network",
+       "id": "onewayroads",
+       "label": "One-Way Road",
+       "cost": "§15/tile",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "network",
+       "id": "avenue",
+       "label": "Avenue",
+       "cost": "§30/tile",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "network",
+       "id": "highway",
+       "label": "Elevated Highway",
+       "cost": "§160/tile",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "network",
+       "id": "ground-highway",
+       "label": "Ground Highway",
+       "cost": "§110/tile",
+       "hotkey": "",
+       "art": ""
+      }
+     ]
+    },
+    {
+     "id": "highways",
+     "label": "Highways",
+     "icon": "c-highway",
+     "items": [
+      {
+       "kind": "network",
+       "id": "cloverleaf",
+       "label": "Cloverleaf",
+       "cost": "§4,000",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "network",
+       "id": "overpass-onramp",
+       "label": "Overpass On-Ramp",
+       "cost": "§600",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "network",
+       "id": "parallel-onramp",
+       "label": "Parallel On-Ramp",
+       "cost": "§500",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "network",
+       "id": "t-intersection-elevated",
+       "label": "Elevated T-Junction",
+       "cost": "§1,800",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "network",
+       "id": "t-intersection-ground",
+       "label": "Ground T-Junction",
+       "cost": "§1,500",
+       "hotkey": "",
+       "art": ""
+      }
+     ]
+    },
+    {
+     "id": "rail",
+     "label": "Rail",
+     "icon": "c-rail",
+     "items": [
+      {
+       "kind": "network",
+       "id": "rail",
+       "label": "Rail",
+       "cost": "§20/tile",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "network",
+       "id": "light-rail",
+       "label": "Elevated Rail",
+       "cost": "§60/tile",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "network",
+       "id": "monorail",
+       "label": "Monorail",
+       "cost": "§90/tile",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "network",
+       "id": "subways",
+       "label": "Subway",
+       "cost": "§50/tile",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "network",
+       "id": "ut32x20_passengerrailstation",
+       "label": "Passenger Station",
+       "cost": "§350",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "network",
+       "id": "ut40x16_freightrailstation",
+       "label": "Freight Station",
+       "cost": "§300",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "network",
+       "id": "ut108x27_granrailstation",
+       "label": "Grand Railway Station",
+       "cost": "§8,000",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "network",
+       "id": "ut48x16_lightrailstation",
+       "label": "Elevated Rail Station",
+       "cost": "§400",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "network",
+       "id": "ut64x16_lightrailsubway",
+       "label": "El-Rail / Subway Station",
+       "cost": "§900",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "network",
+       "id": "ut16x10_subwaystation",
+       "label": "Subway Station",
+       "cost": "§500",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "network",
+       "id": "ut48x16_monorailstation",
+       "label": "Monorail Station",
+       "cost": "§600",
+       "hotkey": "",
+       "art": ""
+      }
+     ]
+    },
+    {
+     "id": "mass-transit",
+     "label": "Mass Transit",
+     "icon": "c-bus",
+     "items": [
+      {
+       "kind": "network",
+       "id": "ut12x4_busstation",
+       "label": "Bus Stop",
+       "cost": "§150",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "network",
+       "id": "ut14x30_parkinggarage",
+       "label": "Parking Garage",
+       "cost": "§700",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "network",
+       "id": "ut12x32_tollbooth_road",
+       "label": "Road Toll Booth",
+       "cost": "§200",
+       "hotkey": "",
+       "art": ""
+      }
+     ]
+    },
+    {
+     "id": "airports",
+     "label": "Airports",
+     "icon": "c-plane",
+     "items": [
+      {
+       "kind": "network",
+       "id": "ut24x20_smhanger",
+       "label": "Landing Strip",
+       "cost": "§9,000",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "network",
+       "id": "ut32x30_medterminalhub",
+       "label": "Municipal Airport",
+       "cost": "§40,000",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "network",
+       "id": "ut80x48_lgterminalhub",
+       "label": "International Airport",
+       "cost": "§120,000",
+       "hotkey": "",
+       "art": ""
+      }
+     ]
+    },
+    {
+     "id": "seaports",
+     "label": "Seaports",
+     "icon": "c-ship",
+     "items": [
+      {
+       "kind": "network",
+       "id": "ut7x6_seaportoffice",
+       "label": "Seaport",
+       "cost": "§12,000",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "network",
+       "id": "ut32x78x14_passengerferry",
+       "label": "Passenger Ferry Terminal",
+       "cost": "§2,500",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "network",
+       "id": "ut48x78_ferry_terminal",
+       "label": "Car Ferry Terminal",
+       "cost": "§3,500",
+       "hotkey": "",
+       "art": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "utilities",
+   "label": "Utilities",
+   "icon": "c-utilities",
+   "mode": "mayor",
+   "sideBySide": false,
+   "fresh": false,
+   "hints": [
+    {
+     "key": "Drag",
+     "text": "lay lines and pipes"
+    }
+   ],
+   "groups": [
+    {
+     "id": "power",
+     "label": "Power",
+     "icon": "c-power",
+     "items": [
+      {
+       "kind": "building",
+       "id": "powerlines",
+       "label": "Power Lines",
+       "cost": "§2/tile",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "building",
+       "id": "up26x8_windpower",
+       "label": "Wind Power Plant",
+       "cost": "§500",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "building",
+       "id": "up64x64_coalpowerplant",
+       "label": "Coal Power Plant",
+       "cost": "§16,000",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "building",
+       "id": "up64x64_oilpowerplant",
+       "label": "Oil Power Plant",
+       "cost": "§23,000",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "building",
+       "id": "up64x64_naturalgaspowerplant",
+       "label": "Natural Gas Power Plant",
+       "cost": "§10,000",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "building",
+       "id": "up94x94_solarpowerplant",
+       "label": "Solar Power Plant",
+       "cost": "§40,000",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "building",
+       "id": "up64x80_nuclearpowerplant",
+       "label": "Nuclear Power Plant",
+       "cost": "§50,000",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "building",
+       "id": "up80x80_hydrogenpowerplant",
+       "label": "Hydrogen Power Plant",
+       "cost": "§90,000",
+       "hotkey": "",
+       "art": ""
+      }
+     ]
+    },
+    {
+     "id": "water",
+     "label": "Water",
+     "icon": "c-water",
+     "items": [
+      {
+       "kind": "building",
+       "id": "pipes",
+       "label": "Water Pipes",
+       "cost": "§3/tile",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "building",
+       "id": "uw15x15_watertower",
+       "label": "Water Tower",
+       "cost": "§250",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "building",
+       "id": "uw14x14_waterpumpingstation",
+       "label": "Water Pump",
+       "cost": "§1,000",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "building",
+       "id": "uw32x14_largewaterpumpingstation",
+       "label": "Large Water Pump",
+       "cost": "§4,000",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "building",
+       "id": "uw32x18_waterpurificationplant",
+       "label": "Water Treatment Plant",
+       "cost": "§6,000",
+       "hotkey": "",
+       "art": ""
+      }
+     ]
+    },
+    {
+     "id": "garbage",
+     "label": "Garbage",
+     "icon": "c-garbage",
+     "items": [
+      {
+       "kind": "building",
+       "id": "landfill",
+       "label": "Landfill Zone",
+       "cost": "§10/tile",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "building",
+       "id": "up44x32_recycling",
+       "label": "Recycling Center",
+       "cost": "§1,500",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "building",
+       "id": "up64x64_wastetoenergy",
+       "label": "Waste to Energy Plant",
+       "cost": "§30,000",
+       "hotkey": "",
+       "art": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "civic",
+   "label": "Civic",
+   "icon": "c-civic",
+   "mode": "mayor",
+   "sideBySide": false,
+   "fresh": true,
+   "hints": [
+    {
+     "key": "Ctrl",
+     "text": "rotate lot"
+    }
+   ],
+   "groups": [
+    {
+     "id": "police",
+     "label": "Police",
+     "icon": "c-police",
+     "items": [
+      {
+       "kind": "building",
+       "id": "cv9x7_policekiosk",
+       "label": "Police Kiosk",
+       "cost": "§100",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "building",
+       "id": "cv24x24_4carlocalprecinct",
+       "label": "Small Police Station",
+       "cost": "§250",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "building",
+       "id": "cv32x28_36carlocalprecinct",
+       "label": "Large Police Station",
+       "cost": "§1,000",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "building",
+       "id": "cv40x36_deluxeprecinct",
+       "label": "Deluxe Police Station",
+       "cost": "§2,500",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "building",
+       "id": "cv38x48_jail",
+       "label": "Jail",
+       "cost": "§3,000",
+       "hotkey": "",
+       "art": ""
+      }
+     ]
+    },
+    {
+     "id": "fire",
+     "label": "Fire",
+     "icon": "c-fire",
+     "items": [
+      {
+       "kind": "building",
+       "id": "cv12x14_2enginestationhouse",
+       "label": "Fire Station",
+       "cost": "§250",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "building",
+       "id": "cv32x32_4enginestationhouse",
+       "label": "Large Fire Station",
+       "cost": "§800",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "building",
+       "id": "cv19x15_deluxefirestation",
+       "label": "Deluxe Fire Station",
+       "cost": "§2,000",
+       "hotkey": "",
+       "art": ""
+      }
+     ]
+    },
+    {
+     "id": "health",
+     "label": "Health",
+     "icon": "c-health",
+     "items": [
+      {
+       "kind": "building",
+       "id": "cv12x14_urgentcareclinic",
+       "label": "Medical Clinic",
+       "cost": "§300",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "building",
+       "id": "cv44x44_largemedicalcenter",
+       "label": "Hospital",
+       "cost": "§3,000",
+       "hotkey": "",
+       "art": ""
+      }
+     ]
+    },
+    {
+     "id": "education",
+     "label": "Education",
+     "icon": "c-edu",
+     "items": [
+      {
+       "kind": "building",
+       "id": "cv28x28_k-8smallschool",
+       "label": "Elementary School",
+       "cost": "§500",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "building",
+       "id": "cv48x48_larger_elementary",
+       "label": "Large Elementary",
+       "cost": "§1,200",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "building",
+       "id": "cv56x28_9-12largeschool",
+       "label": "High School",
+       "cost": "§1,500",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "building",
+       "id": "cv67x95_large-high-school",
+       "label": "Large High School",
+       "cost": "§2,600",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "building",
+       "id": "cv44x44_citycollege",
+       "label": "City College",
+       "cost": "§7,500",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "building",
+       "id": "cv10x24_smalllibrary",
+       "label": "Library",
+       "cost": "§700",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "building",
+       "id": "cv24x22_sciencehistoryartmuseum",
+       "label": "Museum",
+       "cost": "§1,000",
+       "hotkey": "",
+       "art": ""
+      }
+     ]
+    },
+    {
+     "id": "parks",
+     "label": "Parks",
+     "icon": "c-park",
+     "items": [
+      {
+       "kind": "building",
+       "id": "pz1x1_parkflowergarden1",
+       "label": "Flower Garden",
+       "cost": "§40",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "building",
+       "id": "pz1x1_parkplayground1",
+       "label": "Playground",
+       "cost": "§50",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "building",
+       "id": "pz1x1_plaza1",
+       "label": "Plaza",
+       "cost": "§60",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "building",
+       "id": "pz1x1_parkgreens1",
+       "label": "Small Park Green",
+       "cost": "§30",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "building",
+       "id": "pz11x9x11_gazebo",
+       "label": "Gazebo",
+       "cost": "§100",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "building",
+       "id": "pzbaseball16x16x11",
+       "label": "Baseball Field",
+       "cost": "§300",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "building",
+       "id": "pz16x32x2_tennis-court",
+       "label": "Tennis Court",
+       "cost": "§200",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "building",
+       "id": "pzskate1x1",
+       "label": "Skate Park",
+       "cost": "§80",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "building",
+       "id": "pzsoc3x8x3",
+       "label": "Soccer Field",
+       "cost": "§250",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "building",
+       "id": "pz17x9x15_rangerstation",
+       "label": "Ranger Station",
+       "cost": "§400",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "building",
+       "id": "pzpark3x6x5_lifeguard",
+       "label": "Lifeguard Tower",
+       "cost": "§150",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "building",
+       "id": "pz1x1_grass",
+       "label": "Grass Lot",
+       "cost": "§10",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "building",
+       "id": "pz1x1_cement",
+       "label": "Cement Lot",
+       "cost": "§10",
+       "hotkey": "",
+       "art": ""
+      }
+     ]
+    },
+    {
+     "id": "rewards",
+     "label": "Rewards",
+     "icon": "c-reward",
+     "items": [
+      {
+       "kind": "building",
+       "id": "rw16x14_mayorshouse",
+       "label": "Mayor's House",
+       "cost": "free",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "building",
+       "id": "rw46x22_cityhall",
+       "label": "City Hall",
+       "cost": "§1,500",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "building",
+       "id": "rw44x28_courthouse",
+       "label": "Courthouse",
+       "cost": "§3,000",
+       "hotkey": "",
+       "art": "",
+       "hint": "Reward for a city of at least 7,000 people.",
+       "locked": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "landscape",
+   "label": "Landscape",
+   "icon": "c-terrain",
+   "mode": "mayor",
+   "sideBySide": false,
+   "fresh": false,
+   "hints": [
+    {
+     "key": "Drag",
+     "text": "paint"
+    },
+    {
+     "key": "[ ]",
+     "text": "brush size"
+    }
+   ],
+   "groups": [
+    {
+     "id": "trees",
+     "label": "Trees",
+     "icon": "c-trees",
+     "items": [
+      {
+       "kind": "brush",
+       "id": "lotflora4x4x6_decisious1",
+       "label": "Deciduous Trees",
+       "cost": "§3",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "brush",
+       "id": "lotflora4x4x6_decisious2",
+       "label": "Mixed Deciduous",
+       "cost": "§3",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "brush",
+       "id": "lotflora5x5x10_pines1",
+       "label": "Pines",
+       "cost": "§3",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "brush",
+       "id": "lotflora5x5x10_pines2",
+       "label": "Tall Pines",
+       "cost": "§3",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "brush",
+       "id": "lotflora3x3x5_palm",
+       "label": "Palms",
+       "cost": "§4",
+       "hotkey": "",
+       "art": ""
+      }
+     ]
+    },
+    {
+     "id": "terrain",
+     "label": "Terrain",
+     "icon": "c-terrain",
+     "items": [
+      {
+       "kind": "brush",
+       "id": "mayorlevelbrush",
+       "label": "Level Terrain",
+       "cost": "§20",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "brush",
+       "id": "raise-terrain-level",
+       "label": "Raise Terrain",
+       "cost": "§25",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "brush",
+       "id": "lower-terrain-level",
+       "label": "Lower Terrain",
+       "cost": "§25",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "brush",
+       "id": "smoothen",
+       "label": "Smooth Terrain",
+       "cost": "§15",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "brush",
+       "id": "erode",
+       "label": "Erode",
+       "cost": "§15",
+       "hotkey": "",
+       "art": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "terraform",
+   "label": "Terraform",
+   "icon": "c-terrain",
+   "mode": "god",
+   "sideBySide": false,
+   "fresh": false,
+   "hints": [],
+   "groups": [
+    {
+     "id": "terraform",
+     "label": "Terraform",
+     "icon": "c-terrain",
+     "items": [
+      {
+       "kind": "god",
+       "id": "god-mountain",
+       "label": "Make Mountains",
+       "cost": "",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "god",
+       "id": "god-valley",
+       "label": "Gouge Valleys",
+       "cost": "",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "god",
+       "id": "god-level",
+       "label": "Level Terrain",
+       "cost": "",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "god",
+       "id": "god-forest",
+       "label": "Seed Forests",
+       "cost": "",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "god",
+       "id": "god-fauna",
+       "label": "Create Fauna",
+       "cost": "",
+       "hotkey": "",
+       "art": ""
+      }
+     ]
+    },
+    {
+     "id": "effects",
+     "label": "Effects",
+     "icon": "c-raise",
+     "items": [
+      {
+       "kind": "god",
+       "id": "god-erode",
+       "label": "Erode",
+       "cost": "",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "god",
+       "id": "god-smooth",
+       "label": "Smooth",
+       "cost": "",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "god",
+       "id": "god-raise",
+       "label": "Raise Level",
+       "cost": "",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "god",
+       "id": "god-lower",
+       "label": "Lower Level",
+       "cost": "",
+       "hotkey": "",
+       "art": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "disasters",
+   "label": "Disasters",
+   "icon": "c-emergency",
+   "mode": "god",
+   "sideBySide": false,
+   "fresh": false,
+   "hints": [],
+   "groups": [
+    {
+     "id": "disasters",
+     "label": "Disasters",
+     "icon": "c-emergency",
+     "items": [
+      {
+       "kind": "disaster",
+       "id": "dis-fire",
+       "label": "Fire",
+       "cost": "",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "disaster",
+       "id": "dis-tornado",
+       "label": "Tornado",
+       "cost": "",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "disaster",
+       "id": "dis-quake",
+       "label": "Earthquake",
+       "cost": "",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "disaster",
+       "id": "dis-meteor",
+       "label": "Meteor",
+       "cost": "",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "disaster",
+       "id": "dis-volcano",
+       "label": "Volcano",
+       "cost": "",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "disaster",
+       "id": "dis-robot",
+       "label": "Robot Attack",
+       "cost": "",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "disaster",
+       "id": "dis-ufo",
+       "label": "UFO",
+       "cost": "",
+       "hotkey": "",
+       "art": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "daynight",
+   "label": "Day/Night",
+   "icon": "c-god",
+   "mode": "god",
+   "sideBySide": false,
+   "fresh": false,
+   "hints": [],
+   "groups": [
+    {
+     "id": "day-and-night",
+     "label": "Day and night",
+     "icon": "c-god",
+     "items": [
+      {
+       "kind": "daynight",
+       "id": "dn-day",
+       "label": "Day Only",
+       "cost": "",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "daynight",
+       "id": "dn-night",
+       "label": "Night Only",
+       "cost": "",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "daynight",
+       "id": "dn-cycle",
+       "label": "Cycle",
+       "cost": "",
+       "hotkey": "",
+       "art": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sims",
+   "label": "MySims",
+   "icon": "c-mysim",
+   "mode": "mysim",
+   "sideBySide": false,
+   "fresh": false,
+   "hints": [],
+   "groups": [
+    {
+     "id": "sims",
+     "label": "Sims",
+     "icon": "c-mysim",
+     "items": [
+      {
+       "kind": "mysim",
+       "id": "sim-add",
+       "label": "Move In",
+       "cost": "",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "mysim",
+       "id": "sim-evict",
+       "label": "Evict",
+       "cost": "",
+       "hotkey": "",
+       "art": ""
+      },
+      {
+       "kind": "mysim",
+       "id": "sim-follow",
+       "label": "Follow",
+       "cost": "",
+       "hotkey": "",
+       "art": ""
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "budget": {
+  "period": "Fiscal year 2015, September",
+  "taxGroups": [
+   {
+    "id": "res",
+    "label": "Residential",
+    "zone": "res",
+    "value": 9.0,
+    "monthly": 17420
+   },
+   {
+    "id": "com",
+    "label": "Commercial",
+    "zone": "com",
+    "value": 8.5,
+    "monthly": 12310
+   },
+   {
+    "id": "ind",
+    "label": "Industrial",
+    "zone": "ind",
+    "value": 9.5,
+    "monthly": 9170
+   }
+  ],
+  "taxes": [
+   {
+    "id": "res-1",
+    "label": "Residential §",
+    "zone": "res",
+    "value": 9.0,
+    "monthly": 5210
+   },
+   {
+    "id": "res-2",
+    "label": "Residential §§",
+    "zone": "res",
+    "value": 9.0,
+    "monthly": 8030
+   },
+   {
+    "id": "res-3",
+    "label": "Residential §§§",
+    "zone": "res",
+    "value": 9.0,
+    "monthly": 4180
+   },
+   {
+    "id": "com-2",
+    "label": "Commercial §§",
+    "zone": "com",
+    "value": 8.5,
+    "monthly": 5220
+   },
+   {
+    "id": "com-3",
+    "label": "Commercial §§§",
+    "zone": "com",
+    "value": 8.5,
+    "monthly": 3450
+   },
+   {
+    "id": "ind-ag",
+    "label": "Farms",
+    "zone": "ind",
+    "value": 9.5,
+    "monthly": 610
+   },
+   {
+    "id": "ind-d",
+    "label": "Dirty industry",
+    "zone": "ind",
+    "value": 9.5,
+    "monthly": 3900
+   },
+   {
+    "id": "ind-m",
+    "label": "Manufacturing",
+    "zone": "ind",
+    "value": 9.5,
+    "monthly": 2960
+   },
+   {
+    "id": "ind-ht",
+    "label": "High-tech",
+    "zone": "ind",
+    "value": 9.5,
+    "monthly": 1700
+   }
+  ],
+  "services": [
+   {
+    "id": "police",
+    "label": "Police",
+    "icon": "c-police",
+    "value": 100,
+    "monthly": 6200
+   },
+   {
+    "id": "fire",
+    "label": "Fire",
+    "icon": "c-fire",
+    "value": 80,
+    "monthly": 4050,
+    "low": true
+   },
+   {
+    "id": "health",
+    "label": "Health",
+    "icon": "c-health",
+    "value": 100,
+    "monthly": 5900
+   },
+   {
+    "id": "education",
+    "label": "Education",
+    "icon": "c-edu",
+    "value": 95,
+    "monthly": 8320
+   },
+   {
+    "id": "transport",
+    "label": "Transport",
+    "icon": "c-road",
+    "value": 100,
+    "monthly": 6110
+   },
+   {
+    "id": "utilities",
+    "label": "Utilities",
+    "icon": "c-power",
+    "value": 100,
+    "monthly": 4200
+   }
+  ],
+  "loans": [
+   {
+    "id": "loan-5000",
+    "amount": 5000,
+    "term": "10 years",
+    "payment": 54,
+    "taken": true,
+    "left": "7 years left"
+   },
+   {
+    "id": "loan-25000",
+    "amount": 25000,
+    "term": "10 years",
+    "payment": 271
+   },
+   {
+    "id": "loan-50000",
+    "amount": 50000,
+    "term": "10 years",
+    "payment": 542
+   },
+   {
+    "id": "loan-100000",
+    "amount": 100000,
+    "term": "10 years",
+    "payment": 1083
+   }
+  ]
+ },
+ "advisors": [
+  {
+   "id": "assistant",
+   "role": "assistant",
+   "name": "Planner",
+   "title": "City planner",
+   "headline": "Demand for homes is high",
+   "text": "Residential demand is the highest it has been. Zone more low density near the new avenue."
+  },
+  {
+   "id": "finance",
+   "role": "finance",
+   "name": "Finance",
+   "title": "Finance advisor",
+   "headline": "Mayor's House unlocked",
+   "text": "The Mayor's House is ready to place. It costs nothing to build.",
+   "fresh": true
+  },
+  {
+   "id": "utilities",
+   "role": "utilities",
+   "name": "Utilities",
+   "title": "Utilities advisor",
+   "headline": "Power plant at 92% capacity",
+   "text": "Build another plant or make a deal with a neighbour before the summer.",
+   "fresh": true
+  },
+  {
+   "id": "safety",
+   "role": "safety",
+   "name": "Safety",
+   "title": "Safety advisor",
+   "headline": "Fire coverage is thin",
+   "text": "East Riverside has 1,900 Sims and no fire station in range. One small station on Elm Street would cover it.",
+   "fresh": true
+  },
+  {
+   "id": "health",
+   "role": "health",
+   "name": "Health",
+   "title": "Health and education advisor",
+   "headline": "Clinics are coping",
+   "text": ""
+  },
+  {
+   "id": "transport",
+   "role": "transport",
+   "name": "Transport",
+   "title": "Transport advisor",
+   "headline": "Jams on 5th Avenue",
+   "text": "Commuters lose twelve minutes a day on 5th Avenue. A parallel avenue or a bus line would help.",
+   "fresh": true
+  },
+  {
+   "id": "environment",
+   "role": "environment",
+   "name": "Nature",
+   "title": "Environment advisor",
+   "headline": "Air is getting worse downtown",
+   "text": ""
+  }
+ ],
+ "advisorFaces": true,
+ "notes": [
+  {
+   "id": "n1",
+   "advisor": "transport",
+   "role": "transport",
+   "title": "Commuters report jams on 5th Avenue",
+   "by": "Transport advisor",
+   "text": ""
+  },
+  {
+   "id": "n2",
+   "advisor": "finance",
+   "role": "finance",
+   "title": "New reward unlocked",
+   "by": "Finance advisor",
+   "text": "The Mayor's House is ready to place. It costs nothing to build."
+  },
+  {
+   "id": "n3",
+   "advisor": "safety",
+   "role": "safety",
+   "title": "Fire coverage is thin",
+   "by": "Safety advisor",
+   "text": "East Riverside has 1,900 Sims and no fire station in range.",
+   "urgent": true
+  }
+ ],
+ "demand": [
+  {
+   "id": "res",
+   "label": "Residential",
+   "bars": [
+    {
+     "label": "All",
+     "value": 0.68
+    },
+    {
+     "label": "§",
+     "value": 0.8
+    },
+    {
+     "label": "§§",
+     "value": 0.55
+    },
+    {
+     "label": "§§§",
+     "value": -0.2
+    }
+   ]
+  },
+  {
+   "id": "com",
+   "label": "Commercial",
+   "bars": [
+    {
+     "label": "All",
+     "value": 0.36
+    },
+    {
+     "label": "§§",
+     "sub": "svc",
+     "value": 0.4
+    },
+    {
+     "label": "§§§",
+     "sub": "svc",
+     "value": 0.25
+    },
+    {
+     "label": "§§",
+     "sub": "off",
+     "value": 0.5
+    },
+    {
+     "label": "§§§",
+     "sub": "off",
+     "value": -0.1
+    }
+   ]
+  },
+  {
+   "id": "ind",
+   "label": "Industrial",
+   "bars": [
+    {
+     "label": "All",
+     "value": -0.24
+    },
+    {
+     "label": "farm",
+     "value": 0.15
+    },
+    {
+     "label": "dirty",
+     "value": -0.45
+    },
+    {
+     "label": "mfg",
+     "value": 0.3
+    },
+    {
+     "label": "high",
+     "sub": "tech",
+     "value": 0.6
+    }
+   ]
+  }
+ ],
+ "graphs": [
+  {
+   "id": "rating",
+   "label": "Mayor Rating",
+   "value": "72",
+   "trend": 1,
+   "series": [
+    0.2,
+    0.25,
+    0.175,
+    0.3,
+    0.375,
+    0.325,
+    0.45,
+    0.525,
+    0.475,
+    0.575,
+    0.65,
+    0.6,
+    0.7,
+    0.75,
+    0.725,
+    0.8
+   ]
+  },
+  {
+   "id": "crime",
+   "label": "Crime",
+   "value": "",
+   "trend": 0,
+   "series": []
+  },
+  {
+   "id": "commute-time",
+   "label": "Commute Time",
+   "value": "",
+   "trend": 0,
+   "series": []
+  },
+  {
+   "id": "power",
+   "label": "Power",
+   "value": "",
+   "trend": 0,
+   "series": []
+  },
+  {
+   "id": "water",
+   "label": "Water",
+   "value": "",
+   "trend": 0,
+   "series": []
+  },
+  {
+   "id": "air-pollution",
+   "label": "Air Pollution",
+   "value": "",
+   "trend": 0,
+   "series": []
+  },
+  {
+   "id": "jobs-and-population",
+   "label": "Jobs & Population",
+   "value": "",
+   "trend": 0,
+   "series": []
+  },
+  {
+   "id": "water-pollution",
+   "label": "Water Pollution",
+   "value": "",
+   "trend": 0,
+   "series": []
+  },
+  {
+   "id": "garbage",
+   "label": "Garbage",
+   "value": "",
+   "trend": 0,
+   "series": []
+  },
+  {
+   "id": "education",
+   "label": "Education",
+   "value": "",
+   "trend": 0,
+   "series": []
+  },
+  {
+   "id": "education-by-age",
+   "label": "Education by Age",
+   "value": "",
+   "trend": 0,
+   "series": []
+  },
+  {
+   "id": "population-by-age",
+   "label": "Population by Age",
+   "value": "",
+   "trend": 0,
+   "series": []
+  },
+  {
+   "id": "life-expectancy",
+   "label": "Life Expectancy",
+   "value": "",
+   "trend": 0,
+   "series": []
+  },
+  {
+   "id": "avg-resident-income",
+   "label": "Avg. Resident Income",
+   "value": "",
+   "trend": 0,
+   "series": []
+  },
+  {
+   "id": "income-and-expenses",
+   "label": "Income & Expenses",
+   "value": "",
+   "trend": 0,
+   "series": []
+  },
+  {
+   "id": "funds",
+   "label": "Funds",
+   "value": "",
+   "trend": 0,
+   "series": []
+  },
+  {
+   "id": "rci-demand",
+   "label": "RCI Demand",
+   "value": "",
+   "trend": 0,
+   "series": []
+  },
+  {
+   "id": "traffic-volume",
+   "label": "Traffic Volume",
+   "value": "",
+   "trend": 0,
+   "series": []
+  }
+ ],
+ "dataViews": {
+  "active": "zones",
+  "views": [
+   {
+    "id": "zones",
+    "label": "Zones",
+    "note": "Darker shade means higher density.",
+    "legend": [
+     {
+      "label": "Residential",
+      "color": "#5cc24a"
+     },
+     {
+      "label": "Commercial",
+      "color": "#4c9cf0"
+     },
+     {
+      "label": "Industrial",
+      "color": "#e8b524"
+     },
+     {
+      "label": "Civic and parks",
+      "color": "#b58be6"
+     }
+    ]
+   },
+   {
+    "id": "crime",
+    "label": "Crime",
+    "note": "",
+    "legend": []
+   },
+   {
+    "id": "fire",
+    "label": "Fire",
+    "note": "",
+    "legend": []
+   },
+   {
+    "id": "health",
+    "label": "Health",
+    "note": "",
+    "legend": []
+   },
+   {
+    "id": "education",
+    "label": "Education",
+    "note": "",
+    "legend": []
+   },
+   {
+    "id": "land-value",
+    "label": "Land Value",
+    "note": "",
+    "legend": []
+   },
+   {
+    "id": "air-pollution",
+    "label": "Air Pollution",
+    "note": "",
+    "legend": []
+   },
+   {
+    "id": "water-pollution",
+    "label": "Water Pollution",
+    "note": "",
+    "legend": []
+   },
+   {
+    "id": "garbage",
+    "label": "Garbage",
+    "note": "",
+    "legend": []
+   },
+   {
+    "id": "traffic",
+    "label": "Traffic",
+    "note": "",
+    "legend": []
+   },
+   {
+    "id": "power",
+    "label": "Power",
+    "note": "",
+    "legend": []
+   },
+   {
+    "id": "water",
+    "label": "Water",
+    "note": "",
+    "legend": []
+   },
+   {
+    "id": "desirability",
+    "label": "Desirability",
+    "note": "",
+    "legend": []
+   },
+   {
+    "id": "radiation",
+    "label": "Radiation",
+    "note": "",
+    "legend": []
+   }
+  ]
+ },
+ "neighbors": {
+  "monthly": -250,
+  "cities": [
+   {
+    "id": "riverside-east",
+    "name": "Riverside East",
+    "detail": "You sell 1,200 m³ a month",
+    "deal": "Water",
+    "monthly": 850
+   },
+   {
+    "id": "oak-valley",
+    "name": "Oak Valley",
+    "detail": "You buy 4,000 MWh a month",
+    "deal": "Power",
+    "monthly": -1100
+   },
+   {
+    "id": "north-bay",
+    "name": "North Bay",
+    "detail": "Connected by road and rail",
+    "deal": "",
+    "monthly": 0
+   }
+  ]
+ },
+ "radio": {
+  "station": "KSIM 104.2",
+  "track": "Late Shift on Elm Street",
+  "playing": true
+ },
+ "mysims": [
+  {
+   "id": "sim-1",
+   "name": "Ana Reyes",
+   "detail": "Teacher, 34 · Maple Heights",
+   "mood": 0.8,
+   "commute": "22 min"
+  },
+  {
+   "id": "sim-2",
+   "name": "Tom Okafor",
+   "detail": "Engineer, 41 · Northgate",
+   "mood": 0.3,
+   "commute": "48 min"
+  }
+ ],
+ "settings": [
+  {
+   "id": "detail",
+   "tab": "display",
+   "label": "Detail",
+   "kind": "choice",
+   "value": "high",
+   "choices": [
+    {
+     "value": "low",
+     "label": "Low"
+    },
+    {
+     "value": "medium",
+     "label": "Medium"
+    },
+    {
+     "value": "high",
+     "label": "High"
+    }
+   ]
+  },
+  {
+   "id": "shadows",
+   "tab": "display",
+   "label": "Shadows",
+   "kind": "choice",
+   "value": true,
+   "choices": [
+    {
+     "value": false,
+     "label": "Off"
+    },
+    {
+     "value": true,
+     "label": "On"
+    }
+   ]
+  },
+  {
+   "id": "cityNames",
+   "tab": "display",
+   "label": "Show city names over the region",
+   "kind": "toggle",
+   "value": true
+  },
+  {
+   "id": "pauseInBackground",
+   "tab": "display",
+   "label": "Pause the city when the window is in the background",
+   "kind": "toggle",
+   "value": false
+  },
+  {
+   "id": "music",
+   "tab": "audio",
+   "label": "Music",
+   "kind": "level",
+   "value": 0.6
+  },
+  {
+   "id": "effects",
+   "tab": "audio",
+   "label": "Effects",
+   "kind": "level",
+   "value": 0.8
+  },
+  {
+   "id": "sample_a",
+   "tab": "game",
+   "label": "Save the city every month",
+   "kind": "toggle",
+   "value": true
+  }
+ ],
+ "queryTarget": null,
+ "region": {
+  "name": "Riverside",
+  "tiles": "9 cities on 17 tiles",
+  "population": 1024640,
+  "growth": 2310,
+  "residential": 684200,
+  "commercial": 212480,
+  "industrial": 127960,
+  "showNames": true,
+  "showBorders": true,
+  "cities": [
+   {
+    "id": "maple-heights",
+    "name": "Maple Heights",
+    "population": 96410,
+    "x": 480,
+    "y": 262
+   },
+   {
+    "id": "northgate",
+    "name": "Northgate",
+    "population": 58720,
+    "x": 1010,
+    "y": 250
+   },
+   {
+    "id": "elm-ridge",
+    "name": "Elm Ridge",
+    "population": 9840,
+    "x": 1250,
+    "y": 548
+   },
+   {
+    "id": "granite-peak",
+    "name": "Granite Peak",
+    "population": 31200,
+    "x": 1640,
+    "y": 300
+   },
+   {
+    "id": "port-ashby",
+    "name": "Port Ashby",
+    "population": 142880,
+    "x": 120,
+    "y": 560
+   },
+   {
+    "id": "big-city",
+    "name": "Big City",
+    "population": 182440,
+    "x": 816,
+    "y": 640
+   },
+   {
+    "id": "lakeside",
+    "name": "Lakeside",
+    "population": 21660,
+    "x": 1320,
+    "y": 828
+   },
+   {
+    "id": "southport",
+    "name": "Southport",
+    "population": 12930,
+    "x": 690,
+    "y": 868
+   },
+   {
+    "id": "eastbank",
+    "name": "Eastbank",
+    "population": 7350,
+    "x": 1790,
+    "y": 640
+   }
+  ],
+  "picked": {
+   "city": "big-city",
+   "name": "Big City",
+   "sub": "Large tile, 4×4 km · Mayor A. Reyes",
+   "population": 182440,
+   "mix": [
+    70,
+    20,
+    10
+   ],
+   "rating": 72,
+   "funds": 1248300,
+   "played": "Sep 2015",
+   "text": "",
+   "x": 816,
+   "y": 640
+  },
+  "regions": [
+   {
+    "id": "riverside",
+    "name": "Riverside",
+    "detail": "9 cities",
+    "current": true
+   },
+   {
+    "id": "timbervale",
+    "name": "Timbervale",
+    "detail": "4 cities"
+   },
+   {
+    "id": "saltmarsh-bay",
+    "name": "Saltmarsh Bay",
+    "detail": "1 city"
+   },
+   {
+    "id": "greater-ashby",
+    "name": "Greater Ashby",
+    "detail": "12 cities"
+   }
+  ]
+ }
+}

@@ -1,0 +1,6 @@
+<!-- <av-slider label="..." value="{{ expr }}" max="100"/>: shows a value; it is not draggable yet. -->
+<div class="av-slider">
+  <span class="av-slider-label" av-if="props.label">{{ props.label }}</span>
+  <div class="av-slider-track"><div class="av-slider-fill" style="width: {{ props.value / (props.max ? props.max : 100) * 100 | int }}%"></div></div>
+  <b class="av-slider-value">{{ props.value }}</b>
+</div>

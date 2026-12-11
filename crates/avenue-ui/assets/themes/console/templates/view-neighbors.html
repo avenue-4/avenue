@@ -1,0 +1,14 @@
+<!-- Neighbors: one row per neighbour city with its deal and what it costs or earns a month. -->
+<av-cx-panel view="neighbors" title="Neighbors" sub="Deals with the cities around you">
+  <div class="deals" av-if="neighbors.cities.length">
+    <div class="deal-head"><span>City</span><span>Deal</span><span class="r">Monthly</span><span></span></div>
+    <div class="deal" av-for="n in neighbors.cities" data-neighbor="{{ n.id }}">
+      <div><b>{{ n.name }}</b><span>{{ n.detail }}</span></div>
+      <span class:dim="!n.deal">{{ n.deal || 'No deal' }}</span>
+      <span class="r num" class:up="n.monthly > 0" class:dn="n.monthly < 0">{{ n.deal ? (n.monthly | signed) : '' }}</span>
+      <span class="r"><button class="gbtn" av-if="!n.deal" on:click="call('neighbor.deal', n.id, 'propose')">Propose</button></span>
+    </div>
+  </div>
+  <div class="deal-sum" av-if="neighbors.cities.length"><span>All deals together</span><b class="num" class:up="neighbors.monthly > 0" class:dn="neighbors.monthly < 0">{{ neighbors.monthly | signed }} a month</b></div>
+  <div class="empty" av-if="neighbors.cities.length == 0">No neighbour cities yet</div>
+</av-cx-panel>

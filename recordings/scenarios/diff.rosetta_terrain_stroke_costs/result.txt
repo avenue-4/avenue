@@ -1,0 +1,9 @@
+start rosetta_terrain_stroke_costs.raise_stroke_ladder
+skip rosetta_terrain_stroke_costs.raise_stroke_ladder no UI input (sc4test.click_item/altitude)
+start rosetta_terrain_stroke_costs.lower_stroke_ladder
+skip rosetta_terrain_stroke_costs.lower_stroke_ladder no UI input (sc4test.click_item/altitude)
+start rosetta_terrain_stroke_costs.level_across_raise_and_lower
+skip rosetta_terrain_stroke_costs.level_across_raise_and_lower no UI input (sc4test.click_item/altitude)
+start rosetta_terrain_stroke_costs.raise_across_road
+skip rosetta_terrain_stroke_costs.raise_across_road no UI input (sc4test.click_item/altitude)
+done 0 0 4

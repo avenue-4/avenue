@@ -1,0 +1,17 @@
+<!-- The plate of what the query tool picked: its name, how it is doing and a few readouts. -->
+<div class="q-plate slab" data-query="{{ queryTarget.kind }}">
+  <div class="q-head">
+    <span av-if="queryTarget.kind == 'res' || queryTarget.kind == 'com' || queryTarget.kind == 'ind'" class="zone-tag {{ queryTarget.kind }}">{{ queryTarget.kind == 'res' ? 'R' : queryTarget.kind == 'com' ? 'C' : 'I' }}</span>
+    <div class="q-title"><b>{{ queryTarget.title }}</b><span av-if="queryTarget.sub">{{ queryTarget.sub }}</span></div>
+    <button class="gkey" title="Close" data-key="close-query" on:click="call('query.close')"><av-icon name="close" size="13" color="var(--ink-dim)"/></button>
+  </div>
+  <div class="q-status" av-if="queryTarget.status"><span class="lamp"></span>{{ queryTarget.status }}</div>
+  <div class="rows q-rows">
+    <div class="row" av-for="row in queryTarget.rows"><span>{{ row.label }}</span>
+      <av-cx-segs av-if="row.level != null" value="{{ row.level * 100 }}" tone="{{ row.tone }}"/><b av-if="row.level == null" class="num">{{ row.value }}</b></div>
+  </div>
+  <div class="q-actions">
+    <button class="gbtn ico" title="Data view: zones" on:click="call('map.dataView', 'zones')"><av-icon name="c-data" size="20"/></button>
+    <button class="gbtn ico" title="Bulldoze" on:click="call('tool.select', { kind: 'bulldoze', id: 'bulldoze' })"><av-icon name="c-bulldoze" size="20"/></button>
+  </div>
+</div>

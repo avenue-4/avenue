@@ -1,0 +1,98 @@
+<!-- The vertical layout: a folder-tab menu on the left and a compact dock in the bottom-left corner.
+     The menu is up to three touching columns, darker to lighter: a rail of build, tool and mod icons, the group icons
+     of the picked category and the catalog of the picked group. The open key of a column (class `tab`, sunk in) is the
+     tab of the next one, and the columns make one frame. They show no names (the tooltips do) and keep the bar's local
+     keys (`cat`, `group-<menu>`, `search-<menu>`), so what is open stays open when the layout changes. The rail's search
+     key floats a search through every build menu of the mode (`local['search-side']`) in place of the other two columns.
+     The dock stands right of the minimap with the readouts, the demand meters, the mayor keys and the mods' `key-bar`
+     fragments. -->
+<nav class="riser vdock mat flush-l">
+  <!-- Before the city is founded: the one step that comes first. The game's Mayor mode key opens its Establish City
+       dialog (the city's and the mayor's names); the readouts, demand and the mayor's keys come once it is founded. -->
+  <button class="establish" av-if="city.mode == 'god' && !city.established" data-key="establish" title="Establish City: name the city and its mayor, then build it in Mayor mode"
+          on:click="call('city.setMode', 'mayor')"><av-icon name="c-mayor" size="22" color="var(--accept-ink)"/><b>Establish City</b></button>
+  <div class="stats recess" av-if="(city.established || city.mode != 'god')">
+    <av-cx-row icon="c-simoleon" label="Funds" value="{{ funds.balance | money }}" delta="{{ funds.monthlyNet | signed }}" tone="{{ funds.monthlyNet < 0 ? 'dn' : 'up' }}" class="s-funds"/>
+    <av-cx-row icon="c-people" label="Population" value="{{ city.population | int }}" delta="{{ city.growth ? (city.growth | signed) : '' }}" tone="{{ city.growth < 0 ? 'dn' : 'up' }}" class="s-pop"/>
+    <av-cx-row icon="c-mayor" label="Rating" title="Mayor rating" class="s-rating"><b class="num">{{ city.rating }}</b><av-cx-segs value="{{ city.rating }}"/></av-cx-row>
+  </div>
+  <button class="rci recess" av-if="(city.established || city.mode != 'god')" class:on="local.view == 'demand'" title="Demand: open the detailed view" on:click="set('view', local.view == 'demand' ? null : 'demand')">
+    <span class="rc res"><av-cx-meter value="{{ rci.residential }}"/><b>R</b></span>
+    <span class="rc com"><av-cx-meter value="{{ rci.commercial }}"/><b>C</b></span>
+    <span class="rc ind"><av-cx-meter value="{{ rci.industrial }}"/><b>I</b></span>
+  </button>
+  <div class="keys mayor recess" av-if="(city.established || city.mode != 'god')">
+    <av-cx-key av-for="v in (city.mode == 'mysim' ? [['mysim', 'c-mysim-sm', 'MySims'], ['advisors', 'c-advisors-sm', 'Advisors']] : [['advisors', 'c-advisors-sm', 'Advisors'], ['opinion', 'c-opinion-sm', 'City opinion polls'], ['data', 'c-data-sm', 'Data views'], ['graphs', 'c-graphs-sm', 'Graphs'], ['neighbors', 'c-neighbors-sm', 'Neighbors']])"
+            icon="{{ v[1] }}" label="{{ v[2] }}" class:on="local.view == v[0]" key="{{ v[0] }}"
+            pip="{{ v[0] == 'advisors' && notes.length > 0 }}" on:click="set('view', local.view == v[0] ? null : v[0])"/>
+    <av-cx-key icon="c-budget-sm" label="Budget" class:on="local.win == 'budget'" key="budget" on:click="set('win', local.win == 'budget' ? null : 'budget')"/>
+  </div>
+  <av-slot name="key-bar"/>
+</nav>
+<div class="side-wrap" class:searching="local.editing == 'search-side' || local['search-side']">
+<nav class="side-menu slab" data-level="menu">
+  <div class="side-head">
+    <av-cx-k key="side-search" icon="search" title="Search every build menu by name" on="{{ (local.editing == 'search-side' || local['search-side']) }}"
+             on:click="set('search-side', '', 'editing', (local.editing == 'search-side' || local['search-side']) ? null : 'search-side')"/>
+  </div>
+  <div class="side-list">
+    <av-cx-key av-for="c in buildMenu" av-if="(c.mode || 'mayor') == (city.mode || 'mayor') && c.id != 'emergency'" icon="{{ c.icon }}" label="{{ c.label }}" pip="{{ c.fresh }}" class="tab"
+            class:on="local.cat == c.id" key="{{ c.id }}" on:click="set('cat', local.cat == c.id ? null : c.id, 'search-side', '')"/>
+    <!-- Before the game reports its menus, the usual keys of the mode ask the game to open its own. -->
+    <av-cx-key av-for="c in (city.mode == 'god' ? [['terraform', 'c-terrain', 'Terraform'], ['disasters', 'c-emergency', 'Disasters'], ['daynight', 'c-god', 'Day and night']] : (city.mode == 'mysim' ? [] : [['zones', 'c-zones', 'Zones'], ['transport', 'c-road', 'Transport'], ['utilities', 'c-utilities', 'Utilities'], ['civic', 'c-civic', 'Civic'], ['landscape', 'c-trees', 'Landscape']]))"
+            av-if="buildMenu.length == 0" icon="{{ c[1] }}" label="{{ c[2] }}" key="{{ c[0] }}" on:click="call('tool.select', { kind: 'menu', id: c[0] })"/>
+    <span class="groove"></span>
+    <av-cx-key icon="c-query" label="Query" class:on="activeTool && activeTool.kind == 'query'" key="query"
+            on:click="call('tool.select', { kind: 'query', id: 'query' })"/>
+    <av-cx-key icon="c-bulldoze" label="Bulldoze" class:on="activeTool && activeTool.kind == 'bulldoze'" key="bulldoze"
+            on:click="call('tool.select', { kind: 'bulldoze', id: 'bulldoze' })"/>
+    <av-cx-key av-if="(city.mode || 'mayor') == 'mayor'" icon="c-emergency" label="Emergency" title="Emergency: send police or fire" class:on="local.cat == 'emergency'" key="emergency" class="tab"
+            on:click="set('cat', local.cat == 'emergency' ? null : 'emergency', 'search-side', '')"/>
+  </div>
+  <!-- The mods' keys stand under the scrolling list, so that a mod menu can drop beside its key. -->
+  <div class="side-foot" av-if="modToolbar.length > 0">
+    <span class="groove"></span>
+    <div class="side-mods" class:many="modToolbar.length > 3" av-if="modToolbar.length > 0">
+      <div class="mod-key" av-for="b in modToolbar">
+        <av-cx-key icon="{{ b.icon || 'c-mod' }}" label="{{ b.label }}" title="{{ b.tooltip ? b.label + ': ' + b.tooltip : b.label }}" class:on="b.active" key="{{ b.modId }}/{{ b.action }}"
+                on:click="call('mod.action', b.modId, b.action)"/>
+        <div class="mod-drop">
+          <div class="pop slab mod-menu" av-for="p in modPanels" av-if="p.open && p.modId == b.modId && p.id == b.action && modControls[p.modId + '/' + p.id].menu"
+               data-mod-panel="{{ p.modId }}/{{ p.id }}">
+            <b class="mod-menu-title">{{ p.title }}</b>
+            <div class="pick">
+              <button av-for="w in modControls[p.modId + '/' + p.id].widgets" av-if="w.kind == 'button'" data-action="{{ w.action }}"
+                      on:click="call('mod.action', p.modId, w.action)">{{ w.text }}<av-icon name="chev-r" size="12" color="var(--label-dim)"/></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</nav>
+<av-include av-for="c in buildMenu" av-if="c.id == local.cat && !(local.editing == 'search-side' || local['search-side'])" template="side-sub" cat="{{ c }}"/>
+<av-include av-for="c in buildMenu" av-if="c.id == local.cat && !(local.editing == 'search-side' || local['search-side'])" template="side-cat" cat="{{ c }}"/>
+<!-- The rail's search: its field, and the matches of every build menu of the mode under the menu's name. It is up
+     while the field has the keyboard or holds text. A loop of one, as a lone `av-if` would leave a hidden marker after
+     the rail and the rail would lose its round right corners. -->
+<div class="side-col cat results" av-for="q in [local['search-side']]" av-if="local.editing == 'search-side' || q">
+<section class="side-cat slab results" data-level="catalog" data-menu="search">
+  <div class="side-head">
+    <av-cx-search field="search-side" title="Search every build menu by name"/>
+  </div>
+  <div class="cat-body well" data-scroll="search-{{ local['search-side'] }}">
+    <div class="cat-sec" av-for="c in buildMenu" av-if="local['search-side'] && (c.mode || 'mayor') == (city.mode || 'mayor') && (c.groups | search: local['search-side']).length">
+      <b class="cat-cap">{{ c.label }}</b>
+      <div class="cat-grid">
+        <av-cx-tile av-for="it in (c.groups | search: local['search-side'])" label="{{ it.label }}" cost="{{ it.cost }}" hotkey="{{ it.hotkey }}" art="{{ it.art }}"
+                 hint="{{ it.hint }}" locked="{{ it.locked }}" on="{{ activeTool && activeTool.kind == it.kind && activeTool.id == it.id }}"
+                 data-item="{{ it.id }}" on:click="call('tool.select', { kind: it.kind, id: it.id })"/>
+      </div>
+    </div>
+    <div class="none" av-if="!local['search-side']">Type a name to search every build menu.</div>
+    <!-- Hidden by the stylesheet while a menu above has a match. -->
+    <div class="none" av-if="local['search-side']">Nothing matches. Try a shorter word.</div>
+  </div>
+</section>
+</div>
+</div>

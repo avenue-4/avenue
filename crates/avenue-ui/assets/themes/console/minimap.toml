@@ -1,0 +1,154 @@
+# The minimap's look. The game draws the map itself, from the city's own data (terrain, water, zones, lots,
+# networks, the data view that is on); this file only says how it looks. Copy the theme folder, change a preset or
+# write your own [name] table, set `style` to it and start the game with AVENUE_HTML_UI_DIR=<your copy>: a saved
+# change is picked up while the game runs.
+#
+# Colours are CSS colours: "#rrggbb", "#rrggbbaa", "rgb(r, g, b)", "rgba(r, g, b, a)" or "hsl(h, s%, l%)".
+# Widths are device pixels, `[at 1x, at 2x]`. A key a preset leaves out comes from `calm`.
+
+# The preset in use.
+style = "calm"
+
+# ---- A: flat and quiet: muted zone tints by density, light roads by hierarchy, water with a soft depth, a gentle
+# hillshade.
+[calm]
+# How strongly slopes are lit and shaded (0 is flat).
+relief = 0.9
+# The light's elevation in degrees, how much the slopes are steepened before shading, and how softly steep slopes
+# and cliffs saturate.
+light = 40
+slope = 2.2
+soften = 1.6
+# Ground colour by height above the sea (metres), and water colour by depth (metres): smooth bands between stops.
+land = [[0, "#b3bb98"], [40, "#c4c4a3"], [120, "#d6cfb8"], [260, "#e4dfd2"]]
+water = [[0, "#a3c8d2"], [6, "#80adc0"], [30, "#55869f"]]
+# How much of its zone colour a zoned cell still empty shows (a lot with a building shows all of it).
+empty = 0.42
+# How much darker a lot's edge is (0: no seams; lots read as roofs).
+seams = 0.0
+# Under a data view the ground is greyed (`grey`, 0..1), then tinted (`tint` by `amount`) so the view's colours
+# read; the view's colour shows with `alpha = [base, slope]`: base + slope * value (0..1). The networks stay at
+# `lines` of their opacity.
+data = { grey = 1.0, tint = "#e8e6de", amount = 0.3, alpha = [0.18, 0.74], lines = 0.55 }
+
+# Zone colours by density: low, medium, high (farms are industry's first).
+[calm.zone]
+residential = ["hsl(100, 33%, 74%)", "hsl(102, 34%, 64%)", "hsl(104, 36%, 54%)"]
+commercial = ["hsl(211, 34%, 80%)", "hsl(211, 36%, 70%)", "hsl(211, 38%, 60%)"]
+industrial = ["hsl(72, 30%, 76%)", "hsl(42, 46%, 68%)", "hsl(34, 44%, 58%)"]
+
+# Lots that are not zoned buildings, by kind; `other` is a building placed without a zone, `transport` also the
+# airport, seaport and spaceport zones.
+[calm.kind]
+park = "hsl(138, 28%, 63%)"
+civic = "hsl(262, 20%, 74%)"
+utility = "hsl(28, 12%, 64%)"
+landmark = "hsl(46, 42%, 72%)"
+transport = "hsl(218, 8%, 68%)"
+other = "hsl(0, 0%, 73%)"
+
+# Network lines, drawn in this order: street, rail, road, avenue, highway. A `casing` is a wider line under it.
+[calm.lines]
+street = { color = "rgba(255, 253, 246, 0.5)", width = [1, 1] }
+rail = { color = "rgba(92, 86, 78, 0.8)", width = [1, 1] }
+road = { color = "rgba(255, 253, 246, 0.9)", width = [1, 2] }
+avenue = { color = "#ffffff", width = [1, 2] }
+highway = { color = "#fff7e4", width = [2, 3], casing = "rgba(70, 60, 40, 0.32)" }
+
+# The shoreline (`shore = false` for none) and height contours (`contours = false`, the default, for none):
+# a line every `every` metres, a stronger one every `major`.
+[calm.shore]
+color = "rgba(70, 110, 130, 0.35)"
+width = [1, 1]
+
+# The camera's view on the ground: its outline, a halo under it and a fill.
+[calm.frame]
+line = "#fffaf0"
+halo = "rgba(20, 24, 30, 0.55)"
+fill = "rgba(255, 255, 255, 0.12)"
+width = [1, 2]
+halo-width = [3, 6]
+
+# ---- B: blueprint: dark ground with faint contours, light network lines, zones as subtle fills, the frame in lamp
+# amber. A zone colour with an alpha is a see-through fill.
+[ink]
+relief = 0.5
+land = [[0, "#1b2431"], [80, "#202a39"], [260, "#2a3546"]]
+water = [[0, "#132236"], [8, "#0f1c2e"], [30, "#0b1624"]]
+empty = 0.45
+data = { grey = 0.0, tint = "#000000", amount = 0.0, alpha = [0.26, 0.6], lines = 0.55 }
+
+[ink.zone]
+residential = ["rgba(92, 194, 74, 0.16)", "rgba(92, 194, 74, 0.27)", "rgba(92, 194, 74, 0.40)"]
+commercial = ["rgba(76, 156, 240, 0.18)", "rgba(76, 156, 240, 0.30)", "rgba(76, 156, 240, 0.44)"]
+industrial = ["rgba(170, 190, 70, 0.16)", "rgba(232, 181, 36, 0.26)", "rgba(232, 181, 36, 0.38)"]
+
+[ink.kind]
+park = "rgba(79, 181, 154, 0.22)"
+civic = "rgba(181, 139, 230, 0.32)"
+utility = "rgba(160, 160, 150, 0.2)"
+landmark = "rgba(255, 181, 71, 0.3)"
+transport = "rgba(150, 165, 190, 0.2)"
+other = "rgba(150, 160, 175, 0.2)"
+
+[ink.lines]
+street = { color = "rgba(200, 216, 238, 0.36)", width = [1, 1] }
+rail = { color = "rgba(140, 160, 192, 0.8)", width = [1, 1] }
+road = { color = "rgba(214, 226, 244, 0.72)", width = [1, 2] }
+avenue = { color = "rgba(232, 240, 252, 0.95)", width = [1, 2] }
+highway = { color = "#ffffff", width = [2, 3] }
+
+[ink.contours]
+every = 10
+major = 50
+color = "rgba(140, 175, 220, 0.10)"
+major-color = "rgba(140, 175, 220, 0.2)"
+width = [1, 1]
+
+[ink.shore]
+color = "rgba(130, 180, 235, 0.6)"
+width = [1, 1]
+
+[ink.frame]
+line = "#ffb547"
+halo = "rgba(255, 170, 60, 0.22)"
+fill = "rgba(255, 181, 71, 0.05)"
+
+# ---- C: photographic but calm: natural ground and water depth, built lots as roofs tinted by zone, pale roads.
+[satellite]
+relief = 1.5
+land = [[0, "#cbbd96"], [2.5, "#a9a77d"], [5, "#6f8a52"], [40, "#7d8f57"], [110, "#8e9068"], [200, "#a29c86"],
+    [300, "#b9b4a6"]]
+water = [[0, "#6ea7a9"], [3, "#4d8c9c"], [12, "#336b86"], [30, "#22506b"]]
+empty = 0.22
+seams = 0.16
+data = { grey = 0.65, tint = "#d6d4cc", amount = 0.15, alpha = [0.16, 0.72], lines = 0.55 }
+
+[satellite.zone]
+residential = ["#a6a483", "#ad9f8f", "#a39ca0"]
+commercial = ["#aab1b8", "#9aa4af", "#8d98a7"]
+industrial = ["#a2ad6e", "#a5998a", "#918a80"]
+
+[satellite.kind]
+park = "#5b8b4a"
+civic = "#cdc6b8"
+utility = "#918c83"
+landmark = "#d6cbb0"
+transport = "#9d9c98"
+other = "#b1aca3"
+
+[satellite.lines]
+street = { color = "rgba(222, 218, 208, 0.55)", width = [1, 1] }
+rail = { color = "rgba(70, 62, 54, 0.75)", width = [1, 1] }
+road = { color = "rgba(228, 224, 214, 0.85)", width = [1, 2] }
+avenue = { color = "#ebe7dd", width = [1, 2] }
+highway = { color = "#f1ede4", width = [2, 3], casing = "rgba(30, 30, 30, 0.3)" }
+
+[satellite.shore]
+color = "rgba(225, 238, 236, 0.28)"
+width = [1, 1]
+
+[satellite.frame]
+line = "#ffffff"
+halo = "rgba(10, 14, 20, 0.55)"
+fill = "rgba(255, 255, 255, 0.12)"

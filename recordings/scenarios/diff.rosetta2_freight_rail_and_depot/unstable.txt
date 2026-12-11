@@ -1,0 +1,2 @@
+diff dump-005.txt 1111
+diff dump-006.txt 1111

@@ -1,0 +1,8 @@
+<!-- A part in the status strip's slot: the line the code mod publishes as its HUD element `readout`. `mod` is the
+     code mod's public data (`mods.ui_examples`): empty while the mod is not running, and then nothing shows. -->
+<style>
+  .readout { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--ink); white-space: nowrap; }
+</style>
+<span class="readout" av-for="hud in (mod && mod.huds) || []" av-if="hud.id == 'readout'">
+  <av-icon name="c-mod" size="16"/><span av-for="row in hud.rows">{{ row.label }}</span>
+</span>

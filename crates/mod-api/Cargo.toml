@@ -1,0 +1,37 @@
+[package]
+name = "avenue-mod-api"
+version = "0.0.1"
+edition = "2024"
+rust-version = "1.87"
+description = "The API an Avenue 4 code mod is written against: the hooks, events, hosts, commands, Parts, attachments and the wire encoding"
+license.workspace = true
+repository.workspace = true
+homepage = "https://avenue4.dev/docs"
+documentation = "https://docs.rs/avenue-mod-api"
+readme = "README.md"
+keywords = ["avenue", "modding", "wasm", "game", "simcity"]
+categories = ["game-development", "api-bindings", "wasm"]
+# The package holds the library, its tests, the README and the license.
+include = ["/src/**/*.rs", "/tests/**/*.rs", "/Cargo.toml", "/README.md", "/LICENSE"]
+
+# Standalone by design: no required dependency, so a mod crate builds without the game and the same source builds
+# for `wasm32-unknown-unknown`. The host turns on `serde` to read the settings schema a guest answers as JSON.
+autotests = false
+
+[features]
+serde = ["dep:serde"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"], optional = true }
+
+[[test]]
+name = "it"
+path = "tests/it.rs"
+
+# Its own crate: it denies `missing_docs` for the whole crate, which the other tests do not.
+[[test]]
+name = "export_docs"
+path = "tests/export_docs.rs"
+
+[lints]
+workspace = true

@@ -1,0 +1,49 @@
+[package]
+name = "av-ui"
+version = "0.1.0"
+edition = "2024"
+# One integration-test binary (tests/it.rs) instead of one per file: each binary links the whole crate.
+autotests = false
+description = "The in-game user interface: city and region screens, dialogs and panels"
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+framework = { path = "../framework" }
+av-image = { path = "../av-image" }
+av-base = { path = "../av-base" }
+graphic = { path = "../graphic" }
+# `script`: the Mods screen is built from a generated UI script (mods_screen.rs).
+av-win = { path = "../av-win", features = ["script"] }
+# Mod hook call sites (docs/ARCHITECTURE.md, "Mods"): one relaxed load each with no mod loaded.
+avenue-mod-api = { path = "../mod-api" }
+av-mods = { path = "../av-mods" }
+persist = { path = "../persist" }
+av-scene3d = { path = "../av-scene3d" }
+av-advisors = { path = "../av-advisors" }
+av-audio = { path = "../av-audio" }
+av-automata = { path = "../av-automata" }
+av-core = { path = "../av-core" }
+av-effects = { path = "../av-effects" }
+av-iface = { path = "../av-iface" }
+av-lib = { path = "../av-lib" }
+av-res = { path = "../av-res" }
+script = { path = "../script" }
+sound = { path = "../sound" }
+
+[dev-dependencies]
+# The recording test fakes (::av_networks::fakes).
+av-networks = { path = "../av-networks", features = ["fakes"] }
+# The example mod in a headless simulator run (simulator/tests_mod_hooks.rs).
+monthly_report = { path = "../../examples/mods/monthly_report" }
+tempfile = "3"
+av-testkit = { path = "../av-testkit" }
+# GZWinScriptHost: the B0008 test builds the snapshot album from the retail UI script, as avenue does.
+av-win = { path = "../av-win", features = ["script"] }
+
+[[test]]
+name = "it"
+path = "tests/it.rs"
+
+[lints]
+workspace = true

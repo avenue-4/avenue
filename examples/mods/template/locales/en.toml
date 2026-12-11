@@ -1,0 +1,14 @@
+# The English texts of the mod (docs/MODDING.md, "Locales"), the fallback of every other language. A translation is
+# a copy of this file named by its language tag (locales/pt-BR.toml) with the texts translated.
+[mod]
+name = "Template"
+summary = "Counts simulation passes. Copy examples/mods/template to start a mod."
+
+[settings.report_every]
+label = "Log every N passes"
+description = "How many passes of the simulator go by between two lines in the log."
+
+# The texts the code reads at run time with `SimView::text("<key>")`, in the player's language. The `[strings]`
+# table is API 1.1: uncomment it with `api = "1.1"` in mod.toml once the game serves that line.
+# [strings]
+# passes = "simulation passes"

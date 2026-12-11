@@ -1,0 +1,17 @@
+case = "diff.rosetta_civic_funding_sweep"
+name = "diff/rosetta_civic_funding_sweep.lua"
+script = "scenarios/diff/rosetta_civic_funding_sweep.lua"
+args = ""
+key = "12d5a4dae86ae00ee7463d4b09b245c7041e1ce05d903da82072b426f739f9f7"
+dylib_sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+binary_sha256 = "0d7a18ffee1d2abbdc5f58d364a7ef515b093fb7f85fa09840f8f022a8874224"
+recorded_utc = "2026-12-09T03:46:28Z"
+recorder = "sc4record 0.1"
+runs = 2
+secs = 66
+
+[files]
+"scenarios/diff/rosetta_civic_funding_sweep.lua" = "f6b4c3d3c31566165155ed7c4f8c9cf8e27e1da011f7cd4dfbf203131339b102"
+"scenarios/lua/catalog.lua" = "ed16272720cace1b6a299ca4f406848442ec3815c720a48c696fcc6bef559080"
+"scenarios/lua/play.lua" = "2eff56159e7f7b4daf74a9b9485f212765ee1087acb35d88e69fb064230bfbe1"
+"scenarios/lua/prelude.lua" = "c01673eef19cfe29467562e4d32f2c271170ae3629d8be2877ed47fb125943c5"

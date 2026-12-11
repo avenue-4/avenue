@@ -1,0 +1,167 @@
+[package]
+name = "av-test"
+version = "0.1.0"
+edition = "2024"
+description = "Headless test kernel: boots the production SC4App once, enters cities through the game's own commands; runs the Lua scenarios (scenarios/) through the game's script server"
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+avenue = { path = "../avenue" }
+# sc4game compiles avenue's main.rs, which ticks av-mods.
+buildinfo = { path = "../buildinfo" }
+av-mods = { path = "../av-mods" }
+av-iface = { path = "../av-iface" }
+av-lib = { path = "../av-lib" }
+av-ui = { path = "../av-ui" }
+av-networks = { path = "../av-networks" }
+# The mayor robot's eyes read a few concrete simulators (src/mayor/read.rs).
+av-sim = { path = "../av-sim" }
+av-disasters = { path = "../av-disasters" }
+av-automata = { path = "../av-automata" }
+av-advisors = { path = "../av-advisors" }
+script = { path = "../script" }
+lua50-sys = { path = "../lua50-sys" }
+framework = { path = "../framework" }
+# Save files are read as DBPF records (src/save_records.rs).
+persist = { path = "../persist" }
+av-base = { path = "../av-base" }
+av-win = { path = "../av-win", features = ["script", "graphic", "winit", "tools"] }
+graphic = { path = "../graphic" }
+libc = "0.2"
+png = "0.17"
+sound = { path = "../sound" }
+# The game window with the sc4test table (src/bin/sc4game.rs builds avenue's own main.rs).
+winit = "0.30"
+wgpu = "30"
+pollster = "0.4"
+
+# Windows: the deterministic arena's address-space calls (src/arena.rs, VirtualAlloc / VirtualFree).
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_System_Memory"] }
+
+# avenue's front end os/macos.rs (built by src/bin/sc4game.rs): the same crates as avenue's.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-core-graphics = { version = "0.3", default-features = false, features = ["std", "CGDirectDisplay"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "objc2-quartz-core", "NSResponder", "NSView", "NSWindow", "NSColor", "NSGraphics"] }
+objc2-av-foundation = { version = "0.3", default-features = false, features = ["std", "objc2-core-foundation", "objc2-quartz-core", "AVAnimation", "AVPlayer", "AVPlayerItem", "AVPlayerLayer"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString", "NSURL", "NSProcessInfo"] }
+objc2-quartz-core = { version = "0.3", default-features = false, features = ["std", "objc2-core-foundation", "CALayer"] }
+
+[features]
+# sc4game builds avenue's own main.rs, which has the HTML HUD behind this feature (see avenue's Cargo.toml).
+blitz-ui = ["avenue/blitz-ui"]
+
+# The real game window with the `sc4test` table installed (port-only test build; the plain
+# avenue binary never has it): tools/sc4 game --sc4test / --watch.
+[[bin]]
+name = "sc4game"
+path = "src/bin/sc4game.rs"
+
+# The Lua scenario suite: the parent/worker runner (src/runner.rs) over scenarios/ with the
+# kernel as host (one process per worker, one boot, items in a loop: design section 3).
+[[test]]
+name = "scenarios"
+path = "tests/scenarios.rs"
+harness = false
+
+# The runner itself on a fake host (no game): verdicts, a worker that aborts, a hang.
+[[test]]
+name = "fake_runner"
+path = "tests/fake_runner.rs"
+harness = false
+
+# K8: the same city and schedule in two processes give the same dump (deterministic mode).
+[[test]]
+name = "determinism"
+path = "tests/determinism.rs"
+harness = false
+
+# B0390: LoadCity's clock-read count in deterministic mode equals the original's.
+[[test]]
+name = "load_reads"
+path = "tests/load_reads.rs"
+harness = false
+
+# T7: LoadCity then SaveCityWithName on the city's own file, no frames run in between.
+[[test]]
+name = "save_city"
+path = "tests/save_city.rs"
+harness = false
+
+# B0018: the Demolish command returns its cost and charges nothing (the original's
+# cGZToolCommandSystemSupport::DoMessage), on London/Kensington.
+[[test]]
+name = "contract_demolish"
+path = "tests/contract_demolish.rs"
+
+# B0377: road automata do not change the city (they are presentation only),
+# on London/Kensington.
+[[test]]
+name = "contract_automata_visual"
+path = "tests/contract_automata_visual.rs"
+
+# B0374: an advisor text link runs its Lua and opens the tool (cSC4HTMLLinkHandler::DoURL
+# -> cSC4AdvisorSystem::DoLink), on London/Kensington.
+[[test]]
+name = "contract_advice_link"
+path = "tests/contract_advice_link.rs"
+
+# B0353: the RCI bars show the loaded city's demand (cSC4WinRCI::RethinkBar), on
+# London/Kensington.
+[[test]]
+name = "contract_rci"
+path = "tests/contract_rci.rs"
+
+# B0285: a city closed in-process leaves nothing for the next one; the worker reset goes back to
+# the boot region (cSC4Simulator::Shutdown).
+[[test]]
+name = "contract_city_reload"
+path = "tests/contract_city_reload.rs"
+
+# The scenario bank's COM crashers of 2026-11-20: a highway (cSC4TrafficNetworkMap::DoMessage
+# asks each prebuilt piece for the tunnel class) and a building
+# (cSC4Occupant::PostOccupantMessage carries `this`) in a new city.
+[[test]]
+name = "contract_com_self_queries"
+path = "tests/contract_com_self_queries.rs"
+
+# Mods never reach an automated run: a mod enabled in the user's own ModSettings stays off in the
+# kernel (avenue::mod_boot::isolate).
+[[test]]
+name = "contract_no_user_mods"
+path = "tests/contract_no_user_mods.rs"
+
+[dev-dependencies]
+av-testkit = { path = "../av-testkit" }
+# tests/contract_no_user_mods.rs writes a fake user's choices.toml and reads the boot's host.
+av-mods = { path = "../av-mods" }
+# B0393/B0394: the effect disasters and the windmill, read from the concrete effects manager.
+av-effects = { path = "../av-effects" }
+
+# B0380: the scripted window classes (cSC4ScriptedWindowCOMDirector) are their real classes in a
+# loaded game: the alert border, the signpost aura bar, the IME candidate list.
+[[test]]
+name = "contract_scripted_windows"
+path = "tests/contract_scripted_windows.rs"
+
+# B0386: a right drag in the city view scrolls the camera (cSC4View3DWin::GZOnMouseDownR
+# → cSC4ViewInputControlCityScroll), on London/Kensington.
+[[test]]
+name = "contract_right_drag"
+path = "tests/contract_right_drag.rs"
+
+# B0393 (robot attack, UFO) and B0394 (wind turbine animation), on London/Kensington.
+[[test]]
+name = "contract_disaster_effects"
+path = "tests/contract_disaster_effects.rs"
+
+# Owner report (city view): the options dialogs close with Cancel and a second one cannot open over the
+# first (F11 / F9 through the view's accelerator, cSC4View3DWin::ProcessCommand).
+[[test]]
+name = "contract_options_dialogs"
+path = "tests/contract_options_dialogs.rs"
+
+[lints]
+workspace = true

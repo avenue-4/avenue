@@ -1,0 +1,37 @@
+[package]
+name = "av-api"
+version = "0.1.0"
+edition = "2024"
+# One integration-test binary (tests/it.rs) instead of one per file: each binary links the whole crate.
+autotests = false
+description = "The engine's shared interfaces, service table, message catalog and value types, used by every game crate"
+license.workspace = true
+repository.workspace = true
+
+# Beyond `framework` and `persist`: the game's interfaces take engine objects (windows, buffers,
+# the graphics driver, sound register sets, Lua states), so the crate also depends on the engine
+# crates. None of them depends on a game crate: no cycle.
+[dependencies]
+framework = { path = "../framework" }
+# av_api::rz (moved from avenue, step 3a): RZGetFramework() is av_base::GZFramework::current().
+av-base = { path = "../av-base" }
+persist = { path = "../persist" }
+graphic = { path = "../graphic" }
+av-win = { path = "../av-win" }
+sound = { path = "../sound" }
+# the script servers' types, for the typed service accessors (`ctx().try_lua_script_server()`)
+script = { path = "../script" }
+lua50-sys = { path = "../lua50-sys" }
+av-derive = { path = "../av-derive" }
+av-core = { path = "../av-core" }
+
+[features]
+# The `#[av_derive::fakeable]` test fakes (FakeISC4City...): enabled by av-testkit, a dev-dependency only.
+fakes = ["framework/fakes", "persist/fakes"]
+
+[[test]]
+name = "it"
+path = "tests/it.rs"
+
+[lints]
+workspace = true

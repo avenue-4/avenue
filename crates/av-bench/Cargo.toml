@@ -1,0 +1,29 @@
+[package]
+name = "av-bench"
+version = "0.1.0"
+edition = "2024"
+description = "Tooling, not part of the game: release-mode micro-benchmarks of the engine's hot paths (sim grids, traffic route search, occupant spatial index, DBPF index and reads, frustum culling) with JSON export and baseline comparison. Uses only std for timing and JSON"
+license.workspace = true
+repository.workspace = true
+publish = false
+
+# Workspace crates for the benchmarks (they measure their public APIs); timing, statistics and JSON
+# are plain std so the harness adds no dependencies of its own.
+[dependencies]
+framework = { path = "../framework" }
+persist = { path = "../persist" }
+av-api = { path = "../av-api" }
+av-city = { path = "../av-city" }
+av-lib = { path = "../av-lib" }
+av-render = { path = "../av-render" }
+av-sim = { path = "../av-sim" }
+# `--wasm-mods` only: the mod runtime, its hook sites and real ABI v2 guests built from text and packed as `.citymod`
+# archives. The default suite never touches them.
+av-mods = { path = "../av-mods" }
+avenue-mod-api = { path = "../mod-api" }
+tempfile = "3"
+wat = "1"
+zip = { version = "9", default-features = false, features = ["deflate"] }
+
+[lints]
+workspace = true

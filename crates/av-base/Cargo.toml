@@ -1,0 +1,19 @@
+[package]
+name = "av-base"
+version = "0.1.0"
+edition = "2024"
+# One integration-test binary (tests/it.rs) instead of one per file: each binary links the whole crate.
+autotests = false
+description = "GZFrame/Gonzo - cGZFramework (service registry, tick/idle, app lifecycle) and cGZApp"
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+framework = { path = "../framework" }
+
+[[test]]
+name = "it"
+path = "tests/it.rs"
+
+[lints]
+workspace = true

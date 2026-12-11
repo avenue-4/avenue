@@ -1,0 +1,16 @@
+<!-- The left pill: city mode, minimap, camera. The minimap is a hole the game draws into. -->
+<div class="av-shape av-map-dock">
+  <div class="av-well av-modes">
+    <button av-for="m in ['god', 'mayor', 'mysim']" class="av-mode" class:on="city.mode == m" data-mode="{{ m }}"
+            on:click="call('city.setMode', m)"><av-icon name="{{ 'mode-' + m }}" size="20"/></button>
+  </div>
+  <div class="av-mini"><av-view name="minimap"/></div>
+  <div class="av-well av-cam">
+    <button class="av-cb" data-cam="zoom-in" on:click="call('camera.zoom', 1)"><av-icon name="zoom-in" size="16"/></button>
+    <button class="av-cb" data-cam="zoom-out" on:click="call('camera.zoom', -1)"><av-icon name="zoom-out" size="16"/></button>
+    <button class="av-cb" data-cam="rotate-ccw" on:click="call('camera.rotate', -1)"><av-icon name="rotate-ccw" size="16"/></button>
+    <button class="av-cb" data-cam="rotate-cw" on:click="call('camera.rotate', 1)"><av-icon name="rotate-cw" size="16"/></button>
+    <span class="av-lbl av-zoom">{{ camera.zoom }}x</span>
+  </div>
+  <div class="av-fillet av-fillet-right"></div>
+</div>

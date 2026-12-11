@@ -1,0 +1,446 @@
+@import "tailwindcss";
+/* The shared design tokens of `@avenue/ui`. The launcher keeps its own look on top of them: the @theme below restates
+   the launcher's values, and its base layer undoes the shared field tray (see `input` below). */
+@import "@avenue/ui/theme.css";
+/* The website's UI pieces, kept in step with the website's copy (unlayered, so they win over the utilities): the mods
+   browser in Discover, the raised keys, mod icons, seal, tags. Screens that use them sit in `.av-ui`. */
+@import "./avenue-ui.css";
+
+/* Avenue launcher. The identity comes from the logo itself:
+   - warm black surfaces, structure from spacing and 1px warm hairlines;
+   - the wordmark's fine square grid as the texture behind page headers, never on a control;
+   - actions are raised keys: a solid face on a solid extrusion (yellow on red for the main one);
+   - status is a short word in ok / warn / bad, never a filled badge. Nothing glows.
+   The website (website/static/styles.css) uses the same values. */
+@theme {
+  /* Warm black, after the logo's backdrop */
+  --color-bg: #120c0a;
+  --color-rail: #0d0807;
+  --color-raised: #1c1411;
+  --color-raised-2: #261b17;
+  --color-raised-3: #31241f;
+
+  --color-line: rgb(255 180 140 / 0.09);
+  --color-line-2: rgb(255 180 140 / 0.16);
+
+  --color-ink: #f5ebe6;
+  --color-ink-2: #b9a69c;
+  /* Muted text: at least 4.5:1 (WCAG AA) on every surface up to raised-3. */
+  --color-ink-3: #a08c83;
+  --color-ink-inv: #120c0a;
+
+  /* The logo's three colours. Yellow (its letter faces) is the main one: the main action's face, toggles, progress.
+     Orange (the top of its faces) marks what is chosen: a selected row, card, tab or option, focus.
+     Red (its walls and the "4") is the depth and the texture: key extrusions, the tile grid. */
+  --color-brand: #ffc21f;
+  --color-brand-hi: #ffd34d;
+  --color-brand-ink: #241500;
+  --color-orange: #ff7a1a;
+  --color-orange-hi: #ff9a45;
+  --color-red: #e8321f;
+  --color-red-hi: #ff5a45;
+
+  --color-ok: #5fbf7f;
+  --color-warn: #e0a640;
+  --color-bad: #e5675f;
+
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI Variable", "Segoe UI", system-ui, Roboto, sans-serif;
+  --font-mono: "SF Mono", ui-monospace, "JetBrains Mono", "Cascadia Code", Menlo, Consolas, monospace;
+
+  --animate-fade-in: fade-in 120ms ease-out;
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    margin: 0;
+    background: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+    -webkit-user-select: none;
+    overflow: hidden;
+  }
+  input,
+  textarea,
+  select,
+  [data-selectable] {
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  /* The shared theme gives every bare field a lit tray with a hairline. The launcher's fields draw their own (.input,
+     the Discover search bar, the stepper's number), so a bare field stays as Tailwind's preflight leaves it. */
+  :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), textarea, select) {
+    background-color: transparent;
+    color: inherit;
+    border: 0 solid;
+    border-radius: 0;
+  }
+  /* A number field never shows the browser's spin buttons: the launcher's − and + keys and the arrow keys step it. */
+  input[type="number"] {
+    appearance: textfield;
+    -moz-appearance: textfield;
+  }
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  :where(input, textarea)::placeholder {
+    color: color-mix(in oklab, currentcolor 50%, transparent);
+  }
+  :focus-visible {
+    outline: 2px solid rgb(255 122 26 / 0.6);
+    outline-offset: 1px;
+  }
+  ::selection {
+    background: rgb(255 122 26 / 0.3);
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgb(255 255 255 / 0.1);
+    border: 3px solid transparent;
+    background-clip: padding-box;
+    border-radius: 10px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: rgb(255 255 255 / 0.18);
+  }
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  img {
+    -webkit-user-drag: none;
+  }
+}
+
+@layer components {
+  /* A rounded group on the page: raised fill, one warm hairline. */
+  .panel {
+    @apply rounded-md border border-line bg-raised;
+  }
+  /* The wordmark's tile grid: fine red squares over the dark. */
+  .tile-grid {
+    background-image:
+      linear-gradient(rgb(232 50 31 / 0.13) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(232 50 31 / 0.13) 1px, transparent 1px);
+    background-size: 14px 14px;
+  }
+  /* A raised key, in two parts so the motion reads as 3D. The box is the face's size (so a key lines up with a
+     field next to it); the base (::before) hangs --depth below it and never moves. Only the face moves: a press
+     drops it onto the base in 40ms, the release springs it back. Only `transform` animates, so face and base
+     never drift apart. No border: the edges are the face's lit top line and the base showing below it.
+     The base is a lit warm brown, not black: a black base vanishes on the dark page. */
+  .key {
+    --depth: 3px;
+    --face: #3a2c26;
+    --face-hi: #46352e;
+    --ext: #271a15;
+    --hl: rgb(255 228 214 / 0.1);
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    align-items: stretch;
+    flex-shrink: 0;
+    margin-bottom: var(--depth);
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+  }
+  .key::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--ext);
+    transform: translateY(var(--depth));
+    box-shadow: 0 3px 6px -3px rgb(0 0 0 / 0.6);
+  }
+  .key-face {
+    display: inline-flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    border-radius: inherit;
+    background-color: var(--face);
+    box-shadow: inset 0 1px 0 0 var(--hl);
+    transform: translateY(0);
+    transition:
+      transform 460ms cubic-bezier(0.2, 0.9, 0.3, 1.3),
+      background-color 140ms ease-out,
+      color 140ms ease-out;
+    will-change: transform;
+  }
+  .key:hover:not(:disabled) > .key-face {
+    background-color: var(--face-hi);
+  }
+  .key:active:not(:disabled) > .key-face {
+    transform: translateY(calc(var(--depth) - 1px));
+    transition-duration: 45ms, 140ms, 140ms;
+    transition-timing-function: cubic-bezier(0.3, 0, 0.6, 1);
+  }
+  .key:disabled {
+    opacity: 0.42;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .key-face {
+      transition: none;
+    }
+  }
+  /* The wordmark's letter: a yellow face on its red side. */
+  .key-brand {
+    --face: var(--color-brand);
+    --face-hi: var(--color-brand-hi);
+    --ext: #c42a15;
+    --hl: rgb(255 255 255 / 0.45);
+    color: var(--color-brand-ink);
+  }
+  /* A warm red face on a lit dark-red base (a near-black base vanishes on the dark page, like a neutral key's). */
+  .key-danger {
+    --face: #47201b;
+    --face-hi: #552620;
+    --ext: #2a0f0c;
+    --hl: rgb(255 160 150 / 0.16);
+    color: #ff9a8f;
+  }
+  /* The game's bar on Play while it runs: a dark plate with one hairline over the city band, holding the live
+     status (dot, word, time) and two compact keys. The plate is see-through enough that the band reads behind it,
+     opaque enough that its text keeps its contrast. */
+  .run-bar {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 52px;
+    padding: 0 9px 0 16px;
+    border: 1px solid rgb(255 180 140 / 0.16);
+    border-radius: 6px;
+    background: rgb(18 12 10 / 0.8);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow:
+      inset 0 1px 0 0 rgb(255 228 214 / 0.05),
+      0 10px 24px -14px rgb(0 0 0 / 0.8);
+  }
+  /* The live dot: a solid green dot with one ring that grows and fades every two seconds. */
+  .run-dot {
+    position: relative;
+    flex-shrink: 0;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--color-ok);
+  }
+  .run-dot::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--color-ok);
+    animation: run-ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .run-dot::after {
+      display: none;
+    }
+  }
+  /* A field is a warm, slightly lit well (never black): hairline border, faint inner shadow, orange ring on focus. */
+  .input {
+    @apply h-8 w-full rounded-[4px] border border-[rgb(255_180_140/0.13)] bg-[rgb(255_228_214/0.035)] px-2.5 text-[13px] text-ink outline-none placeholder:text-ink-3 hover:border-[rgb(255_180_140/0.22)] focus:border-orange/60 focus:bg-[rgb(255_228_214/0.05)];
+    box-shadow: inset 0 1px 1px 0 rgb(0 0 0 / 0.25);
+    transition: border-color 140ms ease-out, box-shadow 140ms ease-out, background-color 140ms ease-out;
+  }
+  .input:focus {
+    box-shadow: inset 0 1px 1px 0 rgb(0 0 0 / 0.25), 0 0 0 3px rgb(255 122 26 / 0.14);
+  }
+  /* The tile grid as a band behind a page's header, full width, fading out downwards. */
+  .grid-band {
+    @apply pointer-events-none absolute inset-x-0 top-0 h-[260px];
+    background-image:
+      linear-gradient(rgb(232 50 31 / 0.13) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(232 50 31 / 0.13) 1px, transparent 1px);
+    background-size: 14px 14px;
+    background-position: center top;
+    mask-image: linear-gradient(180deg, black, transparent);
+    opacity: 0.55;
+  }
+  .hint {
+    @apply text-xs text-ink-3;
+  }
+  .mono {
+    @apply font-mono text-[11.5px];
+  }
+  /* A mod's icon (components/ModIcon.tsx): .mod-icon / .mod-icon-fallback / .mod-letters in avenue-ui.css. */
+}
+
+@keyframes indeterminate {
+  0% { left: -40%; }
+  100% { left: 100%; }
+}
+
+@keyframes run-ping {
+  0% { transform: scale(1); opacity: 0.5; }
+  75%, 100% { transform: scale(2.4); opacity: 0; }
+}
+
+/* Simplified Chinese: name the CJK faces before the Latin fallbacks, or some systems draw Japanese glyph shapes.
+   Only the sans stack changes, so monospace text keeps its font. `lang` on <html> comes from the I18nProvider. */
+:root:lang(zh-CN) {
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC",
+    "Source Han Sans SC", "Segoe UI", system-ui, sans-serif;
+}
+
+/* Discover (views/DiscoverView.tsx) is the website's /mods browser, markup and avenue-ui.css included. In the
+   window there is no top bar, only the 38px drag strip: the search head sticks under it, and while it is stuck its
+   page-coloured shadow covers the strip so the list does not show through above it. */
+.discover { --topbar-h: 38px; }
+.discover .browse-head.is-stuck { box-shadow: 0 calc(-1 * var(--topbar-h)) 0 var(--bg); }
+/* What only the launcher has on a card or row: the install key (above the card's link layer), its failure, and
+   "Installed". On a card the key closes the body beside the access badge, so the foot stays the site's; a row gets
+   a third column for it. The card stays short: a 2:1 picture and the tags on one line. */
+.discover .mod-cta { position: relative; z-index: 2; display: flex; align-items: center; }
+.discover .mod-card-media { aspect-ratio: 2 / 1; max-height: 150px; }
+.discover .mod-card .mod-tags { flex-wrap: nowrap; min-width: 0; overflow: hidden; }
+.discover .mod-card .mod-tags .tag { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.discover .mod-card .mod-tags .tag-more { flex-shrink: 0; overflow: visible; }
+.discover .mod-card-act { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 4px; }
+.discover .mod-card-act .mod-installed { height: 28px; }
+.discover .mod-line { grid-template-columns: auto minmax(0, 1fr) auto; }
+.discover .mod-error { margin: 0; font-size: 12px; line-height: 1.45; color: var(--bad); overflow-wrap: anywhere; }
+.discover .mod-installed { display: inline-flex; align-items: center; gap: 5px; height: 30px; font-size: 13px; color: var(--color-ink-3); white-space: nowrap; }
+.discover .mod-installed .ico { color: var(--ok); }
+
+/* A mod's page (components/ModPage.tsx, ModPageTabs.tsx): the website's mod page (avenue-web `mods/detail`, legacy.css)
+   in the launcher's scale. The tab bar: a plate behind the hovered tab and a cream line under the current one. */
+.page-tabs { display: flex; flex-wrap: wrap; gap: 2px; margin: 0 0 20px -10px; border-bottom: 1px solid var(--line); }
+.page-tab {
+  position: relative; isolation: isolate; display: flex; align-items: center; padding: 10px 10px; color: var(--ink-2);
+  font-size: 13px; transition: color 120ms; cursor: pointer;
+}
+.page-tab::before { content: ""; position: absolute; inset: 5px 0; z-index: -1; border-radius: 4px; background: var(--raised-2); opacity: 0; transition: opacity 120ms; }
+.page-tab:hover { color: var(--ink); }
+.page-tab:hover::before { opacity: 1; }
+.page-tab:focus-visible { outline: 2px solid var(--orange); outline-offset: -2px; border-radius: 4px; }
+.page-tab[aria-selected="true"] { color: var(--ink); }
+.page-tab[aria-selected="true"]::after { content: ""; position: absolute; left: 6px; right: 6px; bottom: -1px; height: 2px; border-radius: 2px; background: var(--ink); }
+.page-tab-count { margin-left: 6px; color: var(--ink-3); font-size: 11px; }
+
+/* The README (markdown.tsx): the website's .prose, a step smaller. */
+.readme { font-size: 13.5px; line-height: 1.65; color: var(--ink-2); overflow-wrap: anywhere; }
+.readme > :first-child { margin-top: 0; }
+.readme > :last-child { margin-bottom: 0; }
+.readme h2, .readme h3, .readme h4, .readme h5, .readme h6 { color: var(--ink); font-weight: 600; line-height: 1.3; }
+.readme h2 { font-size: 19px; margin: 1.6em 0 .55em; }
+.readme h3 { font-size: 15px; margin: 1.5em 0 .5em; }
+.readme h4, .readme h5, .readme h6 { font-size: 13.5px; margin: 1.4em 0 .4em; }
+.readme p, .readme ul, .readme ol, .readme blockquote, .readme pre { margin: 0 0 1em; }
+.readme ul, .readme ol { padding-left: 1.3em; }
+.readme ul { list-style: disc; }
+.readme ol { list-style: decimal; }
+.readme li { margin: .25em 0; }
+.readme li::marker { color: var(--ink-3); }
+.readme li > ul, .readme li > ol { margin: .25em 0 0; }
+.readme strong { color: var(--ink); font-weight: 600; }
+.readme a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 2px; }
+.readme a:hover { text-decoration-color: currentColor; }
+.readme code { padding: 1px 5px; border-radius: 4px; background: var(--raised-3); color: var(--ink); font-family: var(--font-mono); font-size: .88em; }
+.readme pre { padding: 12px 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); overflow-x: auto; }
+.readme pre code { padding: 0; background: none; font-size: 12px; line-height: 1.55; }
+.readme blockquote { padding-left: 14px; border-left: 2px solid var(--line-2); color: var(--ink-3); }
+.readme hr { margin: 1.6em 0; border: 0; border-top: 1px solid var(--line); }
+.readme-table { margin: 0 0 1.2em; overflow-x: auto; border: 1px solid var(--line); border-radius: 6px; }
+.readme table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.readme th { padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--raised-2); color: var(--ink); font-weight: 600; text-align: left; }
+.readme td { padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.readme tr:last-child td { border-bottom: 0; }
+
+/* The Stats tab: the page's numbers, the 30-day activity chart and the Quality Score. */
+.stats-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.stats-strip > div { padding: 12px 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--raised); }
+.stats-strip dt { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-3); }
+.stats-strip dd { margin: 4px 0 0; font-size: 20px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.activity { margin: 0; padding: 16px 18px 14px; background: var(--raised); border: 1px solid var(--line); border-radius: 6px; }
+.activity-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px 16px; margin-bottom: 12px; }
+.activity-heading { display: flex; flex-direction: column; gap: 2px; }
+.activity-title { font-size: 14px; font-weight: 600; color: var(--ink); }
+.activity-period { font-size: 12px; color: var(--ink-3); }
+.activity-keys { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.activity-key { display: inline-flex; align-items: center; gap: 7px; min-height: 30px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: 6px; font-size: 12.5px; color: var(--ink-2); cursor: pointer; transition: color 120ms, background-color 120ms; }
+.activity-key strong { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.activity-key:hover { color: var(--ink); background: var(--raised-2); }
+.activity-key.is-on { color: var(--ink); background: var(--raised-3); }
+.activity-key:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.activity-swatch { width: 10px; height: 10px; border-radius: 2px; background: var(--series); opacity: .35; }
+.activity-key.is-on .activity-swatch { opacity: 1; }
+:is(.activity-key, .activity-plot).is-downloads { --series: #e0a640; }
+:is(.activity-key, .activity-plot).is-stars { --series: #5fbf7f; }
+.activity-sum { margin: 0 0 6px; font-size: 12.5px; color: var(--ink-2); }
+.activity-frame { position: relative; padding: 10px 0 0 34px; }
+.activity-y { position: absolute; left: 0; width: 28px; text-align: right; font-size: 11px; line-height: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.activity-y.is-max { top: 4px; }
+.activity-y.is-zero { bottom: -6px; }
+.activity-svg { display: block; width: 100%; height: 120px; overflow: visible; }
+.activity-guide { stroke: var(--line-2); stroke-width: 1; stroke-dasharray: 3 3; }
+.activity-base { stroke: var(--line-2); stroke-width: 1; }
+.activity-hit { fill: transparent; }
+.activity-line { fill: none; stroke: var(--series); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.activity-area { fill: var(--series); opacity: .14; }
+.activity-mark { stroke: var(--series); stroke-width: 1; opacity: 0; transition: opacity 120ms; }
+.activity-day:hover .activity-hit { fill: rgb(255 180 140 / .06); }
+.activity-day:hover .activity-mark { opacity: .8; }
+.activity-empty { position: absolute; inset: 10px 0 0 34px; display: flex; align-items: center; justify-content: center; margin: 0; color: var(--ink-3); font-size: 12.5px; }
+.activity-axis { position: relative; height: 16px; margin: 6px 0 0 34px; font-size: 11px; color: var(--ink-3); }
+.activity-tick { position: absolute; left: var(--x); transform: translateX(-50%); white-space: nowrap; }
+.activity-tick.is-start { left: 0; transform: none; }
+.activity-tick.is-end { left: auto; right: 0; transform: none; }
+.quality-public-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
+.quality-public-head h2 { margin: 0; font-size: 14px; font-weight: 600; color: var(--ink); }
+.quality-public-head p { margin: 4px 0 0; max-width: 520px; font-size: 12.5px; line-height: 1.5; color: var(--ink-3); }
+.quality-public-score { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
+.quality-seal { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; color: var(--ink); }
+.quality-total-label { margin: 0; font-size: 11px; color: var(--ink-3); }
+.quality-total { margin: 0; line-height: 1.1; font-family: var(--font-mono); white-space: nowrap; }
+.quality-total-n { font-size: 24px; font-weight: 600; color: var(--ink); }
+.quality-total.is-full .quality-total-n { color: var(--ok); }
+.quality-total-max { font-size: 13px; color: var(--ink-3); }
+.quality-sub { margin: 16px 0 0; font-size: 13.5px; font-weight: 600; color: var(--ink); }
+.quality-met { margin-left: 6px; font-size: 12.5px; font-weight: 400; color: var(--ink-3); }
+.quality-items { list-style: none; margin: 10px 0 4px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.quality-item {
+  display: grid; grid-template-columns: 28px minmax(0, 1fr); grid-template-areas: "mark label" "mark foot";
+  align-content: start; align-items: center; gap: 3px 11px; padding: 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--raised-2);
+}
+.quality-item-mark { grid-area: mark; align-self: start; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--raised-3); color: var(--ink-3); }
+.quality-item-label { grid-area: label; color: var(--ink); font-size: 13px; font-weight: 500; line-height: 1.35; }
+.quality-item-foot { grid-area: foot; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; min-width: 0; }
+.quality-item-answer { font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.quality-item-points { margin-left: auto; font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-3); }
+.quality-item.is-yes .quality-item-mark { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
+.quality-item.is-yes .quality-item-answer { color: var(--ok); }
+.quality-item.is-no .quality-item-mark { background: color-mix(in srgb, var(--bad) 16%, transparent); color: var(--bad); }
+.quality-item.is-no .quality-item-answer { color: var(--bad); }
+
+/* The Versions tab. */
+.versions-table { width: 100%; border-collapse: collapse; font-size: 12.5px; color: var(--ink-2); }
+.versions-table th { padding: 10px 12px; border-bottom: 1px solid var(--line); color: var(--ink-3); font-size: 11.5px; font-weight: 500; text-align: left; white-space: nowrap; }
+.versions-table td { padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.versions-table tr:last-child td { border-bottom: 0; }
+.versions-table tbody tr:hover td { background: rgb(255 255 255 / .02); }
+.versions-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.version-latest { margin-left: 8px; padding: 1px 6px; border: 1px solid var(--line-2); border-radius: 4px; font-family: var(--font-sans, inherit); font-size: 10.5px; color: var(--ink-3); }

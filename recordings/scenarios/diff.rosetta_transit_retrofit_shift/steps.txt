@@ -1,0 +1,1733 @@
+script started | id=1
+step 1 SetPopupModalDialogsEnabled false -> 0 | sim=- day=- frame=0
+step 2 LoadRegion "Timbuktu" -> 0 | sim=- day=- frame=0
+step 3 LoadCity "" "small" "empty" -> 0 "New\sCity" | sim=0 day=2451547 frame=0
+step 4 SimSpeedPause -> 0 | sim=0 day=2451547 frame=0
+step 5 SetCityName "Playville" -> 0 | sim=0 day=2451547 frame=0
+step 6 SetCityEstablished true -> 0 | sim=0 day=2451547 frame=0
+step 7 SetPopupModalDialogsEnabled true -> 0 | sim=0 day=2451547 frame=0
+step 8 sc4test.ui_find "0x6a4d0a59" -> nil "no\svisible\swindow" | sim=29 day=2451547 frame=29
+step 9 SetPopupModalDialogsEnabled false -> 0 | sim=29 day=2451547 frame=29
+step 10 SimSpeedPause -> 0 | sim=29 day=2451547 frame=29
+step 11 GetCitySize -> 0 64 64 | sim=29 day=2451547 frame=29
+step 12 sc4test.funds -> 500000 | sim=29 day=2451547 frame=29
+step 13 PlaceLot 33554434 11 14 0 false false -> 0 | sim=29 day=2451547 frame=29
+step 14 GetOccupantCount "Building" "Rect:144\s192\s208\s256\s" -> 0 1 | sim=31 day=2451548 frame=31
+step 15 sc4test.funds -> 489720 | sim=31 day=2451548 frame=31
+step 16 PlaceNetwork "Road" 11 16 11 50 false -> 0 | sim=31 day=2451548 frame=31
+step 17 GetOccupantCount "Network" "Rect:176\s256\s192\s816\s" -> 0 35 | sim=33 day=2451548 frame=33
+step 18 sc4test.funds -> 489720 | sim=33 day=2451548 frame=33
+step 19 PlaceNetwork "Road" 12 48 30 48 false -> 0 | sim=33 day=2451548 frame=33
+step 20 GetOccupantCount "Network" "Rect:192\s768\s496\s784\s" -> 0 19 | sim=35 day=2451548 frame=35
+step 21 sc4test.funds -> 489720 | sim=35 day=2451548 frame=35
+step 22 PlaceZone 1 12 16 15 44 -> 0 1160 | sim=35 day=2451548 frame=35
+step 23 sc4test.funds -> 488560 | sim=35 day=2451548 frame=35
+step 24 PlaceZone 8 7 16 10 40 -> 0 2000 | sim=35 day=2451548 frame=35
+step 25 sc4test.funds -> 486560 | sim=35 day=2451548 frame=35
+step 26 PlaceNetwork "Pipe" 13 15 13 44 false -> 0 | sim=35 day=2451548 frame=35
+step 27 sc4test.funds -> 486560 | sim=37 day=2451548 frame=37
+step 28 PlaceLot 50331649 13 15 0 false false -> 0 | sim=37 day=2451548 frame=37
+step 29 GetOccupantCount "Building" "Rect:208\s240\s224\s256\s" -> 0 1 | sim=39 day=2451548 frame=39
+step 30 sc4test.dump -> true "<out>/dump-001.txt" | sim=39 day=2451548 frame=39
+step 31 sc4test.funds -> 486399 | sim=39 day=2451548 frame=39
+step 32 sc4test.dump -> true "<out>/dump-002.txt" | sim=39 day=2451548 frame=39
+step 33 GetOccupantCount "Building" "Rect:192\s256\s256\s720\s" -> 0 0 | sim=39 day=2451548 frame=39
+step 34 GetOccupantCount "Building" "Rect:112\s256\s176\s656\s" -> 0 0 | sim=39 day=2451548 frame=39
+step 35 GetOccupantCount "Building" "Rect:160\s720\s496\s1008\s" -> 0 0 | sim=39 day=2451548 frame=39
+step 36 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 4 | sim=39 day=2451548 frame=39
+step 37 SimSpeedFast -> 0 | sim=39 day=2451548 frame=39
+step 38 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 4 | sim=41 day=2451548 frame=41
+step 39 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 5 | sim=43 day=2451549 frame=43
+step 40 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 5 | sim=45 day=2451549 frame=45
+step 41 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 5 | sim=47 day=2451549 frame=47
+step 42 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 5 | sim=49 day=2451549 frame=49
+step 43 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 5 | sim=51 day=2451549 frame=51
+step 44 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 5 | sim=53 day=2451549 frame=53
+step 45 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 5 | sim=55 day=2451549 frame=55
+step 46 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 5 | sim=57 day=2451549 frame=57
+step 47 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 6 | sim=59 day=2451550 frame=59
+step 48 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 7 | sim=61 day=2451551 frame=61
+step 49 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 7 | sim=63 day=2451551 frame=63
+step 50 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 8 | sim=65 day=2451552 frame=65
+step 51 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 9 | sim=67 day=2451553 frame=67
+step 52 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 10 | sim=69 day=2451554 frame=69
+step 53 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 10 | sim=71 day=2451554 frame=71
+step 54 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 11 | sim=73 day=2451555 frame=73
+step 55 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 11 | sim=75 day=2451555 frame=75
+step 56 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 11 | sim=77 day=2451555 frame=77
+step 57 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 12 | sim=79 day=2451556 frame=79
+step 58 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 12 | sim=81 day=2451556 frame=81
+step 59 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 12 | sim=83 day=2451556 frame=83
+step 60 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 12 | sim=85 day=2451556 frame=85
+step 61 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 12 | sim=87 day=2451556 frame=87
+step 62 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 13 | sim=89 day=2451557 frame=89
+step 63 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 13 | sim=91 day=2451557 frame=91
+step 64 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 13 | sim=93 day=2451557 frame=93
+step 65 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 13 | sim=95 day=2451557 frame=95
+step 66 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 13 | sim=97 day=2451557 frame=97
+step 67 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 13 | sim=99 day=2451557 frame=99
+step 68 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 13 | sim=101 day=2451557 frame=101
+step 69 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 13 | sim=103 day=2451557 frame=103
+step 70 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 13 | sim=105 day=2451557 frame=105
+step 71 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 13 | sim=107 day=2451557 frame=107
+step 72 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 13 | sim=109 day=2451557 frame=109
+step 73 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 13 | sim=111 day=2451557 frame=111
+step 74 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 13 | sim=113 day=2451557 frame=113
+step 75 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 13 | sim=115 day=2451557 frame=115
+step 76 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 13 | sim=117 day=2451557 frame=117
+step 77 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 13 | sim=119 day=2451557 frame=119
+step 78 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 13 | sim=121 day=2451557 frame=121
+step 79 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 13 | sim=123 day=2451557 frame=123
+step 80 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 14 | sim=125 day=2451558 frame=125
+step 81 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 14 | sim=127 day=2451558 frame=127
+step 82 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 14 | sim=129 day=2451558 frame=129
+step 83 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 14 | sim=131 day=2451558 frame=131
+step 84 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 14 | sim=133 day=2451558 frame=133
+step 85 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 14 | sim=135 day=2451558 frame=135
+step 86 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 14 | sim=137 day=2451558 frame=137
+step 87 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 14 | sim=139 day=2451558 frame=139
+step 88 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 14 | sim=141 day=2451558 frame=141
+step 89 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 14 | sim=143 day=2451558 frame=143
+step 90 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 14 | sim=145 day=2451558 frame=145
+step 91 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 14 | sim=147 day=2451558 frame=147
+step 92 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 14 | sim=149 day=2451558 frame=149
+step 93 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 15 | sim=151 day=2451559 frame=151
+step 94 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 15 | sim=153 day=2451559 frame=153
+step 95 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 15 | sim=155 day=2451559 frame=155
+step 96 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 16 | sim=157 day=2451560 frame=157
+step 97 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 16 | sim=159 day=2451560 frame=159
+step 98 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 16 | sim=161 day=2451560 frame=161
+step 99 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 17 | sim=163 day=2451561 frame=163
+step 100 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 17 | sim=165 day=2451561 frame=165
+step 101 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 17 | sim=167 day=2451561 frame=167
+step 102 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 18 | sim=169 day=2451562 frame=169
+step 103 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 19 | sim=171 day=2451563 frame=171
+step 104 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 19 | sim=173 day=2451563 frame=173
+step 105 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 19 | sim=175 day=2451563 frame=175
+step 106 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 19 | sim=177 day=2451563 frame=177
+step 107 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 19 | sim=179 day=2451563 frame=179
+step 108 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 20 | sim=181 day=2451564 frame=181
+step 109 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 20 | sim=183 day=2451564 frame=183
+step 110 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 20 | sim=185 day=2451564 frame=185
+step 111 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 21 | sim=187 day=2451565 frame=187
+step 112 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 22 | sim=189 day=2451566 frame=189
+step 113 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 23 | sim=191 day=2451567 frame=191
+step 114 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 23 | sim=193 day=2451567 frame=193
+step 115 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 23 | sim=195 day=2451567 frame=195
+step 116 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 23 | sim=197 day=2451567 frame=197
+step 117 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 23 | sim=199 day=2451567 frame=199
+step 118 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 23 | sim=201 day=2451567 frame=201
+step 119 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 24 | sim=203 day=2451568 frame=203
+step 120 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 24 | sim=205 day=2451568 frame=205
+step 121 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 24 | sim=207 day=2451568 frame=207
+step 122 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 24 | sim=209 day=2451568 frame=209
+step 123 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 24 | sim=211 day=2451568 frame=211
+step 124 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 25 | sim=213 day=2451569 frame=213
+step 125 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 27 | sim=215 day=2451571 frame=215
+step 126 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 27 | sim=217 day=2451571 frame=217
+step 127 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 28 | sim=219 day=2451572 frame=219
+step 128 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 29 | sim=221 day=2451573 frame=221
+step 129 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 30 | sim=223 day=2451574 frame=223
+step 130 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 30 | sim=225 day=2451574 frame=225
+step 131 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 31 | sim=227 day=2451575 frame=227
+step 132 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 31 | sim=229 day=2451575 frame=229
+step 133 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 31 | sim=231 day=2451575 frame=231
+step 134 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 31 | sim=233 day=2451575 frame=233
+step 135 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 1 | sim=235 day=2451576 frame=235
+step 136 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 1 | sim=237 day=2451576 frame=237
+step 137 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 1 | sim=239 day=2451576 frame=239
+step 138 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 1 | sim=241 day=2451576 frame=241
+step 139 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 2 | sim=243 day=2451577 frame=243
+step 140 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 3 | sim=245 day=2451578 frame=245
+step 141 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 3 | sim=247 day=2451578 frame=247
+step 142 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 4 | sim=249 day=2451579 frame=249
+step 143 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 4 | sim=251 day=2451579 frame=251
+step 144 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 5 | sim=253 day=2451580 frame=253
+step 145 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 5 | sim=255 day=2451580 frame=255
+step 146 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 6 | sim=257 day=2451581 frame=257
+step 147 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 6 | sim=259 day=2451581 frame=259
+step 148 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 6 | sim=261 day=2451581 frame=261
+step 149 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 6 | sim=263 day=2451581 frame=263
+step 150 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 6 | sim=265 day=2451581 frame=265
+step 151 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 7 | sim=267 day=2451582 frame=267
+step 152 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 7 | sim=269 day=2451582 frame=269
+step 153 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 7 | sim=271 day=2451582 frame=271
+step 154 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 7 | sim=273 day=2451582 frame=273
+step 155 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 8 | sim=275 day=2451583 frame=275
+step 156 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 9 | sim=277 day=2451584 frame=277
+step 157 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 9 | sim=279 day=2451584 frame=279
+step 158 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 10 | sim=281 day=2451585 frame=281
+step 159 SimSpeedPause -> 0 | sim=281 day=2451585 frame=281
+step 160 sc4test.dump -> true "<out>/dump-003.txt" | sim=281 day=2451585 frame=281
+step 161 sc4test.funds -> 486149 | sim=281 day=2451585 frame=281
+step 162 sc4test.dump -> true "<out>/dump-004.txt" | sim=281 day=2451585 frame=281
+step 163 GetOccupantCount "Building" "Rect:192\s256\s256\s720\s" -> 0 27 | sim=281 day=2451585 frame=281
+step 164 GetOccupantCount "Building" "Rect:112\s256\s176\s656\s" -> 0 13 | sim=281 day=2451585 frame=281
+step 165 GetOccupantCount "Building" "Rect:160\s720\s496\s1008\s" -> 0 0 | sim=281 day=2451585 frame=281
+step 166 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 10 | sim=281 day=2451585 frame=281
+step 167 SimSpeedFast -> 0 | sim=281 day=2451585 frame=281
+step 168 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 10 | sim=283 day=2451585 frame=283
+step 169 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 11 | sim=285 day=2451586 frame=285
+step 170 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 11 | sim=287 day=2451586 frame=287
+step 171 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 12 | sim=289 day=2451587 frame=289
+step 172 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 12 | sim=291 day=2451587 frame=291
+step 173 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 13 | sim=293 day=2451588 frame=293
+step 174 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 13 | sim=295 day=2451588 frame=295
+step 175 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 13 | sim=297 day=2451588 frame=297
+step 176 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 13 | sim=299 day=2451588 frame=299
+step 177 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 13 | sim=301 day=2451588 frame=301
+step 178 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 14 | sim=303 day=2451589 frame=303
+step 179 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 14 | sim=305 day=2451589 frame=305
+step 180 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 15 | sim=307 day=2451590 frame=307
+step 181 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 16 | sim=309 day=2451591 frame=309
+step 182 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 17 | sim=311 day=2451592 frame=311
+step 183 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 17 | sim=313 day=2451592 frame=313
+step 184 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 18 | sim=315 day=2451593 frame=315
+step 185 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 18 | sim=317 day=2451593 frame=317
+step 186 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 19 | sim=319 day=2451594 frame=319
+step 187 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 19 | sim=321 day=2451594 frame=321
+step 188 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 20 | sim=323 day=2451595 frame=323
+step 189 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 20 | sim=325 day=2451595 frame=325
+step 190 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 21 | sim=327 day=2451596 frame=327
+step 191 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 22 | sim=329 day=2451597 frame=329
+step 192 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 22 | sim=331 day=2451597 frame=331
+step 193 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 23 | sim=333 day=2451598 frame=333
+step 194 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 23 | sim=335 day=2451598 frame=335
+step 195 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 24 | sim=337 day=2451599 frame=337
+step 196 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 24 | sim=339 day=2451599 frame=339
+step 197 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 25 | sim=341 day=2451600 frame=341
+step 198 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 25 | sim=343 day=2451600 frame=343
+step 199 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 27 | sim=345 day=2451602 frame=345
+step 200 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 27 | sim=347 day=2451602 frame=347
+step 201 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 28 | sim=349 day=2451603 frame=349
+step 202 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 29 | sim=351 day=2451604 frame=351
+step 203 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 1 | sim=353 day=2451605 frame=353
+step 204 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 2 | sim=355 day=2451606 frame=355
+step 205 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 2 | sim=357 day=2451606 frame=357
+step 206 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 3 | sim=359 day=2451607 frame=359
+step 207 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 3 | sim=361 day=2451607 frame=361
+step 208 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 4 | sim=363 day=2451608 frame=363
+step 209 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 5 | sim=365 day=2451609 frame=365
+step 210 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 5 | sim=367 day=2451609 frame=367
+step 211 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 6 | sim=369 day=2451610 frame=369
+step 212 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 6 | sim=371 day=2451610 frame=371
+step 213 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 7 | sim=373 day=2451611 frame=373
+step 214 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 8 | sim=375 day=2451612 frame=375
+step 215 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 8 | sim=377 day=2451612 frame=377
+step 216 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 8 | sim=379 day=2451612 frame=379
+step 217 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 9 | sim=381 day=2451613 frame=381
+step 218 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 9 | sim=383 day=2451613 frame=383
+step 219 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 10 | sim=385 day=2451614 frame=385
+step 220 SimSpeedPause -> 0 | sim=385 day=2451614 frame=385
+step 221 sc4test.dump -> true "<out>/dump-005.txt" | sim=385 day=2451614 frame=385
+step 222 sc4test.funds -> 485963 | sim=385 day=2451614 frame=385
+step 223 sc4test.dump -> true "<out>/dump-006.txt" | sim=385 day=2451614 frame=385
+step 224 GetOccupantCount "Building" "Rect:192\s256\s256\s720\s" -> 0 27 | sim=385 day=2451614 frame=385
+step 225 GetOccupantCount "Building" "Rect:112\s256\s176\s656\s" -> 0 18 | sim=385 day=2451614 frame=385
+step 226 GetOccupantCount "Building" "Rect:160\s720\s496\s1008\s" -> 0 0 | sim=385 day=2451614 frame=385
+step 227 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 10 | sim=385 day=2451614 frame=385
+step 228 SimSpeedFast -> 0 | sim=385 day=2451614 frame=385
+step 229 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 10 | sim=387 day=2451614 frame=387
+step 230 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 11 | sim=389 day=2451615 frame=389
+step 231 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 11 | sim=391 day=2451615 frame=391
+step 232 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 12 | sim=393 day=2451616 frame=393
+step 233 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 13 | sim=395 day=2451617 frame=395
+step 234 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 14 | sim=397 day=2451618 frame=397
+step 235 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 14 | sim=399 day=2451618 frame=399
+step 236 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 14 | sim=401 day=2451618 frame=401
+step 237 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 15 | sim=403 day=2451619 frame=403
+step 238 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 15 | sim=405 day=2451619 frame=405
+step 239 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 16 | sim=407 day=2451620 frame=407
+step 240 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 17 | sim=409 day=2451621 frame=409
+step 241 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 18 | sim=411 day=2451622 frame=411
+step 242 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 19 | sim=413 day=2451623 frame=413
+step 243 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 20 | sim=415 day=2451624 frame=415
+step 244 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 21 | sim=417 day=2451625 frame=417
+step 245 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 22 | sim=419 day=2451626 frame=419
+step 246 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 22 | sim=421 day=2451626 frame=421
+step 247 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 23 | sim=423 day=2451627 frame=423
+step 248 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 24 | sim=425 day=2451628 frame=425
+step 249 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 24 | sim=427 day=2451628 frame=427
+step 250 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 25 | sim=429 day=2451629 frame=429
+step 251 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 26 | sim=431 day=2451630 frame=431
+step 252 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 26 | sim=433 day=2451630 frame=433
+step 253 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 27 | sim=435 day=2451631 frame=435
+step 254 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 28 | sim=437 day=2451632 frame=437
+step 255 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 29 | sim=439 day=2451633 frame=439
+step 256 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 30 | sim=441 day=2451634 frame=441
+step 257 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 30 | sim=443 day=2451634 frame=443
+step 258 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 31 | sim=445 day=2451635 frame=445
+step 259 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 1 | sim=447 day=2451636 frame=447
+step 260 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 1 | sim=449 day=2451636 frame=449
+step 261 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 2 | sim=451 day=2451637 frame=451
+step 262 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 3 | sim=453 day=2451638 frame=453
+step 263 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 3 | sim=455 day=2451638 frame=455
+step 264 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 4 | sim=457 day=2451639 frame=457
+step 265 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 5 | sim=459 day=2451640 frame=459
+step 266 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 5 | sim=461 day=2451640 frame=461
+step 267 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 6 | sim=463 day=2451641 frame=463
+step 268 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 6 | sim=465 day=2451641 frame=465
+step 269 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 7 | sim=467 day=2451642 frame=467
+step 270 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 8 | sim=469 day=2451643 frame=469
+step 271 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 8 | sim=471 day=2451643 frame=471
+step 272 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 9 | sim=473 day=2451644 frame=473
+step 273 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 10 | sim=475 day=2451645 frame=475
+step 274 SimSpeedPause -> 0 | sim=475 day=2451645 frame=475
+step 275 sc4test.dump -> true "<out>/dump-007.txt" | sim=475 day=2451645 frame=475
+step 276 sc4test.funds -> 485786 | sim=475 day=2451645 frame=475
+step 277 sc4test.dump -> true "<out>/dump-008.txt" | sim=475 day=2451645 frame=475
+step 278 GetOccupantCount "Building" "Rect:192\s256\s256\s720\s" -> 0 27 | sim=475 day=2451645 frame=475
+step 279 GetOccupantCount "Building" "Rect:112\s256\s176\s656\s" -> 0 19 | sim=475 day=2451645 frame=475
+step 280 GetOccupantCount "Building" "Rect:160\s720\s496\s1008\s" -> 0 0 | sim=475 day=2451645 frame=475
+step 281 sc4test.dump -> true "<out>/dump-009.txt" | sim=475 day=2451645 frame=475
+step 282 sc4test.funds -> 485786 | sim=475 day=2451645 frame=475
+step 283 PlaceLot 83886081 12 49 0 false false -> 0 | sim=475 day=2451645 frame=475
+step 284 GetOccupantCount "Building" "Rect:192\s784\s208\s800\s" -> 0 1 | sim=477 day=2451645 frame=477
+step 285 sc4test.funds -> 485634 | sim=477 day=2451645 frame=477
+step 286 PlaceLot 83886081 10 45 0 false false -> 0 | sim=477 day=2451645 frame=477
+step 287 GetOccupantCount "Building" "Rect:160\s720\s176\s736\s" -> 0 1 | sim=479 day=2451645 frame=479
+step 288 sc4test.dump -> true "<out>/dump-010.txt" | sim=479 day=2451645 frame=479
+step 289 sc4test.funds -> 485483 | sim=479 day=2451645 frame=479
+step 290 sc4test.dump -> true "<out>/dump-011.txt" | sim=479 day=2451645 frame=479
+step 291 GetOccupantCount "Building" "Rect:192\s256\s256\s720\s" -> 0 27 | sim=479 day=2451645 frame=479
+step 292 GetOccupantCount "Building" "Rect:112\s256\s176\s656\s" -> 0 19 | sim=479 day=2451645 frame=479
+step 293 GetOccupantCount "Building" "Rect:160\s720\s496\s1008\s" -> 0 2 | sim=479 day=2451645 frame=479
+step 294 sc4test.dump -> true "<out>/dump-012.txt" | sim=479 day=2451645 frame=479
+step 295 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 10 | sim=479 day=2451645 frame=479
+step 296 SimSpeedFast -> 0 | sim=479 day=2451645 frame=479
+step 297 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 10 | sim=481 day=2451645 frame=481
+step 298 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 11 | sim=483 day=2451646 frame=483
+step 299 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 11 | sim=485 day=2451646 frame=485
+step 300 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 12 | sim=487 day=2451647 frame=487
+step 301 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 13 | sim=489 day=2451648 frame=489
+step 302 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 13 | sim=491 day=2451648 frame=491
+step 303 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 14 | sim=493 day=2451649 frame=493
+step 304 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 15 | sim=495 day=2451650 frame=495
+step 305 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 16 | sim=497 day=2451651 frame=497
+step 306 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 16 | sim=499 day=2451651 frame=499
+step 307 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 17 | sim=501 day=2451652 frame=501
+step 308 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 18 | sim=503 day=2451653 frame=503
+step 309 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 19 | sim=505 day=2451654 frame=505
+step 310 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 19 | sim=507 day=2451654 frame=507
+step 311 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 20 | sim=509 day=2451655 frame=509
+step 312 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 21 | sim=511 day=2451656 frame=511
+step 313 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 22 | sim=513 day=2451657 frame=513
+step 314 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 22 | sim=515 day=2451657 frame=515
+step 315 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 23 | sim=517 day=2451658 frame=517
+step 316 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 24 | sim=519 day=2451659 frame=519
+step 317 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 25 | sim=521 day=2451660 frame=521
+step 318 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 25 | sim=523 day=2451660 frame=523
+step 319 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 26 | sim=525 day=2451661 frame=525
+step 320 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 27 | sim=527 day=2451662 frame=527
+step 321 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 27 | sim=529 day=2451662 frame=529
+step 322 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 28 | sim=531 day=2451663 frame=531
+step 323 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 29 | sim=533 day=2451664 frame=533
+step 324 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 30 | sim=535 day=2451665 frame=535
+step 325 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 1 | sim=537 day=2451666 frame=537
+step 326 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 2 | sim=539 day=2451667 frame=539
+step 327 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 3 | sim=541 day=2451668 frame=541
+step 328 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 3 | sim=543 day=2451668 frame=543
+step 329 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 4 | sim=545 day=2451669 frame=545
+step 330 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 5 | sim=547 day=2451670 frame=547
+step 331 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 6 | sim=549 day=2451671 frame=549
+step 332 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 6 | sim=551 day=2451671 frame=551
+step 333 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 6 | sim=553 day=2451671 frame=553
+step 334 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 7 | sim=555 day=2451672 frame=555
+step 335 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 7 | sim=557 day=2451672 frame=557
+step 336 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 8 | sim=559 day=2451673 frame=559
+step 337 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 9 | sim=561 day=2451674 frame=561
+step 338 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 9 | sim=563 day=2451674 frame=563
+step 339 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 10 | sim=565 day=2451675 frame=565
+step 340 SimSpeedPause -> 0 | sim=565 day=2451675 frame=565
+step 341 sc4test.dump -> true "<out>/dump-013.txt" | sim=565 day=2451675 frame=565
+step 342 sc4test.funds -> 485299 | sim=565 day=2451675 frame=565
+step 343 sc4test.dump -> true "<out>/dump-014.txt" | sim=565 day=2451675 frame=565
+step 344 GetOccupantCount "Building" "Rect:192\s256\s256\s720\s" -> 0 27 | sim=565 day=2451675 frame=565
+step 345 GetOccupantCount "Building" "Rect:112\s256\s176\s656\s" -> 0 19 | sim=565 day=2451675 frame=565
+step 346 GetOccupantCount "Building" "Rect:160\s720\s496\s1008\s" -> 0 2 | sim=565 day=2451675 frame=565
+step 347 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 10 | sim=565 day=2451675 frame=565
+step 348 SimSpeedFast -> 0 | sim=565 day=2451675 frame=565
+step 349 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 11 | sim=567 day=2451676 frame=567
+step 350 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 12 | sim=569 day=2451677 frame=569
+step 351 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 12 | sim=571 day=2451677 frame=571
+step 352 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 13 | sim=573 day=2451678 frame=573
+step 353 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 13 | sim=575 day=2451678 frame=575
+step 354 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 14 | sim=577 day=2451679 frame=577
+step 355 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 15 | sim=579 day=2451680 frame=579
+step 356 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 16 | sim=581 day=2451681 frame=581
+step 357 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 16 | sim=583 day=2451681 frame=583
+step 358 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 17 | sim=585 day=2451682 frame=585
+step 359 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 17 | sim=587 day=2451682 frame=587
+step 360 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 18 | sim=589 day=2451683 frame=589
+step 361 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 19 | sim=591 day=2451684 frame=591
+step 362 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 20 | sim=593 day=2451685 frame=593
+step 363 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 21 | sim=595 day=2451686 frame=595
+step 364 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 22 | sim=597 day=2451687 frame=597
+step 365 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 22 | sim=599 day=2451687 frame=599
+step 366 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 23 | sim=601 day=2451688 frame=601
+step 367 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 24 | sim=603 day=2451689 frame=603
+step 368 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 24 | sim=605 day=2451689 frame=605
+step 369 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 25 | sim=607 day=2451690 frame=607
+step 370 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 26 | sim=609 day=2451691 frame=609
+step 371 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 27 | sim=611 day=2451692 frame=611
+step 372 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 27 | sim=613 day=2451692 frame=613
+step 373 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 29 | sim=615 day=2451694 frame=615
+step 374 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 30 | sim=617 day=2451695 frame=617
+step 375 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 31 | sim=619 day=2451696 frame=619
+step 376 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 1 | sim=621 day=2451697 frame=621
+step 377 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 1 | sim=623 day=2451697 frame=623
+step 378 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 2 | sim=625 day=2451698 frame=625
+step 379 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 3 | sim=627 day=2451699 frame=627
+step 380 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 4 | sim=629 day=2451700 frame=629
+step 381 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 4 | sim=631 day=2451700 frame=631
+step 382 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 5 | sim=633 day=2451701 frame=633
+step 383 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 6 | sim=635 day=2451702 frame=635
+step 384 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 6 | sim=637 day=2451702 frame=637
+step 385 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 7 | sim=639 day=2451703 frame=639
+step 386 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 7 | sim=641 day=2451703 frame=641
+step 387 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 7 | sim=643 day=2451703 frame=643
+step 388 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 8 | sim=645 day=2451704 frame=645
+step 389 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 9 | sim=647 day=2451705 frame=647
+step 390 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 10 | sim=649 day=2451706 frame=649
+step 391 SimSpeedPause -> 0 | sim=649 day=2451706 frame=649
+step 392 sc4test.dump -> true "<out>/dump-015.txt" | sim=649 day=2451706 frame=649
+step 393 sc4test.funds -> 485115 | sim=649 day=2451706 frame=649
+step 394 sc4test.dump -> true "<out>/dump-016.txt" | sim=649 day=2451706 frame=649
+step 395 GetOccupantCount "Building" "Rect:192\s256\s256\s720\s" -> 0 27 | sim=649 day=2451706 frame=649
+step 396 GetOccupantCount "Building" "Rect:112\s256\s176\s656\s" -> 0 19 | sim=649 day=2451706 frame=649
+step 397 GetOccupantCount "Building" "Rect:160\s720\s496\s1008\s" -> 0 2 | sim=649 day=2451706 frame=649
+step 398 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 10 | sim=649 day=2451706 frame=649
+step 399 SimSpeedFast -> 0 | sim=649 day=2451706 frame=649
+step 400 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 10 | sim=651 day=2451706 frame=651
+step 401 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 12 | sim=653 day=2451708 frame=653
+step 402 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 12 | sim=655 day=2451708 frame=655
+step 403 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 14 | sim=657 day=2451710 frame=657
+step 404 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 14 | sim=659 day=2451710 frame=659
+step 405 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 15 | sim=661 day=2451711 frame=661
+step 406 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 16 | sim=663 day=2451712 frame=663
+step 407 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 17 | sim=665 day=2451713 frame=665
+step 408 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 18 | sim=667 day=2451714 frame=667
+step 409 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 18 | sim=669 day=2451714 frame=669
+step 410 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 19 | sim=671 day=2451715 frame=671
+step 411 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 20 | sim=673 day=2451716 frame=673
+step 412 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 21 | sim=675 day=2451717 frame=675
+step 413 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 22 | sim=677 day=2451718 frame=677
+step 414 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 23 | sim=679 day=2451719 frame=679
+step 415 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 24 | sim=681 day=2451720 frame=681
+step 416 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 25 | sim=683 day=2451721 frame=683
+step 417 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 26 | sim=685 day=2451722 frame=685
+step 418 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 27 | sim=687 day=2451723 frame=687
+step 419 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 28 | sim=689 day=2451724 frame=689
+step 420 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 30 | sim=691 day=2451726 frame=691
+step 421 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 30 | sim=693 day=2451726 frame=693
+step 422 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 1 | sim=695 day=2451727 frame=695
+step 423 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 2 | sim=697 day=2451728 frame=697
+step 424 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 3 | sim=699 day=2451729 frame=699
+step 425 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 4 | sim=701 day=2451730 frame=701
+step 426 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 5 | sim=703 day=2451731 frame=703
+step 427 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 6 | sim=705 day=2451732 frame=705
+step 428 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 6 | sim=707 day=2451732 frame=707
+step 429 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 7 | sim=709 day=2451733 frame=709
+step 430 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 8 | sim=711 day=2451734 frame=711
+step 431 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 9 | sim=713 day=2451735 frame=713
+step 432 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 10 | sim=715 day=2451736 frame=715
+step 433 SimSpeedPause -> 0 | sim=715 day=2451736 frame=715
+step 434 sc4test.dump -> true "<out>/dump-017.txt" | sim=715 day=2451736 frame=715
+step 435 sc4test.funds -> 484931 | sim=715 day=2451736 frame=715
+step 436 sc4test.dump -> true "<out>/dump-018.txt" | sim=715 day=2451736 frame=715
+step 437 GetOccupantCount "Building" "Rect:192\s256\s256\s720\s" -> 0 27 | sim=715 day=2451736 frame=715
+step 438 GetOccupantCount "Building" "Rect:112\s256\s176\s656\s" -> 0 19 | sim=715 day=2451736 frame=715
+step 439 GetOccupantCount "Building" "Rect:160\s720\s496\s1008\s" -> 0 2 | sim=715 day=2451736 frame=715
+step 440 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 10 | sim=715 day=2451736 frame=715
+step 441 SimSpeedFast -> 0 | sim=715 day=2451736 frame=715
+step 442 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 11 | sim=717 day=2451737 frame=717
+step 443 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 12 | sim=719 day=2451738 frame=719
+step 444 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 12 | sim=721 day=2451738 frame=721
+step 445 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 13 | sim=723 day=2451739 frame=723
+step 446 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 14 | sim=725 day=2451740 frame=725
+step 447 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 15 | sim=727 day=2451741 frame=727
+step 448 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 16 | sim=729 day=2451742 frame=729
+step 449 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 18 | sim=731 day=2451744 frame=731
+step 450 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 18 | sim=733 day=2451744 frame=733
+step 451 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 19 | sim=735 day=2451745 frame=735
+step 452 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 20 | sim=737 day=2451746 frame=737
+step 453 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 21 | sim=739 day=2451747 frame=739
+step 454 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 22 | sim=741 day=2451748 frame=741
+step 455 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 24 | sim=743 day=2451750 frame=743
+step 456 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 24 | sim=745 day=2451750 frame=745
+step 457 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 24 | sim=747 day=2451750 frame=747
+step 458 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 25 | sim=749 day=2451751 frame=749
+step 459 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 26 | sim=751 day=2451752 frame=751
+step 460 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 27 | sim=753 day=2451753 frame=753
+step 461 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 29 | sim=755 day=2451755 frame=755
+step 462 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 29 | sim=757 day=2451755 frame=757
+step 463 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 31 | sim=759 day=2451757 frame=759
+step 464 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 1 | sim=761 day=2451758 frame=761
+step 465 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 2 | sim=763 day=2451759 frame=763
+step 466 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 3 | sim=765 day=2451760 frame=765
+step 467 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 4 | sim=767 day=2451761 frame=767
+step 468 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 4 | sim=769 day=2451761 frame=769
+step 469 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 5 | sim=771 day=2451762 frame=771
+step 470 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 6 | sim=773 day=2451763 frame=773
+step 471 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 7 | sim=775 day=2451764 frame=775
+step 472 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 8 | sim=777 day=2451765 frame=777
+step 473 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 9 | sim=779 day=2451766 frame=779
+step 474 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 10 | sim=781 day=2451767 frame=781
+step 475 SimSpeedPause -> 0 | sim=781 day=2451767 frame=781
+step 476 sc4test.dump -> true "<out>/dump-019.txt" | sim=781 day=2451767 frame=781
+step 477 sc4test.funds -> 484747 | sim=781 day=2451767 frame=781
+step 478 sc4test.dump -> true "<out>/dump-020.txt" | sim=781 day=2451767 frame=781
+step 479 GetOccupantCount "Building" "Rect:192\s256\s256\s720\s" -> 0 27 | sim=781 day=2451767 frame=781
+step 480 GetOccupantCount "Building" "Rect:112\s256\s176\s656\s" -> 0 19 | sim=781 day=2451767 frame=781
+step 481 GetOccupantCount "Building" "Rect:160\s720\s496\s1008\s" -> 0 2 | sim=781 day=2451767 frame=781
+step 482 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 10 | sim=781 day=2451767 frame=781
+step 483 SimSpeedFast -> 0 | sim=781 day=2451767 frame=781
+step 484 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 10 | sim=783 day=2451767 frame=783
+step 485 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 12 | sim=785 day=2451769 frame=785
+step 486 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 13 | sim=787 day=2451770 frame=787
+step 487 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 14 | sim=789 day=2451771 frame=789
+step 488 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 15 | sim=791 day=2451772 frame=791
+step 489 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 16 | sim=793 day=2451773 frame=793
+step 490 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 16 | sim=795 day=2451773 frame=795
+step 491 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 18 | sim=797 day=2451775 frame=797
+step 492 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 19 | sim=799 day=2451776 frame=799
+step 493 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 20 | sim=801 day=2451777 frame=801
+step 494 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 21 | sim=803 day=2451778 frame=803
+step 495 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 22 | sim=805 day=2451779 frame=805
+step 496 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 23 | sim=807 day=2451780 frame=807
+step 497 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 24 | sim=809 day=2451781 frame=809
+step 498 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 25 | sim=811 day=2451782 frame=811
+step 499 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 26 | sim=813 day=2451783 frame=813
+step 500 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 28 | sim=815 day=2451785 frame=815
+step 501 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 28 | sim=817 day=2451785 frame=817
+step 502 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 29 | sim=819 day=2451786 frame=819
+step 503 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 30 | sim=821 day=2451787 frame=821
+step 504 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 31 | sim=823 day=2451788 frame=823
+step 505 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 9 1 | sim=825 day=2451789 frame=825
+step 506 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 9 3 | sim=827 day=2451791 frame=827
+step 507 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 9 3 | sim=829 day=2451791 frame=829
+step 508 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 9 4 | sim=831 day=2451792 frame=831
+step 509 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 9 5 | sim=833 day=2451793 frame=833
+step 510 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 9 5 | sim=835 day=2451793 frame=835
+step 511 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 9 6 | sim=837 day=2451794 frame=837
+step 512 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 9 7 | sim=839 day=2451795 frame=839
+step 513 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 9 7 | sim=841 day=2451795 frame=841
+step 514 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 9 8 | sim=843 day=2451796 frame=843
+step 515 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 9 8 | sim=845 day=2451796 frame=845
+step 516 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 9 8 | sim=847 day=2451796 frame=847
+step 517 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 9 9 | sim=849 day=2451797 frame=849
+step 518 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 9 10 | sim=851 day=2451798 frame=851
+step 519 SimSpeedPause -> 0 | sim=851 day=2451798 frame=851
+step 520 sc4test.dump -> true "<out>/dump-021.txt" | sim=851 day=2451798 frame=851
+step 521 sc4test.funds -> 484563 | sim=851 day=2451798 frame=851
+step 522 sc4test.dump -> true "<out>/dump-022.txt" | sim=851 day=2451798 frame=851
+step 523 GetOccupantCount "Building" "Rect:192\s256\s256\s720\s" -> 0 27 | sim=851 day=2451798 frame=851
+step 524 GetOccupantCount "Building" "Rect:112\s256\s176\s656\s" -> 0 19 | sim=851 day=2451798 frame=851
+step 525 GetOccupantCount "Building" "Rect:160\s720\s496\s1008\s" -> 0 2 | sim=851 day=2451798 frame=851
+step 526 QuitCity true -> 0 | sim=- day=- frame=851
+step 527 LoadRegion "Timbuktu" -> 0 | sim=- day=- frame=852
+step 528 LoadCity "" "small" "empty" -> 0 "New\sCity" | sim=0 day=2451547 frame=852
+step 529 SimSpeedPause -> 0 | sim=0 day=2451547 frame=852
+step 530 SetCityName "Playville" -> 0 | sim=0 day=2451547 frame=852
+step 531 SetCityEstablished true -> 0 | sim=0 day=2451547 frame=852
+step 532 SetPopupModalDialogsEnabled true -> 0 | sim=0 day=2451547 frame=852
+step 533 sc4test.ui_find "0x6a4d0a59" -> nil "no\svisible\swindow" | sim=29 day=2451547 frame=881
+step 534 SetPopupModalDialogsEnabled false -> 0 | sim=29 day=2451547 frame=881
+step 535 SimSpeedPause -> 0 | sim=29 day=2451547 frame=881
+step 536 GetCitySize -> 0 64 64 | sim=29 day=2451547 frame=881
+step 537 sc4test.funds -> 500000 | sim=29 day=2451547 frame=881
+step 538 PlaceLot 33554434 11 14 0 false false -> 0 | sim=29 day=2451547 frame=881
+step 539 GetOccupantCount "Building" "Rect:144\s192\s208\s256\s" -> 0 1 | sim=31 day=2451548 frame=883
+step 540 sc4test.funds -> 489720 | sim=31 day=2451548 frame=883
+step 541 PlaceNetwork "Road" 11 16 11 50 false -> 0 | sim=31 day=2451548 frame=883
+step 542 GetOccupantCount "Network" "Rect:176\s256\s192\s816\s" -> 0 35 | sim=33 day=2451550 frame=885
+step 543 sc4test.funds -> 489720 | sim=33 day=2451550 frame=885
+step 544 PlaceNetwork "Road" 12 48 30 48 false -> 0 | sim=33 day=2451550 frame=885
+step 545 GetOccupantCount "Network" "Rect:192\s768\s496\s784\s" -> 0 19 | sim=35 day=2451551 frame=887
+step 546 sc4test.funds -> 489720 | sim=35 day=2451551 frame=887
+step 547 PlaceZone 1 12 16 15 44 -> 0 1160 | sim=35 day=2451551 frame=887
+step 548 sc4test.funds -> 488560 | sim=35 day=2451551 frame=887
+step 549 PlaceZone 8 7 16 10 40 -> 0 2000 | sim=35 day=2451551 frame=887
+step 550 sc4test.funds -> 486560 | sim=35 day=2451551 frame=887
+step 551 PlaceNetwork "Pipe" 13 15 13 44 false -> 0 | sim=35 day=2451551 frame=887
+step 552 sc4test.funds -> 486560 | sim=37 day=2451552 frame=889
+step 553 PlaceLot 50331649 13 15 0 false false -> 0 | sim=37 day=2451552 frame=889
+step 554 GetOccupantCount "Building" "Rect:208\s240\s224\s256\s" -> 0 1 | sim=39 day=2451554 frame=891
+step 555 sc4test.funds -> 486400 | sim=39 day=2451554 frame=891
+step 556 PlaceLot 83886081 12 49 0 false false -> 0 | sim=39 day=2451554 frame=891
+step 557 GetOccupantCount "Building" "Rect:192\s784\s208\s800\s" -> 0 1 | sim=41 day=2451555 frame=893
+step 558 sc4test.funds -> 486248 | sim=41 day=2451555 frame=893
+step 559 PlaceLot 83886081 10 45 0 false false -> 0 | sim=41 day=2451555 frame=893
+step 560 GetOccupantCount "Building" "Rect:160\s720\s176\s736\s" -> 0 1 | sim=43 day=2451556 frame=895
+step 561 sc4test.dump -> true "<out>/dump-023.txt" | sim=43 day=2451556 frame=895
+step 562 sc4test.funds -> 486097 | sim=43 day=2451556 frame=895
+step 563 sc4test.dump -> true "<out>/dump-024.txt" | sim=43 day=2451556 frame=895
+step 564 GetOccupantCount "Building" "Rect:192\s256\s256\s720\s" -> 0 0 | sim=43 day=2451556 frame=895
+step 565 GetOccupantCount "Building" "Rect:112\s256\s176\s656\s" -> 0 0 | sim=43 day=2451556 frame=895
+step 566 GetOccupantCount "Building" "Rect:160\s720\s496\s1008\s" -> 0 2 | sim=43 day=2451556 frame=895
+step 567 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 12 | sim=43 day=2451556 frame=895
+step 568 SimSpeedFast -> 0 | sim=43 day=2451556 frame=895
+step 569 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 12 | sim=45 day=2451556 frame=897
+step 570 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 12 | sim=47 day=2451556 frame=899
+step 571 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 13 | sim=49 day=2451557 frame=901
+step 572 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 13 | sim=51 day=2451557 frame=903
+step 573 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 14 | sim=53 day=2451558 frame=905
+step 574 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 14 | sim=55 day=2451558 frame=907
+step 575 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 15 | sim=57 day=2451559 frame=909
+step 576 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 16 | sim=59 day=2451560 frame=911
+step 577 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 17 | sim=61 day=2451561 frame=913
+step 578 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 18 | sim=63 day=2451562 frame=915
+step 579 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 18 | sim=65 day=2451562 frame=917
+step 580 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 19 | sim=67 day=2451563 frame=919
+step 581 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 20 | sim=69 day=2451564 frame=921
+step 582 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 20 | sim=71 day=2451564 frame=923
+step 583 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 21 | sim=73 day=2451565 frame=925
+step 584 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 22 | sim=75 day=2451566 frame=927
+step 585 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 23 | sim=77 day=2451567 frame=929
+step 586 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 24 | sim=79 day=2451568 frame=931
+step 587 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 24 | sim=81 day=2451568 frame=933
+step 588 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 24 | sim=83 day=2451568 frame=935
+step 589 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 25 | sim=85 day=2451569 frame=937
+step 590 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 26 | sim=87 day=2451570 frame=939
+step 591 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 27 | sim=89 day=2451571 frame=941
+step 592 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 27 | sim=91 day=2451571 frame=943
+step 593 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 28 | sim=93 day=2451572 frame=945
+step 594 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 29 | sim=95 day=2451573 frame=947
+step 595 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 30 | sim=97 day=2451574 frame=949
+step 596 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 30 | sim=99 day=2451574 frame=951
+step 597 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 31 | sim=101 day=2451575 frame=953
+step 598 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 1 | sim=103 day=2451576 frame=955
+step 599 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 2 | sim=105 day=2451577 frame=957
+step 600 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 3 | sim=107 day=2451578 frame=959
+step 601 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 4 | sim=109 day=2451579 frame=961
+step 602 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 5 | sim=111 day=2451580 frame=963
+step 603 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 5 | sim=113 day=2451580 frame=965
+step 604 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 5 | sim=115 day=2451580 frame=967
+step 605 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 6 | sim=117 day=2451581 frame=969
+step 606 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 7 | sim=119 day=2451582 frame=971
+step 607 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 7 | sim=121 day=2451582 frame=973
+step 608 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 8 | sim=123 day=2451583 frame=975
+step 609 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 9 | sim=125 day=2451584 frame=977
+step 610 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 10 | sim=127 day=2451585 frame=979
+step 611 SimSpeedPause -> 0 | sim=127 day=2451585 frame=979
+step 612 sc4test.dump -> true "<out>/dump-025.txt" | sim=127 day=2451585 frame=979
+step 613 sc4test.funds -> 485856 | sim=127 day=2451585 frame=979
+step 614 sc4test.dump -> true "<out>/dump-026.txt" | sim=127 day=2451585 frame=979
+step 615 GetOccupantCount "Building" "Rect:192\s256\s256\s720\s" -> 0 43 | sim=127 day=2451585 frame=979
+step 616 GetOccupantCount "Building" "Rect:112\s256\s176\s656\s" -> 0 15 | sim=127 day=2451585 frame=979
+step 617 GetOccupantCount "Building" "Rect:160\s720\s496\s1008\s" -> 0 2 | sim=127 day=2451585 frame=979
+step 618 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 10 | sim=127 day=2451585 frame=979
+step 619 SimSpeedFast -> 0 | sim=127 day=2451585 frame=979
+step 620 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 11 | sim=129 day=2451586 frame=981
+step 621 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 12 | sim=131 day=2451587 frame=983
+step 622 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 12 | sim=133 day=2451587 frame=985
+step 623 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 13 | sim=135 day=2451588 frame=987
+step 624 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 14 | sim=137 day=2451589 frame=989
+step 625 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 15 | sim=139 day=2451590 frame=991
+step 626 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 16 | sim=141 day=2451591 frame=993
+step 627 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 16 | sim=143 day=2451591 frame=995
+step 628 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 17 | sim=145 day=2451592 frame=997
+step 629 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 17 | sim=147 day=2451592 frame=999
+step 630 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 19 | sim=149 day=2451594 frame=1001
+step 631 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 20 | sim=151 day=2451595 frame=1003
+step 632 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 21 | sim=153 day=2451596 frame=1005
+step 633 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 22 | sim=155 day=2451597 frame=1007
+step 634 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 22 | sim=157 day=2451597 frame=1009
+step 635 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 23 | sim=159 day=2451598 frame=1011
+step 636 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 24 | sim=161 day=2451599 frame=1013
+step 637 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 24 | sim=163 day=2451599 frame=1015
+step 638 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 25 | sim=165 day=2451600 frame=1017
+step 639 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 26 | sim=167 day=2451601 frame=1019
+step 640 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 27 | sim=169 day=2451602 frame=1021
+step 641 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 27 | sim=171 day=2451602 frame=1023
+step 642 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 28 | sim=173 day=2451603 frame=1025
+step 643 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 29 | sim=175 day=2451604 frame=1027
+step 644 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 1 | sim=177 day=2451605 frame=1029
+step 645 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 2 | sim=179 day=2451606 frame=1031
+step 646 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 2 | sim=181 day=2451606 frame=1033
+step 647 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 3 | sim=183 day=2451607 frame=1035
+step 648 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 4 | sim=185 day=2451608 frame=1037
+step 649 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 5 | sim=187 day=2451609 frame=1039
+step 650 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 5 | sim=189 day=2451609 frame=1041
+step 651 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 6 | sim=191 day=2451610 frame=1043
+step 652 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 7 | sim=193 day=2451611 frame=1045
+step 653 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 8 | sim=195 day=2451612 frame=1047
+step 654 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 9 | sim=197 day=2451613 frame=1049
+step 655 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 10 | sim=199 day=2451614 frame=1051
+step 656 SimSpeedPause -> 0 | sim=199 day=2451614 frame=1051
+step 657 sc4test.dump -> true "<out>/dump-027.txt" | sim=199 day=2451614 frame=1051
+step 658 sc4test.funds -> 485687 | sim=199 day=2451614 frame=1051
+step 659 sc4test.dump -> true "<out>/dump-028.txt" | sim=199 day=2451614 frame=1051
+step 660 GetOccupantCount "Building" "Rect:192\s256\s256\s720\s" -> 0 43 | sim=199 day=2451614 frame=1051
+step 661 GetOccupantCount "Building" "Rect:112\s256\s176\s656\s" -> 0 20 | sim=199 day=2451614 frame=1051
+step 662 GetOccupantCount "Building" "Rect:160\s720\s496\s1008\s" -> 0 2 | sim=199 day=2451614 frame=1051
+step 663 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 10 | sim=199 day=2451614 frame=1051
+step 664 SimSpeedFast -> 0 | sim=199 day=2451614 frame=1051
+step 665 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 11 | sim=201 day=2451615 frame=1053
+step 666 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 11 | sim=203 day=2451615 frame=1055
+step 667 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 12 | sim=205 day=2451616 frame=1057
+step 668 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 13 | sim=207 day=2451617 frame=1059
+step 669 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 14 | sim=209 day=2451618 frame=1061
+step 670 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 15 | sim=211 day=2451619 frame=1063
+step 671 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 16 | sim=213 day=2451620 frame=1065
+step 672 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 17 | sim=215 day=2451621 frame=1067
+step 673 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 17 | sim=217 day=2451621 frame=1069
+step 674 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 18 | sim=219 day=2451622 frame=1071
+step 675 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 19 | sim=221 day=2451623 frame=1073
+step 676 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 20 | sim=223 day=2451624 frame=1075
+step 677 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 21 | sim=225 day=2451625 frame=1077
+step 678 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 22 | sim=227 day=2451626 frame=1079
+step 679 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 22 | sim=229 day=2451626 frame=1081
+step 680 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 23 | sim=231 day=2451627 frame=1083
+step 681 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 24 | sim=233 day=2451628 frame=1085
+step 682 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 25 | sim=235 day=2451629 frame=1087
+step 683 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 26 | sim=237 day=2451630 frame=1089
+step 684 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 27 | sim=239 day=2451631 frame=1091
+step 685 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 28 | sim=241 day=2451632 frame=1093
+step 686 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 29 | sim=243 day=2451633 frame=1095
+step 687 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 30 | sim=245 day=2451634 frame=1097
+step 688 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 31 | sim=247 day=2451635 frame=1099
+step 689 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 1 | sim=249 day=2451636 frame=1101
+step 690 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 2 | sim=251 day=2451637 frame=1103
+step 691 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 3 | sim=253 day=2451638 frame=1105
+step 692 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 3 | sim=255 day=2451638 frame=1107
+step 693 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 4 | sim=257 day=2451639 frame=1109
+step 694 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 5 | sim=259 day=2451640 frame=1111
+step 695 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 6 | sim=261 day=2451641 frame=1113
+step 696 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 7 | sim=263 day=2451642 frame=1115
+step 697 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 8 | sim=265 day=2451643 frame=1117
+step 698 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 9 | sim=267 day=2451644 frame=1119
+step 699 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 9 | sim=269 day=2451644 frame=1121
+step 700 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 10 | sim=271 day=2451645 frame=1123
+step 701 SimSpeedPause -> 0 | sim=271 day=2451645 frame=1123
+step 702 sc4test.dump -> true "<out>/dump-029.txt" | sim=271 day=2451645 frame=1123
+step 703 sc4test.funds -> 485537 | sim=271 day=2451645 frame=1123
+step 704 sc4test.dump -> true "<out>/dump-030.txt" | sim=271 day=2451645 frame=1123
+step 705 GetOccupantCount "Building" "Rect:192\s256\s256\s720\s" -> 0 43 | sim=271 day=2451645 frame=1123
+step 706 GetOccupantCount "Building" "Rect:112\s256\s176\s656\s" -> 0 20 | sim=271 day=2451645 frame=1123
+step 707 GetOccupantCount "Building" "Rect:160\s720\s496\s1008\s" -> 0 2 | sim=271 day=2451645 frame=1123
+step 708 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 10 | sim=271 day=2451645 frame=1123
+step 709 SimSpeedFast -> 0 | sim=271 day=2451645 frame=1123
+step 710 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 11 | sim=273 day=2451646 frame=1125
+step 711 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 12 | sim=275 day=2451647 frame=1127
+step 712 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 12 | sim=277 day=2451647 frame=1129
+step 713 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 13 | sim=279 day=2451648 frame=1131
+step 714 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 13 | sim=281 day=2451648 frame=1133
+step 715 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 14 | sim=283 day=2451649 frame=1135
+step 716 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 15 | sim=285 day=2451650 frame=1137
+step 717 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 16 | sim=287 day=2451651 frame=1139
+step 718 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 17 | sim=289 day=2451652 frame=1141
+step 719 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 18 | sim=291 day=2451653 frame=1143
+step 720 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 18 | sim=293 day=2451653 frame=1145
+step 721 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 19 | sim=295 day=2451654 frame=1147
+step 722 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 20 | sim=297 day=2451655 frame=1149
+step 723 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 21 | sim=299 day=2451656 frame=1151
+step 724 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 22 | sim=301 day=2451657 frame=1153
+step 725 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 23 | sim=303 day=2451658 frame=1155
+step 726 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 23 | sim=305 day=2451658 frame=1157
+step 727 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 24 | sim=307 day=2451659 frame=1159
+step 728 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 25 | sim=309 day=2451660 frame=1161
+step 729 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 26 | sim=311 day=2451661 frame=1163
+step 730 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 27 | sim=313 day=2451662 frame=1165
+step 731 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 28 | sim=315 day=2451663 frame=1167
+step 732 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 28 | sim=317 day=2451663 frame=1169
+step 733 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 29 | sim=319 day=2451664 frame=1171
+step 734 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 30 | sim=321 day=2451665 frame=1173
+step 735 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 1 | sim=323 day=2451666 frame=1175
+step 736 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 1 | sim=325 day=2451666 frame=1177
+step 737 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 2 | sim=327 day=2451667 frame=1179
+step 738 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 2 | sim=329 day=2451667 frame=1181
+step 739 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 3 | sim=331 day=2451668 frame=1183
+step 740 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 4 | sim=333 day=2451669 frame=1185
+step 741 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 5 | sim=335 day=2451670 frame=1187
+step 742 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 5 | sim=337 day=2451670 frame=1189
+step 743 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 6 | sim=339 day=2451671 frame=1191
+step 744 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 7 | sim=341 day=2451672 frame=1193
+step 745 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 8 | sim=343 day=2451673 frame=1195
+step 746 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 9 | sim=345 day=2451674 frame=1197
+step 747 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 10 | sim=347 day=2451675 frame=1199
+step 748 SimSpeedPause -> 0 | sim=347 day=2451675 frame=1199
+step 749 sc4test.dump -> true "<out>/dump-031.txt" | sim=347 day=2451675 frame=1199
+step 750 sc4test.funds -> 485387 | sim=347 day=2451675 frame=1199
+step 751 sc4test.dump -> true "<out>/dump-032.txt" | sim=347 day=2451675 frame=1199
+step 752 GetOccupantCount "Building" "Rect:192\s256\s256\s720\s" -> 0 43 | sim=347 day=2451675 frame=1199
+step 753 GetOccupantCount "Building" "Rect:112\s256\s176\s656\s" -> 0 20 | sim=347 day=2451675 frame=1199
+step 754 GetOccupantCount "Building" "Rect:160\s720\s496\s1008\s" -> 0 2 | sim=347 day=2451675 frame=1199
+step 755 Demolish 12 49 12 49 "None" -> 0 10 | sim=347 day=2451675 frame=1199
+step 756 Demolish 10 45 10 45 "None" -> 0 10 | sim=349 day=2451675 frame=1201
+step 757 sc4test.dump -> true "<out>/dump-033.txt" | sim=351 day=2451675 frame=1203
+step 758 sc4test.funds -> 485387 | sim=351 day=2451675 frame=1203
+step 759 sc4test.dump -> true "<out>/dump-034.txt" | sim=351 day=2451675 frame=1203
+step 760 GetOccupantCount "Building" "Rect:192\s256\s256\s720\s" -> 0 43 | sim=351 day=2451675 frame=1203
+step 761 GetOccupantCount "Building" "Rect:112\s256\s176\s656\s" -> 0 20 | sim=351 day=2451675 frame=1203
+step 762 GetOccupantCount "Building" "Rect:160\s720\s496\s1008\s" -> 0 0 | sim=351 day=2451675 frame=1203
+step 763 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 10 | sim=351 day=2451675 frame=1203
+step 764 SimSpeedFast -> 0 | sim=351 day=2451675 frame=1203
+step 765 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 10 | sim=353 day=2451675 frame=1205
+step 766 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 11 | sim=355 day=2451676 frame=1207
+step 767 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 12 | sim=357 day=2451677 frame=1209
+step 768 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 13 | sim=359 day=2451678 frame=1211
+step 769 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 14 | sim=361 day=2451679 frame=1213
+step 770 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 15 | sim=363 day=2451680 frame=1215
+step 771 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 15 | sim=365 day=2451680 frame=1217
+step 772 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 17 | sim=367 day=2451682 frame=1219
+step 773 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 18 | sim=369 day=2451683 frame=1221
+step 774 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 19 | sim=371 day=2451684 frame=1223
+step 775 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 20 | sim=373 day=2451685 frame=1225
+step 776 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 21 | sim=375 day=2451686 frame=1227
+step 777 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 22 | sim=377 day=2451687 frame=1229
+step 778 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 23 | sim=379 day=2451688 frame=1231
+step 779 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 24 | sim=381 day=2451689 frame=1233
+step 780 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 25 | sim=383 day=2451690 frame=1235
+step 781 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 26 | sim=385 day=2451691 frame=1237
+step 782 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 27 | sim=387 day=2451692 frame=1239
+step 783 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 28 | sim=389 day=2451693 frame=1241
+step 784 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 29 | sim=391 day=2451694 frame=1243
+step 785 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 30 | sim=393 day=2451695 frame=1245
+step 786 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 30 | sim=395 day=2451695 frame=1247
+step 787 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 31 | sim=397 day=2451696 frame=1249
+step 788 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 31 | sim=399 day=2451696 frame=1251
+step 789 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 1 | sim=401 day=2451697 frame=1253
+step 790 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 2 | sim=403 day=2451698 frame=1255
+step 791 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 3 | sim=405 day=2451699 frame=1257
+step 792 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 4 | sim=407 day=2451700 frame=1259
+step 793 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 5 | sim=409 day=2451701 frame=1261
+step 794 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 5 | sim=411 day=2451701 frame=1263
+step 795 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 6 | sim=413 day=2451702 frame=1265
+step 796 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 7 | sim=415 day=2451703 frame=1267
+step 797 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 8 | sim=417 day=2451704 frame=1269
+step 798 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 9 | sim=419 day=2451705 frame=1271
+step 799 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 10 | sim=421 day=2451706 frame=1273
+step 800 SimSpeedPause -> 0 | sim=421 day=2451706 frame=1273
+step 801 sc4test.dump -> true "<out>/dump-035.txt" | sim=421 day=2451706 frame=1273
+step 802 sc4test.funds -> 485247 | sim=421 day=2451706 frame=1273
+step 803 sc4test.dump -> true "<out>/dump-036.txt" | sim=421 day=2451706 frame=1273
+step 804 GetOccupantCount "Building" "Rect:192\s256\s256\s720\s" -> 0 43 | sim=421 day=2451706 frame=1273
+step 805 GetOccupantCount "Building" "Rect:112\s256\s176\s656\s" -> 0 20 | sim=421 day=2451706 frame=1273
+step 806 GetOccupantCount "Building" "Rect:160\s720\s496\s1008\s" -> 0 0 | sim=421 day=2451706 frame=1273
+step 807 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 10 | sim=421 day=2451706 frame=1273
+step 808 SimSpeedFast -> 0 | sim=421 day=2451706 frame=1273
+step 809 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 11 | sim=423 day=2451707 frame=1275
+step 810 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 12 | sim=425 day=2451708 frame=1277
+step 811 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 13 | sim=427 day=2451709 frame=1279
+step 812 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 13 | sim=429 day=2451709 frame=1281
+step 813 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 14 | sim=431 day=2451710 frame=1283
+step 814 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 15 | sim=433 day=2451711 frame=1285
+step 815 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 16 | sim=435 day=2451712 frame=1287
+step 816 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 17 | sim=437 day=2451713 frame=1289
+step 817 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 18 | sim=439 day=2451714 frame=1291
+step 818 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 18 | sim=441 day=2451714 frame=1293
+step 819 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 19 | sim=443 day=2451715 frame=1295
+step 820 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 20 | sim=445 day=2451716 frame=1297
+step 821 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 21 | sim=447 day=2451717 frame=1299
+step 822 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 22 | sim=449 day=2451718 frame=1301
+step 823 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 22 | sim=451 day=2451718 frame=1303
+step 824 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 24 | sim=453 day=2451720 frame=1305
+step 825 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 25 | sim=455 day=2451721 frame=1307
+step 826 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 26 | sim=457 day=2451722 frame=1309
+step 827 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 27 | sim=459 day=2451723 frame=1311
+step 828 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 27 | sim=461 day=2451723 frame=1313
+step 829 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 29 | sim=463 day=2451725 frame=1315
+step 830 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 30 | sim=465 day=2451726 frame=1317
+step 831 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 1 | sim=467 day=2451727 frame=1319
+step 832 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 2 | sim=469 day=2451728 frame=1321
+step 833 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 2 | sim=471 day=2451728 frame=1323
+step 834 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 3 | sim=473 day=2451729 frame=1325
+step 835 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 4 | sim=475 day=2451730 frame=1327
+step 836 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 5 | sim=477 day=2451731 frame=1329
+step 837 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 6 | sim=479 day=2451732 frame=1331
+step 838 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 7 | sim=481 day=2451733 frame=1333
+step 839 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 7 | sim=483 day=2451733 frame=1335
+step 840 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 7 | sim=485 day=2451733 frame=1337
+step 841 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 8 | sim=487 day=2451734 frame=1339
+step 842 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 9 | sim=489 day=2451735 frame=1341
+step 843 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 10 | sim=491 day=2451736 frame=1343
+step 844 SimSpeedPause -> 0 | sim=491 day=2451736 frame=1343
+step 845 sc4test.dump -> true "<out>/dump-037.txt" | sim=491 day=2451736 frame=1343
+step 846 sc4test.funds -> 485107 | sim=491 day=2451736 frame=1343
+step 847 sc4test.dump -> true "<out>/dump-038.txt" | sim=491 day=2451736 frame=1343
+step 848 GetOccupantCount "Building" "Rect:192\s256\s256\s720\s" -> 0 43 | sim=491 day=2451736 frame=1343
+step 849 GetOccupantCount "Building" "Rect:112\s256\s176\s656\s" -> 0 20 | sim=491 day=2451736 frame=1343
+step 850 GetOccupantCount "Building" "Rect:160\s720\s496\s1008\s" -> 0 0 | sim=491 day=2451736 frame=1343
+step 851 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 10 | sim=491 day=2451736 frame=1343
+step 852 SimSpeedFast -> 0 | sim=491 day=2451736 frame=1343
+step 853 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 11 | sim=493 day=2451737 frame=1345
+step 854 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 12 | sim=495 day=2451738 frame=1347
+step 855 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 13 | sim=497 day=2451739 frame=1349
+step 856 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 13 | sim=499 day=2451739 frame=1351
+step 857 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 14 | sim=501 day=2451740 frame=1353
+step 858 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 15 | sim=503 day=2451741 frame=1355
+step 859 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 16 | sim=505 day=2451742 frame=1357
+step 860 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 17 | sim=507 day=2451743 frame=1359
+step 861 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 18 | sim=509 day=2451744 frame=1361
+step 862 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 19 | sim=511 day=2451745 frame=1363
+step 863 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 20 | sim=513 day=2451746 frame=1365
+step 864 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 21 | sim=515 day=2451747 frame=1367
+step 865 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 21 | sim=517 day=2451747 frame=1369
+step 866 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 22 | sim=519 day=2451748 frame=1371
+step 867 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 23 | sim=521 day=2451749 frame=1373
+step 868 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 24 | sim=523 day=2451750 frame=1375
+step 869 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 25 | sim=525 day=2451751 frame=1377
+step 870 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 26 | sim=527 day=2451752 frame=1379
+step 871 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 26 | sim=529 day=2451752 frame=1381
+step 872 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 28 | sim=531 day=2451754 frame=1383
+step 873 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 29 | sim=533 day=2451755 frame=1385
+step 874 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 30 | sim=535 day=2451756 frame=1387
+step 875 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 31 | sim=537 day=2451757 frame=1389
+step 876 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 31 | sim=539 day=2451757 frame=1391
+step 877 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 1 | sim=541 day=2451758 frame=1393
+step 878 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 2 | sim=543 day=2451759 frame=1395
+step 879 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 3 | sim=545 day=2451760 frame=1397
+step 880 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 4 | sim=547 day=2451761 frame=1399
+step 881 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 5 | sim=549 day=2451762 frame=1401
+step 882 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 5 | sim=551 day=2451762 frame=1403
+step 883 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 6 | sim=553 day=2451763 frame=1405
+step 884 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 7 | sim=555 day=2451764 frame=1407
+step 885 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 8 | sim=557 day=2451765 frame=1409
+step 886 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 9 | sim=559 day=2451766 frame=1411
+step 887 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 10 | sim=561 day=2451767 frame=1413
+step 888 SimSpeedPause -> 0 | sim=561 day=2451767 frame=1413
+step 889 sc4test.dump -> true "<out>/dump-039.txt" | sim=561 day=2451767 frame=1413
+step 890 sc4test.funds -> 484967 | sim=561 day=2451767 frame=1413
+step 891 sc4test.dump -> true "<out>/dump-040.txt" | sim=561 day=2451767 frame=1413
+step 892 GetOccupantCount "Building" "Rect:192\s256\s256\s720\s" -> 0 43 | sim=561 day=2451767 frame=1413
+step 893 GetOccupantCount "Building" "Rect:112\s256\s176\s656\s" -> 0 20 | sim=561 day=2451767 frame=1413
+step 894 GetOccupantCount "Building" "Rect:160\s720\s496\s1008\s" -> 0 0 | sim=561 day=2451767 frame=1413
+step 895 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 10 | sim=561 day=2451767 frame=1413
+step 896 SimSpeedFast -> 0 | sim=561 day=2451767 frame=1413
+step 897 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 10 | sim=563 day=2451767 frame=1415
+step 898 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 11 | sim=565 day=2451768 frame=1417
+step 899 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 12 | sim=567 day=2451769 frame=1419
+step 900 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 13 | sim=569 day=2451770 frame=1421
+step 901 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 14 | sim=571 day=2451771 frame=1423
+step 902 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 15 | sim=573 day=2451772 frame=1425
+step 903 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 15 | sim=575 day=2451772 frame=1427
+step 904 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 16 | sim=577 day=2451773 frame=1429
+step 905 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 17 | sim=579 day=2451774 frame=1431
+step 906 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 18 | sim=581 day=2451775 frame=1433
+step 907 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 19 | sim=583 day=2451776 frame=1435
+step 908 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 20 | sim=585 day=2451777 frame=1437
+step 909 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 21 | sim=587 day=2451778 frame=1439
+step 910 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 22 | sim=589 day=2451779 frame=1441
+step 911 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 23 | sim=591 day=2451780 frame=1443
+step 912 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 24 | sim=593 day=2451781 frame=1445
+step 913 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 25 | sim=595 day=2451782 frame=1447
+step 914 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 25 | sim=597 day=2451782 frame=1449
+step 915 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 26 | sim=599 day=2451783 frame=1451
+step 916 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 27 | sim=601 day=2451784 frame=1453
+step 917 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 28 | sim=603 day=2451785 frame=1455
+step 918 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 29 | sim=605 day=2451786 frame=1457
+step 919 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 30 | sim=607 day=2451787 frame=1459
+step 920 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 30 | sim=609 day=2451787 frame=1461
+step 921 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 31 | sim=611 day=2451788 frame=1463
+step 922 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 9 1 | sim=613 day=2451789 frame=1465
+step 923 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 9 2 | sim=615 day=2451790 frame=1467
+step 924 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 9 3 | sim=617 day=2451791 frame=1469
+step 925 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 9 3 | sim=619 day=2451791 frame=1471
+step 926 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 9 4 | sim=621 day=2451792 frame=1473
+step 927 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 9 5 | sim=623 day=2451793 frame=1475
+step 928 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 9 5 | sim=625 day=2451793 frame=1477
+step 929 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 9 6 | sim=627 day=2451794 frame=1479
+step 930 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 9 7 | sim=629 day=2451795 frame=1481
+step 931 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 9 8 | sim=631 day=2451796 frame=1483
+step 932 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 9 9 | sim=633 day=2451797 frame=1485
+step 933 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 9 10 | sim=635 day=2451798 frame=1487
+step 934 SimSpeedPause -> 0 | sim=635 day=2451798 frame=1487
+step 935 sc4test.dump -> true "<out>/dump-041.txt" | sim=635 day=2451798 frame=1487
+step 936 sc4test.funds -> 484827 | sim=635 day=2451798 frame=1487
+step 937 sc4test.dump -> true "<out>/dump-042.txt" | sim=635 day=2451798 frame=1487
+step 938 GetOccupantCount "Building" "Rect:192\s256\s256\s720\s" -> 0 43 | sim=635 day=2451798 frame=1487
+step 939 GetOccupantCount "Building" "Rect:112\s256\s176\s656\s" -> 0 20 | sim=635 day=2451798 frame=1487
+step 940 GetOccupantCount "Building" "Rect:160\s720\s496\s1008\s" -> 0 0 | sim=635 day=2451798 frame=1487
+step 941 QuitCity true -> 0 | sim=- day=- frame=1487
+step 942 LoadRegion "Timbuktu" -> 0 | sim=- day=- frame=1488
+step 943 LoadCity "" "small" "empty" -> 0 "New\sCity" | sim=0 day=2451547 frame=1488
+step 944 SimSpeedPause -> 0 | sim=0 day=2451547 frame=1488
+step 945 SetCityName "Playville" -> 0 | sim=0 day=2451547 frame=1488
+step 946 SetCityEstablished true -> 0 | sim=0 day=2451547 frame=1488
+step 947 SetPopupModalDialogsEnabled true -> 0 | sim=0 day=2451547 frame=1488
+step 948 sc4test.ui_find "0x6a4d0a59" -> nil "no\svisible\swindow" | sim=29 day=2451547 frame=1517
+step 949 SetPopupModalDialogsEnabled false -> 0 | sim=29 day=2451547 frame=1517
+step 950 SimSpeedPause -> 0 | sim=29 day=2451547 frame=1517
+step 951 GetCitySize -> 0 64 64 | sim=29 day=2451547 frame=1517
+step 952 sc4test.funds -> 500000 | sim=29 day=2451547 frame=1517
+step 953 PlaceLot 33554434 11 14 0 false false -> 0 | sim=29 day=2451547 frame=1517
+step 954 GetOccupantCount "Building" "Rect:144\s192\s208\s256\s" -> 0 1 | sim=31 day=2451548 frame=1519
+step 955 sc4test.funds -> 489720 | sim=31 day=2451548 frame=1519
+step 956 PlaceNetwork "Road" 11 16 11 50 false -> 0 | sim=31 day=2451548 frame=1519
+step 957 GetOccupantCount "Network" "Rect:176\s256\s192\s816\s" -> 0 35 | sim=33 day=2451550 frame=1521
+step 958 sc4test.funds -> 489720 | sim=33 day=2451550 frame=1521
+step 959 PlaceNetwork "Road" 12 48 30 48 false -> 0 | sim=33 day=2451550 frame=1521
+step 960 GetOccupantCount "Network" "Rect:192\s768\s496\s784\s" -> 0 19 | sim=35 day=2451551 frame=1523
+step 961 sc4test.funds -> 489720 | sim=35 day=2451551 frame=1523
+step 962 PlaceZone 1 12 16 15 44 -> 0 1160 | sim=35 day=2451551 frame=1523
+step 963 sc4test.funds -> 488560 | sim=35 day=2451551 frame=1523
+step 964 PlaceZone 8 7 16 10 40 -> 0 2000 | sim=35 day=2451551 frame=1523
+step 965 sc4test.funds -> 486560 | sim=35 day=2451551 frame=1523
+step 966 PlaceNetwork "Pipe" 13 15 13 44 false -> 0 | sim=35 day=2451551 frame=1523
+step 967 sc4test.funds -> 486560 | sim=37 day=2451552 frame=1525
+step 968 PlaceLot 50331649 13 15 0 false false -> 0 | sim=37 day=2451552 frame=1525
+step 969 GetOccupantCount "Building" "Rect:208\s240\s224\s256\s" -> 0 1 | sim=39 day=2451554 frame=1527
+step 970 sc4test.dump -> true "<out>/dump-043.txt" | sim=39 day=2451554 frame=1527
+step 971 sc4test.funds -> 486400 | sim=39 day=2451554 frame=1527
+step 972 sc4test.dump -> true "<out>/dump-044.txt" | sim=39 day=2451554 frame=1527
+step 973 GetOccupantCount "Building" "Rect:192\s256\s256\s720\s" -> 0 0 | sim=39 day=2451554 frame=1527
+step 974 GetOccupantCount "Building" "Rect:112\s256\s176\s656\s" -> 0 0 | sim=39 day=2451554 frame=1527
+step 975 GetOccupantCount "Building" "Rect:160\s720\s496\s1008\s" -> 0 0 | sim=39 day=2451554 frame=1527
+step 976 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 10 | sim=39 day=2451554 frame=1527
+step 977 SimSpeedFast -> 0 | sim=39 day=2451554 frame=1527
+step 978 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 11 | sim=41 day=2451555 frame=1529
+step 979 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 12 | sim=43 day=2451556 frame=1531
+step 980 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 12 | sim=45 day=2451556 frame=1533
+step 981 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 12 | sim=47 day=2451556 frame=1535
+step 982 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 12 | sim=49 day=2451556 frame=1537
+step 983 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 13 | sim=51 day=2451557 frame=1539
+step 984 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 13 | sim=53 day=2451557 frame=1541
+step 985 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 13 | sim=55 day=2451557 frame=1543
+step 986 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 14 | sim=57 day=2451558 frame=1545
+step 987 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 15 | sim=59 day=2451559 frame=1547
+step 988 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 16 | sim=61 day=2451560 frame=1549
+step 989 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 17 | sim=63 day=2451561 frame=1551
+step 990 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 18 | sim=65 day=2451562 frame=1553
+step 991 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 18 | sim=67 day=2451562 frame=1555
+step 992 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 19 | sim=69 day=2451563 frame=1557
+step 993 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 20 | sim=71 day=2451564 frame=1559
+step 994 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 21 | sim=73 day=2451565 frame=1561
+step 995 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 22 | sim=75 day=2451566 frame=1563
+step 996 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 23 | sim=77 day=2451567 frame=1565
+step 997 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 24 | sim=79 day=2451568 frame=1567
+step 998 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 24 | sim=81 day=2451568 frame=1569
+step 999 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 25 | sim=83 day=2451569 frame=1571
+step 1000 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 26 | sim=85 day=2451570 frame=1573
+step 1001 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 27 | sim=87 day=2451571 frame=1575
+step 1002 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 28 | sim=89 day=2451572 frame=1577
+step 1003 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 29 | sim=91 day=2451573 frame=1579
+step 1004 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 29 | sim=93 day=2451573 frame=1581
+step 1005 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 30 | sim=95 day=2451574 frame=1583
+step 1006 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 31 | sim=97 day=2451575 frame=1585
+step 1007 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 1 | sim=99 day=2451576 frame=1587
+step 1008 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 2 | sim=101 day=2451577 frame=1589
+step 1009 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 3 | sim=103 day=2451578 frame=1591
+step 1010 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 4 | sim=105 day=2451579 frame=1593
+step 1011 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 5 | sim=107 day=2451580 frame=1595
+step 1012 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 6 | sim=109 day=2451581 frame=1597
+step 1013 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 6 | sim=111 day=2451581 frame=1599
+step 1014 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 7 | sim=113 day=2451582 frame=1601
+step 1015 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 8 | sim=115 day=2451583 frame=1603
+step 1016 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 9 | sim=117 day=2451584 frame=1605
+step 1017 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 10 | sim=119 day=2451585 frame=1607
+step 1018 SimSpeedPause -> 0 | sim=119 day=2451585 frame=1607
+step 1019 sc4test.dump -> true "<out>/dump-045.txt" | sim=119 day=2451585 frame=1607
+step 1020 sc4test.funds -> 486170 | sim=119 day=2451585 frame=1607
+step 1021 sc4test.dump -> true "<out>/dump-046.txt" | sim=119 day=2451585 frame=1607
+step 1022 GetOccupantCount "Building" "Rect:192\s256\s256\s720\s" -> 0 42 | sim=119 day=2451585 frame=1607
+step 1023 GetOccupantCount "Building" "Rect:112\s256\s176\s656\s" -> 0 15 | sim=119 day=2451585 frame=1607
+step 1024 GetOccupantCount "Building" "Rect:160\s720\s496\s1008\s" -> 0 0 | sim=119 day=2451585 frame=1607
+step 1025 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 10 | sim=119 day=2451585 frame=1607
+step 1026 SimSpeedFast -> 0 | sim=119 day=2451585 frame=1607
+step 1027 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 10 | sim=121 day=2451585 frame=1609
+step 1028 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 11 | sim=123 day=2451586 frame=1611
+step 1029 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 12 | sim=125 day=2451587 frame=1613
+step 1030 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 13 | sim=127 day=2451588 frame=1615
+step 1031 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 14 | sim=129 day=2451589 frame=1617
+step 1032 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 14 | sim=131 day=2451589 frame=1619
+step 1033 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 14 | sim=133 day=2451589 frame=1621
+step 1034 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 15 | sim=135 day=2451590 frame=1623
+step 1035 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 15 | sim=137 day=2451590 frame=1625
+step 1036 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 16 | sim=139 day=2451591 frame=1627
+step 1037 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 17 | sim=141 day=2451592 frame=1629
+step 1038 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 18 | sim=143 day=2451593 frame=1631
+step 1039 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 19 | sim=145 day=2451594 frame=1633
+step 1040 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 19 | sim=147 day=2451594 frame=1635
+step 1041 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 20 | sim=149 day=2451595 frame=1637
+step 1042 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 21 | sim=151 day=2451596 frame=1639
+step 1043 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 22 | sim=153 day=2451597 frame=1641
+step 1044 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 23 | sim=155 day=2451598 frame=1643
+step 1045 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 24 | sim=157 day=2451599 frame=1645
+step 1046 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 24 | sim=159 day=2451599 frame=1647
+step 1047 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 25 | sim=161 day=2451600 frame=1649
+step 1048 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 26 | sim=163 day=2451601 frame=1651
+step 1049 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 26 | sim=165 day=2451601 frame=1653
+step 1050 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 27 | sim=167 day=2451602 frame=1655
+step 1051 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 28 | sim=169 day=2451603 frame=1657
+step 1052 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 29 | sim=171 day=2451604 frame=1659
+step 1053 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 1 | sim=173 day=2451605 frame=1661
+step 1054 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 2 | sim=175 day=2451606 frame=1663
+step 1055 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 3 | sim=177 day=2451607 frame=1665
+step 1056 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 4 | sim=179 day=2451608 frame=1667
+step 1057 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 5 | sim=181 day=2451609 frame=1669
+step 1058 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 6 | sim=183 day=2451610 frame=1671
+step 1059 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 6 | sim=185 day=2451610 frame=1673
+step 1060 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 6 | sim=187 day=2451610 frame=1675
+step 1061 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 7 | sim=189 day=2451611 frame=1677
+step 1062 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 8 | sim=191 day=2451612 frame=1679
+step 1063 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 9 | sim=193 day=2451613 frame=1681
+step 1064 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 10 | sim=195 day=2451614 frame=1683
+step 1065 SimSpeedPause -> 0 | sim=195 day=2451614 frame=1683
+step 1066 sc4test.dump -> true "<out>/dump-047.txt" | sim=195 day=2451614 frame=1683
+step 1067 sc4test.funds -> 486009 | sim=195 day=2451614 frame=1683
+step 1068 sc4test.dump -> true "<out>/dump-048.txt" | sim=195 day=2451614 frame=1683
+step 1069 GetOccupantCount "Building" "Rect:192\s256\s256\s720\s" -> 0 42 | sim=195 day=2451614 frame=1683
+step 1070 GetOccupantCount "Building" "Rect:112\s256\s176\s656\s" -> 0 18 | sim=195 day=2451614 frame=1683
+step 1071 GetOccupantCount "Building" "Rect:160\s720\s496\s1008\s" -> 0 0 | sim=195 day=2451614 frame=1683
+step 1072 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 10 | sim=195 day=2451614 frame=1683
+step 1073 SimSpeedFast -> 0 | sim=195 day=2451614 frame=1683
+step 1074 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 11 | sim=197 day=2451615 frame=1685
+step 1075 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 12 | sim=199 day=2451616 frame=1687
+step 1076 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 13 | sim=201 day=2451617 frame=1689
+step 1077 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 14 | sim=203 day=2451618 frame=1691
+step 1078 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 15 | sim=205 day=2451619 frame=1693
+step 1079 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 16 | sim=207 day=2451620 frame=1695
+step 1080 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 17 | sim=209 day=2451621 frame=1697
+step 1081 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 18 | sim=211 day=2451622 frame=1699
+step 1082 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 19 | sim=213 day=2451623 frame=1701
+step 1083 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 20 | sim=215 day=2451624 frame=1703
+step 1084 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 21 | sim=217 day=2451625 frame=1705
+step 1085 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 22 | sim=219 day=2451626 frame=1707
+step 1086 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 23 | sim=221 day=2451627 frame=1709
+step 1087 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 24 | sim=223 day=2451628 frame=1711
+step 1088 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 25 | sim=225 day=2451629 frame=1713
+step 1089 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 26 | sim=227 day=2451630 frame=1715
+step 1090 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 27 | sim=229 day=2451631 frame=1717
+step 1091 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 27 | sim=231 day=2451631 frame=1719
+step 1092 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 28 | sim=233 day=2451632 frame=1721
+step 1093 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 29 | sim=235 day=2451633 frame=1723
+step 1094 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 30 | sim=237 day=2451634 frame=1725
+step 1095 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 31 | sim=239 day=2451635 frame=1727
+step 1096 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 1 | sim=241 day=2451636 frame=1729
+step 1097 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 1 | sim=243 day=2451636 frame=1731
+step 1098 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 2 | sim=245 day=2451637 frame=1733
+step 1099 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 3 | sim=247 day=2451638 frame=1735
+step 1100 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 4 | sim=249 day=2451639 frame=1737
+step 1101 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 5 | sim=251 day=2451640 frame=1739
+step 1102 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 6 | sim=253 day=2451641 frame=1741
+step 1103 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 7 | sim=255 day=2451642 frame=1743
+step 1104 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 8 | sim=257 day=2451643 frame=1745
+step 1105 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 9 | sim=259 day=2451644 frame=1747
+step 1106 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 10 | sim=261 day=2451645 frame=1749
+step 1107 SimSpeedPause -> 0 | sim=261 day=2451645 frame=1749
+step 1108 sc4test.dump -> true "<out>/dump-049.txt" | sim=261 day=2451645 frame=1749
+step 1109 sc4test.funds -> 485856 | sim=261 day=2451645 frame=1749
+step 1110 sc4test.dump -> true "<out>/dump-050.txt" | sim=261 day=2451645 frame=1749
+step 1111 GetOccupantCount "Building" "Rect:192\s256\s256\s720\s" -> 0 42 | sim=261 day=2451645 frame=1749
+step 1112 GetOccupantCount "Building" "Rect:112\s256\s176\s656\s" -> 0 18 | sim=261 day=2451645 frame=1749
+step 1113 GetOccupantCount "Building" "Rect:160\s720\s496\s1008\s" -> 0 0 | sim=261 day=2451645 frame=1749
+step 1114 sc4test.funds -> 485856 | sim=261 day=2451645 frame=1749
+step 1115 PlaceNetwork "Rail" 12 56 30 56 false -> 0 | sim=261 day=2451645 frame=1749
+step 1116 GetOccupantCount "Network" "Rect:192\s896\s496\s912\s" -> 0 19 | sim=263 day=2451645 frame=1751
+step 1117 sc4test.funds -> 485856 | sim=263 day=2451645 frame=1751
+step 1118 PlaceNetwork "Road" 11 51 11 56 false -> 0 | sim=263 day=2451645 frame=1751
+step 1119 GetOccupantCount "Network" "Rect:176\s816\s192\s912\s" -> 0 6 | sim=265 day=2451645 frame=1753
+step 1120 sc4test.funds -> 485856 | sim=265 day=2451645 frame=1753
+step 1121 PlaceNetwork "Road" 12 52 20 52 false -> 0 | sim=265 day=2451645 frame=1753
+step 1122 GetOccupantCount "Network" "Rect:192\s832\s336\s848\s" -> 0 9 | sim=267 day=2451645 frame=1755
+step 1123 sc4test.funds -> 485856 | sim=267 day=2451645 frame=1755
+step 1124 PlaceLot 1787442575 17 54 0 false false -> 0 | sim=267 day=2451645 frame=1755
+step 1125 GetOccupantCount "Building" "Rect:256\s848\s288\s896\s" -> 0 1 | sim=269 day=2451645 frame=1757
+step 1126 sc4test.dump -> true "<out>/dump-051.txt" | sim=269 day=2451645 frame=1757
+step 1127 sc4test.funds -> 485737 | sim=269 day=2451645 frame=1757
+step 1128 sc4test.dump -> true "<out>/dump-052.txt" | sim=269 day=2451645 frame=1757
+step 1129 GetOccupantCount "Building" "Rect:192\s256\s256\s720\s" -> 0 42 | sim=269 day=2451645 frame=1757
+step 1130 GetOccupantCount "Building" "Rect:112\s256\s176\s656\s" -> 0 18 | sim=269 day=2451645 frame=1757
+step 1131 GetOccupantCount "Building" "Rect:160\s720\s496\s1008\s" -> 0 1 | sim=269 day=2451645 frame=1757
+step 1132 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 10 | sim=269 day=2451645 frame=1757
+step 1133 SimSpeedFast -> 0 | sim=269 day=2451645 frame=1757
+step 1134 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 10 | sim=271 day=2451645 frame=1759
+step 1135 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 12 | sim=273 day=2451647 frame=1761
+step 1136 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 12 | sim=275 day=2451647 frame=1763
+step 1137 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 13 | sim=277 day=2451648 frame=1765
+step 1138 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 14 | sim=279 day=2451649 frame=1767
+step 1139 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 15 | sim=281 day=2451650 frame=1769
+step 1140 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 17 | sim=283 day=2451652 frame=1771
+step 1141 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 17 | sim=285 day=2451652 frame=1773
+step 1142 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 18 | sim=287 day=2451653 frame=1775
+step 1143 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 19 | sim=289 day=2451654 frame=1777
+step 1144 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 20 | sim=291 day=2451655 frame=1779
+step 1145 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 20 | sim=293 day=2451655 frame=1781
+step 1146 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 21 | sim=295 day=2451656 frame=1783
+step 1147 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 22 | sim=297 day=2451657 frame=1785
+step 1148 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 23 | sim=299 day=2451658 frame=1787
+step 1149 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 24 | sim=301 day=2451659 frame=1789
+step 1150 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 25 | sim=303 day=2451660 frame=1791
+step 1151 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 26 | sim=305 day=2451661 frame=1793
+step 1152 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 27 | sim=307 day=2451662 frame=1795
+step 1153 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 28 | sim=309 day=2451663 frame=1797
+step 1154 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 29 | sim=311 day=2451664 frame=1799
+step 1155 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 29 | sim=313 day=2451664 frame=1801
+step 1156 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 1 | sim=315 day=2451666 frame=1803
+step 1157 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 2 | sim=317 day=2451667 frame=1805
+step 1158 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 3 | sim=319 day=2451668 frame=1807
+step 1159 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 4 | sim=321 day=2451669 frame=1809
+step 1160 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 5 | sim=323 day=2451670 frame=1811
+step 1161 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 6 | sim=325 day=2451671 frame=1813
+step 1162 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 7 | sim=327 day=2451672 frame=1815
+step 1163 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 8 | sim=329 day=2451673 frame=1817
+step 1164 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 9 | sim=331 day=2451674 frame=1819
+step 1165 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 10 | sim=333 day=2451675 frame=1821
+step 1166 SimSpeedPause -> 0 | sim=333 day=2451675 frame=1821
+step 1167 sc4test.dump -> true "<out>/dump-053.txt" | sim=333 day=2451675 frame=1821
+step 1168 sc4test.funds -> 485577 | sim=333 day=2451675 frame=1821
+step 1169 sc4test.dump -> true "<out>/dump-054.txt" | sim=333 day=2451675 frame=1821
+step 1170 GetOccupantCount "Building" "Rect:192\s256\s256\s720\s" -> 0 42 | sim=333 day=2451675 frame=1821
+step 1171 GetOccupantCount "Building" "Rect:112\s256\s176\s656\s" -> 0 18 | sim=333 day=2451675 frame=1821
+step 1172 GetOccupantCount "Building" "Rect:160\s720\s496\s1008\s" -> 0 1 | sim=333 day=2451675 frame=1821
+step 1173 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 10 | sim=333 day=2451675 frame=1821
+step 1174 SimSpeedFast -> 0 | sim=333 day=2451675 frame=1821
+step 1175 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 11 | sim=335 day=2451676 frame=1823
+step 1176 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 11 | sim=337 day=2451676 frame=1825
+step 1177 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 12 | sim=339 day=2451677 frame=1827
+step 1178 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 12 | sim=341 day=2451677 frame=1829
+step 1179 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 13 | sim=343 day=2451678 frame=1831
+step 1180 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 14 | sim=345 day=2451679 frame=1833
+step 1181 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 16 | sim=347 day=2451681 frame=1835
+step 1182 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 17 | sim=349 day=2451682 frame=1837
+step 1183 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 18 | sim=351 day=2451683 frame=1839
+step 1184 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 19 | sim=353 day=2451684 frame=1841
+step 1185 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 20 | sim=355 day=2451685 frame=1843
+step 1186 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 21 | sim=357 day=2451686 frame=1845
+step 1187 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 22 | sim=359 day=2451687 frame=1847
+step 1188 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 23 | sim=361 day=2451688 frame=1849
+step 1189 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 24 | sim=363 day=2451689 frame=1851
+step 1190 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 25 | sim=365 day=2451690 frame=1853
+step 1191 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 26 | sim=367 day=2451691 frame=1855
+step 1192 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 27 | sim=369 day=2451692 frame=1857
+step 1193 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 28 | sim=371 day=2451693 frame=1859
+step 1194 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 29 | sim=373 day=2451694 frame=1861
+step 1195 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 30 | sim=375 day=2451695 frame=1863
+step 1196 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 31 | sim=377 day=2451696 frame=1865
+step 1197 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 1 | sim=379 day=2451697 frame=1867
+step 1198 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 2 | sim=381 day=2451698 frame=1869
+step 1199 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 3 | sim=383 day=2451699 frame=1871
+step 1200 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 3 | sim=385 day=2451699 frame=1873
+step 1201 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 4 | sim=387 day=2451700 frame=1875
+step 1202 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 5 | sim=389 day=2451701 frame=1877
+step 1203 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 6 | sim=391 day=2451702 frame=1879
+step 1204 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 7 | sim=393 day=2451703 frame=1881
+step 1205 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 8 | sim=395 day=2451704 frame=1883
+step 1206 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 9 | sim=397 day=2451705 frame=1885
+step 1207 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 10 | sim=399 day=2451706 frame=1887
+step 1208 SimSpeedPause -> 0 | sim=399 day=2451706 frame=1887
+step 1209 sc4test.dump -> true "<out>/dump-055.txt" | sim=399 day=2451706 frame=1887
+step 1210 sc4test.funds -> 485417 | sim=399 day=2451706 frame=1887
+step 1211 sc4test.dump -> true "<out>/dump-056.txt" | sim=399 day=2451706 frame=1887
+step 1212 GetOccupantCount "Building" "Rect:192\s256\s256\s720\s" -> 0 42 | sim=399 day=2451706 frame=1887
+step 1213 GetOccupantCount "Building" "Rect:112\s256\s176\s656\s" -> 0 18 | sim=399 day=2451706 frame=1887
+step 1214 GetOccupantCount "Building" "Rect:160\s720\s496\s1008\s" -> 0 1 | sim=399 day=2451706 frame=1887
+step 1215 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 10 | sim=399 day=2451706 frame=1887
+step 1216 SimSpeedFast -> 0 | sim=399 day=2451706 frame=1887
+step 1217 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 11 | sim=401 day=2451707 frame=1889
+step 1218 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 12 | sim=403 day=2451708 frame=1891
+step 1219 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 13 | sim=405 day=2451709 frame=1893
+step 1220 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 13 | sim=407 day=2451709 frame=1895
+step 1221 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 15 | sim=409 day=2451711 frame=1897
+step 1222 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 15 | sim=411 day=2451711 frame=1899
+step 1223 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 16 | sim=413 day=2451712 frame=1901
+step 1224 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 17 | sim=415 day=2451713 frame=1903
+step 1225 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 18 | sim=417 day=2451714 frame=1905
+step 1226 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 19 | sim=419 day=2451715 frame=1907
+step 1227 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 21 | sim=421 day=2451717 frame=1909
+step 1228 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 21 | sim=423 day=2451717 frame=1911
+step 1229 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 22 | sim=425 day=2451718 frame=1913
+step 1230 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 23 | sim=427 day=2451719 frame=1915
+step 1231 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 24 | sim=429 day=2451720 frame=1917
+step 1232 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 26 | sim=431 day=2451722 frame=1919
+step 1233 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 26 | sim=433 day=2451722 frame=1921
+step 1234 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 27 | sim=435 day=2451723 frame=1923
+step 1235 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 28 | sim=437 day=2451724 frame=1925
+step 1236 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 29 | sim=439 day=2451725 frame=1927
+step 1237 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 30 | sim=441 day=2451726 frame=1929
+step 1238 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 2 | sim=443 day=2451728 frame=1931
+step 1239 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 2 | sim=445 day=2451728 frame=1933
+step 1240 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 3 | sim=447 day=2451729 frame=1935
+step 1241 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 4 | sim=449 day=2451730 frame=1937
+step 1242 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 5 | sim=451 day=2451731 frame=1939
+step 1243 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 6 | sim=453 day=2451732 frame=1941
+step 1244 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 7 | sim=455 day=2451733 frame=1943
+step 1245 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 8 | sim=457 day=2451734 frame=1945
+step 1246 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 9 | sim=459 day=2451735 frame=1947
+step 1247 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 10 | sim=461 day=2451736 frame=1949
+step 1248 SimSpeedPause -> 0 | sim=461 day=2451736 frame=1949
+step 1249 sc4test.dump -> true "<out>/dump-057.txt" | sim=461 day=2451736 frame=1949
+step 1250 sc4test.funds -> 485257 | sim=461 day=2451736 frame=1949
+step 1251 sc4test.dump -> true "<out>/dump-058.txt" | sim=461 day=2451736 frame=1949
+step 1252 GetOccupantCount "Building" "Rect:192\s256\s256\s720\s" -> 0 42 | sim=461 day=2451736 frame=1949
+step 1253 GetOccupantCount "Building" "Rect:112\s256\s176\s656\s" -> 0 18 | sim=461 day=2451736 frame=1949
+step 1254 GetOccupantCount "Building" "Rect:160\s720\s496\s1008\s" -> 0 1 | sim=461 day=2451736 frame=1949
+step 1255 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 10 | sim=461 day=2451736 frame=1949
+step 1256 SimSpeedFast -> 0 | sim=461 day=2451736 frame=1949
+step 1257 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 11 | sim=463 day=2451737 frame=1951
+step 1258 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 12 | sim=465 day=2451738 frame=1953
+step 1259 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 12 | sim=467 day=2451738 frame=1955
+step 1260 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 14 | sim=469 day=2451740 frame=1957
+step 1261 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 14 | sim=471 day=2451740 frame=1959
+step 1262 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 15 | sim=473 day=2451741 frame=1961
+step 1263 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 16 | sim=475 day=2451742 frame=1963
+step 1264 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 17 | sim=477 day=2451743 frame=1965
+step 1265 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 18 | sim=479 day=2451744 frame=1967
+step 1266 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 20 | sim=481 day=2451746 frame=1969
+step 1267 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 20 | sim=483 day=2451746 frame=1971
+step 1268 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 21 | sim=485 day=2451747 frame=1973
+step 1269 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 22 | sim=487 day=2451748 frame=1975
+step 1270 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 23 | sim=489 day=2451749 frame=1977
+step 1271 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 24 | sim=491 day=2451750 frame=1979
+step 1272 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 26 | sim=493 day=2451752 frame=1981
+step 1273 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 27 | sim=495 day=2451753 frame=1983
+step 1274 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 28 | sim=497 day=2451754 frame=1985
+step 1275 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 29 | sim=499 day=2451755 frame=1987
+step 1276 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 30 | sim=501 day=2451756 frame=1989
+step 1277 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 31 | sim=503 day=2451757 frame=1991
+step 1278 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 1 | sim=505 day=2451758 frame=1993
+step 1279 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 2 | sim=507 day=2451759 frame=1995
+step 1280 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 3 | sim=509 day=2451760 frame=1997
+step 1281 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 4 | sim=511 day=2451761 frame=1999
+step 1282 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 5 | sim=513 day=2451762 frame=2001
+step 1283 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 6 | sim=515 day=2451763 frame=2003
+step 1284 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 7 | sim=517 day=2451764 frame=2005
+step 1285 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 8 | sim=519 day=2451765 frame=2007
+step 1286 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 9 | sim=521 day=2451766 frame=2009
+step 1287 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 10 | sim=523 day=2451767 frame=2011
+step 1288 SimSpeedPause -> 0 | sim=523 day=2451767 frame=2011
+step 1289 sc4test.dump -> true "<out>/dump-059.txt" | sim=523 day=2451767 frame=2011
+step 1290 sc4test.funds -> 485097 | sim=523 day=2451767 frame=2011
+step 1291 sc4test.dump -> true "<out>/dump-060.txt" | sim=523 day=2451767 frame=2011
+step 1292 GetOccupantCount "Building" "Rect:192\s256\s256\s720\s" -> 0 42 | sim=523 day=2451767 frame=2011
+step 1293 GetOccupantCount "Building" "Rect:112\s256\s176\s656\s" -> 0 18 | sim=523 day=2451767 frame=2011
+step 1294 GetOccupantCount "Building" "Rect:160\s720\s496\s1008\s" -> 0 1 | sim=523 day=2451767 frame=2011
+step 1295 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 10 | sim=523 day=2451767 frame=2011
+step 1296 SimSpeedFast -> 0 | sim=523 day=2451767 frame=2011
+step 1297 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 11 | sim=525 day=2451768 frame=2013
+step 1298 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 12 | sim=527 day=2451769 frame=2015
+step 1299 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 13 | sim=529 day=2451770 frame=2017
+step 1300 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 13 | sim=531 day=2451770 frame=2019
+step 1301 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 14 | sim=533 day=2451771 frame=2021
+step 1302 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 15 | sim=535 day=2451772 frame=2023
+step 1303 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 16 | sim=537 day=2451773 frame=2025
+step 1304 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 17 | sim=539 day=2451774 frame=2027
+step 1305 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 19 | sim=541 day=2451776 frame=2029
+step 1306 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 20 | sim=543 day=2451777 frame=2031
+step 1307 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 21 | sim=545 day=2451778 frame=2033
+step 1308 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 22 | sim=547 day=2451779 frame=2035
+step 1309 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 23 | sim=549 day=2451780 frame=2037
+step 1310 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 24 | sim=551 day=2451781 frame=2039
+step 1311 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 25 | sim=553 day=2451782 frame=2041
+step 1312 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 26 | sim=555 day=2451783 frame=2043
+step 1313 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 27 | sim=557 day=2451784 frame=2045
+step 1314 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 28 | sim=559 day=2451785 frame=2047
+step 1315 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 29 | sim=561 day=2451786 frame=2049
+step 1316 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 30 | sim=563 day=2451787 frame=2051
+step 1317 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 31 | sim=565 day=2451788 frame=2053
+step 1318 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 9 1 | sim=567 day=2451789 frame=2055
+step 1319 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 9 2 | sim=569 day=2451790 frame=2057
+step 1320 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 9 3 | sim=571 day=2451791 frame=2059
+step 1321 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 9 4 | sim=573 day=2451792 frame=2061
+step 1322 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 9 5 | sim=575 day=2451793 frame=2063
+step 1323 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 9 6 | sim=577 day=2451794 frame=2065
+step 1324 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 9 6 | sim=579 day=2451794 frame=2067
+step 1325 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 9 8 | sim=581 day=2451796 frame=2069
+step 1326 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 9 9 | sim=583 day=2451797 frame=2071
+step 1327 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 9 10 | sim=585 day=2451798 frame=2073
+step 1328 SimSpeedPause -> 0 | sim=585 day=2451798 frame=2073
+step 1329 sc4test.dump -> true "<out>/dump-061.txt" | sim=585 day=2451798 frame=2073
+step 1330 sc4test.funds -> 484937 | sim=585 day=2451798 frame=2073
+step 1331 sc4test.dump -> true "<out>/dump-062.txt" | sim=585 day=2451798 frame=2073
+step 1332 GetOccupantCount "Building" "Rect:192\s256\s256\s720\s" -> 0 42 | sim=585 day=2451798 frame=2073
+step 1333 GetOccupantCount "Building" "Rect:112\s256\s176\s656\s" -> 0 18 | sim=585 day=2451798 frame=2073
+step 1334 GetOccupantCount "Building" "Rect:160\s720\s496\s1008\s" -> 0 1 | sim=585 day=2451798 frame=2073
+step 1335 QuitCity true -> 0 | sim=- day=- frame=2073
+step 1336 LoadRegion "Timbuktu" -> 0 | sim=- day=- frame=2074
+step 1337 LoadCity "" "small" "empty" -> 0 "New\sCity" | sim=0 day=2451547 frame=2074
+step 1338 SimSpeedPause -> 0 | sim=0 day=2451547 frame=2074
+step 1339 SetCityName "Playville" -> 0 | sim=0 day=2451547 frame=2074
+step 1340 SetCityEstablished true -> 0 | sim=0 day=2451547 frame=2074
+step 1341 SetPopupModalDialogsEnabled true -> 0 | sim=0 day=2451547 frame=2074
+step 1342 sc4test.ui_find "0x6a4d0a59" -> nil "no\svisible\swindow" | sim=29 day=2451547 frame=2103
+step 1343 SetPopupModalDialogsEnabled false -> 0 | sim=29 day=2451547 frame=2103
+step 1344 SimSpeedPause -> 0 | sim=29 day=2451547 frame=2103
+step 1345 GetCitySize -> 0 64 64 | sim=29 day=2451547 frame=2103
+step 1346 sc4test.funds -> 500000 | sim=29 day=2451547 frame=2103
+step 1347 PlaceLot 33554434 11 14 0 false false -> 0 | sim=29 day=2451547 frame=2103
+step 1348 GetOccupantCount "Building" "Rect:144\s192\s208\s256\s" -> 0 1 | sim=31 day=2451548 frame=2105
+step 1349 sc4test.funds -> 489720 | sim=31 day=2451548 frame=2105
+step 1350 PlaceNetwork "Road" 11 16 11 50 false -> 0 | sim=31 day=2451548 frame=2105
+step 1351 GetOccupantCount "Network" "Rect:176\s256\s192\s816\s" -> 0 35 | sim=33 day=2451550 frame=2107
+step 1352 sc4test.funds -> 489720 | sim=33 day=2451550 frame=2107
+step 1353 PlaceNetwork "Road" 12 48 30 48 false -> 0 | sim=33 day=2451550 frame=2107
+step 1354 GetOccupantCount "Network" "Rect:192\s768\s496\s784\s" -> 0 19 | sim=35 day=2451551 frame=2109
+step 1355 sc4test.funds -> 489720 | sim=35 day=2451551 frame=2109
+step 1356 PlaceZone 1 12 16 15 44 -> 0 1160 | sim=35 day=2451551 frame=2109
+step 1357 sc4test.funds -> 488560 | sim=35 day=2451551 frame=2109
+step 1358 PlaceZone 8 7 16 10 40 -> 0 2000 | sim=35 day=2451551 frame=2109
+step 1359 sc4test.funds -> 486560 | sim=35 day=2451551 frame=2109
+step 1360 PlaceNetwork "Pipe" 13 15 13 44 false -> 0 | sim=35 day=2451551 frame=2109
+step 1361 sc4test.funds -> 486560 | sim=37 day=2451552 frame=2111
+step 1362 PlaceLot 50331649 13 15 0 false false -> 0 | sim=37 day=2451552 frame=2111
+step 1363 GetOccupantCount "Building" "Rect:208\s240\s224\s256\s" -> 0 1 | sim=39 day=2451554 frame=2113
+step 1364 sc4test.dump -> true "<out>/dump-063.txt" | sim=39 day=2451554 frame=2113
+step 1365 sc4test.funds -> 486400 | sim=39 day=2451554 frame=2113
+step 1366 sc4test.dump -> true "<out>/dump-064.txt" | sim=39 day=2451554 frame=2113
+step 1367 GetOccupantCount "Building" "Rect:192\s256\s256\s720\s" -> 0 0 | sim=39 day=2451554 frame=2113
+step 1368 GetOccupantCount "Building" "Rect:112\s256\s176\s656\s" -> 0 0 | sim=39 day=2451554 frame=2113
+step 1369 GetOccupantCount "Building" "Rect:160\s720\s496\s1008\s" -> 0 0 | sim=39 day=2451554 frame=2113
+step 1370 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 10 | sim=39 day=2451554 frame=2113
+step 1371 SimSpeedFast -> 0 | sim=39 day=2451554 frame=2113
+step 1372 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 11 | sim=41 day=2451555 frame=2115
+step 1373 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 12 | sim=43 day=2451556 frame=2117
+step 1374 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 12 | sim=45 day=2451556 frame=2119
+step 1375 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 12 | sim=47 day=2451556 frame=2121
+step 1376 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 12 | sim=49 day=2451556 frame=2123
+step 1377 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 13 | sim=51 day=2451557 frame=2125
+step 1378 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 13 | sim=53 day=2451557 frame=2127
+step 1379 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 13 | sim=55 day=2451557 frame=2129
+step 1380 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 14 | sim=57 day=2451558 frame=2131
+step 1381 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 14 | sim=59 day=2451558 frame=2133
+step 1382 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 15 | sim=61 day=2451559 frame=2135
+step 1383 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 16 | sim=63 day=2451560 frame=2137
+step 1384 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 17 | sim=65 day=2451561 frame=2139
+step 1385 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 18 | sim=67 day=2451562 frame=2141
+step 1386 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 19 | sim=69 day=2451563 frame=2143
+step 1387 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 20 | sim=71 day=2451564 frame=2145
+step 1388 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 20 | sim=73 day=2451564 frame=2147
+step 1389 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 21 | sim=75 day=2451565 frame=2149
+step 1390 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 22 | sim=77 day=2451566 frame=2151
+step 1391 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 23 | sim=79 day=2451567 frame=2153
+step 1392 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 24 | sim=81 day=2451568 frame=2155
+step 1393 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 25 | sim=83 day=2451569 frame=2157
+step 1394 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 26 | sim=85 day=2451570 frame=2159
+step 1395 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 26 | sim=87 day=2451570 frame=2161
+step 1396 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 27 | sim=89 day=2451571 frame=2163
+step 1397 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 28 | sim=91 day=2451572 frame=2165
+step 1398 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 29 | sim=93 day=2451573 frame=2167
+step 1399 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 30 | sim=95 day=2451574 frame=2169
+step 1400 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 1 31 | sim=97 day=2451575 frame=2171
+step 1401 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 1 | sim=99 day=2451576 frame=2173
+step 1402 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 2 | sim=101 day=2451577 frame=2175
+step 1403 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 3 | sim=103 day=2451578 frame=2177
+step 1404 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 4 | sim=105 day=2451579 frame=2179
+step 1405 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 5 | sim=107 day=2451580 frame=2181
+step 1406 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 5 | sim=109 day=2451580 frame=2183
+step 1407 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 6 | sim=111 day=2451581 frame=2185
+step 1408 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 7 | sim=113 day=2451582 frame=2187
+step 1409 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 8 | sim=115 day=2451583 frame=2189
+step 1410 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 9 | sim=117 day=2451584 frame=2191
+step 1411 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 10 | sim=119 day=2451585 frame=2193
+step 1412 SimSpeedPause -> 0 | sim=119 day=2451585 frame=2193
+step 1413 sc4test.dump -> true "<out>/dump-065.txt" | sim=119 day=2451585 frame=2193
+step 1414 sc4test.funds -> 486160 | sim=119 day=2451585 frame=2193
+step 1415 sc4test.dump -> true "<out>/dump-066.txt" | sim=119 day=2451585 frame=2193
+step 1416 GetOccupantCount "Building" "Rect:192\s256\s256\s720\s" -> 0 44 | sim=119 day=2451585 frame=2193
+step 1417 GetOccupantCount "Building" "Rect:112\s256\s176\s656\s" -> 0 15 | sim=119 day=2451585 frame=2193
+step 1418 GetOccupantCount "Building" "Rect:160\s720\s496\s1008\s" -> 0 0 | sim=119 day=2451585 frame=2193
+step 1419 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 10 | sim=119 day=2451585 frame=2193
+step 1420 SimSpeedFast -> 0 | sim=119 day=2451585 frame=2193
+step 1421 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 11 | sim=121 day=2451586 frame=2195
+step 1422 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 12 | sim=123 day=2451587 frame=2197
+step 1423 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 13 | sim=125 day=2451588 frame=2199
+step 1424 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 14 | sim=127 day=2451589 frame=2201
+step 1425 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 14 | sim=129 day=2451589 frame=2203
+step 1426 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 15 | sim=131 day=2451590 frame=2205
+step 1427 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 16 | sim=133 day=2451591 frame=2207
+step 1428 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 16 | sim=135 day=2451591 frame=2209
+step 1429 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 17 | sim=137 day=2451592 frame=2211
+step 1430 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 18 | sim=139 day=2451593 frame=2213
+step 1431 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 19 | sim=141 day=2451594 frame=2215
+step 1432 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 20 | sim=143 day=2451595 frame=2217
+step 1433 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 20 | sim=145 day=2451595 frame=2219
+step 1434 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 21 | sim=147 day=2451596 frame=2221
+step 1435 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 22 | sim=149 day=2451597 frame=2223
+step 1436 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 22 | sim=151 day=2451597 frame=2225
+step 1437 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 23 | sim=153 day=2451598 frame=2227
+step 1438 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 24 | sim=155 day=2451599 frame=2229
+step 1439 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 25 | sim=157 day=2451600 frame=2231
+step 1440 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 25 | sim=159 day=2451600 frame=2233
+step 1441 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 26 | sim=161 day=2451601 frame=2235
+step 1442 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 27 | sim=163 day=2451602 frame=2237
+step 1443 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 28 | sim=165 day=2451603 frame=2239
+step 1444 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 2 29 | sim=167 day=2451604 frame=2241
+step 1445 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 1 | sim=169 day=2451605 frame=2243
+step 1446 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 1 | sim=171 day=2451605 frame=2245
+step 1447 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 2 | sim=173 day=2451606 frame=2247
+step 1448 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 3 | sim=175 day=2451607 frame=2249
+step 1449 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 3 | sim=177 day=2451607 frame=2251
+step 1450 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 4 | sim=179 day=2451608 frame=2253
+step 1451 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 5 | sim=181 day=2451609 frame=2255
+step 1452 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 6 | sim=183 day=2451610 frame=2257
+step 1453 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 7 | sim=185 day=2451611 frame=2259
+step 1454 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 8 | sim=187 day=2451612 frame=2261
+step 1455 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 9 | sim=189 day=2451613 frame=2263
+step 1456 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 9 | sim=191 day=2451613 frame=2265
+step 1457 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 10 | sim=193 day=2451614 frame=2267
+step 1458 SimSpeedPause -> 0 | sim=193 day=2451614 frame=2267
+step 1459 sc4test.dump -> true "<out>/dump-067.txt" | sim=193 day=2451614 frame=2267
+step 1460 sc4test.funds -> 485999 | sim=193 day=2451614 frame=2267
+step 1461 sc4test.dump -> true "<out>/dump-068.txt" | sim=193 day=2451614 frame=2267
+step 1462 GetOccupantCount "Building" "Rect:192\s256\s256\s720\s" -> 0 44 | sim=193 day=2451614 frame=2267
+step 1463 GetOccupantCount "Building" "Rect:112\s256\s176\s656\s" -> 0 20 | sim=193 day=2451614 frame=2267
+step 1464 GetOccupantCount "Building" "Rect:160\s720\s496\s1008\s" -> 0 0 | sim=193 day=2451614 frame=2267
+step 1465 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 10 | sim=193 day=2451614 frame=2267
+step 1466 SimSpeedFast -> 0 | sim=193 day=2451614 frame=2267
+step 1467 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 11 | sim=195 day=2451615 frame=2269
+step 1468 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 12 | sim=197 day=2451616 frame=2271
+step 1469 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 13 | sim=199 day=2451617 frame=2273
+step 1470 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 14 | sim=201 day=2451618 frame=2275
+step 1471 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 15 | sim=203 day=2451619 frame=2277
+step 1472 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 15 | sim=205 day=2451619 frame=2279
+step 1473 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 16 | sim=207 day=2451620 frame=2281
+step 1474 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 17 | sim=209 day=2451621 frame=2283
+step 1475 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 18 | sim=211 day=2451622 frame=2285
+step 1476 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 19 | sim=213 day=2451623 frame=2287
+step 1477 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 20 | sim=215 day=2451624 frame=2289
+step 1478 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 21 | sim=217 day=2451625 frame=2291
+step 1479 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 22 | sim=219 day=2451626 frame=2293
+step 1480 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 23 | sim=221 day=2451627 frame=2295
+step 1481 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 24 | sim=223 day=2451628 frame=2297
+step 1482 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 25 | sim=225 day=2451629 frame=2299
+step 1483 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 26 | sim=227 day=2451630 frame=2301
+step 1484 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 27 | sim=229 day=2451631 frame=2303
+step 1485 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 28 | sim=231 day=2451632 frame=2305
+step 1486 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 29 | sim=233 day=2451633 frame=2307
+step 1487 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 30 | sim=235 day=2451634 frame=2309
+step 1488 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 3 31 | sim=237 day=2451635 frame=2311
+step 1489 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 1 | sim=239 day=2451636 frame=2313
+step 1490 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 2 | sim=241 day=2451637 frame=2315
+step 1491 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 3 | sim=243 day=2451638 frame=2317
+step 1492 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 4 | sim=245 day=2451639 frame=2319
+step 1493 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 5 | sim=247 day=2451640 frame=2321
+step 1494 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 6 | sim=249 day=2451641 frame=2323
+step 1495 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 6 | sim=251 day=2451641 frame=2325
+step 1496 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 8 | sim=253 day=2451643 frame=2327
+step 1497 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 8 | sim=255 day=2451643 frame=2329
+step 1498 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 9 | sim=257 day=2451644 frame=2331
+step 1499 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 10 | sim=259 day=2451645 frame=2333
+step 1500 SimSpeedPause -> 0 | sim=259 day=2451645 frame=2333
+step 1501 sc4test.dump -> true "<out>/dump-069.txt" | sim=259 day=2451645 frame=2333
+step 1502 sc4test.funds -> 485859 | sim=259 day=2451645 frame=2333
+step 1503 sc4test.dump -> true "<out>/dump-070.txt" | sim=259 day=2451645 frame=2333
+step 1504 GetOccupantCount "Building" "Rect:192\s256\s256\s720\s" -> 0 44 | sim=259 day=2451645 frame=2333
+step 1505 GetOccupantCount "Building" "Rect:112\s256\s176\s656\s" -> 0 20 | sim=259 day=2451645 frame=2333
+step 1506 GetOccupantCount "Building" "Rect:160\s720\s496\s1008\s" -> 0 0 | sim=259 day=2451645 frame=2333
+step 1507 sc4test.funds -> 485859 | sim=259 day=2451645 frame=2333
+step 1508 PlaceNetwork "Subway" 12 47 28 47 false -> 0 | sim=259 day=2451645 frame=2333
+step 1509 sc4test.funds -> 485859 | sim=261 day=2451645 frame=2335
+step 1510 PlaceLot 83886082 12 47 0 false false -> 0 | sim=261 day=2451645 frame=2335
+step 1511 GetOccupantCount "Building" "Rect:192\s752\s208\s768\s" -> 0 1 | sim=263 day=2451645 frame=2337
+step 1512 sc4test.funds -> 485307 | sim=263 day=2451645 frame=2337
+step 1513 PlaceLot 83886082 28 47 0 false false -> 0 | sim=263 day=2451645 frame=2337
+step 1514 GetOccupantCount "Building" "Rect:448\s752\s464\s768\s" -> 0 1 | sim=265 day=2451645 frame=2339
+step 1515 sc4test.dump -> true "<out>/dump-071.txt" | sim=265 day=2451645 frame=2339
+step 1516 sc4test.funds -> 484757 | sim=265 day=2451645 frame=2339
+step 1517 sc4test.dump -> true "<out>/dump-072.txt" | sim=265 day=2451645 frame=2339
+step 1518 GetOccupantCount "Building" "Rect:192\s256\s256\s720\s" -> 0 44 | sim=265 day=2451645 frame=2339
+step 1519 GetOccupantCount "Building" "Rect:112\s256\s176\s656\s" -> 0 20 | sim=265 day=2451645 frame=2339
+step 1520 GetOccupantCount "Building" "Rect:160\s720\s496\s1008\s" -> 0 2 | sim=265 day=2451645 frame=2339
+step 1521 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 10 | sim=265 day=2451645 frame=2339
+step 1522 SimSpeedFast -> 0 | sim=265 day=2451645 frame=2339
+step 1523 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 11 | sim=267 day=2451646 frame=2341
+step 1524 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 12 | sim=269 day=2451647 frame=2343
+step 1525 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 13 | sim=271 day=2451648 frame=2345
+step 1526 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 14 | sim=273 day=2451649 frame=2347
+step 1527 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 15 | sim=275 day=2451650 frame=2349
+step 1528 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 16 | sim=277 day=2451651 frame=2351
+step 1529 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 16 | sim=279 day=2451651 frame=2353
+step 1530 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 17 | sim=281 day=2451652 frame=2355
+step 1531 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 18 | sim=283 day=2451653 frame=2357
+step 1532 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 19 | sim=285 day=2451654 frame=2359
+step 1533 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 20 | sim=287 day=2451655 frame=2361
+step 1534 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 21 | sim=289 day=2451656 frame=2363
+step 1535 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 22 | sim=291 day=2451657 frame=2365
+step 1536 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 23 | sim=293 day=2451658 frame=2367
+step 1537 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 24 | sim=295 day=2451659 frame=2369
+step 1538 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 25 | sim=297 day=2451660 frame=2371
+step 1539 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 26 | sim=299 day=2451661 frame=2373
+step 1540 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 26 | sim=301 day=2451661 frame=2375
+step 1541 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 27 | sim=303 day=2451662 frame=2377
+step 1542 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 28 | sim=305 day=2451663 frame=2379
+step 1543 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 29 | sim=307 day=2451664 frame=2381
+step 1544 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 4 30 | sim=309 day=2451665 frame=2383
+step 1545 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 1 | sim=311 day=2451666 frame=2385
+step 1546 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 2 | sim=313 day=2451667 frame=2387
+step 1547 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 3 | sim=315 day=2451668 frame=2389
+step 1548 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 3 | sim=317 day=2451668 frame=2391
+step 1549 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 4 | sim=319 day=2451669 frame=2393
+step 1550 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 5 | sim=321 day=2451670 frame=2395
+step 1551 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 6 | sim=323 day=2451671 frame=2397
+step 1552 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 7 | sim=325 day=2451672 frame=2399
+step 1553 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 8 | sim=327 day=2451673 frame=2401
+step 1554 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 9 | sim=329 day=2451674 frame=2403
+step 1555 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 10 | sim=331 day=2451675 frame=2405
+step 1556 SimSpeedPause -> 0 | sim=331 day=2451675 frame=2405
+step 1557 sc4test.dump -> true "<out>/dump-073.txt" | sim=331 day=2451675 frame=2405
+step 1558 sc4test.funds -> 484572 | sim=331 day=2451675 frame=2405
+step 1559 sc4test.dump -> true "<out>/dump-074.txt" | sim=331 day=2451675 frame=2405
+step 1560 GetOccupantCount "Building" "Rect:192\s256\s256\s720\s" -> 0 44 | sim=331 day=2451675 frame=2405
+step 1561 GetOccupantCount "Building" "Rect:112\s256\s176\s656\s" -> 0 20 | sim=331 day=2451675 frame=2405
+step 1562 GetOccupantCount "Building" "Rect:160\s720\s496\s1008\s" -> 0 2 | sim=331 day=2451675 frame=2405
+step 1563 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 10 | sim=331 day=2451675 frame=2405
+step 1564 SimSpeedFast -> 0 | sim=331 day=2451675 frame=2405
+step 1565 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 11 | sim=333 day=2451676 frame=2407
+step 1566 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 11 | sim=335 day=2451676 frame=2409
+step 1567 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 12 | sim=337 day=2451677 frame=2411
+step 1568 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 13 | sim=339 day=2451678 frame=2413
+step 1569 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 14 | sim=341 day=2451679 frame=2415
+step 1570 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 15 | sim=343 day=2451680 frame=2417
+step 1571 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 16 | sim=345 day=2451681 frame=2419
+step 1572 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 17 | sim=347 day=2451682 frame=2421
+step 1573 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 18 | sim=349 day=2451683 frame=2423
+step 1574 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 19 | sim=351 day=2451684 frame=2425
+step 1575 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 20 | sim=353 day=2451685 frame=2427
+step 1576 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 21 | sim=355 day=2451686 frame=2429
+step 1577 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 22 | sim=357 day=2451687 frame=2431
+step 1578 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 23 | sim=359 day=2451688 frame=2433
+step 1579 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 24 | sim=361 day=2451689 frame=2435
+step 1580 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 25 | sim=363 day=2451690 frame=2437
+step 1581 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 26 | sim=365 day=2451691 frame=2439
+step 1582 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 28 | sim=367 day=2451693 frame=2441
+step 1583 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 29 | sim=369 day=2451694 frame=2443
+step 1584 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 30 | sim=371 day=2451695 frame=2445
+step 1585 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 5 31 | sim=373 day=2451696 frame=2447
+step 1586 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 1 | sim=375 day=2451697 frame=2449
+step 1587 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 2 | sim=377 day=2451698 frame=2451
+step 1588 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 3 | sim=379 day=2451699 frame=2453
+step 1589 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 4 | sim=381 day=2451700 frame=2455
+step 1590 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 5 | sim=383 day=2451701 frame=2457
+step 1591 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 6 | sim=385 day=2451702 frame=2459
+step 1592 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 7 | sim=387 day=2451703 frame=2461
+step 1593 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 8 | sim=389 day=2451704 frame=2463
+step 1594 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 8 | sim=391 day=2451704 frame=2465
+step 1595 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 9 | sim=393 day=2451705 frame=2467
+step 1596 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 10 | sim=395 day=2451706 frame=2469
+step 1597 SimSpeedPause -> 0 | sim=395 day=2451706 frame=2469
+step 1598 sc4test.dump -> true "<out>/dump-075.txt" | sim=395 day=2451706 frame=2469
+step 1599 sc4test.funds -> 484387 | sim=395 day=2451706 frame=2469
+step 1600 sc4test.dump -> true "<out>/dump-076.txt" | sim=395 day=2451706 frame=2469
+step 1601 GetOccupantCount "Building" "Rect:192\s256\s256\s720\s" -> 0 44 | sim=395 day=2451706 frame=2469
+step 1602 GetOccupantCount "Building" "Rect:112\s256\s176\s656\s" -> 0 20 | sim=395 day=2451706 frame=2469
+step 1603 GetOccupantCount "Building" "Rect:160\s720\s496\s1008\s" -> 0 2 | sim=395 day=2451706 frame=2469
+step 1604 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 10 | sim=395 day=2451706 frame=2469
+step 1605 SimSpeedFast -> 0 | sim=395 day=2451706 frame=2469
+step 1606 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 11 | sim=397 day=2451707 frame=2471
+step 1607 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 12 | sim=399 day=2451708 frame=2473
+step 1608 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 13 | sim=401 day=2451709 frame=2475
+step 1609 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 14 | sim=403 day=2451710 frame=2477
+step 1610 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 15 | sim=405 day=2451711 frame=2479
+step 1611 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 16 | sim=407 day=2451712 frame=2481
+step 1612 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 17 | sim=409 day=2451713 frame=2483
+step 1613 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 18 | sim=411 day=2451714 frame=2485
+step 1614 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 19 | sim=413 day=2451715 frame=2487
+step 1615 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 20 | sim=415 day=2451716 frame=2489
+step 1616 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 21 | sim=417 day=2451717 frame=2491
+step 1617 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 23 | sim=419 day=2451719 frame=2493
+step 1618 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 24 | sim=421 day=2451720 frame=2495
+step 1619 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 25 | sim=423 day=2451721 frame=2497
+step 1620 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 26 | sim=425 day=2451722 frame=2499
+step 1621 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 26 | sim=427 day=2451722 frame=2501
+step 1622 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 28 | sim=429 day=2451724 frame=2503
+step 1623 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 29 | sim=431 day=2451725 frame=2505
+step 1624 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 6 30 | sim=433 day=2451726 frame=2507
+step 1625 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 1 | sim=435 day=2451727 frame=2509
+step 1626 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 1 | sim=437 day=2451727 frame=2511
+step 1627 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 2 | sim=439 day=2451728 frame=2513
+step 1628 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 3 | sim=441 day=2451729 frame=2515
+step 1629 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 4 | sim=443 day=2451730 frame=2517
+step 1630 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 5 | sim=445 day=2451731 frame=2519
+step 1631 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 6 | sim=447 day=2451732 frame=2521
+step 1632 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 7 | sim=449 day=2451733 frame=2523
+step 1633 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 8 | sim=451 day=2451734 frame=2525
+step 1634 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 9 | sim=453 day=2451735 frame=2527
+step 1635 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 10 | sim=455 day=2451736 frame=2529
+step 1636 SimSpeedPause -> 0 | sim=455 day=2451736 frame=2529
+step 1637 sc4test.dump -> true "<out>/dump-077.txt" | sim=455 day=2451736 frame=2529
+step 1638 sc4test.funds -> 484202 | sim=455 day=2451736 frame=2529
+step 1639 sc4test.dump -> true "<out>/dump-078.txt" | sim=455 day=2451736 frame=2529
+step 1640 GetOccupantCount "Building" "Rect:192\s256\s256\s720\s" -> 0 44 | sim=455 day=2451736 frame=2529
+step 1641 GetOccupantCount "Building" "Rect:112\s256\s176\s656\s" -> 0 20 | sim=455 day=2451736 frame=2529
+step 1642 GetOccupantCount "Building" "Rect:160\s720\s496\s1008\s" -> 0 2 | sim=455 day=2451736 frame=2529
+step 1643 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 10 | sim=455 day=2451736 frame=2529
+step 1644 SimSpeedFast -> 0 | sim=455 day=2451736 frame=2529
+step 1645 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 11 | sim=457 day=2451737 frame=2531
+step 1646 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 11 | sim=459 day=2451737 frame=2533
+step 1647 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 12 | sim=461 day=2451738 frame=2535
+step 1648 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 13 | sim=463 day=2451739 frame=2537
+step 1649 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 14 | sim=465 day=2451740 frame=2539
+step 1650 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 15 | sim=467 day=2451741 frame=2541
+step 1651 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 16 | sim=469 day=2451742 frame=2543
+step 1652 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 16 | sim=471 day=2451742 frame=2545
+step 1653 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 17 | sim=473 day=2451743 frame=2547
+step 1654 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 18 | sim=475 day=2451744 frame=2549
+step 1655 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 19 | sim=477 day=2451745 frame=2551
+step 1656 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 20 | sim=479 day=2451746 frame=2553
+step 1657 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 21 | sim=481 day=2451747 frame=2555
+step 1658 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 22 | sim=483 day=2451748 frame=2557
+step 1659 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 23 | sim=485 day=2451749 frame=2559
+step 1660 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 24 | sim=487 day=2451750 frame=2561
+step 1661 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 25 | sim=489 day=2451751 frame=2563
+step 1662 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 26 | sim=491 day=2451752 frame=2565
+step 1663 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 27 | sim=493 day=2451753 frame=2567
+step 1664 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 28 | sim=495 day=2451754 frame=2569
+step 1665 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 29 | sim=497 day=2451755 frame=2571
+step 1666 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 30 | sim=499 day=2451756 frame=2573
+step 1667 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 7 31 | sim=501 day=2451757 frame=2575
+step 1668 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 1 | sim=503 day=2451758 frame=2577
+step 1669 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 2 | sim=505 day=2451759 frame=2579
+step 1670 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 3 | sim=507 day=2451760 frame=2581
+step 1671 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 4 | sim=509 day=2451761 frame=2583
+step 1672 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 4 | sim=511 day=2451761 frame=2585
+step 1673 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 6 | sim=513 day=2451763 frame=2587
+step 1674 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 7 | sim=515 day=2451764 frame=2589
+step 1675 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 8 | sim=517 day=2451765 frame=2591
+step 1676 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 9 | sim=519 day=2451766 frame=2593
+step 1677 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 10 | sim=521 day=2451767 frame=2595
+step 1678 SimSpeedPause -> 0 | sim=521 day=2451767 frame=2595
+step 1679 sc4test.dump -> true "<out>/dump-079.txt" | sim=521 day=2451767 frame=2595
+step 1680 sc4test.funds -> 484001 | sim=521 day=2451767 frame=2595
+step 1681 sc4test.dump -> true "<out>/dump-080.txt" | sim=521 day=2451767 frame=2595
+step 1682 GetOccupantCount "Building" "Rect:192\s256\s256\s720\s" -> 0 40 | sim=521 day=2451767 frame=2595
+step 1683 GetOccupantCount "Building" "Rect:112\s256\s176\s656\s" -> 0 20 | sim=521 day=2451767 frame=2595
+step 1684 GetOccupantCount "Building" "Rect:160\s720\s496\s1008\s" -> 0 2 | sim=521 day=2451767 frame=2595
+step 1685 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 10 | sim=521 day=2451767 frame=2595
+step 1686 SimSpeedFast -> 0 | sim=521 day=2451767 frame=2595
+step 1687 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 11 | sim=523 day=2451768 frame=2597
+step 1688 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 12 | sim=525 day=2451769 frame=2599
+step 1689 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 13 | sim=527 day=2451770 frame=2601
+step 1690 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 14 | sim=529 day=2451771 frame=2603
+step 1691 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 15 | sim=531 day=2451772 frame=2605
+step 1692 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 16 | sim=533 day=2451773 frame=2607
+step 1693 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 16 | sim=535 day=2451773 frame=2609
+step 1694 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 17 | sim=537 day=2451774 frame=2611
+step 1695 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 18 | sim=539 day=2451775 frame=2613
+step 1696 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 19 | sim=541 day=2451776 frame=2615
+step 1697 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 19 | sim=543 day=2451776 frame=2617
+step 1698 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 20 | sim=545 day=2451777 frame=2619
+step 1699 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 21 | sim=547 day=2451778 frame=2621
+step 1700 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 22 | sim=549 day=2451779 frame=2623
+step 1701 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 23 | sim=551 day=2451780 frame=2625
+step 1702 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 23 | sim=553 day=2451780 frame=2627
+step 1703 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 24 | sim=555 day=2451781 frame=2629
+step 1704 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 25 | sim=557 day=2451782 frame=2631
+step 1705 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 26 | sim=559 day=2451783 frame=2633
+step 1706 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 27 | sim=561 day=2451784 frame=2635
+step 1707 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 28 | sim=563 day=2451785 frame=2637
+step 1708 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 29 | sim=565 day=2451786 frame=2639
+step 1709 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 30 | sim=567 day=2451787 frame=2641
+step 1710 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 8 31 | sim=569 day=2451788 frame=2643
+step 1711 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 9 1 | sim=571 day=2451789 frame=2645
+step 1712 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 9 1 | sim=573 day=2451789 frame=2647
+step 1713 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 9 2 | sim=575 day=2451790 frame=2649
+step 1714 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 9 3 | sim=577 day=2451791 frame=2651
+step 1715 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 9 4 | sim=579 day=2451792 frame=2653
+step 1716 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 9 5 | sim=581 day=2451793 frame=2655
+step 1717 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 9 5 | sim=583 day=2451793 frame=2657
+step 1718 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 9 6 | sim=585 day=2451794 frame=2659
+step 1719 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 9 7 | sim=587 day=2451795 frame=2661
+step 1720 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 9 8 | sim=589 day=2451796 frame=2663
+step 1721 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 9 9 | sim=591 day=2451797 frame=2665
+step 1722 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 9 9 | sim=593 day=2451797 frame=2667
+step 1723 GetSimulationDate "year" "month" "day\sof\smonth" -> 0 2000 9 10 | sim=595 day=2451798 frame=2669
+step 1724 SimSpeedPause -> 0 | sim=595 day=2451798 frame=2669
+step 1725 sc4test.dump -> true "<out>/dump-081.txt" | sim=595 day=2451798 frame=2669
+step 1726 sc4test.funds -> 483820 | sim=595 day=2451798 frame=2669
+step 1727 sc4test.dump -> true "<out>/dump-082.txt" | sim=595 day=2451798 frame=2669
+step 1728 GetOccupantCount "Building" "Rect:192\s256\s256\s720\s" -> 0 40 | sim=595 day=2451798 frame=2669
+step 1729 GetOccupantCount "Building" "Rect:112\s256\s176\s656\s" -> 0 20 | sim=595 day=2451798 frame=2669
+step 1730 GetOccupantCount "Building" "Rect:160\s720\s496\s1008\s" -> 0 2 | sim=595 day=2451798 frame=2669
+step 1731 QuitCity true -> 0 | sim=- day=- frame=2669
+exit 0 | sim=- day=- frame=2670

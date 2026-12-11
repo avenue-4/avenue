@@ -1,0 +1,83 @@
+# Spanish. What is left out falls back to en.toml.
+
+date = "{day} de {month} de {year}"
+months = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"]
+
+[menus]
+zones = "Zonas"
+transport = "Transporte"
+utilities = "Servicios"
+civic = "Cívico"
+landscape = "Paisaje"
+terraform = "Terreno"
+disasters = "Desastres"
+daynight = "Día/Noche"
+sims = "MySims"
+
+[groups]
+residential = "Residencial"
+commercial = "Comercial"
+industrial = "Industrial"
+other = "Otros"
+roads = "Calles"
+highways = "Autopistas"
+rail = "Ferrocarril"
+mass-transit = "Transporte público"
+airports = "Aeropuertos"
+seaports = "Puertos"
+power = "Energía"
+water = "Agua"
+garbage = "Basura"
+police = "Policía"
+fire = "Bomberos"
+health = "Salud"
+education = "Educación"
+parks = "Parques"
+rewards = "Recompensas"
+trees = "Árboles"
+terrain = "Terreno"
+terraform = "Terreno"
+effects = "Efectos"
+disasters = "Desastres"
+day-and-night = "Día y noche"
+sims = "Sims"
+
+[text]
+establish_title = "Fundar ciudad"
+establish_text = "Pon nombre a la ciudad y a su alcalde. Una vez fundada, la ciudad se construye en modo Alcalde."
+cancel = "Cancelar"
+establish = "Fundar"
+abandon_title = "¿Abandonar {name}?"
+abandon_text = "La ciudad sale de la región y su terreno queda libre. No se puede deshacer."
+abandon = "Abandonar"
+saved = "Ciudad guardada"
+snapshot = "Captura tomada"
+restored = "Copia de {made} restaurada"
+following = "Siguiendo a {name}"
+unclaimed = "Terreno libre"
+unclaimed_sub = "Parcela mediana, 2×2 km"
+unclaimed_text = "Nadie ha fundado una ciudad aquí todavía."
+new_city = "Nueva ciudad"
+new_region = "Nueva región"
+new_region_detail = "Terreno vacío"
+
+[mods.sample_hud]
+name = "HUD predeterminado de Avenue"
+
+[mods.sample_hud.settings]
+hud_layout = "Disposición del HUD"
+show_fps = "Mostrar FPS"
+
+[mods.sample_a]
+name = "Guardado automático"
+summary = "Guarda la ciudad abierta cada pocos meses de juego."
+
+[mods.sample_a.settings]
+enabled = "Guardar con temporizador"
+interval = "Minutos entre guardados"
+
+[mods.sample_c]
+name = "Ciudad gigante"
+
+[mods.sample_d]
+name = "Correcciones de la comunidad"

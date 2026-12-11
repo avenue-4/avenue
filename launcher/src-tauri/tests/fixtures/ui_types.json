@@ -1,0 +1,486 @@
+{
+  "Display": {
+    "customResolution": "boolean",
+    "fpsHud": "string",
+    "height": "null",
+    "maxFps": "number",
+    "mute": "boolean",
+    "originalFpsCap": "boolean",
+    "resolution": "string",
+    "skipIntro": "boolean",
+    "vsync": "boolean",
+    "width": "null",
+    "windowMode": "string"
+  },
+  "EngineStatus": {
+    "canRollback": "boolean",
+    "currentVersion": "null",
+    "previousVersion": "null",
+    "unverified": "boolean"
+  },
+  "EnvVar": {
+    "key": "string",
+    "value": "string"
+  },
+  "GameState": {
+    "command": "string",
+    "exitCode": "null",
+    "pid": "number",
+    "profileId": "string",
+    "running": "boolean",
+    "startedAt": "number"
+  },
+  "InstallLink": {
+    "slug": "string",
+    "version": "string"
+  },
+  "InstalledPackage": {
+    "id": "string",
+    "kind": "string",
+    "name": "string",
+    "path": "string",
+    "replaced": [],
+    "sha256": "string",
+    "sizeBytes": "number",
+    "version": "string"
+  },
+  "LauncherConfig": {
+    "activeProfile": "string",
+    "binaryPath": "null",
+    "display": {
+      "customResolution": "boolean",
+      "fpsHud": "string",
+      "height": "null",
+      "maxFps": "number",
+      "mute": "boolean",
+      "originalFpsCap": "boolean",
+      "resolution": "string",
+      "skipIntro": "boolean",
+      "vsync": "boolean",
+      "width": "null",
+      "windowMode": "string"
+    },
+    "extraArgs": "string",
+    "extraEnv": [
+      {
+        "key": "string",
+        "value": "string"
+      }
+    ],
+    "gameDataDir": "null",
+    "modsDir": "null",
+    "profiles": [
+      {
+        "accent": "string",
+        "description": "string",
+        "id": "string",
+        "modsEnabled": "boolean",
+        "name": "string",
+        "uiTheme": "string",
+        "uiThemeDir": "null",
+        "win32Parity": "boolean"
+      }
+    ],
+    "realUserDir": "boolean",
+    "updates": {
+      "autoUpdateEngine": "boolean",
+      "autoUpdateLauncher": "boolean",
+      "autoUpdateMods": "boolean",
+      "autoUpdateModsVerifiedOnly": "boolean",
+      "keepTwoEngines": "boolean",
+      "pinnedMods": []
+    },
+    "version": "number",
+    "whilePlaying": "string"
+  },
+  "LegacyPlugin": {
+    "enabled": "boolean",
+    "files": "number",
+    "isDir": "boolean",
+    "name": "string",
+    "path": "string",
+    "size": "number"
+  },
+  "LogLine": {
+    "level": "string",
+    "line": "string",
+    "message": "string",
+    "stream": "string",
+    "target": "string",
+    "ts": "number"
+  },
+  "MissingDependency": {
+    "id": "string",
+    "installed": "null",
+    "requirement": "string"
+  },
+  "ModDependency": {
+    "id": "string",
+    "settings": {
+      "some_fix": "string"
+    },
+    "version": "string"
+  },
+  "ModInfo": {
+    "accessKind": "string",
+    "api": "string",
+    "authors": [],
+    "breaksOriginalSaves": "boolean",
+    "buildOk": "null",
+    "capabilities": [],
+    "compatibilityReason": "string",
+    "conflicts": [],
+    "consentKey": "string",
+    "consentMissing": "boolean",
+    "consented": "boolean",
+    "curated": "boolean",
+    "dependencies": {
+      "missing_mod": "string"
+    },
+    "description": "string",
+    "descriptionI18n": {
+      "pt-BR": "string"
+    },
+    "enabled": "boolean",
+    "hasSaveData": "boolean",
+    "id": "string",
+    "kind": "string",
+    "localeIssues": [
+      "string"
+    ],
+    "missingDependencies": [
+      {
+        "id": "string",
+        "installed": "null",
+        "requirement": "string"
+      }
+    ],
+    "name": "string",
+    "nameI18n": {
+      "pt-BR": "string"
+    },
+    "nativeBuild": "null",
+    "needsConfirmation": "boolean",
+    "needsTrust": "boolean",
+    "notBuilt": "boolean",
+    "optionalDependencies": [],
+    "origin": "string",
+    "package": "null",
+    "pinned": {},
+    "schema": [
+      {
+        "default": "number",
+        "description": "string",
+        "key": "string",
+        "label": "string",
+        "max": "number",
+        "min": "number",
+        "type": "string"
+      }
+    ],
+    "schemaSource": "string",
+    "settings": [
+      {
+        "default": "number",
+        "description": "string",
+        "key": "string",
+        "label": "string",
+        "max": "number",
+        "min": "number",
+        "type": "string"
+      }
+    ],
+    "settingsFile": "string",
+    "settingsIssues": [],
+    "shaders": [],
+    "source": {
+      "path": "string",
+      "type": "string"
+    },
+    "storageScope": [
+      "string"
+    ],
+    "trustKey": "string",
+    "trusted": "boolean",
+    "uiFragments": "number",
+    "values": {
+      "speed": "number"
+    },
+    "version": "string"
+  },
+  "ModList": {
+    "choicesError": "null",
+    "legacyPlugins": [],
+    "mods": [
+      {
+        "accessKind": "string",
+        "api": "string",
+        "authors": [],
+        "breaksOriginalSaves": "boolean",
+        "buildOk": "null",
+        "capabilities": [],
+        "compatibilityReason": "string",
+        "conflicts": [],
+        "consentKey": "string",
+        "consentMissing": "boolean",
+        "consented": "boolean",
+        "curated": "boolean",
+        "dependencies": {
+          "missing_mod": "string"
+        },
+        "description": "string",
+        "descriptionI18n": {
+          "pt-BR": "string"
+        },
+        "enabled": "boolean",
+        "hasSaveData": "boolean",
+        "id": "string",
+        "kind": "string",
+        "localeIssues": [
+          "string"
+        ],
+        "missingDependencies": [
+          {
+            "id": "string",
+            "installed": "null",
+            "requirement": "string"
+          }
+        ],
+        "name": "string",
+        "nameI18n": {
+          "pt-BR": "string"
+        },
+        "nativeBuild": "null",
+        "needsConfirmation": "boolean",
+        "needsTrust": "boolean",
+        "notBuilt": "boolean",
+        "optionalDependencies": [],
+        "origin": "string",
+        "package": "null",
+        "pinned": {},
+        "schema": [
+          {
+            "default": "number",
+            "description": "string",
+            "key": "string",
+            "label": "string",
+            "max": "number",
+            "min": "number",
+            "type": "string"
+          }
+        ],
+        "schemaSource": "string",
+        "settings": [
+          {
+            "default": "number",
+            "description": "string",
+            "key": "string",
+            "label": "string",
+            "max": "number",
+            "min": "number",
+            "type": "string"
+          }
+        ],
+        "settingsFile": "string",
+        "settingsIssues": [],
+        "shaders": [],
+        "source": {
+          "path": "string",
+          "type": "string"
+        },
+        "storageScope": [
+          "string"
+        ],
+        "trustKey": "string",
+        "trusted": "boolean",
+        "uiFragments": "number",
+        "values": {
+          "speed": "number"
+        },
+        "version": "string"
+      }
+    ],
+    "modsDir": "string",
+    "pluginsDir": "null",
+    "problems": [],
+    "profileModsEnabled": "boolean",
+    "settingsDir": "string",
+    "uiThemes": [
+      {
+        "base": "string",
+        "dir": "string",
+        "id": "string",
+        "name": "string"
+      }
+    ]
+  },
+  "ModUpdatePlan": {
+    "autoEligible": [],
+    "needsConfirmation": [],
+    "skipped": []
+  },
+  "Profile": {
+    "accent": "string",
+    "description": "string",
+    "id": "string",
+    "modsEnabled": "boolean",
+    "name": "string",
+    "uiTheme": "string",
+    "uiThemeDir": "null",
+    "win32Parity": "boolean"
+  },
+  "RegistryListing": {
+    "count": "number",
+    "mods": [
+      {
+        "api": "string",
+        "auditStatus": "string",
+        "audited": "boolean",
+        "authors": [
+          "string"
+        ],
+        "capabilities": [
+          "string"
+        ],
+        "category": "string",
+        "conflicts": [
+          "string"
+        ],
+        "coverUrl": "null",
+        "createdAt": "string",
+        "creatorAvatarUrl": "null",
+        "creatorDisplayName": "string",
+        "creatorProfileUrl": "string",
+        "creatorRequestUrl": "string",
+        "creatorUsername": "string",
+        "creatorVerified": "boolean",
+        "curationStatus": "string",
+        "dependencies": [
+          {
+            "id": "string",
+            "settings": {
+              "some_fix": "string"
+            },
+            "version": "string"
+          }
+        ],
+        "downloadUrl": "string",
+        "downloads": "number",
+        "featured": "boolean",
+        "format": "string",
+        "iconUrl": "null",
+        "id": "string",
+        "immutable": "boolean",
+        "installedVersion": "string",
+        "kind": "string",
+        "likes": "number",
+        "name": "string",
+        "originalAuthor": "null",
+        "pageUrl": "string",
+        "runtime": "string",
+        "securityWarning": "string",
+        "sha256": "string",
+        "sizeBytes": "number",
+        "slug": "string",
+        "sourceUrl": "null",
+        "summary": "string",
+        "tags": [
+          "string"
+        ],
+        "type": "string",
+        "updateAvailable": "boolean",
+        "updatedAt": "string",
+        "verified": "boolean",
+        "version": "string"
+      }
+    ],
+    "registryUrl": "string"
+  },
+  "RegistryMod": {
+    "api": "string",
+    "auditStatus": "string",
+    "audited": "boolean",
+    "authors": [
+      "string"
+    ],
+    "capabilities": [
+      "string"
+    ],
+    "category": "string",
+    "conflicts": [
+      "string"
+    ],
+    "coverUrl": "null",
+    "createdAt": "string",
+    "creatorAvatarUrl": "null",
+    "creatorDisplayName": "string",
+    "creatorProfileUrl": "string",
+    "creatorRequestUrl": "string",
+    "creatorUsername": "string",
+    "creatorVerified": "boolean",
+    "curationStatus": "string",
+    "dependencies": [
+      {
+        "id": "string",
+        "settings": {
+          "some_fix": "string"
+        },
+        "version": "string"
+      }
+    ],
+    "downloadUrl": "string",
+    "downloads": "number",
+    "featured": "boolean",
+    "format": "string",
+    "iconUrl": "null",
+    "id": "string",
+    "immutable": "boolean",
+    "installedVersion": "string",
+    "kind": "string",
+    "likes": "number",
+    "name": "string",
+    "originalAuthor": "null",
+    "pageUrl": "string",
+    "runtime": "string",
+    "securityWarning": "string",
+    "sha256": "string",
+    "sizeBytes": "number",
+    "slug": "string",
+    "sourceUrl": "null",
+    "summary": "string",
+    "tags": [
+      "string"
+    ],
+    "type": "string",
+    "updateAvailable": "boolean",
+    "updatedAt": "string",
+    "verified": "boolean",
+    "version": "string"
+  },
+  "StartupUpdateSummary": {
+    "autoAppliedEngine": "null",
+    "autoAppliedLauncher": "null",
+    "autoAppliedMods": [],
+    "canRollbackEngine": "boolean",
+    "currentEngineVersion": "null",
+    "engineBlocked": "null",
+    "engineBreakingReasons": [],
+    "engineNeedsConfirm": "boolean",
+    "engineOffer": "null",
+    "failures": [],
+    "launcherOffer": "null",
+    "modPlan": {
+      "autoEligible": [],
+      "needsConfirmation": [],
+      "skipped": []
+    },
+    "previousEngineVersion": "null",
+    "shouldShowModal": "boolean"
+  },
+  "UiTheme": {
+    "base": "string",
+    "dir": "string",
+    "id": "string",
+    "name": "string"
+  }
+}

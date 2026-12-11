@@ -1,0 +1,11 @@
+<!-- The mayor panel shows one view at a time, picked by the mayor keys (`local.view`). A mod adds a view of its own
+     through the slot `mayor-view`: its fragment shows when `local.view` is its view's name (a key in the slot
+     `key-bar` can set it), typically as an <av-cx-panel view="..."> like the views below. -->
+<av-include av-if="local.view == 'advisors'" template="view-advisors"/>
+<av-include av-if="local.view == 'opinion'" template="view-opinion"/>
+<av-include av-if="local.view == 'demand'" template="view-demand"/>
+<av-include av-if="local.view == 'data'" template="view-data"/>
+<av-include av-if="local.view == 'graphs'" template="view-graphs"/>
+<av-include av-if="local.view == 'neighbors'" template="view-neighbors"/>
+<av-include av-if="local.view == 'mysim'" template="view-mysim"/>
+<av-slot name="mayor-view"/>

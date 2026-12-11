@@ -1,0 +1,36 @@
+[package]
+name = "av-render"
+version = "0.1.0"
+edition = "2024"
+description = "The city renderer: 3D render, camera, lighting, model building, sorting and render rules"
+license.workspace = true
+repository.workspace = true
+
+# A domain crate (layer 6): the base, av-api and the engines it drives. Still names the domain crates
+# below it that avenue's renderer named (av-networks, av-effects, av-automata, and av-terrain for the
+# cSTEOverlayManager downcast of the model maker); those sites go through av-api in the cross-domain pass.
+[dependencies]
+framework = { path = "../framework" }
+av-base = { path = "../av-base" }
+graphic = { path = "../graphic" }
+av-win = { path = "../av-win" }
+persist = { path = "../persist" }
+av-scene3d = { path = "../av-scene3d" }
+av-api = { path = "../av-api" }
+av-iface = { path = "../av-iface" }
+av-lib = { path = "../av-lib" }
+av-res = { path = "../av-res" }
+av-automata = { path = "../av-automata" }
+av-effects = { path = "../av-effects" }
+av-networks = { path = "../av-networks" }
+# region_scene: the saved records of the region's other cities (`av_region::region_tiles`).
+av-region = { path = "../av-region" }
+av-terrain = { path = "../av-terrain" }
+
+[dev-dependencies]
+av-testkit = { path = "../av-testkit" }
+# view_utilities: the marked-cell frustum test (SC4MarkedCellView lives in av-ui).
+av-ui = { path = "../av-ui" }
+
+[lints]
+workspace = true

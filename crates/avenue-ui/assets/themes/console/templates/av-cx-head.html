@@ -1,0 +1,4 @@
+<!-- <av-cx-head role="safety"/>: an advisor's face. The bezel is enamel; the face itself is a hole the game draws the
+     advisor's head into (view region `advisor-face:<role>`), or the advisors' icon while the game draws no heads.
+     Size it with CSS. -->
+<span class="head" data-role="{{ props.role }}"><av-view av-if="advisorFaces" name="{{ 'advisor-face:' + props.role }}"/><av-icon av-if="!advisorFaces" name="c-advisors"/></span>

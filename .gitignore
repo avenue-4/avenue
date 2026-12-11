@@ -1,0 +1,37 @@
+/target
+/target-cov
+# local reference worktree, never part of the repository
+/decomp
+.DS_Store
+/.rodada*
+# task files for agents (generated, not versioned)
+/.tasks
+/.claude/worktrees
+
+# tools/sc4 robot output (coverage, disaster runs)
+/scenarios/out/
+/.robot-out/
+
+# Python bytecode (tools/)
+__pycache__/
+*.pyc
+
+# recordings of the original: pictures and sound stay out of git (recordings/outside-git.tsv lists them)
+/recordings/outside/
+/tools/castfix-rs/target/
+/tools/idiombatch/fnspan/target/
+/.sc4-edit-only
+
+# local development clutter: agent sessions, notes and one-off tooling, never part of the repository
+.claude/
+.opencode/
+CLAUDE.md
+/bugs/
+/lints-baseline.tsv
+.pytest_cache/
+/tools/zerocom/
+/tools/aibatch/
+/tools/castfix-rs/
+/tools/commentbatch/
+/tools/closedsets/
+/tools/cswap_watch.py

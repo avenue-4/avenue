@@ -1,0 +1,17 @@
+/* Modern L: the default theme. A light L-shaped dock, soft wells, Figtree. */
+:root {
+  --av-panel: #fbfcfe;
+  --av-panel-raised: #ffffff;
+  --av-well: #eef2f7;
+  --av-well-hover: #e2e8f0;
+  --av-line: #d9e0e8;
+  --av-ink: #1b2a3b;
+  --av-muted: #5d6e80;
+  --av-accent: #2f6fd0;
+  --av-outline: rgba(10, 20, 35, 0.28);
+
+  --av-radius: 16px;
+  --av-radius-small: 8px;
+  --av-bar-height: 38px;
+  --av-shadow: 0 6px 18px rgba(10, 20, 35, 0.18);
+}

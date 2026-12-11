@@ -1,0 +1,12 @@
+<!-- <av-cx-win title="Budget" sub="..." close="budget"> body </av-cx-win>: an enamel window. Slots: `tabs` (beside the title),
+     the default slot (the body, in a deep well) and `foot` (the buttons). `close` names the `local.win` it closes. -->
+<section class="win" data-win="{{ props.close }}">
+  <header class="win-head">
+    <div class="win-title"><b>{{ props.title }}</b><span av-if="props.sub">{{ props.sub }}</span></div>
+    <span class="grow"></span>
+    <av-slot name="tabs"/>
+    <av-cx-k av-if="props.close" key="close" icon="close" title="Close" class="win-close" on:click="set('win', null)"/>
+  </header>
+  <div class="win-body"><av-slot/></div>
+  <footer class="win-foot"><av-slot name="foot"/></footer>
+</section>

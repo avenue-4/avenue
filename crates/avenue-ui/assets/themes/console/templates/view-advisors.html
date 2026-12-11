@@ -1,0 +1,19 @@
+<!-- Advisors: their faces in a row; the picked advisor's briefing with the large face; the other fresh messages.
+     Every face is a hole the game draws the advisor's head into. The pick is `local.adv`. -->
+<av-cx-panel view="advisors" title="Advisors" sub="Pick a face to hear the briefing">
+  <div class="roster" av-if="advisors.length">
+    <button av-for="a in advisors" class="adv" class:on="a.id == (local.adv || advisors[0].id)" title="{{ a.title }}{{ a.fresh ? ': has news' : '' }}" data-advisor="{{ a.id }}"
+            on:click="set('adv', a.id)"><av-cx-head role="{{ a.role }}"/><i class="pip" av-if="a.fresh"></i></button>
+  </div>
+  <div class="briefing" av-for="a in advisors" av-if="a.id == (local.adv || advisors[0].id)">
+    <span class="portrait"><av-view av-if="advisorFaces" name="{{ 'advisor-face:' + a.role }}"/><av-icon av-if="!advisorFaces" name="c-advisors"/></span>
+    <div class="br-text"><b>{{ a.headline || 'Nothing to report' }}</b><span>{{ a.title }}</span>
+      <p av-if="a.text">{{ a.text }}</p>
+      <div class="br-actions" av-if="a.headline"><button class="gbtn" on:click="call('advisor.act', a.id, 'show')">Show me</button>
+        <button class="gbtn quiet" on:click="call('advisor.act', a.id, 'dismiss')">Later</button></div></div>
+  </div>
+  <div class="br-more">
+    <div av-for="a in advisors" av-if="a.fresh && a.id != (local.adv || advisors[0].id)"><span class="lamp"></span><b>{{ a.headline }}</b><span>{{ a.title }}</span></div>
+  </div>
+  <div class="empty" av-if="advisors.length == 0">The advisors have nothing to say yet</div>
+</av-cx-panel>

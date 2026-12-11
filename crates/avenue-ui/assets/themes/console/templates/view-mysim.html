@@ -1,0 +1,11 @@
+<!-- MySim: the Sims the player moved into the city, how they feel and how far they commute. -->
+<av-cx-panel view="mysim" title="MySims" sub="The Sims you follow in this city">
+  <div class="sims" av-if="mysims.length">
+    <div class="sim" av-for="m in mysims" data-sim="{{ m.id }}">
+      <div><b>{{ m.name }}</b><span>{{ m.detail }}</span></div>
+      <av-cx-vu value="{{ m.mood }}" tone="{{ m.mood < 0.35 ? 'bad' : 'good' }}"/>
+      <span class="r"><button class="gbtn" on:click="call('mysim.act', 'follow', m.id)">Follow</button></span>
+    </div>
+  </div>
+  <div class="empty" av-if="mysims.length == 0">No MySims live here. Pick a Sim in the MySim menu and move them in.</div>
+</av-cx-panel>

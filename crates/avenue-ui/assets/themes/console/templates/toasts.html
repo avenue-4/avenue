@@ -1,0 +1,5 @@
+<!-- Short messages at the top centre, on frosted slabs. Mods add theirs through the toast slot. -->
+<div class="cx-toasts">
+  <div av-for="t in toasts" class="toast slab {{ t.kind }}"><span class="lamp" class:good="t.kind == 'info'"></span>{{ t.text }}</div>
+  <av-slot name="toast"/>
+</div>

@@ -1,0 +1,16 @@
+[package]
+name = "av-iface"
+version = "0.1.0"
+edition = "2024"
+description = "Compatibility re-export of av-api for crates that still import it under its former name"
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+av-api = { path = "../av-api" }
+
+[features]
+fakes = ["av-api/fakes"]
+
+[lints]
+workspace = true

@@ -1,0 +1,32 @@
+[package]
+name = "av-terrain"
+version = "0.1.0"
+edition = "2024"
+# One integration-test binary (tests/it.rs) instead of one per file: each binary links the whole crate.
+autotests = false
+description = "The terrain: height field, terrain view, surface water, overlays, lava and water effects"
+license.workspace = true
+repository.workspace = true
+
+# A domain crate (layer 6): the base, av-api and the engines it drives; never another domain crate.
+[dependencies]
+framework = { path = "../framework" }
+av-base = { path = "../av-base" }
+graphic = { path = "../graphic" }
+av-win = { path = "../av-win" }
+persist = { path = "../persist" }
+av-scene3d = { path = "../av-scene3d" }
+av-api = { path = "../av-api" }
+av-iface = { path = "../av-iface" }
+av-lib = { path = "../av-lib" }
+av-res = { path = "../av-res" }
+
+[dev-dependencies]
+av-testkit = { path = "../av-testkit" }
+
+[[test]]
+name = "it"
+path = "tests/it.rs"
+
+[lints]
+workspace = true

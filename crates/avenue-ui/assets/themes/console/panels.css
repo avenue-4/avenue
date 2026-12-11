@@ -1,0 +1,98 @@
+/* Default theme mayor panel: stands on the bar over the demand meters and the mayor keys, flush with the right edge. One
+   view at a time: advisors, opinion polls, demand, data views, graphs, neighbors (and the MySim roster in MySim mode).
+   Each view sets its own height with --panel-h so the notes above it follow. */
+
+.panel { right: 0; width: var(--panel-w); height: calc(var(--panel-h) + 2px); bottom: calc(var(--strip-h) + var(--bar-h) - 2px);
+  padding: 8px 10px 12px; border-radius: 16px 0 0 0; display: flex; flex-direction: column; }
+.cx-hud.v-opinion { --panel-h: 296px; }
+.cx-hud.v-neighbors { --panel-h: 340px; }
+.cx-hud.v-data { --panel-h: 404px; }
+.cx-hud.v-mysim { --panel-h: 340px; }
+.panel-head { display: flex; align-items: center; gap: 10px; height: 38px; padding-left: 4px; flex: none; }
+.panel-title { font-size: 17px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+.panel-sub { font-size: 13px; color: var(--label-dim); white-space: nowrap; overflow: hidden; flex: 1 1 0; }
+.panel-body { flex: 1 1 0; min-height: 0; padding: 12px; overflow: hidden; border-radius: 10px; display: flex; flex-direction: column; }
+.panel-body > .empty { flex: 1 1 0; }
+
+/* Opinion polls: segment meters in two columns. */
+.polls { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 22px; padding-top: 6px; }
+.poll { display: grid; grid-template-columns: 50px 1fr auto; grid-template-rows: auto auto; gap: 6px 8px; align-items: center; padding: 8px 0; }
+.poll .vu { grid-column: 2 / 4; }
+.poll .pct { grid-row: span 2; font-size: 22px; font-weight: 600; }
+.poll.good .pct { color: var(--good); } .poll.mid .pct { color: var(--ink); } .poll.bad .pct { color: var(--bad); }
+.pn { font-size: 14px; }
+.trend { color: var(--ink-dim); font-size: 12px; white-space: nowrap; }
+.trend.up { color: var(--good); } .trend.dn { color: var(--bad); }
+
+/* Demand: three zone groups of bipolar meters. */
+.demand { display: flex; gap: 8px; flex: 1 1 0; }
+.dgrp { flex: 1 1 0; display: flex; flex-direction: column; gap: 8px; padding: 8px 6px; border-radius: 8px;
+  background: color-mix(in srgb, var(--zc) 8%, transparent); }
+.dgrp.res { --zc: var(--res); flex-grow: 4; } .dgrp.com { --zc: var(--com); flex-grow: 5; } .dgrp.ind { --zc: var(--ind); flex-grow: 5; }
+.dg-head { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; padding-left: 2px; }
+.dg-bars { flex: 1 1 0; display: flex; align-items: center; }
+.db { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.db .bi { --seg: 19px; --n: 5; width: 12px; }
+.db.all .bi { width: 18px; }
+.dv { font-size: 11px; color: var(--ink-dim); }
+.db.all .dv { color: var(--ink); font-weight: 600; }
+.dl { height: 26px; font-size: 11px; line-height: 13px; color: var(--ink-dim); text-align: center; white-space: nowrap; }
+
+/* Graphs and data views: the detail on top, the picker under it. */
+.stack { display: flex; flex-direction: column; gap: 10px; flex: 1 1 0; }
+.plotbox, .legend { flex: none; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04); }
+.plot-top { display: flex; align-items: baseline; gap: 10px; }
+.plot-top b { font-size: 15px; font-weight: 600; }
+.plot-top .val { font-size: 19px; font-weight: 600; color: var(--lamp); }
+/* The plot: grid lines behind a line drawn from the values; the line takes the plot's colour. */
+.plot { position: relative; height: 96px; display: flex; color: var(--lamp);
+  background: repeating-linear-gradient(to bottom, transparent 0 6px, rgba(255, 255, 255, 0.08) 6px 7px, transparent 7px 28px); }
+.plot svg { display: block; width: 100%; height: 96px; }
+.plot.empty-plot { align-items: center; justify-content: center; color: var(--ink-dim); font-size: 13px; }
+.legend b { font-size: 15px; font-weight: 600; }
+.legend-items { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; font-size: 14px; padding: 4px 0; }
+.legend-items > div { display: flex; align-items: center; gap: 8px; }
+.lg-note { font-size: 13px; color: var(--ink-dim); }
+
+/* Neighbors: one row per neighbour, the deal and its monthly amount. */
+.deals { display: flex; flex-direction: column; }
+.deal-head, .deal { display: grid; grid-template-columns: 1fr 70px 76px 84px; align-items: center; gap: 0 8px; }
+.deal-head { font-size: 12px; font-weight: 600; color: var(--ink-dim); padding: 0 6px 8px; }
+.deal { height: 58px; padding: 0 6px; font-size: 14px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06); }
+.deal > div { display: flex; flex-direction: column; }
+.deal > div span { font-size: 12px; color: var(--ink-dim); }
+.deal .r, .deal-head .r { text-align: right; justify-self: end; }
+.deal-sum { display: flex; align-items: center; justify-content: space-between; height: 40px; padding: 0 12px; margin-top: 4px; border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04); font-size: 14px; color: var(--ink-dim); }
+.deal-sum b { font-size: 16px; font-weight: 600; }
+
+/* Advisors: the faces in a row, faces only (the advisor's role is the tooltip and the briefing's byline); the picked
+   advisor's briefing with the large face. */
+.roster { display: flex; justify-content: space-between; }
+.av-root .adv { position: relative; width: 50px; height: 54px; display: flex; align-items: center; justify-content: center;
+  padding: 0; border-radius: 10px; }
+.adv .head { width: 44px; height: 44px; }
+.adv:hover { background: rgba(255, 255, 255, 0.05); }
+.av-root .adv.on { background: linear-gradient(rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0.06));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 2px 6px rgba(0, 0, 0, 0.45); }
+.adv .pip { top: 4px; right: 3px; width: 9px; height: 9px; }
+.briefing { display: flex; gap: 14px; margin-top: 10px; padding: 10px; border-radius: 8px; background: rgba(255, 255, 255, 0.04); }
+.br-text { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.br-text > b { font-size: 16px; font-weight: 600; }
+.br-text > span { font-size: 12px; color: var(--ink-dim); margin-top: -4px; }
+.br-text p { margin: 0; font-size: 14px; line-height: 1.35; color: var(--body-text); }
+.br-actions { display: flex; gap: 6px; margin-top: 4px; }
+.br-more { margin-top: 8px; display: flex; flex-direction: column; }
+.br-more > div { display: flex; align-items: center; gap: 9px; height: 30px; padding: 0 6px; font-size: 13px; color: var(--ink-dim);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06); white-space: nowrap; }
+.br-more > div b { color: var(--ink); font-weight: 500; }
+.br-more > div span:last-child { margin-left: auto; font-size: 12px; }
+
+/* MySim roster: the Sims who live in the city, each with a few readouts. */
+.sims { display: flex; flex-direction: column; }
+.sim { display: grid; grid-template-columns: 1fr 90px 84px; align-items: center; gap: 8px; height: 52px; padding: 0 6px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06); }
+.sim:first-child { box-shadow: none; }
+.sim > div { display: flex; flex-direction: column; }
+.sim > div span { font-size: 12px; color: var(--ink-dim); }

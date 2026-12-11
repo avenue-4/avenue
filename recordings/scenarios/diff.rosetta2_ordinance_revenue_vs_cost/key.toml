@@ -1,0 +1,17 @@
+case = "diff.rosetta2_ordinance_revenue_vs_cost"
+name = "diff/rosetta2_ordinance_revenue_vs_cost.lua"
+script = "scenarios/diff/rosetta2_ordinance_revenue_vs_cost.lua"
+args = ""
+key = "5c80e9a185c46cc0045e860d731ff4dfb30d1dddd83fac42a6fea445d2de6e35"
+dylib_sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+binary_sha256 = "0d7a18ffee1d2abbdc5f58d364a7ef515b093fb7f85fa09840f8f022a8874224"
+recorded_utc = "2026-12-09T03:34:56Z"
+recorder = "sc4record 0.1"
+runs = 2
+secs = 57
+
+[files]
+"scenarios/diff/rosetta2_ordinance_revenue_vs_cost.lua" = "847fca8c2865571518352e10d6d71c28ddddd757790bba8e4aa077f3b94e0da8"
+"scenarios/lua/catalog.lua" = "ed16272720cace1b6a299ca4f406848442ec3815c720a48c696fcc6bef559080"
+"scenarios/lua/play.lua" = "2eff56159e7f7b4daf74a9b9485f212765ee1087acb35d88e69fb064230bfbe1"
+"scenarios/lua/prelude.lua" = "c01673eef19cfe29467562e4d32f2c271170ae3629d8be2877ed47fb125943c5"

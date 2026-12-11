@@ -1,0 +1,26 @@
+[package]
+name = "avenue-ui-preview"
+version = "0.1.0"
+edition = "2024"
+description = "Tooling, not part of the game: an interactive preview of the HTML HUD (Blitz) with live state, hot reload and a local inspector"
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+avenue-ui = { path = "../avenue-ui" }
+avenue-ui-blitz = { path = "../avenue-ui-blitz" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+png = "0.17"
+toml = "1"
+
+[dev-dependencies]
+tempfile = "3"
+
+# The standalone preview: the same as `avenue ui preview`, without the game linked in.
+[[bin]]
+name = "ui-preview"
+path = "src/bin/ui_preview.rs"
+
+[lints]
+workspace = true

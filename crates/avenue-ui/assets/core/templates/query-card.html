@@ -1,0 +1,10 @@
+<!-- What the query tool was last used on. Mods add cards through the query-card slot. -->
+<div class="av-query-area">
+  <section class="av-panel av-query" av-if="queryTarget">
+    <div class="av-panel-head"><b>{{ queryTarget.title }}</b><button class="av-x" on:click="call('query.close')"><av-icon name="close" size="10"/></button></div>
+    <div class="av-panel-body">
+      <div class="av-kv" av-for="row in queryTarget.rows"><span>{{ row.label }}</span><b>{{ row.value }}</b></div>
+    </div>
+  </section>
+  <av-slot name="query-card"/>
+</div>

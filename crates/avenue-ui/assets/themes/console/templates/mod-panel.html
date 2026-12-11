@@ -1,0 +1,12 @@
+<!-- <av-include template="mod-panel" panel="{{ panel }}"/>: a mod's panel (`modPanels`) as a floating slab: its title,
+     a close key and its controls (`modControls`) in a well. A control calls `mod.action` with `<panel>/<widget>`;
+     the close key calls it with the panel's id and `false`, and the mod closes the panel. A host that sends no
+     controls gets the panel's plain rows. -->
+<section class="modp slab" data-mod-panel="{{ props.panel.modId }}/{{ props.panel.id }}">
+  <div class="modp-head"><av-icon name="c-mod" size="22"/><b class="modp-title">{{ props.panel.title }}</b><span class="grow"></span>
+    <av-cx-k key="close-mod-panel" icon="close" title="Close" size="15" on:click="call('mod.action', props.panel.modId, props.panel.id, false)"/></div>
+  <div class="modp-body well">
+    <av-include av-for="w in modControls[props.panel.modId + '/' + props.panel.id].widgets" template="mod-widget" w="{{ w }}" mod="{{ props.panel.modId }}"/>
+    <div class="row" av-for="row in props.panel.rows" av-if="!modControls[props.panel.modId + '/' + props.panel.id]"><span>{{ row.label }}</span><span class="grow"></span><b>{{ row.value }}</b></div>
+  </div>
+</section>

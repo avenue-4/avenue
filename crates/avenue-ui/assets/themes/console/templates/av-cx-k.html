@@ -1,0 +1,3 @@
+<!-- <av-cx-k key="close" icon="close" title="Close" on="{{ expr }}" size="17"/>: a small key. Line icons take the label colour, or the
+     lamp colour when `on`. -->
+<button class="k" data-key="{{ props.key }}" class:on="props.on" title="{{ props.title }}"><av-icon name="{{ props.icon }}" size="{{ props.size || 17 }}" color="{{ props.on ? 'var(--lamp)' : 'var(--label)' }}"/></button>

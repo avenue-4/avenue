@@ -1,0 +1,12 @@
+# UI Examples: how a mod adds to the in-game HUD. The code (src/lib.rs) adds two keys to the key bar, a panel with
+# live city data and controls that act on the game, a menu and a toast. The theme folder next to it (theme/) adds
+# parts to the HUD's slots and restyles one part of the default theme, using the data this mod publishes.
+id = "ui_examples"
+name = "UI Examples"
+version = "0.1.0"
+api = "1.0"
+kind = "wasm"
+description = "Examples of a mod's HUD parts: a key bar key with its own panel, a menu, a toast and theme parts."
+# `ui` for the keys, panels and toasts; `sim-read` for the funds, residents and tax rates the panel shows;
+# `sim-write` for the tax rates it sets; `funds` for the grants.
+capabilities = ["ui", "sim-read", "sim-write", "funds"]

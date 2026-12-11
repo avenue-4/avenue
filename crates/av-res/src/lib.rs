@@ -1,0 +1,25 @@
+//! `Res`: port of the original game module (sc4plan --prepare).
+pub mod classes;
+pub mod color_sequence_entry_view;
+pub mod edit_value_dialog;
+pub mod exemplar_cache;
+pub mod exemplar_patches;
+pub mod exemplar_resource_view;
+pub mod happiness_curve_entry_view;
+pub mod misc;
+pub mod property_view;
+pub mod res_cat_base_view;
+pub mod res_catalog_picker_view;
+pub mod res_command_parser;
+pub mod res_command_parser_support;
+pub mod res_exemplar;
+pub mod res_file_parser;
+pub mod res_filter;
+pub mod res_key_input_view;
+pub mod res_key_table;
+pub mod res_key_table_entry_view;
+pub mod res_lib_com_director;
+pub mod resource_catalog_view;
+pub mod sc24_bit_rgb_color_customizer;
+pub mod standard_type_entry_views;
+pub use classes::CLASSES;

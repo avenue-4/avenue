@@ -1,0 +1,25 @@
+<!-- Graphs: the chosen graph drawn as a line over the months (values 0..1), the picker under it. The choice is
+     `local.graph`. The line is drawn piece by piece, one month to the next, in the CSS colour of the plot. -->
+<av-cx-panel view="graphs" title="Graphs" sub="The months behind you">
+  <div class="stack" av-if="graphs.length">
+    <div class="plotbox" av-for="g in graphs" av-if="g.id == (local.graph || graphs[0].id)" data-graph="{{ g.id }}">
+      <div class="plot-top"><b>{{ g.label }}</b><span class="val num">{{ g.value }}</span>
+        <span class="trend {{ g.trend > 0 ? 'up' : (g.trend < 0 ? 'dn' : '') }}">{{ g.trend > 0 ? 'Rising' : (0 > g.trend ? 'Falling' : 'Steady') }}</span></div>
+      <div class="plot" av-if="g.series.length > 1">
+        <svg viewBox="0 0 372 96" width="372" height="96" preserveAspectRatio="none">
+          <polygon av-for="(v, k) in g.series" av-if="k + 1 < g.series.length" fill="currentColor" fill-opacity="0.16"
+                   points="{{ 6 + k * 360 / (g.series.length - 1) | fixed: 2 }},90 {{ 6 + k * 360 / (g.series.length - 1) | fixed: 2 }},{{ 90 - v * 84 | fixed: 2 }} {{ 6 + (k + 1) * 360 / (g.series.length - 1) | fixed: 2 }},{{ 90 - g.series[k + 1] * 84 | fixed: 2 }} {{ 6 + (k + 1) * 360 / (g.series.length - 1) | fixed: 2 }},90"/>
+          <line av-for="(v, k) in g.series" av-if="k + 1 < g.series.length" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
+                x1="{{ 6 + k * 360 / (g.series.length - 1) | fixed: 2 }}" y1="{{ 90 - v * 84 | fixed: 2 }}"
+                x2="{{ 6 + (k + 1) * 360 / (g.series.length - 1) | fixed: 2 }}" y2="{{ 90 - g.series[k + 1] * 84 | fixed: 2 }}"/>
+          <circle cx="366" cy="{{ 90 - g.series[g.series.length - 1] * 84 | fixed: 2 }}" r="4" fill="currentColor"/>
+        </svg>
+      </div>
+      <div class="plot empty-plot" av-if="2 > g.series.length">No months recorded yet</div>
+    </div>
+    <div class="pick cols3">
+      <button av-for="g in graphs" class:on="g.id == (local.graph || graphs[0].id)" data-graph="{{ g.id }}" on:click="set('graph', g.id)">{{ g.label }}</button>
+    </div>
+  </div>
+  <div class="empty" av-if="graphs.length == 0">No graphs yet</div>
+</av-cx-panel>

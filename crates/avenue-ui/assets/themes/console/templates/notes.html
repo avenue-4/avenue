@@ -1,0 +1,16 @@
+<!-- Advisor notes: frosted bubbles over the city with the advisor's face (a hole the game draws the head into).
+     A note without text is a one-line brief. When the mayor panel is open the notes stand above it; on smaller
+     screens they stand above an open build menu too. -->
+<div class="notes" class:over-panel="local.view" class:over-tray="local.cat && !local.view" av-if="notes.length">
+  <div av-for="n in notes" class="note slab" class:brief="!n.text" class:urgent="n.urgent" data-note="{{ n.id }}">
+    <av-cx-head role="{{ n.role }}"/>
+    <div class="note-body" av-if="!n.text"><b>{{ n.title }}</b></div>
+    <div class="note-body" av-if="n.text">
+      <div class="note-top"><b>{{ n.title }}</b><span>{{ n.by }}</span></div>
+      <p>{{ n.text }}</p>
+      <div class="note-actions"><button class="gbtn" on:click="call('advisor.act', n.advisor || n.id, 'show'); set('view', 'advisors', 'adv', n.advisor || n.id)">Show me</button>
+        <button class="gbtn quiet" on:click="call('advisor.act', n.advisor || n.id, 'dismiss')">Dismiss</button></div>
+    </div>
+    <button class="gkey" av-if="!n.text" title="Dismiss" on:click="call('advisor.act', n.advisor || n.id, 'dismiss')"><av-icon name="close" size="13" color="var(--ink-dim)"/></button>
+  </div>
+</div>

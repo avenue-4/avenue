@@ -1,0 +1,29 @@
+-- scenarios/diff/zoning_abandonment.lua: grow R/C/I, then remove the power plant (no power: abandonment) and, in the second half, the water tower, 14 months.
+-- Layout of diff/growth.lua (coal plant 9..12 x 2..5, road x=11 z 6..40; zone numbers of gen/zones.lua:
+-- 1..3 R, 4..6 C, 7 agriculture, 8 light I, 9 heavy/high-tech I, 0 dezone). Arguments: the prelude's,
+-- months:<n>, stay. Run: tools/sc4diff.py scenarios/diff/zoning_abandonment.lua
+local P = arg and arg.prelude
+if not P then
+  local s, n = string.gsub(arg and arg[0] or "", "[^/]*/[^/]*$", "lua/prelude.lua")
+  P = s
+  if n == 0 then P = "../lua/prelude.lua" end
+end
+dofile(P)
+use("zoning")
+
+-- Gate: every case compares its values with the original\'s recording.
+original_gate({ "diff.zoning.abandonment" })
+
+zn_run("abandonment", { months = 14, stages = {
+  { name = "zones", at = 0, run = function()
+    zn_zone("I", 8, 7, 6, 10, 30)
+    zn_zone("R", 1, 12, 6, 15, 18)
+    zn_zone("C", 4, 12, 19, 15, 30)
+  end },
+  { name = "water", at = 0, run = function()
+    step_net("Pipe", 16, 6, 16, 12, "pipe")
+    step_lot("tower", 17, 6, 0, "tower")
+  end },
+  { name = "no-power", at = 7, run = function() step_demolish(9, 2, 12, 5, "demolish.plant") end },
+  { name = "no-water", at = 10, run = function() step_demolish(17, 6, 17, 6, "demolish.tower") end },
+} })

@@ -1,0 +1,22 @@
+<!-- The city's windows, one at a time (`local.win`): the budget, the game options and the questions of the options
+     list. The pop-up lists share the same key, so opening anything closes the rest. -->
+<av-include av-if="local.win == 'budget' && (city.established || city.mode != 'god')" template="budget-window"/>
+<div class="scrim" av-if="local.win == 'options'"><av-include template="options-window"/></div>
+<div class="scrim" av-if="local.win == 'exit'">
+  <av-cx-dialog name="exit" title="Exit to the region?" sub="{{ city.name }}">
+    <p av-if="!city.saveDisabled">Save the city before going back to the region? Leaving without saving discards the changes since the last save.</p>
+    <p av-if="city.saveDisabled">This city cannot be saved: the changes made to it are discarded when you leave.</p>
+    <av-fill slot="foot"><button class="btn" on:click="set('win', null)">Stay</button>
+      <button av-if="!city.saveDisabled" class="btn danger" on:click="call('game.command', 'exitRegionWithoutSaving')">Exit without saving</button>
+      <button class="btn primary" on:click="call('game.command', 'exitRegion')">{{ city.saveDisabled ? 'Exit to region' : 'Save and exit' }}</button></av-fill>
+  </av-cx-dialog>
+</div>
+<div class="scrim" av-if="local.win == 'quit'">
+  <av-cx-dialog name="quit" title="Quit Avenue?" sub="{{ city.name }}">
+    <p av-if="!city.saveDisabled">Save the city before the game closes? Quitting without saving discards the changes since the last save.</p>
+    <p av-if="city.saveDisabled">This city cannot be saved: the changes made to it are discarded when you quit.</p>
+    <av-fill slot="foot"><button class="btn" on:click="set('win', null)">Stay</button>
+      <button av-if="!city.saveDisabled" class="btn danger" on:click="call('game.command', 'quitWithoutSaving')">Quit without saving</button>
+      <button class="btn primary" on:click="call('game.command', 'quit')">{{ city.saveDisabled ? 'Quit' : 'Save and quit' }}</button></av-fill>
+  </av-cx-dialog>
+</div>

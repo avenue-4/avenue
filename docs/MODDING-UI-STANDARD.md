@@ -136,14 +136,13 @@ game at a scratch mods folder; the HUD's end-to-end tests are
 ### Third-party theme mods
 
 A `.citymod` can ship its own theme folder, at `ui/<theme>/` (with `ui/<theme>/theme.toml`), and name it with
-`[ui] theme = "<theme>"` plus `capabilities = ["ui"]`. `tools/sc4 mod pack` packs `ui/` (and `theme/` when `mod.toml`
+`[ui] theme = "<theme>"` plus `capabilities = ["ui"]`. The package must include `ui/` (and `theme/` when `mod.toml`
 has a `[ui]` section), and Avenue loads the unpacked folder directly. A theme that names no `extends` stands on
 `default`. Saved changes to the folder are hot reloaded. A fragment's `<style>` is scoped to the fragment. Sass is
 compiled in memory with no filesystem access (`@import` is not followed) and a compile over 2 seconds is given up.
 Security: trust follows where the theme was loaded from, never the `id` in its `theme.toml`. A folder theme that
 declares `id = "default"` is still untrusted markup, so the calls that destroy player data (such as deleting a region)
-are refused for it; only the built-in themes may run them. `tools/sc4 mod check` validates the manifest and the `[ui]`
-files.
+are refused for it; only the built-in themes may run them.
 
 ### Scaling, accessibility and failure
 

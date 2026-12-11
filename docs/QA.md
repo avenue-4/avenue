@@ -18,7 +18,7 @@ resource `av-qa://api.d.ts`.
 4. **Record.** Turn the reproduction into a test with `game.expect(read, cmp, value)` followed by
    `qa.record("name", game, { behaviour, why })`. This writes `crates/av-e2e/tests/qa_<name>.rs`
    (an `e2e_test!`), which makes the same `Game` calls and asserts each expect. It also lists the file
-   in `tests/it.rs`. Run it with `tools/sc4 test -p av-e2e --release --test it qa_<name>::`, then edit
+   in `tests/it.rs`. Run it with `cargo test -p av-e2e --release --test it qa_<name>::`, then edit
    the Behaviour and Why lines.
 
 ## Sessions
@@ -39,7 +39,7 @@ resource `av-qa://api.d.ts`.
 `qa.live(name)` starts the avenue of the target dir with `AVENUE_BACKGROUND=1 AVENUE_MUTE=1` and
 `AVENUE_QA_SOCKET`, using empty mod folders. No real input reaches it, and nothing captures the full
 screen. It quits after `AVENUE_QA_IDLE_S` idle seconds, on `stop()`, or on `qa.close`. The QA mode is
-off in deterministic runs. Build the app with `tools/sc4 build -p avenue --release`.
+off in deterministic runs. Build the app with `cargo build -p avenue --release`.
 
 ## Use
 

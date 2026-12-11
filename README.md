@@ -100,7 +100,6 @@ modding CLI is not part of this repository.
 | [`examples/mods/`](examples/mods) | Example mods for mod authors. |
 | [`launcher/`](launcher) | The desktop launcher (Tauri and React). |
 | [`docs/`](docs) | Architecture and modding references. |
-| [`tools/`](tools) | QA and performance-gate scripts. |
 
 ## Legal and credits
 

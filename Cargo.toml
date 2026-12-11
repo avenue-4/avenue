@@ -80,9 +80,8 @@ opt-level = 3
 debug = "line-tables-only"
 
 # Lints for every crate (each Cargo.toml has `[lints] workspace = true`). The counts per crate and
-# lint are held by `tools/sc4 lints check` (tools/sc4kit/lints.py, baseline lints-baseline.tsv):
-# a count may only go down. Allowed below only what would change the original's behaviour or
-# what is the original's own notation; each line says why.
+# lint are recorded in lints-baseline.tsv: a count may only go down. Allowed below only what would
+# change the original's behaviour or what is the original's own notation; each line says why.
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "warn"
 

@@ -9,10 +9,10 @@ the differential runs against the original; this crate is the separate Rust syst
 ## Run
 
 ```
-tools/sc4 test -p av-e2e                       # all
-tools/sc4 test -p av-e2e --test roads road_shapes
-SC4E2E_SLOTS=1 SC4E2E_KEEP_LOG=1 tools/sc4 test -p av-e2e --test flow
-SC4E2E_CRAWL_DEPTH=3 SC4E2E_CRAWL_CAP=200 tools/sc4 test -p av-e2e --test crawl
+cargo test -p av-e2e                       # all
+cargo test -p av-e2e --test roads road_shapes
+SC4E2E_SLOTS=1 SC4E2E_KEEP_LOG=1 cargo test -p av-e2e --test flow
+SC4E2E_CRAWL_DEPTH=3 SC4E2E_CRAWL_CAP=200 cargo test -p av-e2e --test crawl
 ```
 
 Each test runs in its **own child process** of the test binary (`src/child.rs`): a panic or global
@@ -84,7 +84,7 @@ skipped; animation ticks and deferred messages still run); `SC4E2E_DRAW=1` keeps
 `tests/time.rs` proves it changes nothing: three months of Kensington with drawing on and off give
 the same `g.snapshot()` (`e2e_compare!`, each variant in its own child process).
 
-Measured in release (`tools/sc4 test -p av-e2e --release`, the fastest path; 2026-11-30, Apple
+Measured in release (`cargo test -p av-e2e --release`, the fastest path; 2026-11-30, Apple
 Silicon, two games at once):
 
 | city | drawing | ms per sim month |

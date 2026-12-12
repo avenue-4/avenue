@@ -1629,17 +1629,6 @@ fn renderer_with_two_resident_zooms() -> (Rc<Render3D>, Rc<TestDriver>) {
     (r, drv)
 }
 
-/// The view utilities of [`renderer_with_two_resident_zooms`] looking straight along z with one
-/// viewport pixel per world unit, so a world box at (x, y) projects near pixel (x, 300 - y).
-fn project_one_pixel_per_unit(r: &Render3D) {
-    let cell = r.view_utilities_obj.borrow().clone().unwrap();
-    let mut v = cell.borrow_mut();
-    (v.camera_x, v.camera_y, v.camera_z) = (0.0, 0.0, 0.0);
-    (v.cos_yaw, v.sin_yaw, v.cos_pitch, v.sin_pitch) = (1.0, 0.0, 1.0, 0.0);
-    (v.view_left, v.view_top) = (0.0, 300.0);
-    (v.view_to_viewport_scale_x, v.view_to_viewport_scale_y) = (1.0, 1.0);
-}
-
 /// One change of kind `change` (0 insert, 1 remove, 2 move, 3 redraw) to a static model at
 /// (`x`, `z`) outside any zoom swap, as `ProcessModelChangeQueue` applies it: a road drawn, a
 /// building bulldozed, a prop moved, a lot redrawn as it grows.

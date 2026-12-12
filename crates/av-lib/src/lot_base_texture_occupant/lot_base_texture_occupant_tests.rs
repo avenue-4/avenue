@@ -59,9 +59,8 @@ fn covered(texture_id: i32, alpha: u8) -> (bool, bool) {
     (found, out)
 }
 
-/// Behaviour: with the legacy B0581 switch off, the published rule `opaque_overlay_marks_covered = false` covers the
-/// cells exactly as the legacy fix does (an opaque texture found and not covered, texture id 0 still a hole), and the
-/// default rule (`true`) covers them as the original does.
+/// Behaviour: the published rule `opaque_overlay_marks_covered = false` leaves an opaque texture found and not
+/// covered (texture id 0 still a hole), and the default rule (`true`) covers the cells as the original does.
 /// Why: port-only (E1 rule `OpaqueOverlayMarksCovered`): a mod picks the coverage policy through the rule values,
 /// and with no mod the coverage is the original's.
 #[test]

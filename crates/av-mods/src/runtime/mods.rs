@@ -63,7 +63,8 @@ fn v2_hook_capability(hook: Hook) -> Option<Capability> {
         | Hook::BudgetClosed
         | Hook::OrdinanceChanged
         | Hook::QueryOpened
-        | Hook::ObjectChanged => Some(Capability::SimRead),
+        | Hook::ObjectChanged
+        | Hook::GridPagesChanged => Some(Capability::SimRead),
         Hook::GrowthCandidate | Hook::OrdinanceMonthly | Hook::OrdinanceAvailable => Some(Capability::SimWrite),
         Hook::QueryLines | Hook::BuildMenuItems | Hook::TransportMapPalette => Some(Capability::Ui),
         Hook::ExemplarLoaded | Hook::ResourceOverride => Some(Capability::Resources),
@@ -209,6 +210,11 @@ pub(crate) struct LoadedMod {
     /// hooks it asked to get one by one (`Registration::immediate`). Only a wasm guest whose `mod_abi` carries
     /// `ABI_FLAG_BATCHED_NOTICES` may; a native mod and a v1 guest get every notice at once.
     pub(crate) batching: bool,
+    /// Listed for the next budget settlement ([`super::budget::Budget::list`]).
+    pub(crate) settle_due: bool,
+    /// Where the load stood in `Mods::order` when the order was last ranked: a hint, checked against the order before
+    /// it is used ([`Mods::sort_in_load_order`]).
+    pub(crate) rank: usize,
 }
 
 impl LoadedMod {
@@ -250,7 +256,17 @@ impl LoadedMod {
             pins: Pins::new(),
             shown: None,
             batching,
+            settle_due: false,
+            rank: usize::MAX,
         }
+    }
+
+    /// Whether the budget settlement would change anything: a charge to compare and clear, a last step to clear, or
+    /// a throttle whose clean steps count. Any other load comes out of a settlement as it went in.
+    pub(crate) fn needs_settling(&self) -> bool {
+        self.charge_us != 0
+            || self.stats.last_step_us != 0
+            || matches!(self.status, ModStatus::Loaded(RunState::Throttled(_)))
     }
 
     /// The settings as the mod reads them: the player's values with the pins over them.
@@ -329,6 +345,9 @@ pub struct Mods {
     pub(crate) loaded: SlotVec<LoadedMod>,
     /// The keys of `loaded`, in load order: what the subscriber lists ([`SiteIndex`]) are built from.
     pub(crate) order: Vec<ModKey>,
+    /// Moves on every change of `order` (a load pushed at boot, a live enable, disable, unload or reload), so what is
+    /// derived from the order is checked against a number instead of the whole order.
+    pub(crate) order_revision: u64,
     /// The key of each id's load (the first in load order), so `find` does not walk the order. Rebuilt with the
     /// subscriptions; a key it gives is checked against `loaded`, so a load removed since is never returned.
     pub(crate) index: HashMap<ModId, ModKey>,
@@ -347,6 +366,8 @@ pub struct Mods {
     pub(crate) kept: Vec<SavedRecord>,
     /// The save-breaking mods the open city's save names, kept so a re-save still names them after the mod is off.
     pub(crate) compat_stamp: Vec<super::attachments::CompatEntry>,
+    /// The ruleset the open city's save names, kept so a re-save still names it after the ruleset is off.
+    pub(crate) saved_ruleset: Option<super::attachments::SavedRuleset>,
     /// Save-breaking mods whose saves the original game only fails to open for cities larger than its own: the
     /// stamp names them only when the saved city is past [`super::attachments::ORIGINAL_MAX_CITY_CELLS`] cells on
     /// an axis. The game declares them (`stamp_when_city_exceeds_original_size`).
@@ -418,6 +439,7 @@ impl Mods {
             applied: Choices::default(),
             loaded: SlotVec::default(),
             order: Vec::new(),
+            order_revision: 0,
             index: HashMap::new(),
             subscribed: HookSet::default(),
             decisions: avenue_mod_api::DecisionSet::default(),
@@ -446,9 +468,12 @@ impl Mods {
                 mailbox: super::batch::Mailbox::default(),
                 batch: Vec::new(),
                 counters: DispatchCounters::default(),
+                interfaces: super::interfaces::Interfaces::default(),
+                grid_pages: super::grid_pages::GridPages::default(),
             },
             kept: Vec::new(),
             compat_stamp: Vec::new(),
+            saved_ruleset: None,
             size_bound_stamps: BTreeSet::new(),
             parked: BTreeMap::new(),
             problems: Vec::new(),
@@ -468,6 +493,13 @@ impl Mods {
         let id = loaded.id.clone();
         let key = self.loaded.insert(loaded);
         self.order.push(key);
+        self.order_revision += 1;
+        if let Some(loaded) = self.loaded.get_mut(key) {
+            loaded.rank = self.order.len() - 1;
+            if loaded.needs_settling() {
+                self.session.budget.list(key, loaded);
+            }
+        }
         // An earlier load of the id that still lives keeps the entry: `find` gives the first in load order.
         if self.index.get(&id).is_none_or(|old| self.loaded.get(*old).is_none()) {
             self.index.insert(id, key);
@@ -738,6 +770,40 @@ impl Mods {
         &self.problems
     }
 
+    /// The packages the mods profile left out of this run (under `wasm-only`: the native ones, and the ones that need
+    /// one), each with the manifest it was found with and why it is off, in the order the mods were found (linked
+    /// mods, then the mods folder's packages by path). A left-out package is the only one with a problem but no place
+    /// in the catalog. Empty, and nothing read, when the profile left nothing out; otherwise the mods folder's
+    /// manifests are read again, so a caller keeps the answer.
+    #[must_use]
+    pub fn refused_packages(&self) -> Vec<(Manifest, String)> {
+        let left_out = |id: &ModId| self.catalog.get(id.as_str()).is_none();
+        let reasons: BTreeMap<&ModId, String> = self
+            .problems
+            .iter()
+            .filter_map(|problem| match problem {
+                ModError::Declaration { id, message } if left_out(id) => Some((id, message.clone())),
+                ModError::DependencyDown { id, dep, why } if left_out(id) => {
+                    Some((id, format!("it needs {dep}, which is off for this run ({why})")))
+                }
+                _ => None,
+            })
+            .collect();
+        if reasons.is_empty() {
+            return Vec::new();
+        }
+        let mods_dir = self.paths.as_ref().map(|paths| paths.mods_dir.as_path());
+        let everything = crate::discovery::discover_with(mods_dir, &self.linked, crate::ModsProfile::Compatibility);
+        everything
+            .mods
+            .into_iter()
+            .filter_map(|available| {
+                let why = reasons.get(&available.manifest.id)?.clone();
+                Some((available.manifest, why))
+            })
+            .collect()
+    }
+
     /// What the load noticed that does not keep a mod off (a subscription to a hook the game does not call yet).
     #[must_use]
     pub fn warnings(&self) -> &[ModWarning] {
@@ -970,6 +1036,14 @@ impl Mods {
         self.session.revision += 1;
         self.reindex();
         self.site_index = SiteIndex::build(&self.order, &self.loaded, self.session.scope);
+        self.rerank();
+        // A load that came in with something to settle (a reload carries its old stats over) is listed for the next
+        // settlement; the charges and the settlement list the rest themselves.
+        for &key in &self.order {
+            if let Some(loaded) = self.loaded.get_mut(key).filter(|loaded| loaded.needs_settling()) {
+                self.session.budget.list(key, loaded);
+            }
+        }
         self.refresh_shaders();
         self.session.rules.invalidate();
         self.publish_rules();
@@ -1091,6 +1165,51 @@ impl Mods {
         if self.session.dirty {
             self.refresh_subscribed();
         }
+    }
+
+    /// Writes each load's place in the load order into its [`LoadedMod::rank`].
+    fn rerank(&mut self) {
+        for (at, &key) in self.order.iter().enumerate() {
+            if let Some(loaded) = self.loaded.get_mut(key) {
+                loaded.rank = at;
+            }
+        }
+    }
+
+    /// The place of `key` in the load order, read from its rank hint; `None` when the hint is stale or the key
+    /// names no live load.
+    fn ranked(&self, key: ModKey) -> Option<usize> {
+        self.loaded.get(key).map(|loaded| loaded.rank).filter(|&at| self.order.get(at) == Some(&key))
+    }
+
+    /// Ranks the order again when a live load among `keys` has a stale hint (the order changed since it was ranked).
+    fn rank_fresh(&mut self, keys: impl Iterator<Item = ModKey>) {
+        let mut keys = keys;
+        if keys.any(|key| self.loaded.get(key).is_some() && self.ranked(key).is_none()) {
+            self.rerank();
+        }
+    }
+
+    /// Sorts `keys` (each at most once) into load order, dropping those that name no load in the order: what a walk
+    /// of the whole order would have met of them, at the cost of the keys alone.
+    pub(crate) fn sort_in_load_order(&mut self, keys: &mut Vec<ModKey>) {
+        self.rank_fresh(keys.iter().copied());
+        keys.retain(|&key| self.ranked(key).is_some());
+        keys.sort_unstable_by_key(|&key| self.ranked(key).unwrap_or(usize::MAX));
+    }
+
+    /// The first load after the place `after` in load order (from the start with `None`) that has notices waiting,
+    /// with its place.
+    pub(crate) fn next_with_mail(&mut self, after: Option<usize>) -> Option<(usize, ModKey)> {
+        let mailbox = std::mem::take(&mut self.session.mailbox);
+        self.rank_fresh(mailbox.keys());
+        let next = mailbox
+            .keys()
+            .filter_map(|key| self.ranked(key).map(|at| (at, key)))
+            .filter(|&(at, _)| after.is_none_or(|after| at > after))
+            .min_by_key(|&(at, _)| at);
+        self.session.mailbox = mailbox;
+        next
     }
 }
 

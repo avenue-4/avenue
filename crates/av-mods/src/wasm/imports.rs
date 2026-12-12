@@ -64,6 +64,9 @@ pub(crate) struct State {
     pub(super) metered: bool,
     /// The guest's memory, kept once the instance is made so an import does not look it up by name.
     pub(super) memory: Option<Memory>,
+    /// The lines the guest logged under a read-only view lend, which has no log of its own: the caller hands them
+    /// to the host it lent the view from once the call returns ([`State::take_view_log`]).
+    view_log: Vec<String>,
 }
 
 impl State {
@@ -81,7 +84,13 @@ impl State {
             lend: Slot::empty(),
             metered,
             memory: None,
+            view_log: Vec::new(),
         }
+    }
+
+    /// The lines logged under a view lend since the last take, in the order the guest wrote them.
+    pub(super) fn take_view_log(&mut self) -> Vec<String> {
+        std::mem::take(&mut self.view_log)
     }
 
     pub(super) fn limits(&mut self) -> &mut dyn ResourceLimiter {
@@ -135,12 +144,16 @@ fn count_declaration(count: &mut usize, what: &str) -> Result<()> {
     Ok(())
 }
 
-/// Writes one line to the log of whichever host is lent.
+/// Writes one line to the log of whichever host is lent. A read-only view has no log: the line is kept for the
+/// caller, who hands it to the host it lent the view from when the call returns.
 fn write_log(state: &mut State, line: &str) {
     if let Some(sim) = state.lend.sim() {
         sim.log(line);
     } else if let Some(draw) = state.lend.draw() {
         draw.log(line);
+    } else if state.lend.view().is_some() && state.view_log.len() < LOG_LINES_PER_CALL {
+        // Bounded even when a caller never takes them (a call whose lines nobody keeps).
+        state.view_log.push(line.to_owned());
     }
 }
 

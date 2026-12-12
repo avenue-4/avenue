@@ -11,7 +11,7 @@ import "./setup";
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 
-import { WIN32_PARITY_ENV, displayEnv, profileEnv } from "../src/launchEnv";
+import { MODS_PROFILE_ENV, WIN32_PARITY_ENV, displayEnv, profileEnv } from "../src/launchEnv";
 import { createMock } from "../src/mock";
 import { commandText } from "../src/platform";
 import { CLASSIC_THEME, DEFAULT_UI_THEME, ENHANCED_PRESET, defaultProfiles, modPreset, normalizeProfiles, profileActions } from "../src/profiles";
@@ -130,6 +130,34 @@ test("the preview builds its profiles and launch flags from these functions", ()
   assert.match(src, /normalizeProfiles\(c\.profiles \?\? \[\], c\.activeProfile\)/);
   assert.match(src, /profiles: defaultProfiles\(\)/);
   assert.doesNotMatch(src, /\["AVENUE_MAX_FPS"/, "no second copy of the frame rate rules");
+});
+
+// Behaviour: a WASM-only profile passes `AVENUE_MODS_PROFILE=wasm-only` (the name `mods_profile.rs` gives it);
+// compatibility (the default, and any value the launcher does not know) passes nothing.
+// Why: the preview must show the command `launch.rs` `command_line` runs; a compatibility launch is unchanged.
+test("the WASM-only mods profile reaches the preview's launch, compatibility passes nothing", () => {
+  assert.match(launcherFile("src-tauri/src/mods_profile.rs"), new RegExp(`pub const PROFILE_ENV: &str = "${MODS_PROFILE_ENV}";`));
+  const [, enhanced, custom] = defaultProfiles();
+  assert.equal(enhanced.modsProfile, "compatibility");
+  assert.deepEqual(profileEnv(enhanced), []);
+  assert.deepEqual(profileEnv({ ...custom, modsProfile: "wasm-only" }), [["AVENUE_MODS_PROFILE", "wasm-only"]]);
+  const { profiles } = normalizeProfiles(
+    [
+      { ...custom, id: "a", modsProfile: "wasm-only" },
+      { ...custom, id: "b", modsProfile: "junk" as Profile["modsProfile"] },
+      { ...custom, id: "c", modsProfile: undefined },
+    ],
+    "a",
+  );
+  assert.deepEqual(
+    profiles.map((p) => [p.id, p.modsProfile]),
+    [
+      ["vanilla", "compatibility"],
+      ["a", "wasm-only"],
+      ["b", "compatibility"],
+      ["c", "compatibility"],
+    ],
+  );
 });
 
 // Behaviour: a profile with Windows 32-bit parity on launches with exactly one `AVENUE_WIN32_PARITY=1`, right after

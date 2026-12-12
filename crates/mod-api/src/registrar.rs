@@ -98,6 +98,10 @@ pub trait Registrar {
     /// [`Hooks::object_changed`](crate::Hooks::object_changed) (hook 78). Lots, buildings and networks need the
     /// `sim-read` capability, vehicles also `traffic`. Calls add up; a host without object events ignores it.
     fn object_handler(&mut self, _spec: ObjectHandlerSpec) {}
+    /// API 1.3: takes the messages on the versioned interface `interface@major` through
+    /// [`Hooks::interface_messages`](crate::Hooks::interface_messages) (hook 80). Only an interface the manifest lists
+    /// in `[[interfaces]]` (provided or used) is delivered; without this call none is. Calls add up.
+    fn interface_handler(&mut self, _interface: &str, _major: u16) {}
 }
 
 #[cfg(test)]

@@ -121,7 +121,7 @@ fn setup_prelisted_directory_segment(dir: &str, all_files: Vec<String>) -> Optio
 }
 
 /// Sets up one non-.dat file found in a plugin folder, using the `check_db` path of `setup_packed_file_segment`.
-/// B0420 (community fix, [`res::fast_plugin_loading`]): the file is set up only when [`res::is_fast_plugin_file`] accepts it (plugin extension, "DBPF" at offset 0), skipping the whole-file database scan. With the fix off the standard check is used.
+/// With the `plugin_scan` rule asking for the fast path ([`res::fast_plugin_loading`]), the file is set up only when [`res::is_fast_plugin_file`] accepts it (plugin extension, "DBPF" at offset 0), skipping the whole-file database scan. Otherwise the standard check is used.
 pub fn setup_plugin_file_segment(path: &str) -> Option<SegmentRef> {
     if res::fast_plugin_loading() {
         if !res::is_fast_plugin_file(path) {
@@ -224,7 +224,7 @@ impl Application {
             // One walk serves both the single files and the directory segment.
             let singles: Vec<String> =
                 list.iter().filter(|f| !res::get_path_extension(f).eq_ignore_ascii_case(ext)).cloned().collect();
-            setup_plugin_file_segments(&singles); // B0420
+            setup_plugin_file_segments(&singles);
             setup_prelisted_directory_segment(&dir, list);
         }
         crate::mod_boot::register_data_mod_folders(); // port-only: the enabled data mods' folders, in load order (docs/ARCHITECTURE.md, "Mods"); none with every mod off

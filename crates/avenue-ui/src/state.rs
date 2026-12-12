@@ -553,16 +553,8 @@ pub struct RegionState {
     pub regions: Vec<RegionEntry>,
     /// The region was saved a moment ago.
     pub saved: bool,
-    /// The Giant City mod is running, so the region can be converted into one mega city.
-    pub large_city_available: bool,
-    /// The region already is one mega city: a theme shows a badge instead of the way to convert it.
+    /// The region is one city as wide as the whole region (a mega city): a theme shows a badge.
     pub is_large_city: bool,
-    /// The dialog that converts the region (after one backup) is open.
-    pub large_confirm_open: bool,
-    /// The backup and the conversion are running.
-    pub giant_working: bool,
-    /// Why the last conversion failed; empty when it did not.
-    pub giant_error: String,
     /// The region has at least one backup to go back to (Avenue-only).
     pub has_backups: bool,
     /// The region's backups, newest first.

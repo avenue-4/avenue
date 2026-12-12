@@ -7,8 +7,11 @@
 use std::ffi::c_void;
 use std::rc::Rc;
 
+use av_iface::prelude::ctx;
 use av_iface::{PersistDBSegment, PersistResourceKey, PersistResourceKeyList, PersistResourceKeyListInterface};
 use av_mods::{RECORD_TYPE, SavedRecord, site};
+use av_sim::budget_simulator::BudgetSimulator;
+use framework::object::RoleLookup;
 
 /// The reserved name of the host record that keeps the open city's object identities (`av_mods::site_objects`);
 /// like the compatibility stamp it sits under [`RECORD_TYPE`] and is never a mod's.
@@ -20,6 +23,17 @@ pub fn object_ids_key() -> u32 {
     av_mods::record_key(OBJECT_IDS_NAME)
 }
 
+/// The reserved name of the host record that keeps the open city's mod ledger (`av_sim::budget_simulator::ModLedger`):
+/// the year to date of each mod's budget lines and the transactions waiting for the month. Written only when a mod
+/// posted to the ledger, so a vanilla save never gains it.
+pub const LEDGER_NAME: &str = "avenue.ledger";
+
+/// The key the mod ledger is saved under.
+#[must_use]
+pub fn ledger_key() -> u32 {
+    av_mods::record_key(LEDGER_NAME)
+}
+
 thread_local! {
     /// The object identities of the save read last, until the opened city takes them ([`take_object_ids`]).
     static READ_OBJECT_IDS: std::cell::RefCell<Option<Vec<u8>>> = const { std::cell::RefCell::new(None) };
@@ -28,12 +42,26 @@ thread_local! {
 /// Writes the mod records into the open, writable `seg`, and the object identities when an object mod gave any;
 /// touches nothing when there are none.
 pub fn write_city_records(seg: &dyn PersistDBSegment) {
+    write_city_records_with(seg, open_ledger_record());
+}
+
+/// The `avenue.ledger` record of the open city's budget; `None` with no city or an empty ledger.
+fn open_ledger_record() -> Option<Vec<u8>> {
+    let budget = ctx().try_city()?.get_budget_simulator()?;
+    budget.role::<BudgetSimulator>()?.ledger_record()
+}
+
+/// [`write_city_records`] with the open city's ledger record `ledger`.
+fn write_city_records_with(seg: &dyn PersistDBSegment, ledger: Option<Vec<u8>>) {
     let mut records = site::city_saving();
-    // The host writes its identities itself: never a copy kept under their key.
-    let key = object_ids_key();
-    records.retain(|record| record.key != key);
+    // The host writes its identities and its ledger itself: never a copy kept under their keys.
+    let (key, ledger_key) = (object_ids_key(), ledger_key());
+    records.retain(|record| record.key != key && record.key != ledger_key);
     if let Some(bytes) = av_mods::site_objects::object_ids_record() {
         records.push(SavedRecord { key, bytes });
+    }
+    if let Some(bytes) = ledger {
+        records.push(SavedRecord { key: ledger_key, bytes });
     }
     write_records(seg, &records);
 }
@@ -60,13 +88,16 @@ const MAX_RECORD_SIZE: u32 = 64 * 1024 * 1024;
 
 /// The mod records of the open `seg`; empty when the save has none (every save of the original).
 /// A record claiming more than [`MAX_RECORD_SIZE`] is reported and left out. The object identities are not a mod's
-/// record: they are set aside for the city to take ([`take_object_ids`]).
+/// record: they are set aside for the city to take ([`take_object_ids`]); nor is the mod ledger, handed to the budget
+/// simulator the load reads next.
 #[must_use]
 pub fn read_city_records(seg: &dyn PersistDBSegment) -> Vec<SavedRecord> {
     let mut records = read_records(seg, MAX_RECORD_SIZE);
-    let key = object_ids_key();
-    let ids = records.iter().position(|record| record.key == key).map(|at| records.remove(at).bytes);
+    let mut take = |key: u32| records.iter().position(|record| record.key == key).map(|at| records.remove(at).bytes);
+    let (ids, ledger) = (take(object_ids_key()), take(ledger_key()));
     READ_OBJECT_IDS.set(ids);
+    // The city's budget simulator, read next from the same save, takes it (none for a vanilla save).
+    av_sim::budget_simulator::stash_ledger_record(ledger);
     records
 }
 
@@ -128,11 +159,19 @@ pub fn take_refused_open() -> bool {
 ///
 /// A save made with a mod that declares `breaks_original_saves` carries a stamp naming that mod. Opening the city
 /// without the mod would load it half broken, so every stamped mod must be running. The message names each missing
-/// mod, its version and why it changes the save. With no mod session at all, no mod runs.
+/// mod, its version and why it changes the save. A city saved under a ruleset needs that ruleset (same id, its saved
+/// version or a later one): the message names the ruleset and its package first, in place of the package's own
+/// line. With no mod session at all, no mod runs.
 #[must_use]
 pub fn missing_required_mods(records: &[SavedRecord]) -> Option<String> {
+    let saved_ruleset = av_mods::Mods::saved_ruleset_in(records);
+    let ruleset = saved_ruleset
+        .as_ref()
+        .and_then(|saved| site::with_mods(|mods| mods.ruleset_refusal(records)).unwrap_or_else(|| saved.refusal(None)));
+    let package = saved_ruleset.filter(|_| ruleset.is_some()).map(|saved| saved.package);
     let missing: Vec<String> = av_mods::Mods::compat_stamp_in(records)
         .into_iter()
+        .filter(|(id, ..)| package.as_ref() != Some(id))
         .filter(|(id, ..)| !site::with_mods(|mods| mods.is_running(id)).unwrap_or(false))
         .map(|(id, version, reason)| {
             let why = if reason.is_empty() {
@@ -143,7 +182,8 @@ pub fn missing_required_mods(records: &[SavedRecord]) -> Option<String> {
             format!("This city was saved with mod '{id}' {version}{why}. Enable '{id}' before opening this city.")
         })
         .collect();
-    (!missing.is_empty()).then(|| missing.join("\n"))
+    let lines: Vec<String> = ruleset.into_iter().chain(missing).collect();
+    (!lines.is_empty()).then(|| lines.join("\n"))
 }
 
 #[cfg(test)]
@@ -380,6 +420,69 @@ mod tests {
         site::uninstall();
     }
 
+    /// A budget simulator whose ledger holds a year to date of 1200 on `housing`'s levy and a levy of 300 waiting.
+    fn posted_budget() -> Rc<BudgetSimulator> {
+        use avenue_mod_api::ledger::{LedgerAccount, LedgerEntry, LedgerTransaction};
+        let budget = BudgetSimulator::new();
+        budget.ledger.borrow_mut().year_to_date.insert(("housing".to_owned(), "housing_levy".to_owned()), 1200);
+        let entries = vec![
+            LedgerEntry { account: LedgerAccount::CityFunds, amount: 300 },
+            LedgerEntry { account: LedgerAccount::Mod { name: "households".to_owned() }, amount: -300 },
+        ];
+        budget.post_ledger("housing", &LedgerTransaction { line: "housing_levy".to_owned(), entries }).unwrap();
+        budget
+    }
+
+    /// Reads a fresh budget simulator from the simulator record of `budget`, the way a load does after
+    /// [`read_city_records`].
+    fn reload_budget(budget: &BudgetSimulator) -> Rc<BudgetSimulator> {
+        let ram = av_testkit::RamSegment::new();
+        assert!(ram.write(budget, 0xe990_be01, 0, 1));
+        let loaded = BudgetSimulator::new();
+        assert!(ram.read(&*loaded, 0xe990_be01, 0, 1));
+        loaded
+    }
+
+    /// Behaviour: a city whose ledger holds lines saves them under the reserved `avenue.ledger` key; the load never
+    /// hands that record to the mods and gives it to the budget simulator it reads next, which comes back with the
+    /// same year to date and waiting levy. A city no mod posted to saves no record at all, and its load leaves the
+    /// budget's ledger empty.
+    /// Why: 6.1d: the ledger's year to date survives a save and reload, and a vanilla save never gains the record.
+    #[test]
+    fn the_ledger_round_trips_and_a_vanilla_save_never_gains_it() {
+        let _turn = crate::mod_boot::decide_turn();
+        site::uninstall();
+        let dir = tempfile::tempdir().unwrap();
+        let budget = posted_budget();
+        let path = dir.path().join("ledger.sc4");
+        let seg = open_new(&path);
+        write_vanilla(&*seg);
+        write_city_records_with(&*seg, budget.ledger_record());
+        seg.close();
+        let list = PersistResourceKeyList::new();
+        let as_list: Rc<dyn PersistResourceKeyListInterface> = list.clone();
+        open_read(&path).get_resource_key_list(Some(&as_list), None);
+        let ours: Vec<u32> =
+            list.keys().iter().filter(|key| key.type_id == RECORD_TYPE).map(|key| key.instance_id).collect();
+        assert_eq!(ours, [ledger_key()]);
+        assert!(read_city_records(&*open_read(&path)).is_empty(), "the ledger is not a mod's record");
+        let loaded = reload_budget(&budget);
+        assert_eq!(*loaded.ledger.borrow(), *budget.ledger.borrow());
+        assert_eq!(loaded.ledger_lines().len(), 1);
+
+        let plain = dir.path().join("plain.sc4");
+        let seg = open_new(&plain);
+        write_vanilla(&*seg);
+        write_city_records_with(&*seg, BudgetSimulator::new().ledger_record());
+        seg.close();
+        let list = PersistResourceKeyList::new();
+        let as_list: Rc<dyn PersistResourceKeyListInterface> = list.clone();
+        open_read(&plain).get_resource_key_list(Some(&as_list), None);
+        assert!(list.keys().iter().all(|key| key.type_id != RECORD_TYPE), "a vanilla save gains no record");
+        assert!(read_city_records(&*open_read(&plain)).is_empty());
+        assert_eq!(reload_budget(&posted_budget()).ledger_record(), None, "the load restores an empty ledger");
+    }
+
     /// The records of a city saved now, written to a file and read back the way a load does.
     fn save_and_read(path: &Path) -> Vec<SavedRecord> {
         let seg = open_new(path);
@@ -446,6 +549,32 @@ mod tests {
         assert!(stamp(&second).is_some());
         assert_eq!(stamp(&second), stamp(&first));
         site::uninstall();
+    }
+
+    /// The keeper as a ruleset package (API 1.3): its `[ruleset]` is `isle` version 2.
+    const RULESET_KEEPER: &str = "id = \"keeper\"\nname = \"keeper\"\nversion = \"1.0.0\"\napi = \"1.3\"\n\
+                                  kind = \"native\"\n[native]\nbuild = \"test\"\n[ruleset]\nid = \"isle\"\nversion = 2\n";
+
+    /// Behaviour: a city saved while a ruleset runs opens while it runs; with the ruleset package off, or with no
+    /// mod session, it is refused by one message naming the ruleset, its version and its package (not a second line
+    /// for the package). Why: A6 6.6 / SCHEMA R8; a scenario's city must not open without its rules.
+    #[test]
+    fn a_city_saved_under_a_ruleset_is_refused_without_it() {
+        let dir = tempfile::tempdir().unwrap();
+        install_mod(dir.path(), RULESET_KEEPER, true);
+        let records = save_and_read(&dir.path().join("ruleset.sc4"));
+        assert!(stamped(&records));
+        assert_eq!(missing_required_mods(&records), None, "the ruleset runs");
+        site::uninstall();
+
+        let off_dir = tempfile::tempdir().unwrap();
+        install_mod(off_dir.path(), RULESET_KEEPER, false);
+        let message = missing_required_mods(&records).expect("the ruleset is off");
+        assert!(message.contains("ruleset 'isle' version 2 from mod 'keeper'"), "{message}");
+        assert!(!message.contains("saved with mod 'keeper'"), "one line names the package: {message}");
+        site::uninstall();
+        let message = missing_required_mods(&records).expect("no session means no ruleset runs");
+        assert!(message.contains("'isle'"), "{message}");
     }
 
     /// Behaviour: a damaged stamp never refuses a city or panics.

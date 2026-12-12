@@ -1,0 +1,11 @@
+# The guests of the independent route proof (docs/WASM-MODDING-PLAN.md, "Independent proof"). Not a member of the
+# game's workspace: `tests/route_proof.rs` builds it on its own. Every member depends on the public SDK only, which
+# `route_proof::guests_depend_only_on_the_public_sdk` enforces.
+[workspace]
+resolver = "3"
+members = ["time-min", "transfer-min", "pricing", "dashboard", "always-delegate", "hardcoded"]
+
+# The tests build the debug profile (no --release), but a provider is metered by fuel per solve: unoptimised Rust
+# would measure the compiler, not the algorithm.
+[profile.dev]
+opt-level = 2

@@ -15,7 +15,8 @@ use crate::events::{
     VehicleDespawnEvent, VehiclePathEvent, VehicleReleaseEvent, VehicleSpawnEvent, WeatherEvent, WeekEvent,
 };
 use crate::events::{
-    CommandReceiptEvent, CostDelta, MapColour, ObjectChangeEvent, RouteCommittedEvent, RouteCostTransformEvent,
+    CommandReceiptEvent, CostDelta, GridPagesChangedEvent, InterfaceMessagesEvent, MapColour, ObjectChangeEvent,
+    RouteCommittedEvent, RouteCostTransformEvent,
 };
 use crate::host::{DrawHost, JobHost, SimHost, SimView};
 use crate::query::PropertyEdit;
@@ -271,6 +272,17 @@ pub trait Hooks: Send + Sync {
     /// the number of notices lost.
     fn route_committed(&self, _host: &mut dyn SimHost, _e: &mut RouteCommittedEvent) {}
 
+    // API 1.3, notice.
+    /// Messages on the versioned interfaces the mod lists and opted in to ([`InterfaceMessagesEvent`],
+    /// [`crate::Registrar::interface_handler`]): one batch per tick, at the start of the tick, in producer order.
+    /// Commands queued here run under this mod's own capabilities; a message sent here is delivered next tick.
+    fn interface_messages(&self, _host: &mut dyn SimHost, _e: &mut InterfaceMessagesEvent) {}
+
+    // API 1.3, notice (capability `sim-read`).
+    /// The pages of the maps the mods read ([`crate::Query::Grid`], [`crate::Query::GridRect`]) whose values changed
+    /// since the last tick ([`GridPagesChangedEvent`]), at the start of the tick. Read again only those pages.
+    fn grid_pages_changed(&self, _host: &mut dyn SimHost, _e: &mut GridPagesChangedEvent) {}
+
     // Worker.
     fn job(&self, _kind: JobKind, _host: &mut dyn JobHost) {}
 }
@@ -381,6 +393,10 @@ pub enum Hook {
     RouteCostTransform = 77,
     /// A change of an object a handler selects ([`crate::events::ObjectChangeEvent`]); batched.
     ObjectChanged = 78,
+    /// The changed pages of the maps the mods read ([`crate::events::GridPagesChangedEvent`]).
+    GridPagesChanged = 79,
+    /// The messages on a mod's versioned interfaces ([`crate::events::InterfaceMessagesEvent`]).
+    InterfaceMessages = 80,
 }
 
 /// How the game combines the answers of a hook's subscribers.
@@ -399,7 +415,7 @@ pub enum HookKind {
 
 impl Hook {
     /// The number of hooks: the wire ids are `0..COUNT`.
-    pub const COUNT: usize = 79;
+    pub const COUNT: usize = 81;
 
     /// Every hook once, in wire-id order: `ALL[id]` is the hook of wire id `id`.
     pub const ALL: [Hook; Hook::COUNT] = [
@@ -482,6 +498,8 @@ impl Hook {
         Hook::RouteCommitted,
         Hook::RouteCostTransform,
         Hook::ObjectChanged,
+        Hook::GridPagesChanged,
+        Hook::InterfaceMessages,
     ];
 
     /// The lifecycle hooks: delivered once per event, never skipped by throttling.
@@ -572,7 +590,9 @@ impl Hook {
             | Hook::ConfirmAnswered
             | Hook::CommandReceipt
             | Hook::RouteCommitted
-            | Hook::ObjectChanged => HookKind::Notice,
+            | Hook::ObjectChanged
+            | Hook::GridPagesChanged
+            | Hook::InterfaceMessages => HookKind::Notice,
             Hook::PlaceLot
             | Hook::VehicleSpawn
             | Hook::VehicleKeepAlive
@@ -691,6 +711,8 @@ impl Hook {
             Hook::RouteCommitted => "route_committed",
             Hook::RouteCostTransform => "route_cost_transform",
             Hook::ObjectChanged => "object_changed",
+            Hook::GridPagesChanged => "grid_pages_changed",
+            Hook::InterfaceMessages => "interface_messages",
         }
     }
 
@@ -796,7 +818,7 @@ mod tests {
     /// hook is appended here with the next number, never inserted.
     #[test]
     fn wire_ids() {
-        let pinned: [(Hook, u32); 79] = [
+        let pinned: [(Hook, u32); 81] = [
             (Hook::Tick, 0),
             (Hook::DayReady, 1),
             (Hook::Month, 2),
@@ -876,6 +898,8 @@ mod tests {
             (Hook::RouteCommitted, 76),
             (Hook::RouteCostTransform, 77),
             (Hook::ObjectChanged, 78),
+            (Hook::GridPagesChanged, 79),
+            (Hook::InterfaceMessages, 80),
         ];
         assert_eq!(pinned.len(), Hook::ALL.len(), "every hook is pinned");
         for (hook, id) in pinned {
@@ -886,7 +910,7 @@ mod tests {
         for (position, hook) in Hook::ALL.into_iter().enumerate() {
             assert_eq!(usize::try_from(hook.wire_id()).ok(), Some(position), "ALL is in wire-id order");
         }
-        assert_eq!(Hook::from_index(79), None);
+        assert_eq!(Hook::from_index(81), None);
         assert!(Hook::ALL.len() <= 128, "a host's hook set is one u128");
         assert_eq!(Hook::from_index(u32::MAX), None);
     }
@@ -914,10 +938,10 @@ mod tests {
     #[test]
     fn from_index_is_a_constant_table_lookup() {
         const FIRST: Option<Hook> = Hook::from_index(0);
-        const LAST: Option<Hook> = Hook::from_index(78);
-        const PAST: Option<Hook> = Hook::from_index(79);
+        const LAST: Option<Hook> = Hook::from_index(80);
+        const PAST: Option<Hook> = Hook::from_index(81);
         assert_eq!(FIRST, Some(Hook::Tick));
-        assert_eq!(LAST, Some(Hook::ObjectChanged));
+        assert_eq!(LAST, Some(Hook::InterfaceMessages));
         assert_eq!(PAST, None);
     }
 
@@ -1029,6 +1053,33 @@ mod tests {
         assert!(hook.is_batchable() && hook.is_subscribable());
         assert!(!hook.is_view_only() && !hook.changes_behaviour() && !hook.is_lifecycle());
         assert!(!hook.is_native_only() && !hook.is_scoped());
+    }
+
+    /// Behaviour: the interface hook of API 1.3 (80) is a plain notice with a host, delivered one call per tick:
+    /// not batchable, not view only (a receiver may answer with commands, under its own grants), not a lifecycle
+    /// event, and it changes nothing a save records. 79 is reserved for the grid page notice.
+    /// Why: messages between mods are delivered once per tick boundary as one batch per receiver; a reply is a
+    /// command that waits for the next tick.
+    #[test]
+    fn the_1_3_interface_hook_is_a_notice() {
+        use super::HookKind;
+        let hook = Hook::InterfaceMessages;
+        assert_eq!((hook.wire_id(), hook.kind(), hook.name()), (80, HookKind::Notice, "interface_messages"));
+        assert!(hook.is_subscribable() && !hook.is_batchable() && !hook.is_view_only());
+        assert!(!hook.changes_behaviour() && !hook.is_lifecycle() && !hook.is_native_only() && !hook.is_scoped());
+        assert_eq!((Hook::GridPagesChanged.wire_id(), Hook::GridPagesChanged.name()), (79, "grid_pages_changed"));
+    }
+
+    /// Behaviour: the grid page hook (79) is a subscribable notice: not batchable, not view only, no lifecycle event,
+    /// and it changes nothing a save records.
+    /// Why: it is one event per tick listing the changed pages; a listener answers with queries and commands.
+    #[test]
+    fn the_grid_page_hook_is_a_notice() {
+        use super::HookKind;
+        let hook = Hook::GridPagesChanged;
+        assert_eq!((hook.wire_id(), hook.kind(), hook.name()), (79, HookKind::Notice, "grid_pages_changed"));
+        assert!(hook.is_subscribable() && !hook.is_batchable() && !hook.is_view_only());
+        assert!(!hook.changes_behaviour() && !hook.is_lifecycle() && !hook.is_native_only() && !hook.is_scoped());
     }
 
     /// Behaviour: `PlaceLot` is one of the hooks whose answer changes the city.

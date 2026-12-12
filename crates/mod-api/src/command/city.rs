@@ -1,5 +1,6 @@
 //! The command groups that act on the city as a whole: economy, environment, region, cheats and file export.
 
+use crate::ledger::LedgerTransaction;
 use crate::region_job::{REGION_JOB_PAYLOAD_BYTES, check_folder_name};
 use crate::sim::TAX_RATE;
 use crate::types::{BuildingTypeId, JobKind, Money};
@@ -39,11 +40,22 @@ pub enum EconomyCommand {
     /// API 1.1: removes one line item from a department's budget. Needs `sim-write`.
     RemoveLineItem { department: u32, item: u32 },
     /// API 1.1: the mod's own raise of the demand cap of a building type, added to the game's. Needs `sim-write`;
-    /// never saved, and cleared when the city closes.
+    /// never saved, and cleared when the city closes. Legacy: it always lands on the I-HT Cap demand (`0x4c00`) and
+    /// stays for guests built before [`EconomyCommand::SetDemandCapRelief`], which new guests use instead.
     SetTransientCapRelief { building_type: BuildingTypeId, amount: f32 },
     /// API 1.1: the year-to-date values of one budget line, one per month from January, at most
     /// [`YEAR_MONTHS`]. Needs `sim-write`.
     SetYearToDate { line: u32, values: Vec<Money> },
+    /// API 1.3: posts a balanced transaction to the mod's own budget line ([`crate::ledger`]). Needs `funds`; the
+    /// game applies it once, at the next monthly budget pass, in live play and deterministic runs alike. A
+    /// transaction whose entries do not sum to zero is refused with an `Unbalanced` receipt.
+    PostLedger { transaction: LedgerTransaction },
+    /// API 1.3: the mod's own raise of the supply of the demand `demand` (a demand id of the city's demand
+    /// simulator, for example a cap) for the buildings of `building_type`: the demand's supply holds the sum of every
+    /// building type's relief. An amount of 0 removes the building type's relief; an amount that is not a number is
+    /// refused. Needs `sim-write` and an open city; never saved, and cleared when the city closes. A demand the city
+    /// does not have is kept and takes effect while the city has it.
+    SetDemandCapRelief { demand: u32, building_type: BuildingTypeId, amount: f32 },
 }
 
 #[derive(Clone, PartialEq, Debug)]
@@ -106,6 +118,8 @@ wire_enum!(EconomyCommand {
     7 => RemoveLineItem { department, item },
     8 => SetTransientCapRelief { building_type, amount },
     9 => SetYearToDate { line, values },
+    10 => PostLedger { transaction },
+    11 => SetDemandCapRelief { demand, building_type, amount },
 });
 wire_enum!(EnvCommand {
     0 => SetSimSpeed(speed),
@@ -132,12 +146,16 @@ impl EconomyCommand {
             EconomyCommand::SetLineItemFullExpenses { amount, .. } if amount.0 < 0 => {
                 Err(format!("a line item's expense of {} is negative", amount.0))
             }
-            EconomyCommand::SetTransientCapRelief { amount, .. } if !amount.is_finite() => {
+            EconomyCommand::SetTransientCapRelief { amount, .. }
+            | EconomyCommand::SetDemandCapRelief { amount, .. }
+                if !amount.is_finite() =>
+            {
                 Err(format!("the cap relief {amount} is not a number"))
             }
             EconomyCommand::SetYearToDate { values, .. } if values.len() > YEAR_MONTHS => {
                 Err(format!("{} months is more than a year", values.len()))
             }
+            EconomyCommand::PostLedger { transaction } => transaction.check(),
             _ => Ok(()),
         }
     }

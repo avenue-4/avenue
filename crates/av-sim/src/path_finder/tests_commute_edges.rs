@@ -1,6 +1,6 @@
 //! The neighbour commute matrix ([`crate::extension::neighbor_commute_edges`]) at the search boundary
 //! ([`narrow_to_edges`]) and at the destination check ([`commute_edge_blocked`]), with a third, asymmetric matrix
-//! that is neither the original nor community fix B0401's.
+//! that is neither the original nor the split matrix (west with east, north with south).
 
 use framework::extension::rules::RuleSet;
 
@@ -21,8 +21,9 @@ const EDGE_CELLS: [(i32, i32); 4] = [(-1, 2), (2, -1), (CX, 2), (2, CZ)];
 
 /// West ends east only; north ends west or south; east ends west or north; south ends north only.
 const M3: [u8; 4] = [0b0100, 0b1001, 0b0011, 0b0010];
-/// Community fix B0401's matrix, for comparison only.
-const B0401: [u8; 4] = [0b0101, 0b1010, 0b0101, 0b1010];
+/// The split matrix (west and east starts end west or east, north and south starts end north or south), for
+/// comparison only.
+const SPLIT: [u8; 4] = [0b0101, 0b1010, 0b0101, 0b1010];
 
 fn allowed(matrix: &[u8; 4], start: &GridRect<i32>, (x, z): (i32, i32)) -> bool {
     !commute_edge_blocked(matrix, start, CX, CZ, x, z)
@@ -69,14 +70,14 @@ fn corner_cells_need_both_edges_allowed() {
     assert!(STARTS.iter().all(|start| !allowed(&M3, start, south_east)), "no row allows east and south");
 }
 
-/// Behaviour: under the third matrix a north start may end west (B0401 forbids it), a west start may not end
+/// Behaviour: under the third matrix a north start may end west (the split matrix forbids it), a west start may not end
 /// north (the original allows it), and an east start may end north.
-/// Why: a resolver that turns any matrix into B0401's (an on/off switch in disguise) must be caught.
+/// Why: a resolver that turns any matrix into the split one (an on/off switch in disguise) must be caught.
 #[test]
-fn an_asymmetric_third_matrix_is_neither_original_nor_b0401() {
+fn an_asymmetric_third_matrix_is_neither_original_nor_split() {
     let west = EDGE_CELLS[0];
     let north = EDGE_CELLS[1];
-    assert!(allowed(&M3, &NORTH, west) && !allowed(&B0401, &NORTH, west));
+    assert!(allowed(&M3, &NORTH, west) && !allowed(&SPLIT, &NORTH, west));
     assert!(!allowed(&M3, &WEST, north) && allowed(&[0b1111; 4], &WEST, north));
     assert!(allowed(&M3, &EAST, north));
     let _rules = test_support::rules(RuleSet { neighbor_commute_edges: M3, ..RuleSet::default() });

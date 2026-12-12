@@ -31,6 +31,16 @@ const ENTRY_EXCEPTIONS: &[(Hook, &[&str], &str)] = &[
         "the runtime delivers refused-command receipts at the end of each simulator tick",
     ),
     (
+        Hook::InterfaceMessages,
+        &["site::tick("],
+        "the runtime delivers the messages between mods' interfaces at the start of each simulator tick",
+    ),
+    (
+        Hook::GridPagesChanged,
+        &["site::tick("],
+        "the runtime compares the maps the mods read and delivers the changed pages at the start of each simulator tick",
+    ),
+    (
         Hook::SettingsChanged,
         &["mods.edit_setting(", "mods.reset_settings("],
         "the runtime raises it after a settings page edit or reset is saved",

@@ -450,7 +450,7 @@ pub fn register_data_mod_folders() {
         crate::res::read_directory_file_entries_recursive(&dir, "*", &mut list);
         for f in &list {
             if !crate::res::get_path_extension(f).eq_ignore_ascii_case(".dat") {
-                crate::app::reg::setup_plugin_file_segment(f); // B0420
+                crate::app::reg::setup_plugin_file_segment(f);
             }
         }
         crate::app::reg::setup_packed_file_segment(&dir, true, false);

@@ -219,6 +219,21 @@ pub(super) fn error(request: &Envelope, code: ErrorCode, context: &[u8], out: &m
     reply(&header, ProviderReply::Error, &record, out)
 }
 
+/// The route slot as a system name, `system@major`.
+pub const ROUTES_TARGET: &str = "traffic.routes@1";
+/// The demand slot as a system name, `system@major`.
+pub const ECONOMY_TARGET: &str = "economy.demand@1";
+
+/// Registers the system `name` as replacing `target` (`system@major`), the replacement the module's provider
+/// implements, unless the mod's own `Hooks::register` already registered a system replacing `target` (that one wins
+/// and nothing is declared twice). `export!` calls it after the mod registered and before the provider is declared,
+/// with `name` the crate's name (`CARGO_CRATE_NAME`) or the `name = "..."` it was given: the manifest's
+/// `[[providers]]` row must carry the same name.
+#[cfg(any(target_arch = "wasm32", test))]
+pub fn claim_slot(name: &'static str, target: &'static str) {
+    crate::guest::declare_replacement(name, target);
+}
+
 /// Registers the module's provider: keeps its maker for `Open` and declares it to the host (declaration kind 6) for
 /// `traffic.routes@1`. Called by `export!` after the mod registered (the replacement it implements is declared
 /// first).

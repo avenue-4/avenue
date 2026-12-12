@@ -53,6 +53,14 @@ impl Codec<Vec<u8>> {
 }
 
 /// A kind of record of one mod: `static NOTE: AttachmentType<u32> = AttachmentType::new("id", "note", Codec::U32);`
+///
+/// # Writes land after the call
+/// [`AttachmentType::set`] and [`AttachmentType::clear`] queue a command; the host commits the mod's commands when
+/// its call returns. Within the same call, [`AttachmentType::get`] still answers the record as it was when the call
+/// began, not the value just set. This is intended: a call reads one consistent snapshot, whatever it queues. So a
+/// handler that gets a batch of events in one call (a batching guest, or a hook the host batches per tick in a
+/// deterministic run, such as `CommuteTrip`) and does read-modify-write per event must fold the batch in its own
+/// memory and `set` once, or it keeps only the last event. The same holds for [`crate::ChunkedAttachment`].
 pub struct AttachmentType<T> {
     mod_id: &'static str,
     name: &'static str,
@@ -66,13 +74,16 @@ impl<T> AttachmentType<T> {
         AttachmentType { mod_id, name, codec, value: PhantomData }
     }
 
-    /// The mod's record on a holder, decoded; `None` when there is none or it does not decode.
+    /// The mod's record on a holder, decoded; `None` when there is none or it does not decode. It is the record as
+    /// of the start of the current call: a `set` or `clear` queued earlier in the same call is not seen (see the
+    /// type's docs).
     pub fn get<V: SimView + ?Sized>(&self, view: &V, holder: Holder) -> Option<T> {
         let bytes = view.attachment(holder, self.name)?;
         (self.codec.decode)(&bytes)
     }
 
-    /// Queues saving the record on a holder, replacing the one it had.
+    /// Queues saving the record on a holder, replacing the one it had. The host commits it after the call returns,
+    /// so a `get` in the same call still reads the old record.
     // Public API: the record is handed over, and only its encoding is queued.
     #[allow(clippy::needless_pass_by_value, reason = "public setter; changing the signature would touch every caller")]
     pub fn set<H: SimHost + ?Sized>(&self, host: &mut H, holder: Holder, value: T) {

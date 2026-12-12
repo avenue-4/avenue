@@ -155,7 +155,7 @@ function ProfilesCard() {
     const id = `profile-${n}`;
     const accents: Accent[] = ["indigo", "teal", "amber", "slate"];
     void updateConfig((c) => {
-      c.profiles.push({ id, name: t("data.new_name", { n: String(n) }), description: "", modsEnabled: true, accent: accents[n % accents.length], uiTheme: "classic", win32Parity: false });
+      c.profiles.push({ id, name: t("data.new_name", { n: String(n) }), description: "", modsEnabled: true, accent: accents[n % accents.length], uiTheme: "classic", win32Parity: false, modsProfile: "compatibility" });
     });
     setRenaming(id);
   };

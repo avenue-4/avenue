@@ -466,11 +466,11 @@ fn every_new_event_and_answer_round_trips() {
     round(PairAnswer::Forbid);
 }
 
-/// The 1.1 hooks take the list past one `u64` (79 ids with 1.2's palette, 1.3's receipt, provider and object hooks):
-/// a host keeps a mod's subscriptions in a `u128`.
+/// The 1.1 hooks take the list past one `u64` (81 ids with 1.2's palette, 1.3's receipt, provider, object, grid page
+/// and interface hooks): a host keeps a mod's subscriptions in a `u128`.
 #[test]
 fn the_hook_set_fits_two_words_and_gather_hooks_cannot_command() {
-    assert_eq!(Hook::ALL.len(), 79);
+    assert_eq!(Hook::ALL.len(), 81);
     assert!(Hook::ALL.len() <= 128);
     let count = |kind| Hook::ALL.into_iter().filter(|hook| hook.kind() == kind).count();
     assert_eq!(count(HookKind::Gather), 7);

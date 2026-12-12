@@ -3,7 +3,7 @@
 //! [`PathWorld`] is every read and write the search makes outside its own node pool and queue: the
 //! traffic simulator's cell records, network grids, transit switches, tunnels, ferries, neighbor
 //! connections, destination bits and counters, the destinations' trip capacities, the tunables, the
-//! congestion curve, the community fix switches, the limit timer's clock and history, and the mod hooks.
+//! congestion curve, the rule values, the limit timer's clock and history, and the mod hooks.
 //! [`super::PathFinderState`] reaches none of these any other way, so the same search code runs over the
 //! live game ([`LiveWorld`]) or over a plain-data copy of it that may live on another thread.
 //!
@@ -183,10 +183,10 @@ pub trait PathWorld {
     fn prior_policy(&self) -> PriorPolicy {
         crate::extension::with_rules(PriorPolicy::resolve)
     }
-    /// Whether an enacted Carpool Incentive cuts car volume: the rule in force, or not with community fix B0422
+    /// Whether an enacted Carpool Incentive cuts car volume: the rule in force, yes in the original
     /// ([`crate::extension::carpool_cuts_car_volume`]).
     fn carpool_cuts_car_volume(&self) -> bool {
-        crate::extension::with_rules(|rules| crate::extension::carpool_cuts_car_volume(rules, false))
+        crate::extension::with_rules(crate::extension::carpool_cuts_car_volume)
     }
 
     // The limit timer.
@@ -251,7 +251,7 @@ impl Deref for SimRef<'_> {
 }
 
 /// The live game as a path search sees it: the traffic simulator the path finder belongs to, the
-/// city's lot and occupant managers and ordinances, this thread's tunables and community fix switches,
+/// city's lot and occupant managers and ordinances, this thread's tunables and the rules in force,
 /// the platform clock, and the loaded mods.
 #[derive(Default)]
 pub struct LiveWorld {

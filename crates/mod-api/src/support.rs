@@ -9,8 +9,8 @@ use core::fmt;
 
 use crate::command::{
     AudioCommand, CameraCommand, CheatCommand, Command, EconomyCommand, EnvCommand, ExportCommand, GroundCommand,
-    JobCommand, LogCommand, LotCommand, NetworkCommand, OverlayCommand, RegionCommand, ResourceCommand, StorageCommand,
-    TerrainCommand, ToolCommand, ToolRef, UiCommand, WorldEditCommand,
+    InterfaceCommand, JobCommand, LogCommand, LotCommand, NetworkCommand, OverlayCommand, RegionCommand,
+    ResourceCommand, StorageCommand, TerrainCommand, ToolCommand, ToolRef, UiCommand, WorldEditCommand,
 };
 use crate::decide::DecisionSite;
 use crate::hooks::Hook;
@@ -94,7 +94,9 @@ pub const NO_SYSTEM_BOUNDARY: &str =
 /// replacement needs the capability `replace-<slot with dots as dashes>`.
 pub const SYSTEM_CATALOGUE: [(&str, Support); 2] = [
     ("traffic.routes@1", Support::Partial(NO_SYSTEM_BOUNDARY)),
-    ("economy.demand@1", Support::Partial(NO_SYSTEM_BOUNDARY)),
+    // The demand simulator's tax and economy modifier update asks the owner (av-sim
+    // `update_tax_and_economy_modifiers`).
+    ("economy.demand@1", Support::Supported),
 ];
 /// Why a command that acts on the open city is refused where none is open (the region view, the main menu).
 pub const NEEDS_CITY: &str = "needs an open city";
@@ -206,12 +208,16 @@ pub const fn hook_support(hook: Hook) -> Support {
         | Hook::PuzzlePiecePlacement
         | Hook::Decide => DeclaredOnly(NO_DISPATCH),
         // Asked on the game thread when a bound route provider's next inputs revision is published (av-sim
-        // `route_seam::RoutePass::new`); the runtime dispatches the committed-route notice, but the trip pass does not
-        // emit it yet.
+        // `route_seam::RoutePass::new`); the notices of committed provider routes are delivered at the start of the
+        // next trip work call (av-sim `deliver_route_notices`).
         Hook::RouteCostTransform => Supported,
-        Hook::RouteCommitted => DeclaredOnly(NO_CALL_SITE),
+        Hook::RouteCommitted => Supported,
         Hook::TransportMapPalette => Supported,
         Hook::Provider => DeclaredOnly(NO_PROVIDER_SUBSCRIPTION),
+        // Delivered at the start of each tick, right after the waiting notices (av-mods `runtime::interfaces`).
+        Hook::InterfaceMessages => Supported,
+        // Delivered at the start of each tick, right after the interface messages (av-mods `runtime::grid_pages`).
+        Hook::GridPagesChanged => Supported,
     }
 }
 
@@ -233,7 +239,8 @@ pub const fn provider_support(op: ProviderOp) -> (&'static str, Support) {
         ProviderOp::Continue => "provider.traffic.routes@1.continue",
         ProviderOp::Cancel => "provider.traffic.routes@1.cancel",
         ProviderOp::Close => "provider.traffic.routes@1.close",
-        ProviderOp::DemandModifiers => "provider.economy.demand@1.modifiers",
+        // Answered through the light slot call on the owner's main instance (av-mods `slot_call`).
+        ProviderOp::DemandModifiers => return ("provider.economy.demand@1.modifiers", Support::Supported),
     };
     (row, Support::Partial(NO_PROVIDER_RUNTIME))
 }
@@ -320,13 +327,15 @@ pub const fn query_support(query: &Query) -> (&'static str, Support) {
         Query::Grid { .. } => ("Grid", Supported),
         Query::PlacedObjects { .. } => ("PlacedObjects", Supported),
         Query::Text { .. } => ("Text", Rejected(NO_ANSWER)),
-        Query::GridRect { .. } => ("GridRect", Rejected(NO_ANSWER)),
+        Query::GridRect { .. } => ("GridRect", Supported),
         Query::BudgetLineItems { .. } => ("BudgetLineItems", Supported),
         Query::BudgetHistory => ("BudgetHistory", Supported),
         Query::OccupiedBuildingTypes => ("OccupiedBuildingTypes", Supported),
         Query::OccupantsIn { .. } => ("OccupantsIn", Rejected(NO_ANSWER)),
         Query::NetworkTypeInfo { .. } => ("NetworkTypeInfo", Rejected(NO_ANSWER)),
         Query::TrafficTable { .. } => ("TrafficTable", Supported),
+        Query::LedgerLines => ("LedgerLines", Supported),
+        Query::ReadModel { .. } => ("ReadModel", Supported),
     }
 }
 
@@ -360,14 +369,11 @@ pub fn command_support(command: &Command) -> (&'static str, Support) {
             GroundCommand::ClearShape { .. } => ("Ground::ClearShape", Supported),
             GroundCommand::ClearShapes => ("Ground::ClearShapes", Supported),
         },
-        Command::Overlay(overlay) => {
-            let why = DeclaredOnly("grid overlays are kept but the game does not draw them yet");
-            match overlay {
-                OverlayCommand::SetGridOverlay { .. } => ("Overlay::SetGridOverlay", why),
-                OverlayCommand::ClearGridOverlay { .. } => ("Overlay::ClearGridOverlay", why),
-                OverlayCommand::ClearGridOverlays => ("Overlay::ClearGridOverlays", why),
-            }
-        }
+        Command::Overlay(overlay) => match overlay {
+            OverlayCommand::SetGridOverlay { .. } => ("Overlay::SetGridOverlay", Supported),
+            OverlayCommand::ClearGridOverlay { .. } => ("Overlay::ClearGridOverlay", Supported),
+            OverlayCommand::ClearGridOverlays => ("Overlay::ClearGridOverlays", Supported),
+        },
         Command::Economy(economy) => match economy {
             EconomyCommand::Deposit(_) => ("Economy::Deposit", Supported),
             EconomyCommand::Withdraw(_) => ("Economy::Withdraw", Supported),
@@ -379,6 +385,8 @@ pub fn command_support(command: &Command) -> (&'static str, Support) {
             EconomyCommand::RemoveLineItem { .. } => ("Economy::RemoveLineItem", Supported),
             EconomyCommand::SetTransientCapRelief { .. } => ("Economy::SetTransientCapRelief", CITY_ONLY),
             EconomyCommand::SetYearToDate { .. } => ("Economy::SetYearToDate", CITY_ONLY),
+            EconomyCommand::PostLedger { .. } => ("Economy::PostLedger", CITY_ONLY),
+            EconomyCommand::SetDemandCapRelief { .. } => ("Economy::SetDemandCapRelief", CITY_ONLY),
         },
         Command::Camera(camera) => match camera {
             CameraCommand::SetMode(_) => ("Camera::SetMode", Supported),
@@ -474,6 +482,10 @@ pub fn command_support(command: &Command) -> (&'static str, Support) {
             JobCommand::Progress { .. } => ("Job::Progress", Rejected(NO_CITY_JOB)),
             JobCommand::Cancel => ("Job::Cancel", Rejected(NO_CITY_JOB)),
         },
+        Command::Interface(interface) => match interface {
+            InterfaceCommand::Send { .. } => ("Interface::Send", Supported),
+            InterfaceCommand::Publish { .. } => ("Interface::Publish", Supported),
+        },
     }
 }
 
@@ -527,7 +539,6 @@ mod tests {
             Hook::PuzzlePiecePlacement,
             Hook::Decide,
             Hook::Provider,
-            Hook::RouteCommitted,
         ];
         assert_eq!(never, expected);
         assert!(hook_support(Hook::DayReady).runs(), "DayReady is raised by the simulator every day");
@@ -579,26 +590,27 @@ mod tests {
         assert!(RuleKind::ALL.into_iter().all(|kind| rule_support(kind) == Support::Supported));
     }
 
-    /// Behaviour: the system catalogue holds the route slot then the demand slot, and a replacement of either is
-    /// reported partial: the claim is recorded but no algorithm runs it yet. Why: a mod's author must not read a
-    /// recorded claim as a working replacement.
+    /// Behaviour: the system catalogue holds the route slot then the demand slot; a replacement of the route slot is
+    /// reported partial (the claim is recorded but no algorithm runs it yet), and one of the demand slot is supported:
+    /// the demand simulator's tax and economy modifier update asks its owner (av-sim `tests_demand_slot`). Why: a
+    /// mod's author must not read a recorded claim as a working replacement, nor a working one as a mere claim.
     #[test]
-    fn the_route_slot_is_catalogued_as_partial() {
-        assert_eq!(SYSTEM_CATALOGUE.len(), 2);
-        let slots: Vec<&str> = SYSTEM_CATALOGUE.iter().map(|(slot, _)| *slot).collect();
-        assert_eq!(slots, ["traffic.routes@1", "economy.demand@1"]);
-        for (_slot, support) in SYSTEM_CATALOGUE {
-            assert_eq!(support, Support::Partial(NO_SYSTEM_BOUNDARY));
-            assert!(support.runs() && support.why().is_some());
-        }
+    fn the_route_slot_is_partial_and_the_demand_slot_is_supported() {
+        let slots: Vec<(&str, Support)> = SYSTEM_CATALOGUE.to_vec();
+        assert_eq!(
+            slots,
+            [("traffic.routes@1", Support::Partial(NO_SYSTEM_BOUNDARY)), ("economy.demand@1", Support::Supported)]
+        );
+        assert!(SYSTEM_CATALOGUE[0].1.runs() && SYSTEM_CATALOGUE[0].1.why().is_some());
     }
 
     /// Behaviour: every provider request operation has its `provider.<slot>@<major>.<op>` row (the route slot's, then
-    /// the demand slot's `modifiers`), all partial with the same reason, and `Begin`, `Page` and `Seal` share the
-    /// publish row; the provider hook itself is declared only,
-    /// since no mod may subscribe to it. Why: an author must not read a reserved schema as a running provider.
+    /// the demand slot's `modifiers`); the route slot's are partial with the same reason and `Begin`, `Page` and
+    /// `Seal` share the publish row; the demand slot's `modifiers` is supported (the light slot call answers it); the
+    /// provider hook itself is declared only, since no mod may subscribe to it. Why: an author must not read a
+    /// reserved schema as a running provider.
     #[test]
-    fn the_provider_rows_are_partial_until_the_host_runs_providers() {
+    fn the_route_provider_rows_are_partial_and_the_demand_row_is_supported() {
         let rows: Vec<&str> = ProviderOp::ALL.iter().map(|op| provider_support(*op).0).collect();
         let publish = "provider.traffic.routes@1.publish";
         assert_eq!(
@@ -616,10 +628,14 @@ mod tests {
             ]
         );
         for op in ProviderOp::ALL {
-            assert_eq!(provider_support(*op).1, Support::Partial(NO_PROVIDER_RUNTIME), "{op:?}");
+            let want = match op {
+                ProviderOp::DemandModifiers => Support::Supported,
+                _ => Support::Partial(NO_PROVIDER_RUNTIME),
+            };
+            assert_eq!(provider_support(*op).1, want, "{op:?}");
         }
         assert_eq!(hook_support(Hook::Provider), Support::DeclaredOnly(NO_PROVIDER_SUBSCRIPTION));
-        assert_eq!(hook_support(Hook::RouteCommitted), Support::DeclaredOnly(NO_CALL_SITE));
+        assert_eq!(hook_support(Hook::RouteCommitted), Support::Supported);
         assert_eq!(hook_support(Hook::RouteCostTransform), Support::Supported);
     }
 
@@ -659,7 +675,57 @@ mod tests {
         let relief =
             EconomyCommand::SetTransientCapRelief { building_type: crate::types::BuildingTypeId(1), amount: 1.0 };
         assert_eq!(command_support(&Command::Economy(relief)), ("Economy::SetTransientCapRelief", city));
+        let relief = EconomyCommand::SetDemandCapRelief {
+            demand: 0x4c00,
+            building_type: crate::types::BuildingTypeId(1),
+            amount: 1.0,
+        };
+        assert_eq!(command_support(&Command::Economy(relief)), ("Economy::SetDemandCapRelief", city));
+        let ledger = crate::ledger::LedgerTransaction { line: "levy".to_owned(), entries: vec![] };
+        assert_eq!(command_support(&Command::Economy(EconomyCommand::PostLedger { transaction: ledger })).1, city);
+        assert_eq!(query_support(&Query::LedgerLines), ("LedgerLines", Support::Supported));
         let (name, text) = query_support(&Query::Text { key: "k".to_owned() });
         assert_eq!((name, text), ("Text", Support::Rejected(NO_ANSWER)));
+    }
+
+    /// Behaviour: the paged map reads (`GridRect`, hook 79) and the read models (`ReadModel`, `Publish`) are
+    /// supported. Why: each row turns supported with its behavioural test (avenue `grids.rs`, av-mods
+    /// `tests/grid_pages.rs` and `tests/interfaces.rs`).
+    #[test]
+    fn paged_maps_and_read_models_are_supported() {
+        use crate::command::InterfaceCommand;
+        let rect = crate::types::CellRect { x0: 0, z0: 0, x1: 15, z1: 15 };
+        assert_eq!(
+            query_support(&Query::GridRect { kind: crate::SimGrid::Zone, rect }),
+            ("GridRect", Support::Supported)
+        );
+        assert_eq!(hook_support(Hook::GridPagesChanged), Support::Supported);
+        let read = Query::ReadModel { provider: "p".to_owned(), interface: "a.b".to_owned(), major: 1 };
+        assert_eq!(query_support(&read), ("ReadModel", Support::Supported));
+        let publish = InterfaceCommand::Publish { interface: "a.b".to_owned(), major: 1, bytes: vec![] };
+        assert_eq!(command_support(&Command::Interface(publish)), ("Interface::Publish", Support::Supported));
+    }
+
+    /// Behaviour: the grid overlay commands are supported. Why: the game draws them on the ground in the live view;
+    /// the pixel tests are avenue `mod_world/grid_overlay/pixel_tests.rs`.
+    #[test]
+    fn grid_overlays_are_drawn() {
+        let overlay = crate::command::GridOverlay {
+            origin: crate::types::CellXZ { x: 0, z: 0 },
+            width: 1,
+            height: 1,
+            cell_span: 1,
+            values: vec![0],
+            palette: vec![[255, 0, 0, 255]],
+            opacity: 255,
+            order: 0,
+        };
+        for (command, name) in [
+            (OverlayCommand::SetGridOverlay { id: 1, overlay: Box::new(overlay) }, "Overlay::SetGridOverlay"),
+            (OverlayCommand::ClearGridOverlay { id: 1 }, "Overlay::ClearGridOverlay"),
+            (OverlayCommand::ClearGridOverlays, "Overlay::ClearGridOverlays"),
+        ] {
+            assert_eq!(command_support(&Command::Overlay(command)), (name, Support::Supported));
+        }
     }
 }

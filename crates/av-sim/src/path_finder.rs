@@ -648,6 +648,37 @@ impl PathFinderTimer {
     }
 }
 
+/// The step cost adjustments of the running mods' cost transforms (`RouteCostTransform`) for a search with no route
+/// provider bound: per `(cell index, travel type)`, what entering that cell with that type costs on top of the game's
+/// own step cost. A search with no table (every vanilla search) never reads one.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct StepCostTable {
+    /// Sorted by `(cell index, travel type)`, each once.
+    entries: Vec<((u32, u8), f32)>,
+}
+
+impl StepCostTable {
+    /// A table of `entries`; of two entries for one `(cell index, travel type)` the first is kept.
+    #[must_use]
+    pub fn new(mut entries: Vec<((u32, u8), f32)>) -> Self {
+        entries.sort_by_key(|entry| entry.0);
+        entries.dedup_by_key(|entry| entry.0);
+        Self { entries }
+    }
+
+    /// The adjustment of entering cell `cell` with travel type `travel`; 0 when none.
+    #[must_use]
+    pub fn delta(&self, cell: u32, travel: u8) -> f32 {
+        self.entries.binary_search_by_key(&(cell, travel), |entry| entry.0).map_or(0.0, |i| self.entries[i].1)
+    }
+
+    /// Whether the table adjusts nothing.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.entries.is_empty()
+    }
+}
+
 /// What `GetNetworkInfo`'s record gives the path finder: a float that scales the congestion, the
 /// network kind byte, and a float added to the step cost.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -752,6 +783,14 @@ pub struct PathFinderState<W = LiveWorld> {
     pub nodes: TripNodeHashMap,
     /// This search writes the `SC4DBG_PF` trace (set when `find_path` starts).
     pub trace: bool,
+    /// The mods' step cost adjustments in force; `None` (every vanilla search) reads nothing and allocates nothing.
+    pub step_costs: Option<std::sync::Arc<StepCostTable>>,
+    /// With a table: per node, its cost without the adjustments (NaN: not reached by `add_trip_node` in this search,
+    /// so its cost is the game's), summed in the order the node costs are, so the trip length and the length limit
+    /// read exactly the game's own cost. Empty without a table.
+    game_costs: Vec<f32>,
+    /// With a table: the game's own cost of the priced step `add_trip_node` is about to add.
+    step_game_cost: Option<f32>,
 }
 
 impl<W: PathWorld + Default> Default for PathFinderState<W> {
@@ -814,6 +853,9 @@ impl<W: PathWorld> PathFinderState<W> {
             queue: TripNodePriorityQueue::new(),
             nodes: TripNodeHashMap::new(),
             trace: false,
+            step_costs: None,
+            game_costs: Vec::new(),
+            step_game_cost: None,
         }
     }
 
@@ -861,9 +903,27 @@ impl<W: PathWorld> PathFinderState<W> {
         self.dist_bound = true;
     }
 
+    /// With a table: step cost `c` of entering (x, z) with travel type `t` plus its adjustment; the next
+    /// `add_trip_node` keeps `c` as the step's own cost. A priced step never costs less than 0.
+    fn priced_step(&mut self, c: f32, t: usize, x: i32, z: i32) -> f32 {
+        let cell = self.cell_index(x, z).trunc::<u32>();
+        let delta = self.step_costs.as_ref().map_or(0.0, |table| table.delta(cell, t.trunc::<u8>()));
+        self.step_game_cost = Some(c);
+        if delta == 0.0 { c } else { c + delta.max(-c) }
+    }
+
+    /// Node `n`'s cost without the adjustments: its cost when no priced search step reached it.
+    fn game_cost_at(&self, n: NodeId) -> f32 {
+        match self.game_costs.get(n as usize) {
+            Some(&cost) if !cost.is_nan() => cost,
+            _ => self.nodes.nodes[n as usize].cost,
+        }
+    }
+
     /// Clears the hash map, sets the queue count to 0, and nulls the goal.
     pub fn release_path_nodes(&mut self) {
         self.nodes.clear();
+        self.game_costs.clear();
         if self.queue.count != 0 {
             self.queue.count = 0;
         }
@@ -960,6 +1020,7 @@ impl<W: PathWorld> PathFinderState<W> {
     ) {
         let t = u32::from(travel_type);
         let bit = 1u32 << (t & 31);
+        let step_game_cost = if self.step_costs.is_some() { self.step_game_cost.take() } else { None };
         if (u32::from(self.dropped_types) >> (t & 31)) & 1 != 0 {
             return;
         }
@@ -972,7 +1033,13 @@ impl<W: PathWorld> PathFinderState<W> {
             return;
         }
         let new_cost = step_cost + p.cost;
-        if !(max_cost >= new_cost) && self.flags & 1 == 0 {
+        // Under a cost transform the node's cost carries its price; the length limit reads the game's own cost.
+        let game_cost = if self.step_costs.is_some() {
+            step_game_cost.unwrap_or(step_cost) + self.game_cost_at(parent)
+        } else {
+            new_cost
+        };
+        if !(max_cost >= game_cost) && self.flags & 1 == 0 {
             let c = &mut self.over_length[travel_type as usize];
             *c = c.wrapping_add(1);
             if *c >= 0x41 {
@@ -993,6 +1060,13 @@ impl<W: PathWorld> PathFinderState<W> {
             node.parent = Some(parent);
             node.closed = 0;
             node.cost = new_cost;
+        }
+        if self.step_costs.is_some() {
+            let i = n as usize;
+            if self.game_costs.len() <= i {
+                self.game_costs.resize(i + 1, f32::NAN);
+            }
+            self.game_costs[i] = game_cost;
         }
         let g = self.goal_rect;
         let h = if g.x1 <= x && g.y1 <= z && g.x2 >= x && g.y2 >= z {
@@ -1051,13 +1125,13 @@ impl<W: PathWorld> PathFinderState<W> {
     /// Cells inside the map win over border ones. The nearest to the start rect (first on ties)
     /// gives the end rect: the bounding rect of the lot at that cell (no lot: false), or the cell
     /// itself outside the map.
-    /// Known bug kept (B0401, "eternal commuter"): the edge branches clamp only the axis of the
+    /// Known bug kept ("eternal commuter"): the edge branches clamp only the axis of the
     /// edge they start from. A start on the West edge keeps `min_z = -1`, and a start on the North
     /// edge keeps `min_x = -1`. The search can then reach the (-1,-1) map corner, and a N<->W
     /// neighbor connection can be picked as the nearest destination, so commuters loop forever between
-    /// cities. NAM DLL 1.3.0 clamps the start to (0,0).
+    /// cities.
     /// The world's neighbour commute edges ([`PathWorld::neighbor_commute_edges`]) narrow the bounds: an edge
-    /// row or column the start edge may not end on is left out. Community fix B0401's matrix (a rule value) makes a West or East start search only rows `0..cell_count_z`, and a North or South
+    /// row or column the start edge may not end on is left out. A matrix pairing West with East and North with South makes a West or East start search only rows `0..cell_count_z`, and a North or South
     /// start only columns `0..cell_count_x`. Neighbor connections on an adjacent edge (the four map corners NW, NE,
     /// SW, SE) are then never the nearest destination. Opposite-edge pairs (N<->S, E<->W) stay allowed. With every
     /// edge allowed (the original), the original bounds above apply.
@@ -1072,7 +1146,7 @@ impl<W: PathWorld> PathFinderState<W> {
             let cx = self.cell_count_x;
             let cz = self.cell_count_z;
             let (min_x, min_z, max_x, max_z);
-            // B0401: the neighbour commute edges keep a start off the edges it may not end on.
+            // The neighbour commute edges keep a start off the edges it may not end on.
             if sr.x1 < 0 {
                 (min_x, min_z, max_x, max_z) = narrow_to_edges(edges[0], (0, -1, cx, cz), cx, cz);
                 self.excluded_rect = GridRect { x1: -1, y1: -1, x2: -1, y2: cz };
@@ -1299,12 +1373,12 @@ impl<W: PathWorld> PathFinderState<W> {
     /// 2 (filter): the occupants of the cells around, through the occupant filter (its occupant check):
     /// each hit sets arrived = density and returns true.
     /// Other: false. Map tests are unsigned, rect tests signed.
-    /// Known bug kept (B0401): a cell outside the map, the start rect and the excluded rect takes the
+    /// Known bug kept ("eternal commuter"): a cell outside the map, the start rect and the excluded rect takes the
     /// neighbor-connection branch with no filter for the (-1,-1) corner edge. The three conditions above
     /// are exactly that branch test, so a trip that started on a West or North edge can end on the
-    /// corner's neighbor connection. NAM DLL filters that corner on Windows.
+    /// corner's neighbor connection.
     /// The world's neighbour commute edges ([`PathWorld::neighbor_commute_edges`]) filter the neighbor-connection
-    /// branch ([`commute_edge_blocked`]). Community fix B0401's matrix refuses a North or South edge cell for a trip
+    /// branch ([`commute_edge_blocked`]). A matrix pairing West with East and North with South refuses a North or South edge cell for a trip
     /// that started on the West or East edge, and a West or East edge cell for one that started on the North or
     /// South edge. With every edge allowed (the original), nothing is filtered.
     pub fn at_goal(&mut self, cell_x: i32, cell_z: i32, t: i32, between: bool) -> bool {
@@ -1384,7 +1458,7 @@ impl<W: PathWorld> PathFinderState<W> {
                     }
                     return false;
                 }
-                // B0401: no neighbor-to-neighbor commute between edges the matrix does not pair (the corners).
+                // No neighbor-to-neighbor commute between edges the matrix does not pair (the corners).
                 let edges = self.world.neighbor_commute_edges();
                 if edges != framework::extension::rules::ORIGINAL_NEIGHBOR_COMMUTE_EDGES
                     && commute_edge_blocked(&edges, &self.start_rect, cx, cz, cell_x, cell_z)
@@ -1630,7 +1704,12 @@ impl<W: PathWorld> PathFinderState<W> {
             }
             cur = p;
         }
-        let len = g.cost - pool[cur as usize].cost;
+        // Under a cost transform the trip length is the game's own cost, without the path's price.
+        let len = if self.step_costs.is_some() {
+            self.game_cost_at(goal) - self.game_cost_at(cur)
+        } else {
+            g.cost - pool[cur as usize].cost
+        };
         self.max_trip_length = if len < 0.0 { 0.0 } else { len };
         if self.trip_destination_filter.0 == 0 && self.destination_kind != 3 {
             let (x, z) = (i32::from(g.x), i32::from(g.z));
@@ -2026,13 +2105,12 @@ impl<W: PathWorld> PathFinderState<W> {
     /// Then by the record's flag byte: 2 = the tunnel at the cell, when mode != 1: 1 = the other of types 6 / 0
     /// at this cell on all 4 edges (when the nibble is not 0); 4 (unless `TripSettings` bit 0x10) = the ferry
     /// terminal's links. With `TripSettings` bit 8 at the transfer cell, a type 1 step toward edge `transfer_edge` is taken.
-    /// Known bug kept (B0409, "rail path jumping"): the previous-trip-connection check (word `18 + edge`,
+    /// Known bug kept ("rail path jumping"): the previous-trip-connection check (word `18 + edge`,
     /// the `priorCarConnectionsPerEntrySide` bytes) runs only for the road types 1, 2, 4, using the mask `0x16`.
     /// Train (3), freight train (5), subway (6), lightrail (7) and monorail (8) skip it, so they can change
-    /// level at grade-separated crossings where no real connecting piece exists. NAM DLL 1.4.0
-    /// ("Vertical Path Separation") extends the check to rail on Windows.
+    /// level at grade-separated crossings where no real connecting piece exists.
     /// The travel types checked, and the group of words each reads, are the world's
-    /// [`PathWorld::prior_policy`]: a mod's policy may check rail types too (community fix B0409). The traffic
+    /// [`PathWorld::prior_policy`]: a mod's policy may check rail types too. The traffic
     /// simulator fills the bits for those types (`full_set_path_node_connection`, `remove_bad_elevated_paths`), a
     /// grouped type in its group's own words ([`PathWorld::rail_prior_word`]) so they never mix with the road word
     /// of the same cell.
@@ -2074,7 +2152,10 @@ impl<W: PathWorld> PathFinderState<W> {
                             (w >> ((4 * d.trunc::<u32>()).wrapping_add(pe) & 31)) & 1 != 0
                         };
                         if ok {
-                            let c = network_step_cost(&self.world, self.trace, t, net, nx, nz, &info);
+                            let mut c = network_step_cost(&self.world, self.trace, t, net, nx, nz, &info);
+                            if self.step_costs.is_some() {
+                                c = self.priced_step(c, t, nx, nz);
+                            }
                             self.add_trip_node(nx, nz, e2, t.trunc::<u8>(), c, n, max, false);
                         }
                     } else {
@@ -2100,7 +2181,10 @@ impl<W: PathWorld> PathFinderState<W> {
                 } else {
                     let net2 = K_TRAVEL_MODE_TO_TRANSIT_NETWORK[t2];
                     if let Some(info) = self.world.network_info(net2, nx, nz) {
-                        let c = network_step_cost(&self.world, self.trace, t2, net2, nx, nz, &info);
+                        let mut c = network_step_cost(&self.world, self.trace, t2, net2, nx, nz, &info);
+                        if self.step_costs.is_some() {
+                            c = self.priced_step(c, t2, nx, nz);
+                        }
                         self.add_trip_node(nx, nz, e2, t2.trunc::<u8>(), c, n, self.max_costs[t2], false);
                     }
                 }
@@ -2835,7 +2919,7 @@ mod tests_ctor_values;
 mod tests_find_path_and_route;
 
 #[cfg(test)]
-mod tests_b0401_corners {
+mod tests_commute_corners {
     use super::*;
 
     const CX: i32 = 6;
@@ -2845,8 +2929,8 @@ mod tests_b0401_corners {
     const NORTH: GridRect<i32> = GridRect { x1: 2, y1: -1, x2: 2, y2: -1 };
     const SOUTH: GridRect<i32> = GridRect { x1: 2, y1: CZ, x2: 2, y2: CZ };
 
-    /// The matrix community fix B0401 publishes (west and east starts end west or east, north and south starts end
-    /// north or south). A test fixture only: the engine holds no such constant.
+    /// A matrix a mod may publish (west and east starts end west or east, north and south starts end north or
+    /// south). A test fixture only: the engine holds no such constant.
     const FIXTURE_MATRIX: [u8; 4] = [0b0101, 0b1010, 0b0101, 0b1010];
 
     fn blocked(start: &GridRect<i32>, x: i32, z: i32) -> bool {
@@ -2902,3 +2986,6 @@ mod tests_search_steps;
 
 #[cfg(test)]
 mod tests_find_path_outcomes;
+
+#[cfg(test)]
+mod tests_step_costs;

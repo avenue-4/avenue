@@ -9,18 +9,28 @@ mod batch;
 mod behaviour;
 #[path = "budget.rs"]
 mod budget;
+#[path = "combined_mod.rs"]
+mod combined_mod;
 #[path = "compat_stamp.rs"]
 mod compat_stamp;
 #[path = "dispatch.rs"]
 mod dispatch;
 #[path = "dispatch_paths.rs"]
 mod dispatch_paths;
+#[path = "district_heating.rs"]
+mod district_heating;
 #[path = "domain_hooks.rs"]
 mod domain_hooks;
+#[path = "economy_guests.rs"]
+mod economy_guests;
 #[path = "edge_table.rs"]
 mod edge_table;
 #[path = "founders_fund.rs"]
 mod founders_fund;
+#[path = "grid_pages.rs"]
+mod grid_pages;
+#[path = "interfaces.rs"]
+mod interfaces;
 #[path = "jobs.rs"]
 mod jobs;
 #[path = "live.rs"]
@@ -51,6 +61,10 @@ mod provider_instance;
 mod route_hooks;
 #[path = "route_port.rs"]
 mod route_port;
+#[path = "route_proof.rs"]
+mod route_proof;
+#[path = "ruleset.rs"]
+mod ruleset;
 #[path = "screen.rs"]
 mod screen;
 #[path = "settings_schema.rs"]
@@ -61,6 +75,8 @@ mod sim_access;
 mod site;
 #[path = "site_hooks.rs"]
 mod site_hooks;
+#[path = "slot_call.rs"]
+mod slot_call;
 #[path = "subscribers.rs"]
 mod subscribers;
 #[path = "support.rs"]

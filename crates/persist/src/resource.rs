@@ -67,7 +67,7 @@ impl PersistResourceManager {
         Ok(true)
     }
 
-    /// B0420: [`Self::load_plugin_from_path`] over `paths`, in the order given (later plugins
+    /// [`Self::load_plugin_from_path`] over `paths`, in the order given (later plugins
     /// override earlier ones for the same TGI, as in [`Self::register_archive`]). Returns how
     /// many were registered; stops at the first I/O or parse error of a candidate.
     pub fn load_plugins<P: AsRef<Path>>(&mut self, paths: impl IntoIterator<Item = P>) -> io::Result<usize> {

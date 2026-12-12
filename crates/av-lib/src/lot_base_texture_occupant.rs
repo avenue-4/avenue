@@ -1164,23 +1164,22 @@ impl LotBaseTextureOccupantInterface for LotBaseTextureOccupant {
     }
     /// Sets `out` to false. A spec at the cell gives true. When `out` is given, a spec whose flag byte is 0xff sets it and returns at once.
     ///
-    /// Community fix B0581 (the underground view's 'water bug'): an opaque texture (flag byte 0xff) returns at once
-    /// with `out` left false, so the terrain under it is still drawn: a lot whose overlay texture has no base texture
-    /// no longer leaves a hole after the underground view. A spec with texture id 0 still sets `out` (the hole the
-    /// light rail to subway transition needs), and any other spec lets the search go on. The same coverage applies
-    /// when the `opaque_overlay_marks_covered` rule is off (a mod's choice through the rule values).
+    /// With the `opaque_overlay_marks_covered` rule off (a mod's choice through the rule values), an opaque texture
+    /// (flag byte 0xff) returns at once with `out` left false, so the terrain under it is still drawn: a lot whose
+    /// overlay texture has no base texture leaves no hole after the underground view. A spec with texture id 0 then
+    /// sets `out` (the hole the light rail to subway transition needs), and any other spec lets the search go on.
     fn is_cell_covered(&self, x: i32, z: i32, mut covered_out: Option<&mut bool>) -> bool {
         if let Some(o) = covered_out.as_deref_mut() {
             *o = false;
         }
-        let fix_b0581 = !framework::extension::rules::with_current(|r| r.opaque_overlay_marks_covered);
+        let opaque_leaves_uncovered = !framework::extension::rules::with_current(|r| r.opaque_overlay_marks_covered);
         let mut found = false;
         let cells = self.cells();
         for (s, c) in self.specs.borrow().iter().zip(cells) {
             if i32::from(c.0) == x && i32::from(c.1) == z {
                 found = true;
                 let Some(o) = covered_out.as_deref_mut() else { continue };
-                if fix_b0581 {
+                if opaque_leaves_uncovered {
                     if s.texture_id == 0 {
                         *o = true;
                         return true;

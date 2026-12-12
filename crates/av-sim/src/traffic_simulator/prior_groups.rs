@@ -73,13 +73,14 @@ impl PriorPolicy {
         rebuild_sources: 0,
     };
 
-    /// The old contract: a mod that publishes only the checked mask `mask` gets the grouping the engine applied
-    /// before the group table existed. Each checked type of the rail modes of
+    /// Legacy-guest compatibility only: a guest built against the older API publishes only the checked mask `mask`
+    /// and gets the grouping the engine applied before the group table existed. Kept isolated here until those
+    /// guests publish `PathPriorGroups`; new guests must publish the table. Each checked type of the rail modes of
     /// [`K_TRAVEL_MODE_TO_TRANSIT_NETWORK`] gets its mode's group: train 3 and freight train 5 (mode 2) group 0,
     /// light rail 7 (mode 4) group 1, monorail 8 (mode 5) group 2; the lowest travel type of each mode is its
-    /// rebuild source. The subway (6, mode 3) is left out and keeps reading the record's words: that is NAM 1.4.0's
-    /// choice, not something the transport data says, which is why the mapping is this fixed table and lives only
-    /// here. Mods should publish the table instead.
+    /// rebuild source. The subway (6, mode 3) is left out and keeps reading the record's words: that is the old
+    /// contract's choice, not something the transport data says, which is why the mapping is this fixed table and
+    /// lives only here.
     #[must_use]
     pub fn from_legacy_mask(mask: u64) -> PriorPolicy {
         const LEGACY_GROUPS: [(usize, u8, bool); 4] = [(3, 0, true), (5, 0, false), (7, 1, true), (8, 2, true)];

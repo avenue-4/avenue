@@ -26,24 +26,57 @@ use semver::{Version, VersionReq};
 use crate::choices::Choices;
 use crate::error::ManifestError;
 use crate::id::ModId;
-use crate::manifest::Manifest;
+use crate::manifest::{Dependency, InterfaceRole, Manifest};
 
 /// Why an enabled mod does not load. `BadPin`: a setting pinned in `[dependencies.<dep>] settings` does not fit the
 /// dependency's manifest. `PinConflict`: the mod pins a setting of `dep` to another value than `with`, a mod earlier
 /// in the load order, does. `DeterministicSkip`: the game runs deterministically (a replay, a scenario) and the
-/// manifest says `[runtime] deterministic = "skip"`.
+/// manifest says `[runtime] deterministic = "skip"`. `MissingInterface`: a `uses` row of `[[interfaces]]` that is not
+/// optional, and no dependency that loads provides `interface@major`. `InterfaceAmbiguous`: two or more loading
+/// dependencies provide the interface a `uses` row names, so which one it talks to would be a guess (host-only, never
+/// on the wire).
 #[derive(Debug, Clone, PartialEq)]
 pub enum SkipReason {
     NotAvailable,
-    MissingDependency { dep: ModId, required: VersionReq },
-    DependencyVersion { dep: ModId, required: VersionReq, found: Version },
-    DependencyNotEnabled { dep: ModId },
-    DependencySkipped { dep: ModId },
-    Conflict { with: ModId },
-    Cycle { members: Vec<ModId> },
+    MissingDependency {
+        dep: ModId,
+        required: VersionReq,
+    },
+    DependencyVersion {
+        dep: ModId,
+        required: VersionReq,
+        found: Version,
+    },
+    DependencyNotEnabled {
+        dep: ModId,
+    },
+    DependencySkipped {
+        dep: ModId,
+    },
+    Conflict {
+        with: ModId,
+    },
+    Cycle {
+        members: Vec<ModId>,
+    },
+    /// A manifest error found when the mods are ordered: a pin the dependency's manifest does not allow, or a `uses`
+    /// row whose `optional` differs from the dependency that provides it.
     BadPin(ManifestError),
-    PinConflict { dep: ModId, key: String, with: ModId },
+    PinConflict {
+        dep: ModId,
+        key: String,
+        with: ModId,
+    },
     DeterministicSkip,
+    MissingInterface {
+        interface: String,
+        major: u16,
+    },
+    InterfaceAmbiguous {
+        interface: String,
+        major: u16,
+        providers: Vec<ModId>,
+    },
 }
 
 impl fmt::Display for SkipReason {
@@ -68,6 +101,17 @@ impl fmt::Display for SkipReason {
                 write!(f, "pins {dep}'s setting {key} to another value than {with} does")
             }
             SkipReason::DeterministicSkip => write!(f, "left out of deterministic runs, as its manifest asks"),
+            SkipReason::MissingInterface { interface, major } => {
+                write!(f, "uses the interface {interface}@{major}, which no dependency that loads provides")
+            }
+            SkipReason::InterfaceAmbiguous { interface, major, providers } => {
+                let names: Vec<&str> = providers.iter().map(ModId::as_str).collect();
+                write!(
+                    f,
+                    "uses the interface {interface}@{major}, which several dependencies provide: {}",
+                    names.join(", ")
+                )
+            }
         }
     }
 }
@@ -134,7 +178,9 @@ pub fn resolve<'a>(available: impl IntoIterator<Item = &'a Manifest>, choices: &
     }
     // Each round either finishes or skips at least one mod, so this ends.
     loop {
-        if let Some((id, reason)) = first_dependency_problem(&active, &by_id, choices, &plan.skipped) {
+        let problem = first_dependency_problem(&active, &by_id, choices, &plan.skipped)
+            .or_else(|| first_interface_problem(&active, &by_id));
+        if let Some((id, reason)) = problem {
             active.remove(id.as_str());
             plan.skipped.insert(id, reason);
             continue;
@@ -209,6 +255,45 @@ fn first_dependency_problem(
                     }
                     Ok(_) if skipped.contains_key(&dep.id) => SkipReason::DependencySkipped { dep: dep.id.clone() },
                     Ok(_) => continue,
+                },
+            };
+            return Some((manifest.id.clone(), reason));
+        }
+    }
+    None
+}
+
+/// The first active mod with a `uses` row of `[[interfaces]]` that does not resolve, with its reason. A row resolves
+/// to the one direct dependency that is loading (still active) and provides `name@major`. Two or more such
+/// dependencies are ambiguous. None skips the mod, unless the row is optional. A provider dependency whose `optional`
+/// flag differs from the row's is a manifest error of the user. Runs after [`first_dependency_problem`] found
+/// nothing, so a required dependency is active here.
+fn first_interface_problem(active: &BTreeSet<&str>, by_id: &BTreeMap<&str, &Manifest>) -> Option<(ModId, SkipReason)> {
+    for id in active {
+        let manifest = by_id[id];
+        for used in &manifest.interfaces {
+            let InterfaceRole::Uses { optional } = used.role else { continue };
+            let providers: Vec<&Dependency> = manifest
+                .dependencies
+                .iter()
+                .filter(|dep| active.contains(dep.id.as_str()))
+                .filter(|dep| {
+                    by_id[dep.id.as_str()].interfaces.iter().any(|row| row.provides() && row.is(&used.name, used.major))
+                })
+                .collect();
+            let reason = match providers.as_slice() {
+                [] if optional => continue,
+                [] => SkipReason::MissingInterface { interface: used.name.clone(), major: used.major },
+                [provider] if provider.optional == optional => continue,
+                [provider] => SkipReason::BadPin(ManifestError::InvalidRequirement {
+                    field: "interfaces.optional".to_owned(),
+                    value: used.to_string(),
+                    message: format!("must match the optional flag of the dependency {} that provides it", provider.id),
+                }),
+                several => SkipReason::InterfaceAmbiguous {
+                    interface: used.name.clone(),
+                    major: used.major,
+                    providers: several.iter().map(|dep| dep.id.clone()).collect(),
                 },
             };
             return Some((manifest.id.clone(), reason));
@@ -619,6 +704,95 @@ mod tests {
         assert!(plan.order.is_empty() && plan.pins.is_empty());
         assert!(matches!(reason(&plan, "a"), Some(SkipReason::Cycle { .. })));
         assert!(matches!(reason(&plan, "fixes"), Some(SkipReason::Cycle { .. })));
+    }
+
+    /// A mod at API 1.3 (where `[[interfaces]]` is read) with `extra` in its manifest.
+    fn m13(id: &str, extra: &str) -> Manifest {
+        let text =
+            format!("id = \"{id}\"\nname = \"{id}\"\nversion = \"1.2.0\"\napi = \"1.3\"\nkind = \"content\"\n{extra}");
+        Manifest::parse(&text).unwrap_or_else(|e| panic!("{id}: {e}"))
+    }
+
+    /// Behaviour: a mod whose required `uses` row names an interface its loading dependency does not provide (no
+    /// such row, or another major) is skipped, naming the interface; the dependency still loads.
+    /// Why: 6.3a: a used interface is resolved at load on top of the dependency resolution; a user that would talk to
+    /// nobody must not run as if it did.
+    #[test]
+    fn a_used_interface_without_a_provider_skips_the_user() {
+        let lib = m13("lib", "[[interfaces]]\nprovides = \"transit.fares@2\"");
+        let user = m13("user", "[dependencies]\nlib = \"1\"\n[[interfaces]]\nuses = \"transit.fares@1\"");
+        let plan = resolve(&[lib, user], &on(&["lib", "user"]));
+        assert_eq!(order(&plan), ["lib"]);
+        let missing = SkipReason::MissingInterface { interface: "transit.fares".to_owned(), major: 1 };
+        assert_eq!(reason(&plan, "user"), Some(&missing));
+        assert_eq!(missing.to_string(), "uses the interface transit.fares@1, which no dependency that loads provides");
+
+        let lib = m13("lib", "[[interfaces]]\nprovides = \"transit.fares@1\"");
+        let user = m13("user", "[dependencies]\nlib = \"1\"\n[[interfaces]]\nuses = \"transit.fares@1\"");
+        let plan = resolve(&[lib, user], &on(&["lib", "user"]));
+        assert_eq!(order(&plan), ["lib", "user"], "the provider goes first and the user loads");
+    }
+
+    /// Behaviour: an optional `uses` row (on an optional dependency) loads the mod without the provider: the
+    /// provider off, or on but not providing it. A required one with the provider off names the dependency.
+    /// Why: 6.3a: `optional` mirrors the dependency's flag; an optional extension must not need what it extends.
+    #[test]
+    fn an_optional_use_loads_without_the_provider() {
+        let user_text = "[dependencies.lib]\nversion = \"1\"\noptional = true\n[[interfaces]]\nuses = \"transit.fares@1\"\noptional = true";
+        let lib = m13("lib", "[[interfaces]]\nprovides = \"transit.fares@1\"");
+        let plan = resolve(&[lib.clone(), m13("user", user_text)], &on(&["user"]));
+        assert_eq!(order(&plan), ["user"]);
+        let bare = m13("lib", "");
+        let plan = resolve(&[bare, m13("user", user_text)], &on(&["lib", "user"]));
+        assert_eq!(order(&plan), ["lib", "user"]);
+        let required = m13("user", "[dependencies]\nlib = \"1\"\n[[interfaces]]\nuses = \"transit.fares@1\"");
+        let plan = resolve(&[lib, required], &on(&["user"]));
+        assert_eq!(reason(&plan, "user"), Some(&SkipReason::DependencyNotEnabled { dep: ModId::new("lib").unwrap() }));
+    }
+
+    /// Behaviour: two loading dependencies that both provide the interface a `uses` row names skip the user, naming
+    /// both; the providers load.
+    /// Why: 6.3a: which provider a user talks to is never a guess of the host.
+    #[test]
+    fn ambiguous_providers_are_refused() {
+        let provides = "[[interfaces]]\nprovides = \"transit.fares@1\"";
+        let user = m13("user", "[dependencies]\na = \"1\"\nb = \"1\"\n[[interfaces]]\nuses = \"transit.fares@1\"");
+        let plan = resolve(&[m13("a", provides), m13("b", provides), user], &on(&["a", "b", "user"]));
+        assert_eq!(order(&plan), ["a", "b"]);
+        let providers = vec![ModId::new("a").unwrap(), ModId::new("b").unwrap()];
+        let ambiguous = SkipReason::InterfaceAmbiguous { interface: "transit.fares".to_owned(), major: 1, providers };
+        assert_eq!(reason(&plan, "user"), Some(&ambiguous));
+    }
+
+    /// Behaviour: a required `uses` row whose provider dependency is optional does not load: the flags must match.
+    /// Why: 6.3a: `optional` on the row mirrors the dependency's flag, so the two can never disagree silently.
+    #[test]
+    fn a_use_whose_flag_differs_from_its_dependency_is_a_manifest_error() {
+        let lib = m13("lib", "[[interfaces]]\nprovides = \"transit.fares@1\"");
+        let user = m13(
+            "user",
+            "[dependencies]\nother = \"1\"\n[dependencies.lib]\nversion = \"1\"\noptional = true\n[[interfaces]]\nuses = \"transit.fares@1\"",
+        );
+        let plan = resolve(&[lib, m13("other", ""), user], &on(&["lib", "other", "user"]));
+        assert_eq!(order(&plan), ["lib", "other"]);
+        assert!(matches!(reason(&plan, "user"), Some(SkipReason::BadPin(_))), "{plan:?}");
+    }
+
+    /// Behaviour: two mods that each provide what the other uses, each depending on the other, form a cycle: both
+    /// are skipped and the cycle is named (a `uses` row always rides on a dependency edge).
+    /// Why: 6.3a: interfaces add no ordering of their own, so the existing cycle refusal covers them.
+    #[test]
+    fn a_provides_uses_cycle_is_named() {
+        let a =
+            m13("a", "[dependencies]\nb = \"1\"\n[[interfaces]]\nprovides = \"x@1\"\n[[interfaces]]\nuses = \"y@1\"");
+        let b =
+            m13("b", "[dependencies]\na = \"1\"\n[[interfaces]]\nprovides = \"y@1\"\n[[interfaces]]\nuses = \"x@1\"");
+        let plan = resolve(&[a, b], &on(&["a", "b"]));
+        assert!(plan.order.is_empty());
+        let members = vec![ModId::new("a").unwrap(), ModId::new("b").unwrap()];
+        assert_eq!(reason(&plan, "a"), Some(&SkipReason::Cycle { members: members.clone() }));
+        assert_eq!(reason(&plan, "b"), Some(&SkipReason::Cycle { members }));
+        assert_eq!(reason(&plan, "a").map(ToString::to_string).as_deref(), Some("load-order cycle: a -> b"));
     }
 
     /// Behaviour: enabling a mod brings on its dependencies, and theirs, that are installed in a version it accepts; a

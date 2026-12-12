@@ -1,5 +1,6 @@
 //! Decoding of what a guest declares while it registers.
 
+use avenue_mod_api::provider::guest::{ROUTES_MAJOR, ROUTES_SLOT};
 use avenue_mod_api::provider::schema::{COLUMNS_V1, PROVIDER_CONTRACT, ProviderDecl};
 use avenue_mod_api::registrar::ObjectHandlerSpec;
 use avenue_mod_api::{DecisionSet, Hook, JobKind, Wire, object_events};
@@ -23,6 +24,8 @@ pub(super) enum Declaration {
     Provider,
     /// API 1.3: an object handler: an `ObjectHandlerSpec`.
     ObjectHandler,
+    /// API 1.3: a versioned interface the mod takes messages on: its name and major, `(String, u16)`.
+    InterfaceHandler,
 }
 
 impl Declaration {
@@ -36,6 +39,7 @@ impl Declaration {
             5 => Some(Declaration::Decide),
             6 => Some(Declaration::Provider),
             7 => Some(Declaration::ObjectHandler),
+            8 => Some(Declaration::InterfaceHandler),
             _ => None,
         }
     }
@@ -60,6 +64,7 @@ pub(super) fn declare(registration: &mut Registration, what: u32, payload: &[u8]
         Declaration::System => registration.systems.len(),
         Declaration::Provider => registration.providers.len(),
         Declaration::ObjectHandler => registration.object_handlers.len(),
+        Declaration::InterfaceHandler => registration.interface_handlers.len(),
         // Sets, not lists: a repeat adds nothing, so there is nothing to cap.
         Declaration::Immediate | Declaration::Decide => 0,
     };
@@ -101,6 +106,16 @@ pub(super) fn declare(registration: &mut Registration, what: u32, payload: &[u8]
             }
             registration.add_object_handler(spec);
         }
+        Declaration::InterfaceHandler => {
+            let (interface, major) = read::<(String, u16)>(&mut input)?;
+            let name_ok = !interface.is_empty()
+                && interface.len() <= MAX_TEXT_BYTES
+                && interface.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'_' | b'.'));
+            if !name_ok {
+                return Err(format!("{interface:?} is not an interface name"));
+            }
+            registration.add_interface_handler(interface, major);
+        }
     }
     if input.is_empty() { Ok(()) } else { Err("a declaration has bytes left over".to_owned()) }
 }
@@ -116,8 +131,18 @@ fn check_provider(registration: &Registration, decl: &ProviderDecl) -> Result<()
             decl.contract
         ));
     }
-    if decl.columns == 0 || decl.columns & !COLUMNS_V1 != 0 {
-        return Err(format!("the provider for {target} reads columns {:#x}, outside {COLUMNS_V1:#x}", decl.columns));
+    if reads_route_projection(&decl.slot, decl.major) {
+        if decl.columns == 0 || decl.columns & !COLUMNS_V1 != 0 {
+            return Err(format!(
+                "the provider for {target} reads columns {:#x}, outside {COLUMNS_V1:#x}",
+                decl.columns
+            ));
+        }
+    } else if decl.columns != 0 {
+        return Err(format!(
+            "the provider for {target} reads columns {:#x}, but its slot has no projection",
+            decl.columns
+        ));
     }
     let needed = u64::from(decl.workspace_bytes);
     let available = u64::try_from(MEMORY_LIMIT).unwrap_or(u64::MAX);
@@ -131,6 +156,15 @@ fn check_provider(registration: &Registration, decl: &ProviderDecl) -> Result<()
         return Err(format!("the provider for {target} is declared twice"));
     }
     Ok(())
+}
+
+/// The slots whose provider reads the route projection, so selects its columns. Every other slot is light: its
+/// provider is called with typed facts and reads no projection.
+const PROJECTION_SLOTS: [(&str, u16); 1] = [(ROUTES_SLOT, ROUTES_MAJOR)];
+
+/// Whether the provider of `slot@major` reads the route projection.
+fn reads_route_projection(slot: &str, major: u16) -> bool {
+    PROJECTION_SLOTS.iter().any(|&(name, projected)| name == slot && projected == major)
 }
 
 fn read<T: Wire>(input: &mut &[u8]) -> Result<T, String> {
@@ -344,11 +378,67 @@ mod tests {
         assert!(why.as_ref().is_err_and(|why| why.contains("67108865") && why.contains("67108864")), "{why:?}");
     }
 
+    /// A registration that already declared the system `housing` replacing `economy.demand@1`.
+    fn claiming_demand() -> Registration {
+        let mut registration = Registration::default();
+        let mut system = Vec::new();
+        "housing".to_owned().encode(&mut system);
+        "economy.demand@1".to_owned().encode(&mut system);
+        assert_eq!(declare(&mut registration, 3, &system), Ok(()));
+        registration
+    }
+
+    /// Behaviour: the provider of a light slot (`economy.demand@1`, which reads no route projection) registers with
+    /// no columns, as the SDK's `economy_decl` truthfully says; naming columns there is refused. The route slot,
+    /// which reads the projection, still needs at least one v1 column.
+    /// Why: the columns select route projection data; the rule is a property of the slot, so an economy guest is not
+    /// refused for a projection it never reads, and a light provider cannot claim projection columns.
+    #[test]
+    fn the_columns_rule_applies_only_to_a_slot_that_reads_the_route_projection() {
+        use avenue_mod_api::provider::economy::economy_decl;
+        use avenue_mod_api::provider::schema::ProviderDecl;
+        let light = economy_decl();
+        assert_eq!(light.columns, 0);
+        let mut registration = claiming_demand();
+        assert_eq!(declare(&mut registration, 6, &avenue_mod_api::wire::to_bytes(&light)), Ok(()));
+        assert_eq!(registration.providers, std::slice::from_ref(&light));
+
+        let with_columns = ProviderDecl { columns: 0b1, ..light };
+        let mut registration = claiming_demand();
+        let why = declare(&mut registration, 6, &avenue_mod_api::wire::to_bytes(&with_columns));
+        assert!(why.as_ref().is_err_and(|why| why.contains("economy.demand@1")), "{why:?}");
+        assert!(registration.providers.is_empty());
+
+        let route_without = ProviderDecl { columns: 0, ..router_decl() };
+        let mut registration = claiming_routes();
+        assert!(declare(&mut registration, 6, &avenue_mod_api::wire::to_bytes(&route_without)).is_err());
+        assert!(registration.providers.is_empty());
+    }
+
     fn refused_workspace(
         decl: &avenue_mod_api::provider::schema::ProviderDecl,
     ) -> avenue_mod_api::provider::schema::ProviderDecl {
         let workspace_bytes = u32::try_from(crate::runtime::limits::MEMORY_LIMIT + 1).expect("fits");
         avenue_mod_api::provider::schema::ProviderDecl { workspace_bytes, ..decl.clone() }
+    }
+
+    /// Behaviour: declaration 8, as the SDK encodes it (`(String, u16)`), keeps the interface once and subscribes the
+    /// mod to `InterfaceMessages`; a name outside slot syntax is refused and stores nothing.
+    /// Why: the host delivers interface messages only for the interfaces a mod opted in to.
+    #[test]
+    fn interface_handler_declaration_subscribes_and_keeps_the_interface() {
+        let payload = avenue_mod_api::wire::to_bytes(&("transit.fares".to_owned(), 1u16));
+        let mut registration = Registration::default();
+        assert_eq!(declare(&mut registration, 8, &payload), Ok(()));
+        assert_eq!(declare(&mut registration, 8, &payload), Ok(()), "a repeat adds nothing");
+        assert_eq!(registration.interface_handlers, [("transit.fares".to_owned(), 1)]);
+        assert!(registration.subscribed.contains(Hook::InterfaceMessages));
+        let bad = avenue_mod_api::wire::to_bytes(&("Transit".to_owned(), 1u16));
+        let mut registration = Registration::default();
+        assert!(declare(&mut registration, 8, &bad).is_err());
+        assert!(
+            registration.interface_handlers.is_empty() && !registration.subscribed.contains(Hook::InterfaceMessages)
+        );
     }
 
     /// Behaviour: declaration 7, as the SDK encodes it, stores the object handler and subscribes the mod to

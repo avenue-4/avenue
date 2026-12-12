@@ -332,6 +332,7 @@ fn a_launch_reads_the_cache_from_the_engine_folder_and_turns_off_the_profiles_mo
         ui_theme: "classic".into(),
         ui_theme_dir: None,
         win32_parity: false,
+        mods_profile: Default::default(),
     };
     let profile_dir = paths.settings_dir(&profile);
     assert_ne!(profile_dir, paths.engine_settings_dir);

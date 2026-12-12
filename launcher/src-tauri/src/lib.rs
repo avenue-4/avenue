@@ -14,6 +14,7 @@ pub mod instance;
 pub mod launch;
 pub mod logs;
 pub mod mods;
+pub mod mods_profile;
 pub mod native_build;
 pub mod registry;
 #[cfg(test)]
@@ -36,8 +37,9 @@ use config::{LauncherConfig, Paths, Resolution, WhilePlaying};
 use error_reports::{ConsentKind, ConsentState, GrantedConsent};
 use launch::{GameState, Runner, UpdateKind};
 use mods::{JsonValues, ModList};
+use mods_profile::ModsProfile;
 use native_build::job::Emit;
-use native_build::toolchain::{SystemProbe, Toolchain, ToolchainProgress, ToolchainStatus};
+use native_build::toolchain::{Probe, SystemProbe, Toolchain, ToolchainProgress, ToolchainStatus};
 use native_build::verify::{KeyRing, SourceListing, Trust};
 use native_build::{BuildEvent, BuildTicket, NativeBuilds};
 
@@ -112,7 +114,9 @@ fn current_list(
     }
     let list = mods::list(repo.as_deref(), &paths.mods_dir, &settings, p.mods_enabled)
         .with_legacy_plugins(config::plugins_dir(cfg.real_user_dir).as_deref());
-    Ok((with_native_builds(list, native), settings))
+    // A WASM-only profile reads no build: its native mods are incompatible, not waiting for one.
+    let list = if p.mods_profile.builds_native() { with_native_builds(list, native) } else { list };
+    Ok((list.with_mods_profile(p.mods_profile), settings))
 }
 
 fn ensure_profile_mods(cfg: &LauncherConfig, profile: Option<&str>) -> Result<(), String> {
@@ -709,6 +713,33 @@ fn start_source_build(
     host.builds.start_build(req, toolchain, emit).map_err(|e| e.message)
 }
 
+/// The mods profile of the active profile: the native build commands follow it.
+fn active_mods_profile(state: &State<'_, AppState>) -> ModsProfile {
+    cfg(state).active().mods_profile
+}
+
+/// The compiler and linker found through `probe`, unless `profile` never builds native code: then nothing is
+/// looked for and the window is told why.
+fn toolchain_status_under(profile: ModsProfile, data: &Path, probe: &dyn Probe) -> Result<ToolchainStatus, String> {
+    profile.allow_native_work("Looking for a Rust compiler")?;
+    Ok(ToolchainStatus::of(&native_build::toolchain::detect(data, probe), probe))
+}
+
+/// [`start_source_build`] with the compiler found through `probe`, unless `profile` never builds native code: then
+/// no compiler is looked for, nothing is built and the staged source keeps its token.
+fn build_under(
+    profile: ModsProfile,
+    host: &NativeHost,
+    token: &str,
+    probe: &dyn Probe,
+    target: &mods::NativeTarget,
+    emit: Emit,
+) -> Result<BuildTicket, String> {
+    profile.allow_native_work("Building native code")?;
+    let toolchain = native_build::toolchain::detect(&host.data, probe).ok();
+    start_source_build(host, token, toolchain, target, emit)
+}
+
 /// The end of the log of a build, by its id or its cache digest; a build without a log has an empty one.
 fn read_build_log(host: &NativeHost, build_id: Option<u64>, digest: Option<String>) -> Result<String, String> {
     let read = match (build_id, digest) {
@@ -749,8 +780,9 @@ fn toolchain_status(data: &Path) -> ToolchainStatus {
 /// The Rust compiler and system linker native mods are built with.
 #[tauri::command]
 async fn native_toolchain_status(state: State<'_, AppState>) -> Result<ToolchainStatus, String> {
+    let profile = active_mods_profile(&state);
     let host = native_host(&state)?;
-    blocking(move || Ok(toolchain_status(&host.data))).await
+    blocking(move || toolchain_status_under(profile, &host.data, &SystemProbe::default())).await
 }
 
 /// Holds the "a managed install runs" flag for one install.
@@ -767,6 +799,7 @@ impl Drop for ToolchainClaim<'_> {
 /// out as `avenue://toolchain`. The system linker is never installed (it is the platform's own).
 #[tauri::command]
 async fn install_managed_toolchain(app: AppHandle, state: State<'_, AppState>) -> Result<ToolchainStatus, String> {
+    active_mods_profile(&state).allow_native_work("Installing Rust")?;
     let host = native_host(&state)?;
     if state.installing_toolchain.swap(true, Ordering::SeqCst) {
         return Err("Rust is already being installed".into());
@@ -813,6 +846,7 @@ async fn inspect_native_source(
     id: String,
     version: String,
 ) -> Result<NativeSourceInspection, String> {
+    active_mods_profile(&state).allow_native_work("Preparing a native build")?;
     let host = native_host(&state)?;
     let base = registry::registry_url()?;
     let listing = registry::fetch_source_listing(&base, &id, &version).await?;
@@ -824,13 +858,13 @@ async fn inspect_native_source(
 /// cached build is `cached`, otherwise the build's progress arrives as `avenue://native-build`.
 #[tauri::command]
 async fn start_native_build(app: AppHandle, state: State<'_, AppState>, token: String) -> Result<BuildTicket, String> {
+    let profile = active_mods_profile(&state);
     let host = native_host(&state)?;
     blocking(move || {
-        let toolchain = native_build::toolchain::detect(&host.data, &SystemProbe::default()).ok();
         let emit: Emit = Arc::new(move |e: BuildEvent| {
             let _ = app.emit(native_build::BUILD_EVENT, &e);
         });
-        start_source_build(&host, &token, toolchain, &mods::NativeTarget::current(), emit)
+        build_under(profile, &host, &token, &SystemProbe::default(), &mods::NativeTarget::current(), emit)
     })
     .await
 }
@@ -2195,6 +2229,100 @@ mod native_command_tests {
         assert!(read_build_log(&h.host, Some(99), None).is_err());
         assert!(read_build_log(&h.host, None, Some("../../etc/passwd".into())).is_err());
         assert_eq!(read_build_log(&h.host, None, Some("ab".repeat(32))), Ok(String::new()));
+    }
+
+    /// Counts every question detection asks of the system; it has no compiler, no home and no linker.
+    #[derive(Default)]
+    struct CountingProbe(std::sync::atomic::AtomicU32);
+
+    impl CountingProbe {
+        fn asked(&self) -> u32 {
+            self.0.load(Ordering::SeqCst)
+        }
+        fn ask(&self) {
+            self.0.fetch_add(1, Ordering::SeqCst);
+        }
+    }
+
+    impl Probe for CountingProbe {
+        fn run(
+            &self,
+            _program: &Path,
+            _args: &[&str],
+            _env: &[(std::ffi::OsString, std::ffi::OsString)],
+        ) -> std::io::Result<std::process::Output> {
+            self.ask();
+            Err(std::io::Error::new(std::io::ErrorKind::NotFound, "no such program"))
+        }
+        fn home_dir(&self) -> Option<PathBuf> {
+            self.ask();
+            None
+        }
+        fn find_on_path(&self, _name: &str) -> Option<PathBuf> {
+            self.ask();
+            None
+        }
+        fn linker(&self, _host: &str) -> native_build::toolchain::LinkerStatus {
+            self.ask();
+            native_build::toolchain::LinkerStatus::MissingCc
+        }
+    }
+
+    /// Behaviour: under WASM-only, asking for the compiler's status or starting the build of an inspected source
+    /// is refused with a message naming WASM-only: the system is never asked about a compiler (0 probes), cargo is
+    /// never started (0 spawns), no build event is sent and the token is not spent. The same token under
+    /// compatibility goes on as before: the compiler is looked for and its absence is the toolchain failure.
+    /// Why: a WASM-only profile must never run or prompt for a compiler, while the compatibility profile keeps
+    /// building native mods exactly as before.
+    #[test]
+    fn wasm_only_never_looks_for_a_compiler_nor_builds() {
+        let (bytes, listing, keys) = signed_source();
+        let h = Host::new(keys);
+        let shown = inspect_source(&h.host, listing, &bytes, &target()).unwrap();
+        let probe = CountingProbe::default();
+
+        let err = toolchain_status_under(ModsProfile::WasmOnly, &h.host.data, &probe).unwrap_err();
+        assert!(err.contains("WASM"), "{err}");
+        let (emit, seen) = sink();
+        let err = build_under(ModsProfile::WasmOnly, &h.host, &shown.token, &probe, &target(), emit).unwrap_err();
+        assert!(err.contains("WASM") && err.contains("compatibility"), "{err}");
+        assert_eq!(probe.asked(), 0, "no compiler was looked for");
+        assert_eq!(h.host.builds.spawn_count(), 0, "cargo never started");
+        assert!(seen.lock().unwrap().is_empty(), "no build began");
+
+        let status = toolchain_status_under(ModsProfile::Compatibility, &h.host.data, &probe).unwrap();
+        assert!(status.source.is_none(), "no compiler here: {status:?}");
+        assert!(probe.asked() > 0, "compatibility looks for the compiler");
+        let (emit, seen) = sink();
+        let err = build_under(ModsProfile::Compatibility, &h.host, &shown.token, &probe, &target(), emit).unwrap_err();
+        assert!(err.contains("Rust compiler"), "the token was kept for it: {err}");
+        assert_eq!(seen.lock().unwrap().first().map(|e| e.progress.clone()), Some(Progress::Verifying));
+    }
+
+    /// Behaviour: the commands that download a native source or install Rust ask the active profile's mods profile
+    /// first, before any download; the status and build commands go through the gated `toolchain_status_under`
+    /// and `build_under`, never through the compiler detection directly.
+    /// Why: under WASM-only nothing may be downloaded, installed or probed for native code.
+    #[test]
+    fn every_native_command_asks_the_mods_profile_first() {
+        let src = include_str!("lib.rs");
+        let body = |name: &str| {
+            let at = src.find(&format!("async fn {name}(")).unwrap_or_else(|| panic!("{name}"));
+            let body = &src[at..];
+            body[..body.find("\n}\n").unwrap()].to_owned()
+        };
+        for name in ["install_managed_toolchain", "inspect_native_source"] {
+            let b = body(name);
+            let gate = b.find("allow_native_work(").unwrap_or_else(|| panic!("{name} is not gated"));
+            for first in ["native_host(", "fetch", "download"] {
+                assert!(b.find(first).is_none_or(|at| gate < at), "{name}: {first} before the gate");
+            }
+        }
+        assert!(body("native_toolchain_status").contains("toolchain_status_under("));
+        assert!(body("start_native_build").contains("build_under("));
+        for name in ["native_toolchain_status", "start_native_build"] {
+            assert!(!body(name).contains("toolchain::detect("), "{name} probes outside the gate");
+        }
     }
 
     /// Behaviour: the six native build commands and the two cache commands are registered, and every one of them

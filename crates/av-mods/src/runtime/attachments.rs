@@ -26,6 +26,9 @@ pub const RECORD_VERSION: u16 = 1;
 pub const COMPAT_STAMP_NAME: &str = "avenue.compat";
 /// The version of the compatibility stamp's layout.
 pub const COMPAT_STAMP_VERSION: u16 = 1;
+/// The version of the stamp's layout that also names the ruleset the city was saved under: the entries of version 1,
+/// then the ruleset. A stamp with no ruleset is written as version 1, byte for byte as before rulesets.
+pub const COMPAT_STAMP_RULESET_VERSION: u16 = 2;
 /// The longest id, version or reason the stamp accepts when read; a damaged save must not decide what is allocated.
 const COMPAT_TEXT_MAX: usize = 1024;
 /// The widest city of the original game, in cells along one axis; a city within it on both axes has the original's
@@ -58,21 +61,66 @@ fn clip(text: &str) -> &str {
     &text[..end]
 }
 
+/// The ruleset a city was saved under (`[ruleset]` of a running package), as the save's compatibility stamp names it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SavedRuleset {
+    /// The ruleset's id.
+    pub id: String,
+    /// The ruleset's version; the city opens under this version of the ruleset or a later one.
+    pub version: u32,
+    /// The id of the package that brought it.
+    pub package: String,
+}
+
+impl SavedRuleset {
+    /// Why the city saved under this ruleset cannot open while `running` is the session's ruleset (package and
+    /// ruleset), or `None` when it can: the same ruleset id at this version or a later one.
+    #[must_use]
+    pub fn refusal(&self, running: Option<(&ModId, &crate::manifest::Ruleset)>) -> Option<String> {
+        if running.is_some_and(|(_, ruleset)| ruleset.id == self.id && ruleset.version >= self.version) {
+            return None;
+        }
+        let SavedRuleset { id, version, package } = self;
+        let now = match running {
+            Some((owner, ruleset)) => {
+                format!(" The ruleset running now is '{}' version {} from '{owner}'.", ruleset.id, ruleset.version)
+            }
+            None => String::new(),
+        };
+        Some(format!(
+            "This city was saved under the ruleset '{id}' version {version} from mod '{package}'. Enable '{package}' \
+             (ruleset version {version} or later) before opening this city.{now}"
+        ))
+    }
+}
+
 /// The stamp's bytes: a `u16` version, a `u16` count, then each entry's id, version and reason as length-prefixed
 /// UTF-8, sorted by mod id (one entry per id) so the same set always gives the same bytes. Empty for no entries.
 #[must_use]
 pub fn encode_compat_stamp(entries: &[CompatEntry]) -> Vec<u8> {
+    encode_compat_descriptor(entries, None)
+}
+
+/// [`encode_compat_stamp`], naming `ruleset` too: version [`COMPAT_STAMP_RULESET_VERSION`], the entries, then the
+/// ruleset's id, version (`u32`) and package as length-prefixed UTF-8. Without a ruleset, version 1 as before.
+pub(crate) fn encode_compat_descriptor(entries: &[CompatEntry], ruleset: Option<&SavedRuleset>) -> Vec<u8> {
     let mut sorted: BTreeMap<&str, &CompatEntry> = BTreeMap::new();
     for entry in entries {
         sorted.insert(entry.mod_id.as_str(), entry);
     }
     let mut out = Vec::new();
-    COMPAT_STAMP_VERSION.encode(&mut out);
+    let layout = if ruleset.is_some() { COMPAT_STAMP_RULESET_VERSION } else { COMPAT_STAMP_VERSION };
+    layout.encode(&mut out);
     u16::try_from(sorted.len()).unwrap_or(u16::MAX).encode(&mut out);
     for entry in sorted.values().take(usize::from(u16::MAX)) {
         clip(&entry.mod_id).to_owned().encode(&mut out);
         clip(&entry.version).to_owned().encode(&mut out);
         clip(&entry.reason).to_owned().encode(&mut out);
+    }
+    if let Some(ruleset) = ruleset {
+        clip(&ruleset.id).to_owned().encode(&mut out);
+        ruleset.version.encode(&mut out);
+        clip(&ruleset.package).to_owned().encode(&mut out);
     }
     out
 }
@@ -80,9 +128,14 @@ pub fn encode_compat_stamp(entries: &[CompatEntry]) -> Vec<u8> {
 /// Reads a stamp. Any damage (unknown version, short bytes, bad UTF-8, an over-long text, bytes left over) is an
 /// error and never a panic or a large allocation.
 pub(crate) fn decode_compat_stamp(bytes: &[u8]) -> Result<Vec<CompatEntry>, RecordError> {
+    decode_compat_descriptor(bytes).map(|(entries, _ruleset)| entries)
+}
+
+/// [`decode_compat_stamp`] with the ruleset a version-2 stamp names.
+pub(crate) fn decode_compat_descriptor(bytes: &[u8]) -> Result<(Vec<CompatEntry>, Option<SavedRuleset>), RecordError> {
     let mut input = bytes;
     let version = u16::decode(&mut input)?;
-    if version != COMPAT_STAMP_VERSION {
+    if version != COMPAT_STAMP_VERSION && version != COMPAT_STAMP_RULESET_VERSION {
         return Err(RecordError::Version(version));
     }
     let count = u16::decode(&mut input)?;
@@ -94,10 +147,25 @@ pub(crate) fn decode_compat_stamp(bytes: &[u8]) -> Result<Vec<CompatEntry>, Reco
         };
         entries.push(CompatEntry { mod_id: text()?, version: text()?, reason: text()? });
     }
+    let ruleset = if version == COMPAT_STAMP_RULESET_VERSION {
+        let mut text = || -> Result<String, RecordError> {
+            let text = String::decode(&mut input)?;
+            if text.len() > COMPAT_TEXT_MAX { Err(RecordError::TooLong) } else { Ok(text) }
+        };
+        let id = text()?;
+        let ruleset_version = u32::decode(&mut input)?;
+        let package = String::decode(&mut input)?;
+        if package.len() > COMPAT_TEXT_MAX {
+            return Err(RecordError::TooLong);
+        }
+        Some(SavedRuleset { id, version: ruleset_version, package })
+    } else {
+        None
+    };
     if !input.is_empty() {
         return Err(RecordError::Trailing);
     }
-    Ok(entries)
+    Ok((entries, ruleset))
 }
 
 /// One mod's saved record, as the game stores it.
@@ -256,11 +324,12 @@ impl Mods {
         let mut records = records;
         // The host's own stamp is not a mod's record: it is read here and written again by `city_saving`.
         self.compat_stamp.clear();
+        self.saved_ruleset = None;
         let stamp_key = compat_stamp_key();
         if let Some(at) = records.iter().position(|record| record.key == stamp_key) {
             let record = records.remove(at);
-            match decode_compat_stamp(&record.bytes) {
-                Ok(entries) => self.compat_stamp = entries,
+            match decode_compat_descriptor(&record.bytes) {
+                Ok((entries, ruleset)) => (self.compat_stamp, self.saved_ruleset) = (entries, ruleset),
                 Err(error) => eprintln!("av-mods: the save's compatibility stamp could not be read: {error}"),
             }
         }
@@ -329,7 +398,9 @@ impl Mods {
         // stamp's key can push the stamp out.
         let stamp = self.merged_compat_stamp(city_cells);
         if !stamp.is_empty() {
-            records.push(SavedRecord { key: compat_stamp_key(), bytes: encode_compat_stamp(&stamp) });
+            let ruleset = self.ruleset_to_save();
+            let bytes = encode_compat_descriptor(&stamp, ruleset.as_ref());
+            records.push(SavedRecord { key: compat_stamp_key(), bytes });
         }
         for (_, loaded) in self.loaded.iter().filter(|(_, loaded)| matches!(loaded.status, ModStatus::Loaded(_))) {
             let id = loaded.id.as_str();
@@ -366,12 +437,17 @@ impl Mods {
             let Some(available) = self.catalog.get(id) else { continue };
             let manifest = &available.manifest;
             let behaviour = self.behaviour_changes(id);
-            if manifest.compatibility.breaks_original_saves || !behaviour.is_empty() {
+            // A ruleset package is stamped whatever it declares: its city must not open without its rules.
+            let ruleset = manifest.ruleset.as_ref();
+            if manifest.compatibility.breaks_original_saves || !behaviour.is_empty() || ruleset.is_some() {
                 let declared = manifest.compatibility.reason.clone().unwrap_or_default();
-                let reason = match (declared.is_empty(), behaviour.is_empty()) {
-                    (false, _) => declared,
-                    (true, false) => format!("changes the simulation through {}", behaviour.join(", ")),
-                    (true, true) => String::new(),
+                let reason = match (declared.is_empty(), behaviour.is_empty(), ruleset) {
+                    (false, ..) => declared,
+                    (true, false, _) => format!("changes the simulation through {}", behaviour.join(", ")),
+                    (true, true, Some(ruleset)) => {
+                        format!("it is the ruleset {} version {}", ruleset.id, ruleset.version)
+                    }
+                    (true, true, None) => String::new(),
                 };
                 merged.insert(
                     id.to_owned(),
@@ -400,6 +476,33 @@ impl Mods {
             .collect()
     }
 
+    /// The ruleset a save made now names: the session's, else the one the open city's save named (turning a
+    /// ruleset off does not repair a save).
+    fn ruleset_to_save(&self) -> Option<SavedRuleset> {
+        let running = self.active_ruleset().map(|(package, ruleset)| SavedRuleset {
+            id: ruleset.id.clone(),
+            version: ruleset.version,
+            package: package.as_str().to_owned(),
+        });
+        running.or_else(|| self.saved_ruleset.clone())
+    }
+
+    /// The ruleset the `records` of a save name; `None` when the save has no stamp, a stamp without a ruleset or a
+    /// damaged one.
+    #[must_use]
+    pub fn saved_ruleset_in(records: &[SavedRecord]) -> Option<SavedRuleset> {
+        let key = compat_stamp_key();
+        let record = records.iter().find(|record| record.key == key)?;
+        decode_compat_descriptor(&record.bytes).ok()?.1
+    }
+
+    /// Why a city whose save holds `records` cannot open under the session's ruleset ([`SavedRuleset::refusal`]), or
+    /// `None` when it can or the save names no ruleset (every vanilla save).
+    #[must_use]
+    pub fn ruleset_refusal(&self, records: &[SavedRecord]) -> Option<String> {
+        Self::saved_ruleset_in(records)?.refusal(self.active_ruleset())
+    }
+
     /// The save-breaking mods the `records` of a save name, as (id, version, reason); empty when the save has no
     /// stamp or its stamp is damaged.
     #[must_use]
@@ -419,6 +522,8 @@ impl Mods {
         self.parts.objects.reset(super::object_ids::ObjectIds::default());
         self.session.ground.clear();
         self.session.domain.clear_overlays();
+        self.session.interfaces.city_closed();
+        self.session.grid_pages.city_closed();
         self.parked.clear();
         for loaded in self.loaded.values_mut() {
             loaded.store = Store::default();
@@ -426,6 +531,7 @@ impl Mods {
         }
         self.kept.clear();
         self.compat_stamp.clear();
+        self.saved_ruleset = None;
     }
 
     /// An object was removed from the city: no mod keeps a record on it.

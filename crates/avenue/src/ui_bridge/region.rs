@@ -245,7 +245,6 @@ pub(super) fn read(screen: &Rc<WinRegionScreen>, origin: (f32, f32), snap: &mut 
         snap.region = region;
     });
     poll_jobs();
-    snap.region.large_city_available = false;
     RESTORE.with_borrow(|restore| restore.fill(&mut snap.region));
     av_mods::site::with_mods(|mods| {
         let ui = mods.ui_state();
@@ -832,8 +831,6 @@ fn act(screen: &Rc<WinRegionScreen>, action: RegionAction, id: &str) -> bool {
         }
         // The game has no way to rename a region or a city from the region view.
         RegionAction::Rename | RegionAction::RenameCity => return false,
-        // The large-city conversion is not part of the vanilla game: its actions do nothing.
-        RegionAction::MegaCity | RegionAction::MegaCityCancel | RegionAction::MegaCityConfirm => {}
         RegionAction::RestoreBackup => RESTORE.with_borrow_mut(Restore::ask),
         RegionAction::RestoreBackupCancel => RESTORE.with_borrow_mut(Restore::cancel),
         RegionAction::RestoreBackupConfirm => RESTORE.with_borrow_mut(|restore| restore.confirm(id)),

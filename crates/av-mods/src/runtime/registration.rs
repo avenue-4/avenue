@@ -33,6 +33,9 @@ pub(crate) struct Registration {
     /// The object handlers the mod declared (`Registrar::object_handler`, declaration 7), in order: what the object
     /// sites deliver `ObjectChanged` records for. They live and die with this load of the mod.
     pub object_handlers: Vec<ObjectHandlerSpec>,
+    /// The versioned interfaces the mod takes messages on (`Registrar::interface_handler`, declaration 8), as
+    /// (name, major), without repeats: an interface its manifest lists is delivered only when it is here.
+    pub interface_handlers: Vec<(String, u16)>,
 }
 
 impl Registration {
@@ -41,6 +44,14 @@ impl Registration {
     pub fn add_object_handler(&mut self, spec: ObjectHandlerSpec) {
         self.subscribed.insert(Hook::ObjectChanged);
         self.object_handlers.push(spec);
+    }
+
+    /// Opts in to the messages of `interface@major`; the mod is subscribed to `InterfaceMessages`, which carries them.
+    pub fn add_interface_handler(&mut self, interface: String, major: u16) {
+        self.subscribed.insert(Hook::InterfaceMessages);
+        if !self.interface_handlers.iter().any(|(name, seen)| *name == interface && *seen == major) {
+            self.interface_handlers.push((interface, major));
+        }
     }
 }
 
@@ -79,6 +90,10 @@ impl Registrar for Collector {
 
     fn object_handler(&mut self, spec: ObjectHandlerSpec) {
         self.registration.add_object_handler(spec);
+    }
+
+    fn interface_handler(&mut self, interface: &str, major: u16) {
+        self.registration.add_interface_handler(interface.to_owned(), major);
     }
 
     fn attachment(&mut self, t: &'static dyn AnyAttachment) {

@@ -1,11 +1,11 @@
 //! Time accounting: what a call is charged, the end-of-step check against each mod's share, the levels a mod that
 //! overruns climbs, and the admission of shares.
 
-use super::disable;
 use super::limits::{CALL_FUEL, SHARE_CAP, STEP_DOWN_CLEAN_STEPS, Timing};
-use super::mods::Mods;
+use super::mods::{LoadedMod, Mods};
 use super::slots::ModKey;
 use super::state::{Disabled, Refused, RunState};
+use super::{Session, disable};
 use crate::narrow::lossy_f64;
 use crate::screen::ModStatus;
 
@@ -18,11 +18,24 @@ pub(crate) fn charge_of(timing: Timing, elapsed_us: u64, fuel: Option<u64>) -> u
     }
 }
 
+/// Adds `us` to what `loaded` is charged in this step and lists it for the next settlement: every charge goes
+/// through here, so the settlement visits the loads that ran instead of every loaded one.
+pub(crate) fn charge(session: &mut Session, key: ModKey, loaded: &mut LoadedMod, us: u64) {
+    loaded.charge_us = loaded.charge_us.saturating_add(us);
+    session.budget.list(key, loaded);
+}
+
 /// The shares admitted so far, one entry per loaded mod that declared one. Each entry is held by the mod's key, so an
 /// unload or a reload gives its share back ([`Budget::release`]) and the total stays flat across any number of them.
 #[derive(Default)]
 pub(crate) struct Budget {
     shares: Vec<(ModKey, f32)>,
+    /// The loads the next settlement visits, each once ([`LoadedMod::settle_due`]): charged since the last one, still
+    /// throttled, or with a last step to clear ([`LoadedMod::needs_settling`]). Any other load's settlement would
+    /// change nothing.
+    due: Vec<ModKey>,
+    /// The buffer of the settlement in progress, kept for the next one.
+    spare: Vec<ModKey>,
 }
 
 impl Budget {
@@ -60,6 +73,14 @@ impl Budget {
     /// Gives back the share `key` holds; nothing when it holds none.
     pub fn release(&mut self, key: ModKey) {
         self.shares.retain(|(holder, _)| *holder != key);
+    }
+
+    /// Lists `loaded` for the next settlement, unless it already is.
+    pub fn list(&mut self, key: ModKey, loaded: &mut LoadedMod) {
+        if !loaded.settle_due {
+            loaded.settle_due = true;
+            self.due.push(key);
+        }
     }
 
     /// How many mods hold a share.
@@ -103,42 +124,63 @@ impl Mods {
     /// The start of a `tick`: each mod with a share is compared with its charge since the previous `tick`, and
     /// the charges are cleared. An overrun moves the mod one level up; [`STEP_DOWN_CLEAN_STEPS`] clean steps in a
     /// row move a throttled mod one level back down. `budget_ms` is kept for the next comparison.
+    ///
+    /// Only the listed loads are visited ([`Budget::list`]), in load order: a load that was not charged, is not
+    /// throttled and has no last step to clear would come out of the settlement as it went in.
     pub(crate) fn settle_step(&mut self, budget_ms: f32) {
         let previous = self.session.budget_ms;
         // A step length that is not a positive finite number would exempt every mod; keep the last good one.
         let budget_ms = if budget_ms.is_finite() && budget_ms > 0.0 { budget_ms } else { previous };
-        for at in 0..self.order.len() {
-            let key = self.order[at];
-            let Some(loaded) = self.loaded.get_mut(key) else { continue };
-            loaded.stats.last_step_us = u32::try_from(loaded.charge_us).unwrap_or(u32::MAX);
-            let over = match (loaded.share, &loaded.status) {
-                (Some(share), ModStatus::Loaded(RunState::Running | RunState::Throttled(_))) => {
-                    over_share(share, previous, loaded.charge_us)
-                }
-                _ => false,
-            };
-            loaded.charge_us = 0;
-            if !over {
-                if let ModStatus::Loaded(level @ RunState::Throttled(_)) = &loaded.status {
-                    loaded.clean_steps += 1;
-                    if loaded.clean_steps >= STEP_DOWN_CLEAN_STEPS {
-                        let next = step_down(level);
-                        loaded.push_log(format!("stepped down to {next:?} after {STEP_DOWN_CLEAN_STEPS} clean steps"));
-                        loaded.status = ModStatus::Loaded(next);
-                        loaded.clean_steps = 0;
-                    }
-                }
-                continue;
-            }
-            loaded.clean_steps = 0;
-            loaded.stats.overruns += 1;
-            let ModStatus::Loaded(level) = &loaded.status else { continue };
-            match escalate(level) {
-                RunState::Disabled(why) => disable(&mut self.session, key, loaded, why),
-                next => loaded.status = ModStatus::Loaded(next),
+        let spare = std::mem::take(&mut self.session.budget.spare);
+        let mut due = std::mem::replace(&mut self.session.budget.due, spare);
+        for &key in &due {
+            if let Some(loaded) = self.loaded.get_mut(key) {
+                loaded.settle_due = false;
             }
         }
+        self.sort_in_load_order(&mut due);
+        for &key in &due {
+            let Some(loaded) = self.loaded.get_mut(key) else { continue };
+            self.session.counters.settled += 1;
+            settle_load(&mut self.session, key, loaded, previous);
+            if loaded.needs_settling() {
+                self.session.budget.list(key, loaded);
+            }
+        }
+        due.clear();
+        self.session.budget.spare = due;
         self.session.budget_ms = budget_ms;
+    }
+}
+
+/// One load's settlement against a step of `previous` milliseconds.
+fn settle_load(session: &mut Session, key: ModKey, loaded: &mut LoadedMod, previous: f32) {
+    loaded.stats.last_step_us = u32::try_from(loaded.charge_us).unwrap_or(u32::MAX);
+    let over = match (loaded.share, &loaded.status) {
+        (Some(share), ModStatus::Loaded(RunState::Running | RunState::Throttled(_))) => {
+            over_share(share, previous, loaded.charge_us)
+        }
+        _ => false,
+    };
+    loaded.charge_us = 0;
+    if !over {
+        if let ModStatus::Loaded(level @ RunState::Throttled(_)) = &loaded.status {
+            loaded.clean_steps += 1;
+            if loaded.clean_steps >= STEP_DOWN_CLEAN_STEPS {
+                let next = step_down(level);
+                loaded.push_log(format!("stepped down to {next:?} after {STEP_DOWN_CLEAN_STEPS} clean steps"));
+                loaded.status = ModStatus::Loaded(next);
+                loaded.clean_steps = 0;
+            }
+        }
+        return;
+    }
+    loaded.clean_steps = 0;
+    loaded.stats.overruns += 1;
+    let ModStatus::Loaded(level) = &loaded.status else { return };
+    match escalate(level) {
+        RunState::Disabled(why) => disable(session, key, loaded, why),
+        next => loaded.status = ModStatus::Loaded(next),
     }
 }
 
@@ -259,6 +301,72 @@ mod tests {
         assert_eq!(level(&mods), ModStatus::Loaded(RunState::Throttled(4)), "the count started again");
         mods.settle_step(10.0);
         assert_eq!(level(&mods), ModStatus::Loaded(RunState::Throttled(2)));
+    }
+
+    /// `count` running content loads `m000`.. that each declared a share of 0.01, settled once, with the dispatch
+    /// counters reset.
+    fn shared_mods(count: usize) -> Mods {
+        use crate::id::ModId;
+        use crate::runtime::mods::{Instance, LoadedMod};
+        use crate::runtime::registration::Registration;
+        let mut mods = Mods::none();
+        for n in 0..count {
+            let id = ModId::new(format!("m{n:03}")).expect("a valid id");
+            let status = ModStatus::Loaded(RunState::Running);
+            let mut loaded = LoadedMod::new(id, Instance::Content, Registration::default(), status, None);
+            loaded.share = Some(0.01);
+            mods.push_loaded(loaded);
+        }
+        mods.session.budget_ms = 10.0;
+        mods.settle_step(10.0);
+        mods.reset_dispatch_counters();
+        mods
+    }
+
+    fn status_of(mods: &Mods, key: ModKey) -> ModStatus {
+        mods.loaded.get(key).expect("the mod").status.clone()
+    }
+
+    /// Behaviour: among 100 mods with shares, the one charged over its share is the only one the settlement visits,
+    /// and it is throttled; throttled, it is visited every step until it steps back down to running, then never
+    /// again until it is charged. The 99 others stay running and are never visited.
+    /// Why: the settlement runs at every tick; its cost must follow the mods that ran, not the mods loaded.
+    #[test]
+    fn the_settlement_visits_only_the_charged_and_the_throttled() {
+        let mut mods = shared_mods(100);
+        let key = mods.order[42];
+        let Mods { session, loaded, .. } = &mut mods;
+        charge(session, key, loaded.get_mut(key).expect("the mod"), 1_000_000);
+        mods.settle_step(10.0);
+        assert_eq!(status_of(&mods, key), ModStatus::Loaded(RunState::Throttled(2)));
+        assert_eq!(mods.dispatch_counters().settled, 1);
+        for _ in 0..STEP_DOWN_CLEAN_STEPS {
+            mods.settle_step(10.0);
+        }
+        assert_eq!(status_of(&mods, key), ModStatus::Loaded(RunState::Running), "it stepped down");
+        assert_eq!(mods.loaded.get(key).expect("the mod").stats.last_step_us, 0);
+        assert_eq!(mods.dispatch_counters().settled, 1 + u64::from(STEP_DOWN_CLEAN_STEPS));
+        mods.settle_step(10.0);
+        assert_eq!(mods.dispatch_counters().settled, 1 + u64::from(STEP_DOWN_CLEAN_STEPS), "nothing left to settle");
+        let others = mods.order.iter().filter(|other| **other != key);
+        assert!(others.clone().all(|other| status_of(&mods, *other) == ModStatus::Loaded(RunState::Running)));
+    }
+
+    /// Behaviour: the loads to settle come out in the current load order even when the order changed since the
+    /// ranks were written, and a key that names no load in the order is dropped.
+    /// Why: settling switches mods off, and what a switch-off gives back to the game must come in load order.
+    #[test]
+    fn the_loads_to_settle_follow_the_current_load_order() {
+        let mut mods = shared_mods(3);
+        let [a, b, c] = mods.order[..] else { unreachable!() };
+        mods.order.reverse();
+        let mut due = vec![a, ModKey::DANGLING, c, b];
+        mods.sort_in_load_order(&mut due);
+        assert_eq!(due, vec![c, b, a]);
+        mods.order.retain(|key| *key != b);
+        let mut due = vec![b, a, c];
+        mods.sort_in_load_order(&mut due);
+        assert_eq!(due, vec![c, a], "a load out of the order is not settled");
     }
 
     #[test]

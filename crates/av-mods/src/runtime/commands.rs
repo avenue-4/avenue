@@ -46,9 +46,10 @@ enum Group {
     Rules,
     WorldEdit,
     Job,
+    Interface,
 }
 
-const GROUPS: usize = 21;
+const GROUPS: usize = 22;
 
 /// The capabilities a command needs.
 #[derive(Clone, Copy, Debug)]
@@ -84,6 +85,7 @@ impl Group {
             Command::Rules(_) => Group::Rules,
             Command::WorldEdit(_) => Group::WorldEdit,
             Command::Job(_) => Group::Job,
+            Command::Interface(_) => Group::Interface,
             Command::Batch(_) => return None,
         })
     }
@@ -111,6 +113,7 @@ impl Group {
             Group::Rules => "rules",
             Group::WorldEdit => "world edit",
             Group::Job => "job",
+            Group::Interface => "interface",
         }
     }
 
@@ -126,7 +129,8 @@ impl Group {
             Group::Cheat => 8,
             Group::Region => 2,
             Group::Resources => 4096,
-            Group::Ground | Group::Camera | Group::Storage | Group::System | Group::Job => u32::MAX,
+            // Interface messages have their own per-tick quota, refused with a receipt (`runtime::interfaces`).
+            Group::Ground | Group::Camera | Group::Storage | Group::System | Group::Job | Group::Interface => u32::MAX,
         }
     }
 }
@@ -141,7 +145,10 @@ fn needs(command: &Command) -> Needs {
         Command::Network(_) => Needs::All(&[Capability::Networks]),
         Command::Terrain(_) => Needs::All(&[Capability::Terrain, Capability::WorldWrite]),
         Command::Ground(_) | Command::Overlay(_) => Needs::All(&[Capability::Terrain]),
-        Command::Economy(EconomyCommand::Deposit(_) | EconomyCommand::Withdraw(_)) => Needs::All(&[Capability::Funds]),
+        // A ledger transaction moves the city's money as a deposit does: `funds`, not `sim-write`.
+        Command::Economy(
+            EconomyCommand::Deposit(_) | EconomyCommand::Withdraw(_) | EconomyCommand::PostLedger { .. },
+        ) => Needs::All(&[Capability::Funds]),
         Command::Economy(_) => Needs::All(&[Capability::SimWrite]),
         Command::Camera(CameraCommand::SetShaderParam { .. } | CameraCommand::SetSunPath(_)) => {
             Needs::All(&[Capability::Shaders])
@@ -161,8 +168,11 @@ fn needs(command: &Command) -> Needs {
         Command::Storage(_) => Needs::All(&[Capability::Persistence]),
         Command::Rules(_) => Needs::All(&[Capability::Rules]),
         Command::WorldEdit(_) => Needs::All(&[Capability::WorldWrite, Capability::WorldEditBulk]),
-        // Only a long job's own store may send one; `route` refuses it from a hook call.
-        Command::Log(_) | Command::System { .. } | Command::Batch(_) | Command::Job(_) => Needs::Nothing,
+        // Only a long job's own store may send one; `route` refuses it from a hook call. An interface command needs
+        // no capability: the manifest's `[[interfaces]]` say where it may go, checked when it is delivered.
+        Command::Log(_) | Command::System { .. } | Command::Batch(_) | Command::Job(_) | Command::Interface(_) => {
+            Needs::Nothing
+        }
     }
 }
 
@@ -445,6 +455,10 @@ fn route(
             queue(loaded, out, Command::WorldEdit(command))
         }
         Command::Job(_) => Err("only a long job may send it, from its own store".to_owned()),
+        Command::Interface(command) => {
+            command.check()?;
+            session.interfaces.send(&loaded.id, session.step, command)
+        }
     }
 }
 

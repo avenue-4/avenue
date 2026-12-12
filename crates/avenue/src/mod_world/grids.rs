@@ -1,4 +1,4 @@
-//! Whole-city maps and terrain heights for the typed queries (`Query::Grid`, `Query::HeightField`,
+//! City maps and terrain heights for the typed queries (`Query::Grid`, `Query::GridRect`, `Query::HeightField`,
 //! `Query::SeaLevel`).
 //!
 //! A map read is kept until the simulation moves ([`Stamp`]), so mods that ask for the same map again within one
@@ -13,7 +13,7 @@ use av_iface::{
     BuildingDevelopmentSimulator_DeveloperType as DeveloperType, CityInterface,
     PollutionSimulator_PollutionType as Pollution, SimGridInterface,
 };
-use avenue_mod_api::query::{HeightField, MAX_HEIGHT_SIDE};
+use avenue_mod_api::query::{GRID_PAGE_CELLS, HeightField, MAX_HEIGHT_SIDE};
 use avenue_mod_api::{CellRect, CellXZ, Developer, GridData, GridValueKind as Value, QueryReply, SimGrid as Map};
 use framework::cast::ToFloat;
 
@@ -116,37 +116,56 @@ fn build(
     GridData::new(width, height, shift, value, bytes)
 }
 
-/// A whole simulation grid, one value per tract.
-fn whole<T: 'static>(
+/// The part of a map a read covers: all of it, or what lies under a rectangle of cells.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Window {
+    Whole,
+    Cells(CellRect),
+}
+
+/// A simulation grid under `window`, one value per tract.
+fn tracts<T: 'static>(
     grid: Option<Rc<dyn SimGridInterface<T>>>,
     value: Value,
     put: impl Fn(T, &mut Vec<u8>),
+    window: Window,
 ) -> Option<GridData> {
     let grid = grid?;
     let shift = u8::try_from(grid.get_tract_shift()).ok().filter(|s| *s <= 16)?;
-    let width = u32::try_from(grid.get_tract_count_x()).ok()?;
-    let height = u32::try_from(grid.get_tract_count_z()).ok()?;
-    build(width, height, shift, value, |x, z, out| put(grid.get_cell_value(x << shift, z << shift), out))
+    let count_x = u32::try_from(grid.get_tract_count_x()).ok()?;
+    let count_z = u32::try_from(grid.get_tract_count_z()).ok()?;
+    let (x0, z0, width, height) = span(window, shift, (count_x, count_z))?;
+    let (x0, z0) = (i32::try_from(x0).ok()?, i32::try_from(z0).ok()?);
+    build(width, height, shift, value, |x, z, out| put(grid.get_cell_value((x0 + x) << shift, (z0 + z) << shift), out))
 }
 
-fn bytes_of(grid: Option<Rc<dyn SimGridInterface<u8>>>) -> Option<GridData> {
-    whole(grid, Value::U8, |v, out| out.push(v))
+fn bytes_of(grid: Option<Rc<dyn SimGridInterface<u8>>>, window: Window) -> Option<GridData> {
+    tracts(grid, Value::U8, |v, out| out.push(v), window)
 }
 
-fn signed_bytes_of(grid: Option<Rc<dyn SimGridInterface<i8>>>) -> Option<GridData> {
-    whole(grid, Value::I8, |v, out| out.extend_from_slice(&v.to_le_bytes()))
+fn signed_bytes_of(grid: Option<Rc<dyn SimGridInterface<i8>>>, window: Window) -> Option<GridData> {
+    tracts(grid, Value::I8, |v, out| out.extend_from_slice(&v.to_le_bytes()), window)
 }
 
-fn shorts_of(grid: Option<Rc<dyn SimGridInterface<i16>>>) -> Option<GridData> {
-    whole(grid, Value::I16, |v, out| out.extend_from_slice(&v.to_le_bytes()))
+fn shorts_of(grid: Option<Rc<dyn SimGridInterface<i16>>>, window: Window) -> Option<GridData> {
+    tracts(grid, Value::I16, |v, out| out.extend_from_slice(&v.to_le_bytes()), window)
 }
 
-fn words_of(grid: Option<Rc<dyn SimGridInterface<u16>>>) -> Option<GridData> {
-    whole(grid, Value::U16, |v, out| out.extend_from_slice(&v.to_le_bytes()))
+fn words_of(grid: Option<Rc<dyn SimGridInterface<u16>>>, window: Window) -> Option<GridData> {
+    tracts(grid, Value::U16, |v, out| out.extend_from_slice(&v.to_le_bytes()), window)
 }
 
-fn floats_of(grid: Option<Rc<dyn SimGridInterface<f32>>>) -> Option<GridData> {
-    whole(grid, Value::F32, |v, out| out.extend_from_slice(&v.to_le_bytes()))
+fn floats_of(grid: Option<Rc<dyn SimGridInterface<f32>>>, window: Window) -> Option<GridData> {
+    tracts(grid, Value::F32, |v, out| out.extend_from_slice(&v.to_le_bytes()), window)
+}
+
+/// The first value and the size of the part of a map of `count` values (x, z), each covering `1 << shift` cells a
+/// side, that `window` covers; `None` when it misses the map.
+fn span(window: Window, shift: u8, count: (u32, u32)) -> Option<(u32, u32, u32, u32)> {
+    match window {
+        Window::Whole => Some((0, 0, count.0, count.1)),
+        Window::Cells(rect) => GridData::tracts_of(rect, shift, count),
+    }
 }
 
 /// The trips through a cell: every travel direction of every network tile on it, saturating.
@@ -154,8 +173,8 @@ pub(super) fn trip_volume(tiles: impl IntoIterator<Item = [[u16; 4]; 4]>) -> u16
     tiles.into_iter().flatten().flatten().fold(0u16, u16::saturating_add)
 }
 
-/// Reads one whole map from the open city.
-fn read(city: &Rc<dyn CityInterface>, kind: Map) -> Option<GridData> {
+/// Reads the part of one map under `window` from the open city.
+fn read(city: &Rc<dyn CityInterface>, kind: Map, window: Window) -> Option<GridData> {
     let cells_x = u32::try_from(city.cell_count_x()).ok()?;
     let cells_z = u32::try_from(city.cell_count_z()).ok()?;
     let pollution = |kind: Pollution| city.get_pollution_simulator().and_then(|p| p.get_pollution_grid(kind));
@@ -167,21 +186,23 @@ fn read(city: &Rc<dyn CityInterface>, kind: Map) -> Option<GridData> {
         city.get_building_development_simulator().and_then(|s| s.get_developer_by_type(developer_type(kind)))
     };
     match kind {
-        Map::LandValue => bytes_of(land().and_then(|s| s.get_total_land_value_map())),
-        Map::IntrinsicLandValue => bytes_of(land().and_then(|s| s.get_intrinsic_land_value_map())),
-        Map::Slope => floats_of(land().and_then(|s| s.get_slope_map())),
-        Map::Crime => bytes_of(city.get_crime_simulator().and_then(|s| s.get_crime_grid())),
-        Map::AirPollution => shorts_of(pollution(Pollution::AIR)),
-        Map::WaterPollution => shorts_of(pollution(Pollution::WATER)),
-        Map::Garbage => shorts_of(pollution(Pollution::GARBAGE)),
-        Map::Radiation => shorts_of(pollution(Pollution::RADIATION)),
-        Map::TrafficCongestion => bytes_of(traffic().and_then(|s| s.get_congestion_map())),
-        Map::CommercialTraffic => bytes_of(traffic().and_then(|s| s.get_commercial_traffic_map())),
-        Map::AirPollutingTraffic => bytes_of(traffic().and_then(|s| s.get_air_polluting_traffic_map())),
-        Map::TripLength => bytes_of(traffic().and_then(|s| s.get_trip_length_map())),
+        Map::LandValue => bytes_of(land().and_then(|s| s.get_total_land_value_map()), window),
+        Map::IntrinsicLandValue => bytes_of(land().and_then(|s| s.get_intrinsic_land_value_map()), window),
+        Map::Slope => floats_of(land().and_then(|s| s.get_slope_map()), window),
+        Map::Crime => bytes_of(city.get_crime_simulator().and_then(|s| s.get_crime_grid()), window),
+        Map::AirPollution => shorts_of(pollution(Pollution::AIR), window),
+        Map::WaterPollution => shorts_of(pollution(Pollution::WATER), window),
+        Map::Garbage => shorts_of(pollution(Pollution::GARBAGE), window),
+        Map::Radiation => shorts_of(pollution(Pollution::RADIATION), window),
+        Map::TrafficCongestion => bytes_of(traffic().and_then(|s| s.get_congestion_map()), window),
+        Map::CommercialTraffic => bytes_of(traffic().and_then(|s| s.get_commercial_traffic_map()), window),
+        Map::AirPollutingTraffic => bytes_of(traffic().and_then(|s| s.get_air_polluting_traffic_map()), window),
+        Map::TripLength => bytes_of(traffic().and_then(|s| s.get_trip_length_map()), window),
         Map::TrafficVolume => {
             let network = city.get_traffic_network()?;
-            build(cells_x, cells_z, 0, Value::U16, |x, z, out| {
+            let (x0, z0, width, height) = span(window, 0, (cells_x, cells_z))?;
+            build(width, height, 0, Value::U16, |x, z, out| {
+                let (x, z) = (x + x0.cast_signed(), z + z0.cast_signed());
                 let mut tile = network.safe_get_tile_info_at_cell(x, z);
                 let volume = trip_volume(std::iter::from_fn(|| {
                     let info = tile.take()?;
@@ -191,41 +212,49 @@ fn read(city: &Rc<dyn CityInterface>, kind: Map) -> Option<GridData> {
                 out.extend_from_slice(&volume.to_le_bytes());
             })
         }
-        Map::Flammability => bytes_of(city.get_flammability_simulator().and_then(|s| s.get_flammability_grid())),
-        Map::Power => bytes_of(city.get_power_simulator().and_then(|s| s.get_powered_grid())),
-        Map::Water => bytes_of(city.get_plumbing_simulator().and_then(|s| s.get_watered_grid())),
-        Map::FireCoverage => bytes_of(city.get_fire_protection_simulator().and_then(|s| s.get_fire_protection_grid())),
-        Map::PoliceCoverage => bytes_of(city.get_police_simulator().and_then(|s| s.get_police_power_grid())),
-        Map::Education => floats_of(residential().and_then(|s| s.get_school_average_grade_map())),
-        Map::Health => floats_of(residential().and_then(|s| s.get_hospital_average_grade_map())),
-        Map::AverageAge => bytes_of(residential().and_then(|s| s.get_average_age_map())),
+        Map::Flammability => {
+            bytes_of(city.get_flammability_simulator().and_then(|s| s.get_flammability_grid()), window)
+        }
+        Map::Power => bytes_of(city.get_power_simulator().and_then(|s| s.get_powered_grid()), window),
+        Map::Water => bytes_of(city.get_plumbing_simulator().and_then(|s| s.get_watered_grid()), window),
+        Map::FireCoverage => {
+            bytes_of(city.get_fire_protection_simulator().and_then(|s| s.get_fire_protection_grid()), window)
+        }
+        Map::PoliceCoverage => bytes_of(city.get_police_simulator().and_then(|s| s.get_police_power_grid()), window),
+        Map::Education => floats_of(residential().and_then(|s| s.get_school_average_grade_map()), window),
+        Map::Health => floats_of(residential().and_then(|s| s.get_hospital_average_grade_map()), window),
+        Map::AverageAge => bytes_of(residential().and_then(|s| s.get_average_age_map()), window),
         // The rating of each place is the aura map; `Aura` is the short-lived effects laid over it.
-        Map::MayorRating => signed_bytes_of(aura().and_then(|s| s.get_aura_grid())),
-        Map::Aura => signed_bytes_of(aura().and_then(|s| s.get_transient_aura_grid())),
-        Map::ParkEffect => shorts_of(aura().and_then(|s| s.get_park_map())),
-        Map::LandmarkEffect => shorts_of(aura().and_then(|s| s.get_landmark_map())),
+        Map::MayorRating => signed_bytes_of(aura().and_then(|s| s.get_aura_grid()), window),
+        Map::Aura => signed_bytes_of(aura().and_then(|s| s.get_transient_aura_grid()), window),
+        Map::ParkEffect => shorts_of(aura().and_then(|s| s.get_park_map()), window),
+        Map::LandmarkEffect => shorts_of(aura().and_then(|s| s.get_landmark_map()), window),
         Map::Altitude => {
             let terrain = city.get_terrain()?;
             let width = terrain.cell_width();
-            build(cells_x, cells_z, 0, Value::F32, |x, z, out| {
+            let (x0, z0, cells_wide, cells_deep) = span(window, 0, (cells_x, cells_z))?;
+            build(cells_wide, cells_deep, 0, Value::F32, |x, z, out| {
+                let (x, z) = (x + x0.cast_signed(), z + z0.cast_signed());
                 let center = |cell: i32| (cell.to_f32_lossy() + 0.5) * width;
                 out.extend_from_slice(&terrain.get_altitude(center(x), center(z)).to_le_bytes());
             })
         }
         Map::Moisture => {
             let weather = city.get_weather_simulator()?;
-            build(cells_x, cells_z, 0, Value::U8, |x, z, out| {
+            let (x0, z0, width, height) = span(window, 0, (cells_x, cells_z))?;
+            build(width, height, 0, Value::U8, |x, z, out| {
+                let (x, z) = (x + x0.cast_signed(), z + z0.cast_signed());
                 let (mut px, mut pz) = (0.0, 0.0);
                 city.cell_center_to_position(x, z, &mut px, &mut pz);
                 out.push(u8::try_from(weather.get_moisture_value(px, pz).clamp(0, 255)).unwrap_or(0));
             })
         }
-        Map::Zone => signed_bytes_of(city.get_zone_manager().and_then(|s| s.get_zone_grid())),
-        Map::BodyOfWater => words_of(city.get_surface_water().and_then(|s| s.get_body_of_water_map())),
-        Map::MaxCapacity => words_of(city.get_lot_manager().and_then(|s| s.get_maximum_capacity_grid())),
-        Map::Desirability(kind) => shorts_of(developer(kind).and_then(|d| d.get_desirability_map())),
-        Map::Population(kind) => shorts_of(developer(kind).and_then(|d| d.get_population_map())),
-        Map::Capacity(kind) => words_of(developer(kind).and_then(|d| d.get_capacity_map())),
+        Map::Zone => signed_bytes_of(city.get_zone_manager().and_then(|s| s.get_zone_grid()), window),
+        Map::BodyOfWater => words_of(city.get_surface_water().and_then(|s| s.get_body_of_water_map()), window),
+        Map::MaxCapacity => words_of(city.get_lot_manager().and_then(|s| s.get_maximum_capacity_grid()), window),
+        Map::Desirability(kind) => shorts_of(developer(kind).and_then(|d| d.get_desirability_map()), window),
+        Map::Population(kind) => shorts_of(developer(kind).and_then(|d| d.get_population_map()), window),
+        Map::Capacity(kind) => words_of(developer(kind).and_then(|d| d.get_capacity_map()), window),
     }
 }
 
@@ -233,9 +262,21 @@ fn read(city: &Rc<dyn CityInterface>, kind: Map) -> Option<GridData> {
 /// (no city open, or the city has no such map).
 pub(super) fn grid(kind: Map) -> QueryReply {
     let Some(city) = ctx().try_city() else { return QueryReply::Grid(None) };
-    let held = CACHE.with_borrow_mut(|cache| cache.get(stamp(&city), kind, || read(&city, kind)));
+    let held = CACHE.with_borrow_mut(|cache| cache.get(stamp(&city), kind, || read(&city, kind, Window::Whole)));
     // The reply owns its bytes: this is the one copy a cached read makes.
     QueryReply::Grid(held.map(|data| (*data).clone()))
+}
+
+/// `Query::GridRect`: the part of one map under `rect`, read straight from the city (a page is small; the whole map
+/// is not read for it). The empty answer is `GridRect(None)` (no city open, no such map, or a rectangle that misses
+/// the city); a rectangle wider or deeper than [`GRID_PAGE_CELLS`] cells is `TooLarge`.
+pub(super) fn grid_rect(kind: Map, rect: CellRect) -> QueryReply {
+    let side = |first: i32, last: i32| i64::from(last) - i64::from(first) + 1;
+    if side(rect.x0, rect.x1) > i64::from(GRID_PAGE_CELLS) || side(rect.z0, rect.z1) > i64::from(GRID_PAGE_CELLS) {
+        return QueryReply::TooLarge;
+    }
+    let Some(city) = ctx().try_city() else { return QueryReply::GridRect(None) };
+    QueryReply::GridRect(read(&city, kind, Window::Cells(rect)))
 }
 
 /// The terrain vertices of `rect` (cells, corners inclusive) in a city of `cells`: the first vertex and the number of
@@ -363,9 +404,115 @@ mod tests {
         assert_eq!(REVISION.get(), before.wrapping_add(1));
     }
 
+    /// A grid of a `cells` × `cells` city with tracts of `tract` cells, each tract holding `10 * z + x`.
+    fn numbered(cells: i32, tract: i32) -> Rc<dyn SimGridInterface<u8>> {
+        struct City(i32);
+        impl av_lib::sim_grid::SimGridCity for City {
+            fn cell_count_x(&self) -> i32 {
+                self.0
+            }
+            fn cell_count_z(&self) -> i32 {
+                self.0
+            }
+            fn cell_width_x(&self) -> f32 {
+                16.0
+            }
+            fn cell_width_z(&self) -> f32 {
+                16.0
+            }
+        }
+        let grid = av_lib::SimGrid::<u8>::new();
+        grid.set_tract_size_on(tract, &City(cells));
+        for x in 0..grid.get_tract_count_x() {
+            for z in 0..grid.get_tract_count_z() {
+                grid.set_tract_value(x, z, u8::try_from(10 * z + x).expect("small"));
+            }
+        }
+        grid
+    }
+
+    /// Behaviour: `GridRect` of a rectangle of cells answers exactly the tracts under it: as many values as tracts,
+    /// each equal to the matching value of the whole map `Grid` answers, with the map's tract shift; a rectangle
+    /// clipped by the city edge answers its part inside, one that misses the city answers nothing.
+    /// Why: a mod reads a big city page by page; a page must hold the values the whole map holds there, and only
+    /// those.
+    #[test]
+    fn grid_rect_returns_exactly_the_subrect() {
+        for (tract, rect, expect) in [
+            // Tracts of 2 cells: cells 2..=7 × 4..=5 are tracts 1..=3 × 2.
+            (2, CellRect { x0: 2, z0: 4, x1: 7, z1: 5 }, (1, 2, 3, 1)),
+            // Tracts of 1 cell.
+            (1, CellRect { x0: 3, z0: 1, x1: 4, z1: 3 }, (3, 1, 2, 3)),
+            // Clipped by the east and south edges of a 16-cell city.
+            (4, CellRect { x0: 9, z0: 13, x1: 40, z1: 30 }, (2, 3, 2, 1)),
+        ] {
+            let grid = numbered(16, tract);
+            let put = |v: u8, out: &mut Vec<u8>| out.push(v);
+            let whole = tracts(Some(Rc::clone(&grid)), Value::U8, put, Window::Whole).expect("the whole map");
+            let part = tracts(Some(Rc::clone(&grid)), Value::U8, put, Window::Cells(rect)).expect("the rectangle");
+            let (x0, z0, width, height) = expect;
+            assert_eq!((part.width(), part.height(), part.tract_shift()), (width, height, whole.tract_shift()));
+            assert_eq!(part.bytes().len(), (width * height) as usize, "{rect:?}: only the tracts under it");
+            for z in 0..height {
+                for x in 0..width {
+                    assert_eq!(part.get_f32(x, z), whole.get_f32(x0 + x, z0 + z), "{rect:?} tract ({x}, {z})");
+                }
+            }
+        }
+        let grid = numbered(16, 2);
+        let outside = Window::Cells(CellRect { x0: 16, z0: 0, x1: 20, z1: 3 });
+        assert!(tracts(Some(grid), Value::U8, |v, out| out.push(v), outside).is_none());
+    }
+
+    /// Behaviour: a one-byte map of a 1024-cell city (1 MiB, past `MAX_GRID_BYTES`) is not given whole, yet each of
+    /// its 16 blocks of `GRID_PAGE_CELLS` cells is given by one rectangle read, holding exactly the values there.
+    /// Why: the grid page notice compares such a map block by block (`av-mods` `runtime/grid_pages.rs`); this is the
+    /// host half it relies on.
+    #[test]
+    fn a_map_past_the_whole_read_cap_is_read_block_by_block() {
+        struct City;
+        impl av_lib::sim_grid::SimGridCity for City {
+            fn cell_count_x(&self) -> i32 {
+                1024
+            }
+            fn cell_count_z(&self) -> i32 {
+                1024
+            }
+            fn cell_width_x(&self) -> f32 {
+                16.0
+            }
+            fn cell_width_z(&self) -> f32 {
+                16.0
+            }
+        }
+        let value = |x: i32, z: i32| u8::try_from((x * 7 + z * 13) % 251).expect("small");
+        let grid = av_lib::SimGrid::<u8>::new();
+        grid.set_tract_size_on(1, &City);
+        for z in 0..1024 {
+            for x in 0..1024 {
+                grid.set_tract_value(x, z, value(x, z));
+            }
+        }
+        let grid: Rc<dyn SimGridInterface<u8>> = grid;
+        assert!(bytes_of(Some(Rc::clone(&grid)), Window::Whole).is_none(), "1 MiB is past the whole read cap");
+        let side = i32::try_from(GRID_PAGE_CELLS).expect("small");
+        for block in 0..16 {
+            let (x0, z0) = ((block % 4) * side, (block / 4) * side);
+            let rect = CellRect { x0, z0, x1: x0 + side - 1, z1: z0 + side - 1 };
+            let part = bytes_of(Some(Rc::clone(&grid)), Window::Cells(rect)).expect("a block");
+            assert_eq!((part.width(), part.height()), (GRID_PAGE_CELLS, GRID_PAGE_CELLS));
+            for (at, got) in part.bytes().iter().enumerate() {
+                let at = i32::try_from(at).expect("small");
+                assert_eq!(*got, value(x0 + at % side, z0 + at / side), "block {block} value {at}");
+            }
+        }
+    }
+
     #[test]
     fn with_no_city_the_map_reads_are_empty() {
         assert_eq!(grid(Map::Crime), QueryReply::Grid(None));
+        let rect = CellRect { x0: 0, z0: 0, x1: 15, z1: 15 };
+        assert_eq!(grid_rect(Map::Crime, rect), QueryReply::GridRect(None));
         assert_eq!(height_field(CellRect { x0: 0, z0: 0, x1: 1, z1: 1 }), QueryReply::Unsupported);
         assert_eq!(sea_level(), QueryReply::Unsupported);
     }

@@ -18,7 +18,7 @@
 //!   calls it made against the calls it should have made.
 //!
 //! [`probe`] runs the same workloads round by round with the dispatch counters (subscribers visited, calls, bytes in
-//! and out), every guest's calls, cuts and overruns, and every round kept, aborted ones included
+//! and out, loads settled), every guest's calls, cuts and overruns, and every round kept, aborted ones included
 //! (`--wasm-mods-probe <PATH>` writes them as JSON).
 //!
 //! The sites and the decision handler are process-wide: each benchmark installs its own session (and handler) when
@@ -804,6 +804,7 @@ pub fn probe_json(config: &ProbeConfig, rounds: &[ProbeRound]) -> Json {
                 ("calls".into(), num(c.calls)),
                 ("bytes_in".into(), num(c.bytes_in)),
                 ("bytes_out".into(), num(c.bytes_out)),
+                ("settled".into(), num(c.settled)),
                 ("aborted".into(), round.aborted.clone().map_or(Json::Null, Json::Str)),
                 ("guests".into(), Json::Arr(notable)),
             ])
@@ -1018,8 +1019,9 @@ mod tests {
 
     /// Behaviour: 50 ticks with one `Tick` listener among 100 guests make exactly 50 calls, all into the listener,
     /// carry 50 encoded tick events in and nothing out (a zero-length reply), and visit one subscriber per tick; the
-    /// bytes in are the same with 1 guest loaded. Why: the counts are what the timings are read against; a walk over
-    /// idle guests, a three-byte reply or bytes charged to guests that were not called would each show here.
+    /// bytes in are the same with 1 guest loaded; the budget settlement visits only the listener. Why: the counts are
+    /// what the timings are read against; a walk over idle guests (the dispatch or the settlement), a three-byte reply
+    /// or bytes charged to guests that were not called would each show here.
     #[test]
     fn one_tick_listener_among_100_reports_exact_calls_bytes_and_visits() {
         let _turn = ONE_AT_A_TIME.lock().unwrap_or_else(PoisonError::into_inner);
@@ -1036,6 +1038,8 @@ mod tests {
         let c = round.counters;
         assert_eq!((c.calls, c.bytes_in, c.bytes_out), (50, 50 * tick, 0), "{c:?}");
         assert_eq!(c.visited, 50, "one subscriber visited per tick: {c:?}");
+        // Each tick's settlement settles the previous tick's call: the listener, once per tick after the first.
+        assert_eq!(c.settled, 49, "only the listener, charged by its call, is settled: {c:?}");
         assert_eq!(round.samples_ns.len(), 50);
         let alone = probe(&unthrottled(1, Workload::Tick, 50), 1);
         assert_eq!(alone[0].counters, c, "idle guests add no bytes, calls or visits");

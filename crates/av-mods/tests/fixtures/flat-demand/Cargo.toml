@@ -1,0 +1,19 @@
+[package]
+name = "flat-demand"
+version = "0.0.1"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+avenue-mod-api = { path = "../../../../mod-api" }
+
+# Standalone: not a member of the game workspace.
+[workspace]
+
+[profile.release]
+opt-level = "s"
+lto = true
+panic = "abort"

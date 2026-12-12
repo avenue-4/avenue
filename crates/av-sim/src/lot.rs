@@ -708,8 +708,8 @@ impl LotImpl {
         let Some(ts) = ctx().try_traffic_sim() else { return };
         let holder: Rc<dyn PropertyHolderInterface> = self.holder.clone();
         let jobs = self.travel_jobs.get();
-        // B0414: the wealth whose capacity each wealth reads (the rule's, the community fix's own wealth, or wealth 0).
-        let source = crate::extension::with_rules(|rules| crate::extension::trip_capacity_wealth_source(rules, false));
+        // The wealth whose capacity each wealth reads (the rule's; wealth 0 for all in the original).
+        let source = crate::extension::with_rules(crate::extension::trip_capacity_wealth_source);
         for (kind, v) in jobs.iter().enumerate() {
             let want = ((v + ROUND_MAGIC).to_bits().cast_signed()).wrapping_sub(ROUND_MAGIC_BITS);
             let read_from = source.get(kind).map_or(0, |&wealth| u32::from(wealth));
@@ -1708,25 +1708,20 @@ const NETWORK_OCCUPANT_TYPE: u32 = 0xc772_bf98;
 const IID_NETWORK_OCCUPANT_QI: u32 = 0xa821_ef94;
 /// The network types of `HasAnyNetworkFlag` / `FindNetworkOccupantOfType` (`movl $0x449`).
 const ROAD_NETWORK_TYPES: u32 = 0x449;
-/// The same set with DirtRoad (network type 11) added, used when the `nam` mod's DirtRoad access feature is on.
-const ROAD_NETWORK_TYPES_WITH_DIRT_ROAD: u32 = ROAD_NETWORK_TYPES | (1 << 11);
 
-// The rule defaults are these sets: the original's, and the original's with DirtRoad.
-const _: () = assert!(
-    ROAD_NETWORK_TYPES == framework::extension::rules::ORIGINAL_LOT_ROAD_ACCESS_NETWORKS
-        && ROAD_NETWORK_TYPES_WITH_DIRT_ROAD == ROAD_NETWORK_TYPES | crate::extension::DIRT_ROAD_NETWORK_BIT
-);
+// The rule's default is the original's set.
+const _: () = assert!(ROAD_NETWORK_TYPES == framework::extension::rules::ORIGINAL_LOT_ROAD_ACCESS_NETWORKS);
 
 /// The network types that give a lot road access: the rule's set when a mod set one, else the original's set
 /// ([`crate::extension::lot_road_access_networks`]).
 pub fn road_access_network_types() -> u32 {
-    crate::extension::with_rules(|rules| crate::extension::lot_road_access_networks(rules, false))
+    crate::extension::with_rules(crate::extension::lot_road_access_networks)
 }
 
 /// The networks a lot may face and those it faces only when nothing else is there: the rule's when a mod set them,
 /// else the original's ([`crate::extension::lot_facing_networks`]).
 pub fn lot_facing_networks() -> framework::extension::rules::LotFacingNetworks {
-    crate::extension::with_rules(|rules| crate::extension::lot_facing_networks(rules, false))
+    crate::extension::with_rules(crate::extension::lot_facing_networks)
 }
 /// Occupant type of prop queries used for ferry terminal road access.
 const FERRY_PROP_OCCUPANT_TYPE: u32 = 0xa823_821e;

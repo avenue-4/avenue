@@ -34,6 +34,8 @@ mod res_back_f11;
 mod res_plugin_count;
 #[path = "res_real.rs"]
 mod res_real;
+#[path = "route_proof.rs"]
+mod route_proof;
 #[path = "services.rs"]
 mod services;
 #[path = "skeleton.rs"]

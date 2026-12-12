@@ -54,6 +54,21 @@ fn budget_sim() -> Rc<dyn BudgetSimulatorInterface> {
     ctx().budget_sim()
 }
 
+/// The simulator's date as a mod sees it (1-based month, as the monthly budget sends it); the default date with no
+/// simulator.
+fn sim_date() -> avenue_mod_api::Date {
+    let Some(sim) = ctx().try_simulator() else { return avenue_mod_api::Date::default() };
+    let (mut year, mut month, mut day) = (0i32, 0i32, 0i32);
+    sim.get_sim_date_fields(Some(&mut year), Some(&mut month), Some(&mut day), None, None);
+    let (m, d, y) = (month.cast_unsigned(), day.cast_unsigned(), year.cast_unsigned());
+    avenue_mod_api::Date {
+        day_number: framework::date::JulianDate::to_jday(m, d, y),
+        day: d.trunc::<u8>(),
+        month: m.trunc::<u8>(),
+        year: y,
+    }
+}
+
 /// `SL::spMS2` as MessageServer2Interface.
 fn sl_ms2() -> Option<Rc<dyn MessageServer2Interface>> {
     ctx().try_ms2()
@@ -259,6 +274,14 @@ impl DepartmentBudget {
             return;
         }
         self.put_funding_percentage(clamped);
+        // This exists only in Avenue: the mods hear that this department's lines are about to be recalculated for its
+        // new funding, so a line they change now shows in its current expense at once. The event is never built when
+        // no running mod listens; an edit made while the mods' own commands are carried out asks nobody again.
+        let department = self.department_id();
+        av_mods::site::budget_recalculating(|| avenue_mod_api::BudgetRecalculatingEvent {
+            date: sim_date(),
+            department: Some(department),
+        });
         for (_, item) in self.items() {
             if LineItemInterface::is_local_funding_item(&*item) {
                 continue;
@@ -413,7 +436,7 @@ impl DepartmentBudget {
     }
 
     /// For a locally funded item of type 0, sums over each object in the set that has this item and this department, using its `BudgetItem` cost: `sum = (long)((float)sum + local * 100.0f * (float)cost)`. The current expense is `sum / 100`, at least 0.
-    /// Original behaviour (B0410): the sum reads the buildings' live `BudgetItem` costs, but the item's full expenses are never resynced to them here. See `recalculate_all_line_item_current_expenses` for the monthly drift this causes and for the community fix that resyncs them.
+    /// Original behaviour: the sum reads the buildings' live `BudgetItem` costs, but the item's full expenses are never resynced to them here. See `recalculate_all_line_item_current_expenses` for the monthly drift this causes.
     pub fn recalculate_line_item_current_expenses(&self, id: u32) {
         let li = self.line_item_at(id);
         if !LineItemInterface::is_local_funding_item(&*li) {
@@ -548,8 +571,8 @@ impl DepartmentBudgetInterface for DepartmentBudget {
     }
 
     /// Removes the line item with the given id, if present: shuts it down (clearing its department link), releases it and erases it from the map.
-    /// This is the only removal path. `read` never calls it, so line items whose building or plugin no longer exists survive a load (original behaviour B0411; see `read`).
-    /// Community fix B0411 calls it from `recalculate_all_line_item_current_expenses`.
+    /// This is the only removal path. `read` never calls it, so line items whose building or plugin no longer exists survive a load (original behaviour; see `read`).
+    /// A mod reaches it through its `RemoveLineItem` command.
     fn remove_line_item(&self, line_item_id: u32) {
         let Some(li) = self.line_items.borrow().get(&line_item_id).cloned() else { return };
         if li.initialized() {
@@ -585,7 +608,7 @@ impl DepartmentBudgetInterface for DepartmentBudget {
         let h = property_holder.expect("null object (the original dereferences it)");
         self.funded_objects.borrow_mut().insert((ByAddress(h.clone()), purpose));
         let cost = item.cost;
-        // B0411: a building-type item pruned as a phantom (by the community fix, or a mod's `remove_line_item`)
+        // A building-type item pruned as a phantom (by a mod's `RemoveLineItem` command)
         // comes back here the way the simulators create it on demand (residential/power: local funding, display flag
         // 2). The original would find it null and crash, but never prunes, so the guard is always on: with nothing
         // pruned it never runs.
@@ -595,8 +618,7 @@ impl DepartmentBudgetInterface for DepartmentBudget {
             li.set_display_flag(2, true);
         }
         let li = self.line_item_at(item.line_item_id);
-        // Original behaviour (B0410): full expenses gain the cost at plop time and are not resynced to the exemplar's current cost afterwards.
-        // The B0410 community fix resyncs them in the monthly recalculation.
+        // Original behaviour: full expenses gain the cost at plop time and are not resynced to the exemplar's current cost afterwards.
         LineItemInterface::add_to_full_expenses(&*li, cost);
         // Multiplies the percentage by the cost in double precision and converts the result to a 64-bit integer by truncation.
         let pct = self.funding_percentage();
@@ -615,8 +637,7 @@ impl DepartmentBudgetInterface for DepartmentBudget {
         if !self.has_funded(property_holder, purpose) {
             return;
         }
-        // Original behaviour (B0410): the removal subtracts the stored budget-item cost from full expenses, not the exemplar's current cost, so a cost change while the building exists leaves full expenses stale.
-        // The B0410 community fix resyncs them in the monthly recalculation.
+        // Original behaviour: the removal subtracts the stored budget-item cost from full expenses, not the exemplar's current cost, so a cost change while the building exists leaves full expenses stale.
         self.set_local_full_funding(property_holder, 0, purpose);
         let h = property_holder.expect("presente no set");
         self.funded_objects.borrow_mut().remove(&(ByAddress(h.clone()), purpose));
@@ -767,7 +788,7 @@ impl DepartmentBudgetInterface for DepartmentBudget {
 
     /// Recalculates the current expense of the type-0 local-funding items from the objects' budget items, as `recalculate_line_item_current_expenses` does.
     /// If the effective percentage (100 times current over total) has drifted more than 0.5 from the configured one, and the absolute error exceeds the count plus 2, the percentage is adjusted (clamped to [0, maximum]) with `set_funding_percentage` and the third argument `true`.
-    /// Original behaviour (B0410 'phantom slider'): full expenses only move when an object is added (cost at plop time) or its local full funding changes; demolition goes through `remove_locally_funded_object` with 0. When a mod changes a building type's exemplar cost while instances exist, the current expenses summed here no longer match full expenses, so the correction fires every month and drags funding toward 0 or the maximum. With community fixes off, this function does not resync full expenses.
+    /// Original behaviour ('phantom slider'): full expenses only move when an object is added (cost at plop time) or its local full funding changes; demolition goes through `remove_locally_funded_object` with 0. When a mod changes a building type's exemplar cost while instances exist, the current expenses summed here no longer match full expenses, so the correction fires every month and drags funding toward 0 or the maximum. This function does not resync full expenses.
     fn recalculate_all_line_item_current_expenses(&self) {
         let mut m: BTreeMap<u32, i64> = BTreeMap::new();
         // A 32-bit counter, treated as unsigned.
@@ -909,8 +930,7 @@ impl DepartmentBudget {
     /// Line items are read and entered into the map by their id. Objects are read into the set with their purpose. If the name fields are present, the name is read from them.
     /// Returns true if the stream has no error.
     /// Values the save does not set (version, floats, counts, purpose) start at zero. A null object in the save is skipped rather than entered as a null pointer. Objects are not resolved yet at this point.
-    /// Original behaviour (B0411 'phantom budget items'): every saved line item is entered by id with no check that its building type still has an exemplar or a locally funded object. Such items stay, and are saved again, until an explicit `remove_line_item` erases them.
-    /// Community fix B0411 prunes these phantoms at the first monthly `recalculate_all_line_item_current_expenses` after the load.
+    /// Original behaviour ('phantom budget items'): every saved line item is entered by id with no check that its building type still has an exemplar or a locally funded object. Such items stay, and are saved again, until an explicit `remove_line_item` erases them.
     pub fn read_checked(&self, is: &dyn IStream) -> Result<(), ::av_lib::load_save_help::LoadError> {
         use ::av_lib::load_save_help::LoadError;
         let mut version: u16 = 0;

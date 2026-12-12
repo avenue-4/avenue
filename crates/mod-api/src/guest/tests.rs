@@ -4,8 +4,8 @@ use std::cell::RefCell;
 
 use super::fake_host;
 use super::{
-    DECLARE_DECIDE, DECLARE_IMMEDIATE, DECLARE_PROVIDER, GuestSimHost, QUERY_DATE, QUERY_FUNDS, abi_v2, decide,
-    declare_provider, dispatch, register,
+    DECLARE_DECIDE, DECLARE_IMMEDIATE, DECLARE_PROVIDER, DECLARE_SYSTEM, GuestSimHost, QUERY_DATE, QUERY_FUNDS, abi_v2,
+    decide, declare_provider, dispatch, register,
 };
 use crate::command::Command;
 use crate::decide::{DecisionSet, DecisionSite};
@@ -624,4 +624,54 @@ fn the_route_hooks_reach_their_methods() {
     };
     dispatch(Hook::RouteCommitted.wire_id(), &to_bytes(&committed), &mut out);
     assert_eq!(take_seen(), ["route_cost_transform 1 2 3", "route_committed 3 5 6"]);
+}
+
+/// Behaviour: an interface handler reaches the host as one `declare` of kind 8 (`DECLARE_INTERFACE_HANDLER`) whose
+/// payload is the interface's name then its major, `(String, u16)` on the wire.
+/// Why: the host delivers a mod's interface messages only for the interfaces it opted in to this way.
+#[test]
+fn a_guest_declares_its_interface_handler() {
+    fake_host::with(|host| host.declared.clear());
+    super::GuestRegistrar::default().interface_handler("transit.fares", 1);
+    let declared = fake_host::with(|host| std::mem::take(&mut host.declared));
+    assert_eq!(super::DECLARE_INTERFACE_HANDLER, 8);
+    let golden = [13, 0, 0, 0, b't', b'r', b'a', b'n', b's', b'i', b't', b'.', b'f', b'a', b'r', b'e', b's', 1, 0];
+    assert_eq!(declared, [(8, golden.to_vec())]);
+}
+
+/// Behaviour: the replacement a provider module implements is registered by the SDK when the mod did not register it:
+/// a mod whose `register` declares no system gets one `declare` of kind `DECLARE_SYSTEM` naming the given system and
+/// slot, and a mod that registered a system replacing that slot by hand keeps only its own (the hand registration
+/// wins, nothing is declared twice). Why: the host takes a provider declaration only after a system of the same
+/// module replacing its slot, and `export!(Mod, economy = Model)` must boot a guest that only implements the model.
+#[test]
+fn the_sdk_registers_a_providers_replacement_once() {
+    use crate::registrar::SystemSpec;
+    #[derive(Default)]
+    struct Bare;
+    impl Hooks for Bare {
+        fn register(&self, _r: &mut dyn Registrar) {}
+    }
+    #[derive(Default)]
+    struct ByHand;
+    impl Hooks for ByHand {
+        fn register(&self, r: &mut dyn Registrar) {
+            r.system(SystemSpec { name: "router", replaces: Some("traffic.routes@1") });
+        }
+    }
+    let system = |name: &str, replaces: &str| {
+        let mut out = to_bytes(&name.to_owned());
+        out.extend(to_bytes(&replaces.to_owned()));
+        (DECLARE_SYSTEM, out)
+    };
+    fake_host::with(|host| host.declared.clear());
+    register(|| Box::new(Bare));
+    crate::provider::guest::claim_slot("flat_demand", "economy.demand@1");
+    let declared = fake_host::with(|host| std::mem::take(&mut host.declared));
+    assert_eq!(declared, [system("flat_demand", "economy.demand@1")]);
+
+    register(|| Box::new(ByHand));
+    crate::provider::guest::claim_slot("time_min", "traffic.routes@1");
+    let declared = fake_host::with(|host| std::mem::take(&mut host.declared));
+    assert_eq!(declared, [system("router", "traffic.routes@1")], "the mod's own registration wins");
 }

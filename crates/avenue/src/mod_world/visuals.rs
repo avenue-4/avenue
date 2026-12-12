@@ -180,20 +180,25 @@ fn clear_shadow(driver: &FrontDriver) {
     }
 }
 
-/// The sharpening strength the `visual_clarity` mod asks for, as `f32` bits (0.0 while the mod is off).
-static MOD_CAS_STRENGTH: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+/// The sharpening strength a mod's `CasStrength` render hint asks for, as `f32` bits (0.0 while no mod asks).
+static SHARPEN_HINT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 
-/// Sets the strength the `visual_clarity` mod asks for (`0.0..=1.0`; anything else is clamped, NaN counts as 0).
-/// The next drawn frame applies it, so the mod's switch and slider act live.
-pub fn set_mod_cas_strength(strength: f32) {
+/// Serialises the tests that write the process-global [`SHARPEN_HINT`].
+#[cfg(test)]
+pub(super) static SHARPEN_HINT_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+/// Sets the strength a mod's `CasStrength` render hint asks for (`0.0..=1.0`; anything else is clamped, NaN counts
+/// as 0). The next drawn frame applies it, so a mod's switch and slider act live.
+pub fn set_sharpen_hint(strength: f32) {
     let strength = if strength.is_finite() { strength.clamp(0.0, 1.0) } else { 0.0 };
-    MOD_CAS_STRENGTH.store(strength.to_bits(), std::sync::atomic::Ordering::Relaxed);
+    SHARPEN_HINT.store(strength.to_bits(), std::sync::atomic::Ordering::Relaxed);
 }
 
-/// The strength the `visual_clarity` mod asks for (0.0 while it is off: the original draws no sharpening).
+/// The strength a mod's `CasStrength` render hint asks for (0.0 while no mod asks: the original draws no
+/// sharpening).
 #[must_use]
-pub fn mod_cas_strength() -> f32 {
-    f32::from_bits(MOD_CAS_STRENGTH.load(std::sync::atomic::Ordering::Relaxed))
+pub fn sharpen_hint() -> f32 {
+    f32::from_bits(SHARPEN_HINT.load(std::sync::atomic::Ordering::Relaxed))
 }
 
 /// The developer override of the sharpening strength: `AVENUE_SHARPEN`, or `AVENUE_CAS` when that is unset
@@ -222,10 +227,10 @@ fn wanted_sharpen_strength(env_override: Option<f32>, automated: bool, from_mod:
     }
 }
 
-/// Built-in CAS sharpening strength for live play: `0.0` (the original's look) unless the `visual_clarity` mod
-/// asks for more, or `AVENUE_SHARPEN` / `AVENUE_CAS` (`0.0..=1.0`) overrides it. Read every frame.
+/// Built-in CAS sharpening strength for live play: `0.0` (the original's look) unless a mod's `CasStrength` render
+/// hint asks for more, or `AVENUE_SHARPEN` / `AVENUE_CAS` (`0.0..=1.0`) overrides it. Read every frame.
 fn builtin_sharpen_strength() -> f32 {
-    wanted_sharpen_strength(env_sharpen_override(), crate::platform::automated_run(), mod_cas_strength())
+    wanted_sharpen_strength(env_sharpen_override(), crate::platform::automated_run(), sharpen_hint())
 }
 
 /// Where the built-in sharpening runs.
@@ -372,7 +377,7 @@ pub fn sync_mod_shaders(driver: &Rc<FrontDriver>) {
         return;
     };
     let Some((revision, spec)) = changed else {
-        // No shader change, but the sharpening strength may have (the `visual_clarity` mod switched or its slider).
+        // No shader change, but the sharpening strength may have (a mod's `CasStrength` hint moved).
         if cas_moved {
             refresh_cas(driver);
         }
@@ -789,7 +794,7 @@ mod tests {
         assert_eq!(cas_route(0.0, false, false), CasRoute::Off);
     }
 
-    /// Behaviour: with no `visual_clarity` mod the sharpening is 0 (the original's look); the mod's strength reaches
+    /// Behaviour: with no `CasStrength` hint the sharpening is 0 (the original's look); the hint's strength reaches
     /// the draw in live play, and only an explicit developer override beats it (automated runs stay 0).
     /// Why: port-only; the original never sharpens.
     #[test]
@@ -845,16 +850,17 @@ mod tests {
         assert_eq!(stable_box_radius(0.0, 1.5), 64.0);
     }
 
-    /// The mod's strength is clamped to `0.0..=1.0` and a NaN counts as off.
+    /// The hinted strength is clamped to `0.0..=1.0` and a NaN counts as off.
     #[test]
-    fn the_mod_strength_is_clamped() {
-        set_mod_cas_strength(0.5);
-        assert_eq!(mod_cas_strength(), 0.5);
-        set_mod_cas_strength(7.0);
-        assert_eq!(mod_cas_strength(), 1.0);
-        set_mod_cas_strength(f32::NAN);
-        assert_eq!(mod_cas_strength(), 0.0);
-        set_mod_cas_strength(0.0);
+    fn the_sharpen_hint_is_clamped() {
+        let _lock = SHARPEN_HINT_TEST_LOCK.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        set_sharpen_hint(0.5);
+        assert_eq!(sharpen_hint(), 0.5);
+        set_sharpen_hint(7.0);
+        assert_eq!(sharpen_hint(), 1.0);
+        set_sharpen_hint(f32::NAN);
+        assert_eq!(sharpen_hint(), 0.0);
+        set_sharpen_hint(0.0);
     }
 
     /// A camera like the city view's: rotated about y and x, translated, with a GL perspective projection.

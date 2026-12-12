@@ -171,6 +171,11 @@ impl Projection {
         self.stats
     }
 
+    /// The cost the composed cost transforms in force give `(cell key, travel type)`, if they moved it.
+    pub(crate) fn adjusted_cost(&self, key: u32, travel: u8) -> Option<u32> {
+        self.costs.get(&(key, travel)).copied()
+    }
+
     /// The composed cost transforms the next publication applies. The tiles of every cost that differs from the
     /// costs in force are rescanned by the next [`Projection::advance`], so a change of pricing alone publishes only
     /// the dynamic pages it moves, and an unchanged pricing publishes nothing.

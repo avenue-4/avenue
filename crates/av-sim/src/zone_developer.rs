@@ -874,7 +874,7 @@ impl ZoneDeveloper {
     /// With a tool and a movable network, each neighbor of the occupant's bounding cells' corner, checked in the order x-1, z-1, x+1, z+1, is joined when it is found on the network, is connectable, exactly one of its edges connects (street, or dirt road otherwise), and that edge faces this cell.
     /// Only the networks whose stubs connect on their own are joined ([`crate::extension::auto_connect_stub_networks`]): Road, Street, One-Way Road and Dirt Road in the original, the rule's set when a mod set one.
     pub fn connect_road_to_any_adjacent_streets(&self, occupant: &dyn OccupantInterface) {
-        let networks = crate::extension::with_rules(|rules| crate::extension::auto_connect_stub_networks(rules, false));
+        let networks = crate::extension::with_rules(crate::extension::auto_connect_stub_networks);
         if networks == 0 {
             return;
         }

@@ -22,10 +22,12 @@ pub(crate) mod decide;
 pub(crate) mod dispatch;
 pub(crate) mod domain;
 pub(crate) mod generator;
+pub(crate) mod grid_pages;
 pub(crate) mod ground;
 #[cfg(test)]
 mod ground_tests;
 pub(crate) mod host;
+pub(crate) mod interfaces;
 pub(crate) mod jobs;
 pub(crate) mod limits;
 pub(crate) mod live;
@@ -39,6 +41,7 @@ pub(crate) mod registration;
 pub(crate) mod render;
 pub(crate) mod scratch;
 pub(crate) mod site_index;
+pub(crate) mod slot_call;
 pub(crate) mod slots;
 pub(crate) mod state;
 pub(crate) mod support;
@@ -48,7 +51,7 @@ pub(crate) mod ui;
 mod ui_theme_tests;
 pub(crate) mod visuals;
 
-pub use attachments::{CompatEntry, ORIGINAL_MAX_CITY_CELLS, compat_stamp_key, encode_compat_stamp};
+pub use attachments::{CompatEntry, ORIGINAL_MAX_CITY_CELLS, SavedRuleset, compat_stamp_key, encode_compat_stamp};
 pub use attachments::{RECORD_TYPE, RECORD_VERSION, SavedRecord, record_key};
 pub use commands::quota_per_frame;
 pub use dispatch::GATHER_ITEMS;
@@ -123,6 +126,10 @@ pub(crate) struct Session {
     pub batch: Vec<u8>,
     /// What the dispatch loops walked and called ([`crate::Mods::dispatch_counters`]).
     pub counters: state::DispatchCounters,
+    /// The messages on the mods' versioned interfaces, waiting for the next tick boundary.
+    pub interfaces: interfaces::Interfaces,
+    /// The maps the mods read, watched for the grid page notice.
+    pub grid_pages: grid_pages::GridPages,
 }
 
 impl Session {
@@ -283,6 +290,14 @@ pub(crate) fn may_call(session: &Session, loaded: &LoadedMod, hook: Option<Hook>
     !(hook.is_some_and(Hook::is_scoped) && !loaded.scopes.contains(&session.scope))
 }
 
+/// Hands the lines a guest logged under a read-only view lend to the host the view was lent from: a view has no
+/// log of its own, and a native mod's `log` in the same hook is kept too.
+fn keep_view_log(guest: &mut crate::wasm::WasmInstance, host: &mut impl Lender) {
+    for line in guest.take_view_log() {
+        host.keep_log(&line);
+    }
+}
+
 /// Runs the mod's hook: native inside `catch_unwind`, wasm through its instance.
 fn execute<H: Lender, T>(
     instance: &mut Instance,
@@ -302,7 +317,9 @@ fn execute<H: Lender, T>(
         }
         Instance::Wasm { instance: guest, .. } => {
             let Some(hook) = hook else { return Outcome::Skipped };
-            match guest.call_with(hook, input, host.lend(hook), decode) {
+            let result = guest.call_with(hook, input, host.lend(hook), decode);
+            keep_view_log(guest, host);
+            match result {
                 Ok((value, fuel_used)) => Outcome::Done { value, fuel: Some(fuel_used) },
                 Err(cut) => Outcome::Cut(cut),
             }
@@ -339,7 +356,16 @@ pub(crate) fn call_sim<T>(
         let LoadedMod { id, instance, values, shown, store, registration, generator, .. } = &mut *loaded;
         let shown = shown.as_ref().unwrap_or(&*values);
         let mut host = SimHostImpl {
-            view: ViewImpl { world, values: shown, store: &*store, sim_read, camera, owner: id.as_str() },
+            view: ViewImpl {
+                world,
+                values: shown,
+                store: &*store,
+                sim_read,
+                camera,
+                owner: id.as_str(),
+                read_models: &session.interfaces.models,
+                grid_pages: &session.grid_pages,
+            },
             registration: &*registration,
             generator,
             scratch: &mut session.scratch,
@@ -378,7 +404,16 @@ pub(crate) fn flush_mod(
             let LoadedMod { id, instance, values, shown, store, registration, generator, .. } = &mut *loaded;
             let shown = shown.as_ref().unwrap_or(&*values);
             let mut host = SimHostImpl {
-                view: ViewImpl { world, values: shown, store: &*store, sim_read, camera, owner: id.as_str() },
+                view: ViewImpl {
+                    world,
+                    values: shown,
+                    store: &*store,
+                    sim_read,
+                    camera,
+                    owner: id.as_str(),
+                    read_models: &session.interfaces.models,
+                    grid_pages: &session.grid_pages,
+                },
                 registration: &*registration,
                 generator,
                 scratch: &mut session.scratch,
@@ -419,7 +454,9 @@ fn execute_batch(
             // One crossing for the whole batch. The guest gets the sim host unless every record is a view-only hook.
             let view_only = gathered.records().all(|(hook, _)| hook.is_view_only());
             let lend = if view_only { crate::wasm::Lend::View(&*host) } else { crate::wasm::Lend::Sim(host) };
-            match guest.call_batch(batch, lend) {
+            let result = guest.call_batch(batch, lend);
+            keep_view_log(guest, host);
+            match result {
                 Ok(fuel) => Outcome::Done { value: (), fuel: Some(fuel) },
                 Err(cut) => Outcome::Cut(cut),
             }
@@ -427,7 +464,9 @@ fn execute_batch(
         Instance::Wasm { instance: guest, .. } => {
             let mut fuel = 0u64;
             for (hook, record) in gathered.records() {
-                match guest.call_with(hook, record, host.lend(hook), |_| ()) {
+                let result = guest.call_with(hook, record, host.lend(hook), |_| ());
+                keep_view_log(guest, host);
+                match result {
                     Ok(((), used)) => fuel = fuel.saturating_add(used),
                     Err(mut cut) => {
                         cut.fuel_used = cut.fuel_used.saturating_add(fuel);
@@ -508,7 +547,7 @@ fn finish<T>(
     loaded.stats.time_us = loaded.stats.time_us.saturating_add(elapsed_us);
     loaded.stats.max_call_us = loaded.stats.max_call_us.max(u32::try_from(elapsed_us).unwrap_or(u32::MAX));
     if !is_frame_hook(hook) {
-        loaded.charge_us = loaded.charge_us.saturating_add(budget::charge_of(session.timing, elapsed_us, fuel));
+        budget::charge(session, key, loaded, budget::charge_of(session.timing, elapsed_us, fuel));
     }
     match outcome {
         Outcome::Done { value, .. } => {

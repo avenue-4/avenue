@@ -2,6 +2,7 @@
 
 mod city;
 mod game;
+mod interface;
 mod job;
 mod land;
 mod view;
@@ -14,6 +15,10 @@ pub use city::{
 pub use game::{
     AudioCommand, LogCommand, MAX_LOG_BYTES, MAX_PROPERTY_EDITS, MAX_SOUND_IDS, MAX_STYLES, ResourceCommand,
     SoundScope, ToolCommand, ToolRef, UiCommand,
+};
+pub use interface::{
+    INTERFACE_BYTES_PER_TICK, INTERFACE_MESSAGES_PER_TICK, InterfaceCommand, MAX_INTERFACE_MESSAGE_BYTES,
+    MAX_INTERFACE_NAME_BYTES, MAX_READ_MODEL_BYTES,
 };
 pub use job::JobCommand;
 pub use land::{
@@ -58,6 +63,8 @@ pub mod command_tag {
     pub const WORLD_EDIT: u8 = 20;
     /// API 1.1.
     pub const JOB: u8 = 21;
+    /// API 1.3.
+    pub const INTERFACE: u8 = 22;
 }
 
 /// A change a hook queues. Every command belongs to one group, and the host checks the group's capability, its
@@ -111,6 +118,9 @@ pub enum Command {
     WorldEdit(WorldEditCommand),
     /// API 1.1: a long job's progress and cancellation. Sent from the job itself.
     Job(JobCommand),
+    /// API 1.3: a message on a versioned interface between mods, or its read model. Allowed on the interfaces the
+    /// manifest lists (`[[interfaces]]`).
+    Interface(InterfaceCommand),
 }
 
 impl Command {
@@ -136,6 +146,7 @@ impl Command {
             Command::Rules(command) => command.check(),
             Command::WorldEdit(command) => command.check(),
             Command::Job(command) => command.check(),
+            Command::Interface(command) => command.check(),
             Command::Region(command) => command.check(),
             Command::Overlay(_)
             | Command::Ground(_)

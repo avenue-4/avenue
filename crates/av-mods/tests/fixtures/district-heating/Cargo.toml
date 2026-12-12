@@ -1,0 +1,22 @@
+[package]
+name = "district-heating"
+version = "0.0.1"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+avenue-mod-api = { path = "../../../../mod-api" }
+
+# Standalone: not a member of the game workspace; the test builds it on its own.
+[workspace]
+
+# The host meters every call in fuel (wasm instructions): an unoptimised build spends thousands of instructions per
+# map cell and is cut. Optimise the guest's own debug build so the fuel measures the algorithm, not the profile.
+[profile.dev]
+opt-level = 2
+
+[profile.dev.package."*"]
+opt-level = 2

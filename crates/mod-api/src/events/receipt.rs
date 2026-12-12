@@ -41,6 +41,13 @@ pub enum ReceiptReason {
     Cooldown = 7,
     /// The command names something another mod owns (a button, a question, a command line).
     NotOwner = 8,
+    /// API 1.3: the mod sent more interface messages, or message bytes, in one tick than its quota.
+    Quota = 9,
+    /// API 1.3: the interface is not one the mod may send on: not in its `[[interfaces]]`, publishing one it only
+    /// uses, or using one no running mod provides.
+    NotProvided = 10,
+    /// API 1.3: the ledger transaction's entries do not sum to zero ([`crate::ledger::UNBALANCED`]).
+    Unbalanced = 11,
 }
 
 /// The refusal text the game gives for a founded city ([`ReceiptReason::AlreadyFounded`]).
@@ -49,6 +56,10 @@ pub const ALREADY_FOUNDED: &str = "the city is already founded";
 pub const SAVE_DISABLED: &str = "saving is disabled for this city";
 /// The refusal text for a save asked within the cooldown of the last one ([`ReceiptReason::Cooldown`]).
 pub const SAVE_COOLDOWN: &str = "a save was made for a mod too recently";
+/// The refusal text for an interface message past the sender's quota of the tick ([`ReceiptReason::Quota`]).
+pub const INTERFACE_QUOTA: &str = "over the interface message quota of this tick";
+/// The refusal text for a message or read model on an interface the sender may not use ([`ReceiptReason::NotProvided`]).
+pub const NOT_PROVIDED: &str = "the interface is not provided to this mod";
 
 impl ReceiptStatus {
     /// The status of a wire byte; `None` for a byte no status has.
@@ -76,6 +87,9 @@ impl ReceiptReason {
             6 => Some(ReceiptReason::SaveDisabled),
             7 => Some(ReceiptReason::Cooldown),
             8 => Some(ReceiptReason::NotOwner),
+            9 => Some(ReceiptReason::Quota),
+            10 => Some(ReceiptReason::NotProvided),
+            11 => Some(ReceiptReason::Unbalanced),
             _ => None,
         }
     }
@@ -90,6 +104,9 @@ impl ReceiptReason {
             ALREADY_FOUNDED => ReceiptReason::AlreadyFounded,
             SAVE_DISABLED => ReceiptReason::SaveDisabled,
             SAVE_COOLDOWN => ReceiptReason::Cooldown,
+            INTERFACE_QUOTA => ReceiptReason::Quota,
+            NOT_PROVIDED => ReceiptReason::NotProvided,
+            crate::ledger::UNBALANCED => ReceiptReason::Unbalanced,
             _ => return None,
         })
     }
@@ -98,11 +115,11 @@ impl ReceiptReason {
 /// The op id of a command, as [`CommandReceiptEvent::command`] carries it for a command that is not a system
 /// command: its group's wire tag ([`crate::command::command_tag`]) in the second byte and the variant's wire tag in
 /// the low byte, so `RequestAutoSave` (group 16, variant 2) is `0x1002`. A batch and a system command have no
-/// variant byte: their op id is the group tag alone, shifted. The commands that may carry a large payload (exports and
-/// attachments) are named without encoding it.
+/// variant byte: their op id is the group tag alone, shifted. The commands that may carry a large payload (exports,
+/// attachments and interface messages) are named without encoding it.
 #[must_use]
 pub fn command_op(command: &Command) -> u32 {
-    use crate::command::{StorageCommand, command_tag};
+    use crate::command::{InterfaceCommand, StorageCommand, command_tag};
     let group = |tag: u8| u32::from(tag) << 8;
     match command {
         Command::Batch(_) => group(command_tag::BATCH),
@@ -115,6 +132,13 @@ pub fn command_op(command: &Command) -> u32 {
                 StorageCommand::RequestAutoSave => 2,
             };
             group(command_tag::STORAGE) | variant
+        }
+        Command::Interface(interface) => {
+            let variant = match interface {
+                InterfaceCommand::Send { .. } => 0,
+                InterfaceCommand::Publish { .. } => 1,
+            };
+            group(command_tag::INTERFACE) | variant
         }
         other => {
             let mut bytes = Vec::new();
@@ -206,12 +230,15 @@ mod tests {
             (ReceiptReason::SaveDisabled, 6),
             (ReceiptReason::Cooldown, 7),
             (ReceiptReason::NotOwner, 8),
+            (ReceiptReason::Quota, 9),
+            (ReceiptReason::NotProvided, 10),
+            (ReceiptReason::Unbalanced, 11),
         ];
         for (reason, byte) in reasons {
             assert_eq!(reason as u8, byte, "{reason:?}");
             assert_eq!(ReceiptReason::from_u8(byte), Some(reason));
         }
-        assert_eq!(ReceiptReason::from_u8(9), None);
+        assert_eq!(ReceiptReason::from_u8(12), None);
     }
 
     /// Behaviour: the receipt of a refused autosave request is system 0, op `0x1002` (group 16, variant 2), refused,
@@ -235,12 +262,14 @@ mod tests {
     #[test]
     fn the_unencoded_op_ids_match_the_wire() {
         use crate::attachment::Holder;
-        use crate::command::{ExportCommand, StorageCommand};
+        use crate::command::{ExportCommand, InterfaceCommand, StorageCommand};
         let commands = [
             Command::Export(ExportCommand::WriteFile { name: "a.csv".to_owned(), bytes: vec![1; 64] }),
             Command::Storage(StorageCommand::SetAttachment { holder: Holder::City, name: "n".into(), bytes: vec![2] }),
             Command::Storage(StorageCommand::ClearAttachment { holder: Holder::City, name: "n".into() }),
             Command::Storage(StorageCommand::RequestAutoSave),
+            Command::Interface(InterfaceCommand::Send { interface: "a".to_owned(), major: 1, kind: 2, bytes: vec![3] }),
+            Command::Interface(InterfaceCommand::Publish { interface: "a".to_owned(), major: 1, bytes: vec![3] }),
         ];
         for command in commands {
             let bytes = to_bytes(&command);
@@ -257,6 +286,9 @@ mod tests {
         assert_eq!(ReceiptReason::of_refusal(ALREADY_FOUNDED), Some(ReceiptReason::AlreadyFounded));
         assert_eq!(ReceiptReason::of_refusal(SAVE_DISABLED), Some(ReceiptReason::SaveDisabled));
         assert_eq!(ReceiptReason::of_refusal(SAVE_COOLDOWN), Some(ReceiptReason::Cooldown));
+        assert_eq!(ReceiptReason::of_refusal(INTERFACE_QUOTA), Some(ReceiptReason::Quota));
+        assert_eq!(ReceiptReason::of_refusal(NOT_PROVIDED), Some(ReceiptReason::NotProvided));
+        assert_eq!(ReceiptReason::of_refusal(crate::ledger::UNBALANCED), Some(ReceiptReason::Unbalanced));
         assert_eq!(ReceiptReason::of_refusal("the bond was refused"), None);
     }
 }

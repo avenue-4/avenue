@@ -434,6 +434,7 @@ pub const WIN32_PARITY_ENV: &str = "AVENUE_WIN32_PARITY";
 ///   (VSync off, no original pacing) `AVENUE_MAX_FPS=0` so nothing holds the game at the display's rate.
 /// - FPS badge: `AVENUE_FPS_HUD` (`off`, `fps`, `fps_time`, `advanced`) for every profile.
 /// - Windows 32-bit parity: `AVENUE_WIN32_PARITY=1` when the profile turned it on, left out otherwise.
+/// - Mods profile: `AVENUE_MODS_PROFILE=wasm-only` for a WASM-only profile, left out for compatibility.
 /// - UI: `--ui-theme classic` (the game's own panels) unless the profile picked a HUD theme. With no theme named, an
 ///   enabled HUD theme mod turns the HUD on, so classic is always passed explicitly.
 pub fn command_line(
@@ -509,6 +510,8 @@ pub fn command_line(
     env.push(("AVENUE_FPS_HUD".into(), d.fps_hud.env_value().to_owned()));
     // The profile's own switch: passed only when it is on, so the engine's default stays in force otherwise.
     flag(profile.win32_parity, WIN32_PARITY_ENV, &mut env);
+    // Only WASM-only is named: a compatibility launch passes nothing, as before the choice existed.
+    env.extend(profile.mods_profile.launch_env());
     for v in &cfg.extra_env {
         let k = v.key.trim();
         if !k.is_empty() && !k.contains('=') {
@@ -651,6 +654,8 @@ pub struct NativeLaunch {
     pub listed: Vec<String>,
     /// The mods that are on and built from source but have no library for this game: the engine refuses them.
     pub missing: Vec<String>,
+    /// The enabled mods the profile's mods profile refuses, by id, with the reason (`mods_profile::refusals`).
+    pub refused: Vec<(String, String)>,
 }
 
 /// Writes `<mods_dir>/native_index_v1.toml` for a launch: the cached library of each mod of `list` that is on,
@@ -700,16 +705,52 @@ pub fn write_native_index(
     Ok(out)
 }
 
+/// The native index of a launch under `profile`: [`write_native_index`] for compatibility. A WASM-only launch reads
+/// no build and writes no index: the index of an earlier launch is removed, and the enabled mods the profile refuses
+/// are named with their reason (the engine, told `AVENUE_MODS_PROFILE=wasm-only`, refuses the same ones).
+pub fn native_index_for(
+    profile: crate::mods_profile::ModsProfile,
+    mods_dir: &Path,
+    list: Option<&crate::mods::ModList>,
+    cache: Option<&crate::native_build::cache::Cache>,
+    target: &crate::mods::NativeTarget,
+) -> Result<NativeLaunch, String> {
+    if profile.builds_native() {
+        return write_native_index(mods_dir, list, cache, target);
+    }
+    let index = mods_dir.join(crate::native_build::index::INDEX_FILE);
+    match std::fs::remove_file(&index) {
+        Ok(()) => {}
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => return Err(format!("the native mod index {} could not be removed: {e}", index.display())),
+    }
+    let refused = list
+        .map(|l| {
+            let refused = crate::mods_profile::refusals(profile, &l.mods);
+            l.mods
+                .iter()
+                .filter(|m| m.enabled)
+                .filter_map(|m| refused.get(&m.manifest.id).map(|why| (m.manifest.id.clone(), why.clone())))
+                .collect()
+        })
+        .unwrap_or_default();
+    Ok(NativeLaunch { refused, ..NativeLaunch::default() })
+}
+
 /// Writes the native index of a launch and tells the player what it left out. A failure is logged, never fatal: the
 /// stale index is removed so no library of an earlier launch loads.
 fn prepare_native_index(
     app: &AppHandle,
+    profile: crate::mods_profile::ModsProfile,
     mods_dir: &Path,
     list: Option<&crate::mods::ModList>,
     cache: Option<&crate::native_build::cache::Cache>,
 ) {
-    match write_native_index(mods_dir, list, cache, &crate::mods::NativeTarget::current()) {
+    match native_index_for(profile, mods_dir, list, cache, &crate::mods::NativeTarget::current()) {
         Ok(done) => {
+            for (id, why) in done.refused {
+                emit_launcher(app, LogLevel::Warn, format!("{id}: not loaded: {why}"));
+            }
             for id in done.missing {
                 emit_launcher(
                     app,
@@ -755,12 +796,13 @@ impl Runner {
         )?;
         let paths = Paths::resolve(cfg)?;
         let (args, env) = command_line(cfg, &paths, profile_id, repo.as_deref())?;
+        let mods_profile = cfg.profile(profile_id).map(|p| p.mods_profile).unwrap_or_default();
         if let Some(profile) = cfg.profile(profile_id).filter(|p| !p.mods_enabled) {
             // An empty folder: no choices file, so no mod is on (`av_mods::choices`).
             let dir = paths.settings_dir(profile);
             std::fs::create_dir_all(&dir).map_err(|e| failure(format!("{}: {e}", dir.display())))?;
             let _ = std::fs::remove_file(dir.join(crate::mods::CHOICES_FILE));
-            prepare_native_index(app, &paths.mods_dir, None, native);
+            prepare_native_index(app, mods_profile, &paths.mods_dir, None, native);
         } else if let Some(profile) = cfg.profile(profile_id) {
             // A package the player never confirmed in its current form (replaced, or asking for more) stays off.
             for q in crate::revocation::enforce_for_profile(&paths, profile) {
@@ -790,7 +832,7 @@ impl Runner {
             }
             let settings = paths.settings_dir(profile);
             let list = crate::mods::list(repo.as_deref(), &paths.mods_dir, &settings, true);
-            prepare_native_index(app, &paths.mods_dir, Some(&list), native);
+            prepare_native_index(app, mods_profile, &paths.mods_dir, Some(&list), native);
         }
         let mut cmd = Command::new(&bin);
         cmd.args(&args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
@@ -1188,6 +1230,23 @@ mod tests {
 
     fn paths() -> Paths {
         Paths { mods_dir: "/m".into(), engine_settings_dir: "/s".into(), profiles_dir: "/p".into() }
+    }
+
+    /// Behaviour: a profile whose mods are WASM-only launches the engine with `AVENUE_MODS_PROFILE=wasm-only`;
+    /// every compatibility profile (the default of each, Vanilla included) passes no such variable.
+    /// Why: the engine refuses native packages itself only when told; a compatibility launch must run exactly as
+    /// before.
+    #[test]
+    fn a_wasm_only_profile_tells_the_engine_and_compatibility_passes_nothing() {
+        let mut cfg = LauncherConfig::default();
+        cfg.profiles.iter_mut().find(|p| p.id == "custom").unwrap().mods_profile =
+            crate::mods_profile::ModsProfile::WasmOnly;
+        let named = |id: &str| {
+            let (_, env) = command_line(&cfg, &paths(), id, None).unwrap();
+            env.into_iter().filter(|(k, _)| k == "AVENUE_MODS_PROFILE").map(|(_, v)| v).collect::<Vec<_>>()
+        };
+        assert_eq!(named("custom"), ["wasm-only"]);
+        assert!(named("enhanced").is_empty() && named("vanilla").is_empty());
     }
 
     #[test]
@@ -1693,10 +1752,13 @@ mod native_index_tests {
     }
 
     fn source_native(id: &str) -> Vec<u8> {
-        let text = format!(
+        package(&format!(
             "id = \"{id}\"\nname = \"N {id}\"\nversion = \"1.0.0\"\napi = \"1.0\"\nkind = \"native\"\n\
              [native]\nbuild = \"source\"\n"
-        );
+        ))
+    }
+
+    fn package(text: &str) -> Vec<u8> {
         let mut buf = std::io::Cursor::new(Vec::new());
         {
             let mut zip = zip::ZipWriter::new(&mut buf);
@@ -1824,6 +1886,46 @@ mod native_index_tests {
         let absent = s.root.join("no-mods-folder");
         assert_eq!(write_native_index(&absent, None, None, &target()), Ok(NativeLaunch::default()));
         assert!(!absent.exists(), "a launch does not create a mods folder it does not need");
+    }
+
+    /// Behaviour: a WASM-only launch reads no build and lists no library: the index of an earlier launch is
+    /// removed, and every enabled package the profile refuses (the native one, and the content one that needs it)
+    /// is named with its reason; a wasm package, and a native package that is off, are not. The same folder under
+    /// compatibility indexes the built library as before.
+    /// Why: a stale index would make the engine look for native code, and the player must see which mods this
+    /// launch leaves out and why, before the game starts.
+    #[test]
+    fn a_wasm_only_launch_indexes_no_native_code_and_names_what_it_refuses() {
+        use crate::mods_profile::ModsProfile;
+        let s = Setup::new("wasm-only", &["nat", "off_nat"]);
+        let head = |id: &str, kind: &str| {
+            format!("id = \"{id}\"\nname = \"{id}\"\nversion = \"1.0.0\"\napi = \"1.0\"\nkind = \"{kind}\"\n")
+        };
+        let needs = head("needs", "content") + "[dependencies]\nnat = \"^1\"\n";
+        fs::write(s.mods().join("needs.citymod"), package(&needs)).unwrap();
+        fs::write(s.mods().join("guest.citymod"), package(&head("guest", "wasm"))).unwrap();
+        for id in ["nat", "needs", "guest"] {
+            s.enable(id);
+        }
+        s.build("nat", "aa", "1.0", 10);
+        let index = s.mods().join(crate::native_build::index::INDEX_FILE);
+
+        let compat =
+            native_index_for(ModsProfile::Compatibility, &s.mods(), Some(&s.list()), Some(&s.cache), &target())
+                .unwrap();
+        assert_eq!((compat.listed.as_slice(), compat.refused.len()), (&["nat".to_owned()][..], 0));
+        assert!(index.exists(), "compatibility writes the index as before");
+
+        let wasm =
+            native_index_for(ModsProfile::WasmOnly, &s.mods(), Some(&s.list()), Some(&s.cache), &target()).unwrap();
+        assert!(wasm.listed.is_empty() && wasm.missing.is_empty(), "{wasm:?}");
+        let refused: Vec<&str> = wasm.refused.iter().map(|(id, _)| id.as_str()).collect();
+        assert_eq!(refused, ["nat", "needs"]);
+        assert!(wasm.refused.iter().all(|(_, why)| why.contains("WASM-only")), "{wasm:?}");
+        assert!(!index.exists(), "the index of the earlier launch is gone");
+
+        let vanilla = native_index_for(ModsProfile::WasmOnly, &s.mods(), None, Some(&s.cache), &target()).unwrap();
+        assert_eq!(vanilla, NativeLaunch::default());
     }
 
     /// Behaviour: the launch writes the native index after the consent and preset steps and before it spawns

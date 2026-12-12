@@ -23,6 +23,8 @@ mod tests_costs;
 #[cfg(test)]
 mod tests_invalidation;
 #[cfg(test)]
+mod tests_native_costs;
+#[cfg(test)]
 mod tests_pages;
 #[cfg(test)]
 mod tests_trace;

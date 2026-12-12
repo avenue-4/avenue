@@ -6,9 +6,9 @@
 //! ```
 //!
 //! Every scene is the Console's sample state (the one its tests use) put in a given moment of play: a new city before
-//! it is founded, a city in Mayor mode, a build menu open, the vertical layout, the region, the region asking to become
-//! one mega city, the options window on each of its tabs (the Mods tab also with another mod chosen and with a
-//! quantity being typed). The pictures the game
+//! it is founded, a city in Mayor mode, a build menu open, the vertical layout, the region, the region with a mod's
+//! button on its strip, a region that is one mega city, the options window on each of its tabs (the Mods tab also
+//! with another mod chosen and with a quantity being typed). The pictures the game
 //! would draw into the holes of the layout (the minimap, the advisors' faces) are flat stand-ins, over a plain
 //! backdrop that stands for the city.
 //!
@@ -23,12 +23,12 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime};
 
-use avenue_ui::state::{BuildItem, ModSettingControl, ModSettingsEntry, SettingChoice, Value};
+use avenue_ui::state::{BuildItem, ModSettingControl, ModSettingsEntry, RegionModButton, SettingChoice, Value};
 use avenue_ui::{Rect, Size, ThemeSet, UiInput, UiLayer, UiSession, UiStateSnapshot};
 use avenue_ui_blitz::BlitzBackend;
 
 const USAGE: &str = "usage: ui-preview \
-                     [--scene god-new|mayor|tray-terraform|tray-daynight|vertical|region|region-giant-idle|region-giant|\
+                     [--scene god-new|mayor|tray-terraform|tray-daynight|vertical|region|region-mod-button|region-mega|\
                      options-display|options-audio|options-game|options-mods|options-mods-tint|options-mods-typing|all] \
                      [--width 1440] [--height 900] [--scale 1] [--out <dir>] [--theme <dir>] [--watch <theme dir>] \
                      [--serve] [--port 8791]";
@@ -41,8 +41,8 @@ const SCENES: &[&str] = &[
     "tray-daynight",
     "vertical",
     "region",
-    "region-giant-idle",
-    "region-giant",
+    "region-mod-button",
+    "region-mega",
     "options-display",
     "options-audio",
     "options-game",
@@ -276,11 +276,18 @@ impl Scene {
 
 /// The scene `name`.
 fn scene(name: &str) -> Scene {
-    let region = |giant: bool, confirm: bool| {
+    let region = |mod_button: bool, mega: bool| {
         let mut state = sample();
         state.scene = "region".into();
-        state.region.large_city_available = giant;
-        state.region.large_confirm_open = confirm;
+        if mod_button {
+            state.region.region_mod_buttons = vec![RegionModButton {
+                id: "mega".into(),
+                owner: "giant_city".into(),
+                label: "Mega City".into(),
+                enabled: true,
+            }];
+        }
+        state.region.is_large_city = mega;
         Scene::of(state)
     };
     match name {
@@ -293,9 +300,10 @@ fn scene(name: &str) -> Scene {
             Scene::of(state)
         }
         "region" => region(false, false),
-        // The region while Giant City runs, before the player asks: the strip's convert button, nothing dimmed.
-        "region-giant-idle" => region(true, false),
-        "region-giant" => region(true, true),
+        // A running mod's button on the region strip (the way a mod such as Giant City reaches the player).
+        "region-mod-button" => region(true, false),
+        // A region that is one city as wide as the region: the badge by its name.
+        "region-mega" => region(false, true),
         "options-display" => Scene::options(".win.options [data-tab=display]", &[]),
         "options-audio" => Scene::options(".win.options [data-tab=audio]", &[]),
         "options-game" => Scene::options(".win.options [data-tab=game]", &[]),
@@ -652,10 +660,10 @@ mod tests {
         let god = scene("god-new").state;
         assert!(god.city.mode == "god" && !god.city.established);
         assert_eq!(scene("tray-terraform").clicks, [".key[data-key=terraform]"]);
-        let giant = scene("region-giant").state;
-        assert!(giant.region.large_city_available && giant.region.large_confirm_open && !giant.region.is_large_city);
-        let idle = scene("region-giant-idle").state;
-        assert!(idle.region.large_city_available && !idle.region.large_confirm_open && !idle.region.is_large_city);
+        let button = scene("region-mod-button").state;
+        assert!(button.region.region_mod_buttons.len() == 1 && !button.region.is_large_city);
+        let mega = scene("region-mega").state;
+        assert!(mega.region.region_mod_buttons.is_empty() && mega.region.is_large_city);
         assert_eq!(scene("options-mods").state.mod_settings.len(), 5);
         assert!(OPTIONS_SCENES.iter().all(|name| SCENES.contains(name)));
     }

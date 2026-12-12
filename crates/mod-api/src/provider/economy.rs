@@ -8,6 +8,85 @@
 //!
 //! [`validate_modifiers`] is the one rule set: the guest checks its own answer with it before replying, the host
 //! checks what crossed with it, and [`DemandHarness`] checks with it natively.
+//!
+//! # What the numbers mean
+//!
+//! * **Units.** Every modifier is an integer in milli: the host sets `milli / 1000` as the game's `f32` modifier
+//!   (`update_tax_and_economy_modifiers` in `crates/av-sim/src/demand_simulator.rs`). So `1000` is the factor 1.0,
+//!   `500` is 0.5 and `-250` is -0.25. The host applies the value as it is: it does not round, scale or clamp it
+//!   (the one bound is the range below).
+//! * **Range.** A tax or economy modifier must lie within `-MODIFIER_LIMIT_MILLI..=MODIFIER_LIMIT_MILLI`
+//!   (-10_000..=10_000, that is -10.0..=10.0), both ends included. One value outside it makes the whole answer a
+//!   [`ModifierFault::Range`]; the host then faults the owner and keeps the modifiers it last committed (see
+//!   [`validate_modifiers`]). Clamp in the guest.
+//! * **Rounding of facts.** The host carries each fact times 1000 as an `i32`, rounded half to even (`2.5` milli is
+//!   `2`, `3.5` is `4`), saturating at the `i32` ends, with NaN carried as 0. `supply` and `demand_value` are not
+//!   milli: they are whole units, rounded half to even the same way.
+//! * **Rounding of answers.** The host expects no particular rounding: an answer is already an integer in milli, so
+//!   any rule that ends in an `i32` within the range is taken as it is. Pick one and keep it integer-only (`i64`
+//!   intermediates, an explicit rounding or truncation), so the answer is the same on every machine.
+//! * **Stored and nation economy.** The game's own economy modifier of a block is the nation's value
+//!   ([`DemandBlockFacts::nation_economy_milli`]) plus, for the commercial and industrial blocks, the city's stored
+//!   value ([`DemandBlockFacts::stored_economy_milli`], zero on every other block). An answer replaces the sum, it
+//!   does not add to it: the host sets exactly `economy_modifier_milli`. To keep the game's economy modifier, answer
+//!   `nation_economy_milli + stored_economy_milli` (mind the range); answering the nation value alone drops the
+//!   stored part.
+//! * **Tax.** The game's own tax modifier is its tax curve of the block's highest tax in the window times 0.1
+//!   over the neutral floor ([`DemandModifiersRecord::neutral_floor_milli`], the neutral rate floored at 0.1) plus the
+//!   ordinance factor minus 1 ([`DemandBlockFacts::ordinance_factor_milli`] is the factor, so `1000` adds nothing).
+//!   An answer replaces all of it: the host sets exactly `tax_modifier_milli`.
+//! * **Delegate.** [`Answer::Delegate`] with no values means the game runs its own update once, this time; the
+//!   next update asks again. An error reply or a rule fault is different: the owner is switched off and the game
+//!   keeps the modifiers it last committed instead of resuming its own update.
+//!
+//! # Example
+//!
+//! A model that keeps the game's economy modifier and sets the tax modifier from the average tax, driven through a
+//! real frame by [`DemandHarness`]:
+//!
+//! ```
+//! use avenue_mod_api::provider::economy::{Answer, DemandBlockAnswer, DemandHarness, DemandModel};
+//! use avenue_mod_api::provider::schema::{DemandBlockFacts, DemandModifiersRecord};
+//! use avenue_mod_api::provider::sdk::ProviderError;
+//!
+//! #[derive(Default)]
+//! struct Flat;
+//! impl DemandModel for Flat {
+//!     fn modifiers(
+//!         &mut self,
+//!         facts: &DemandModifiersRecord,
+//!         out: &mut Vec<DemandBlockAnswer>,
+//!     ) -> Result<Answer, ProviderError> {
+//!         for block in &facts.blocks {
+//!             // Integer math; 1000 milli is 1.0. One point of tax over the floor takes half a point off.
+//!             let over = i64::from(block.tax_avg_milli) - i64::from(facts.neutral_floor_milli);
+//!             let tax = (1000 - over / 2).clamp(200, 2000) as i32;
+//!             // The game's economy modifier is nation + stored; an answer replaces it, so add both.
+//!             let economy = block.nation_economy_milli.saturating_add(block.stored_economy_milli);
+//!             out.push(DemandBlockAnswer {
+//!                 demand: block.demand,
+//!                 tax_modifier_milli: tax,
+//!                 economy_modifier_milli: economy.clamp(-10_000, 10_000),
+//!             });
+//!         }
+//!         Ok(Answer::Values)
+//!     }
+//! }
+//!
+//! let block = DemandBlockFacts {
+//!     demand: 0x2_4100,
+//!     demand_type: 0x4100,
+//!     tax_avg_milli: 2_000,
+//!     nation_economy_milli: 900,
+//!     stored_economy_milli: 150,
+//!     ..DemandBlockFacts::default()
+//! };
+//! let facts = DemandModifiersRecord { neutral_floor_milli: 1_000, blocks: vec![block], ..Default::default() };
+//! let answer = DemandHarness::new(Box::new(Flat)).ask(&facts).expect("a valid answer");
+//! assert_eq!(answer.kind, Answer::Values);
+//! assert_eq!(answer.values[0].tax_modifier_milli, 500);
+//! assert_eq!(answer.values[0].economy_modifier_milli, 1_050);
+//! ```
 
 use super::guest::{error, reply};
 use super::schema::{

@@ -644,6 +644,7 @@ export function createMock() {
       uiThemes: [{ id: "default", name: "Default", base: "default", dir: null }],
       pluginsDir: pluginsDir(),
       legacyPlugins: legacyPlugins(),
+      modsProfile: p.modsProfile ?? "compatibility",
     };
   }
 

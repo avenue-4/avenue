@@ -195,11 +195,11 @@ fn hooks_62_to_72_are_pinned() {
     ];
     assert_eq!(
         Hook::COUNT,
-        79,
-        "1.2 appends the palette hook (73), 1.3 the receipt hook (74), the provider hooks (75 to 77) and the object \
-         hook (78) after them"
+        81,
+        "1.2 appends the palette hook (73), 1.3 the receipt hook (74), the provider hooks (75 to 77), the object \
+         hook (78), the reserved grid page hook (79) and the interface hook (80) after them"
     );
-    assert_eq!(Hook::ALL.len(), 79);
+    assert_eq!(Hook::ALL.len(), 81);
     assert_eq!(Hook::ALL[61], Hook::EdgeTable, "the 1.0/1.1 hooks before stay where they are");
     for (position, (hook, id, name, kind)) in pinned.into_iter().enumerate() {
         assert_eq!(hook.wire_id(), id, "{hook:?}");
@@ -324,7 +324,8 @@ fn every_1_1_command_round_trips() {
     );
     let batch = Command::Batch(commands.iter().map(|(command, _)| command.clone()).collect());
     round(&batch);
-    assert_eq!(from_bytes::<Command>(&[22]), Err(WireError::BadTag(22)));
+    assert_eq!(from_bytes::<Command>(&[23]), Err(WireError::BadTag(23)));
+    assert_eq!(from_bytes::<Command>(&[22, 2]), Err(WireError::BadTag(2)));
     assert_eq!(from_bytes::<Command>(&[19, 3]), Err(WireError::BadTag(3)));
     assert_eq!(from_bytes::<Command>(&[20, 3]), Err(WireError::BadTag(3)));
     assert_eq!(from_bytes::<Command>(&[21, 2]), Err(WireError::BadTag(2)));
@@ -634,6 +635,24 @@ fn out_of_bounds_rules_and_commands_are_refused() {
     assert_eq!(Command::Job(JobCommand::Progress { done: 0, total: 0 }).check(), Ok(()));
     assert_eq!(Command::Economy(EconomyCommand::SetYearToDate { line: 1, values: vec![Money(0); 12] }).check(), Ok(()));
     assert!(Command::Batch(vec![Command::Job(JobCommand::Progress { done: 3, total: 2 })]).check().is_err());
+}
+
+/// Behaviour: the demand-addressed cap relief is economy command 11 and carries the demand, the building type and the
+/// amount in that order; an amount that is no number is refused like the old relief's. Why: SCHEMA R1 (Wave 9) pins
+/// tag 11, and a guest names the demand it relieves instead of the host picking the I-HT cap.
+#[test]
+fn demand_cap_relief_is_economy_command_11() {
+    let relief = |amount| {
+        Command::Economy(EconomyCommand::SetDemandCapRelief {
+            demand: 0x4c00,
+            building_type: BuildingTypeId(0x0384_0000),
+            amount,
+        })
+    };
+    assert_eq!(round(&relief(2.5)), [6, 11, 0x00, 0x4c, 0, 0, 0, 0, 0x84, 0x03, 0x00, 0x00, 0x20, 0x40]);
+    assert_eq!(relief(2.5).check(), Ok(()));
+    assert!(relief(f32::NAN).check().is_err());
+    assert!(relief(f32::INFINITY).check().is_err());
 }
 
 /// Behaviour: the six queries of API 1.1 take the numbers 40..=45 and their replies carry the same numbers; an

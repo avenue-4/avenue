@@ -3,12 +3,12 @@
 version = 4
 
 [[package]]
+name = "avenue-mod-api"
+version = "0.0.1"
+
+[[package]]
 name = "founders-fund"
 version = "0.1.0"
 dependencies = [
  "avenue-mod-api",
 ]
-
-[[package]]
-name = "avenue-mod-api"
-version = "0.0.1"

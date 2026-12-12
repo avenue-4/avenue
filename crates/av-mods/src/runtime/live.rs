@@ -330,9 +330,26 @@ impl Mods {
     /// free camera on, the game's camera is turned back on (`WorldCommand::SetCameraMode(Classic)`
     /// at the end of `out`), and its shader parameters go back to zero. Its in-game UI, cheat
     /// codes, pending toasts and cursor capture are removed (`Mods::ui_state`), and so are its
-    /// ground shapes (`Mods::ground_shapes`).
+    /// ground shapes (`Mods::ground_shapes`). The render hints it still holds leave `Mods::render_hints`, and for
+    /// the kinds the renderer applies (sharpening, anisotropy) the renderer's own value goes to `out` (before the
+    /// camera's order) as a `SetRenderHint` of the mod, so the view does not keep a look nobody asks for.
+    /// A running ruleset that pinned a slot to the mod pauses ([`Mods::pause_ruleset_without_provider`]).
     pub(crate) fn unload(&mut self, key: ModKey, world: &dyn WorldView, out: &mut Vec<Order>) -> Option<Unloaded> {
-        self.unload_inner(key, world, out, true)
+        let unloaded = self.unload_inner(key, world, out, true);
+        self.recheck_ruleset_live(world, out);
+        unloaded
+    }
+
+    /// After a live change of who owns the game's systems: a running ruleset whose pinned provider lost its slot
+    /// pauses, with a diagnostic in `problems`; a ruleset paused that way whose pinned slots are owned by the mods it
+    /// names again is enabled live again (its parked state comes back with it).
+    fn recheck_ruleset_live(&mut self, world: &dyn WorldView, out: &mut Vec<Order>) {
+        for diagnostic in self.pause_ruleset_without_provider() {
+            self.record(diagnostic);
+        }
+        for package in self.paused_rulesets_ready() {
+            let _ = self.enable_live_in(world, package.as_str(), out);
+        }
     }
 
     /// [`Mods::unload`]; `release` false keeps the mod's camera and shader parameters (a reload, whose new load takes
@@ -364,11 +381,22 @@ impl Mods {
         self.session.budget.release(key);
         let gone = self.loaded.remove(key)?;
         self.order.retain(|kept| *kept != key);
+        self.order_revision += 1;
         let was_loaded = matches!(gone.status, ModStatus::Loaded(_));
         // The ground shapes go even on a reload: the new code numbers its own and paints them again.
         self.session.ground.release(&gone.id);
         self.session.domain.release(&gone.id);
         self.session.rules.release(&gone.id);
+        // The render hints it still holds go, and the renderer gets its own values back for the kinds it applies;
+        // a reload keeps them (same id), as it keeps the camera.
+        if release {
+            for hint in self.session.render_hints.release(&gone.id) {
+                out.push(Order::new(
+                    gone.id.as_str(),
+                    avenue_mod_api::Command::Camera(avenue_mod_api::CameraCommand::SetRenderHint(hint)),
+                ));
+            }
+        }
         if release && self.session.visuals.release(&gone.id) {
             out.push(Order::new(
                 gone.id.as_str(),
@@ -456,6 +484,7 @@ impl Mods {
         let key = self.commit(world, prepared, replacing, out);
         self.apply_choice(&manifest, true);
         self.bring_back_dependents(world, &manifest.id, out);
+        self.recheck_ruleset_live(world, out);
         Ok(key)
     }
 
@@ -535,6 +564,8 @@ impl Mods {
         if let Some(content) = content {
             return Err(live_error(id, format!("{content} depends on it and goes off only at the next start")));
         }
+        // A ruleset that pins a slot to this mod needs it, so it goes off with the dependents; it is told why.
+        let paused = self.rulesets_pinning(&manifest.id);
         for dependent in dependents.iter().rev() {
             self.park(world, dependent, out);
         }
@@ -542,6 +573,10 @@ impl Mods {
         self.apply_choice(&manifest, false);
         self.plan = resolve(self.catalog.mods.iter().map(|available| &available.manifest), &self.applied);
         self.apply_pins(world, out);
+        for (package, ruleset, refused) in paused {
+            let message = format!("its ruleset {ruleset} is paused until {} is back: {refused}", manifest.id);
+            self.record(ModError::Live { id: package, message });
+        }
         Ok(())
     }
 
@@ -627,7 +662,9 @@ impl Mods {
         let mod_id = prepared.manifest.id.clone();
         self.check_plan(id, &mod_id, &plan, "reloading")?;
         self.plan = plan;
-        Ok(self.commit(world, prepared, Some(old), out))
+        let key = self.commit(world, prepared, Some(old), out);
+        self.recheck_ruleset_live(world, out);
+        Ok(key)
     }
 
     /// A content mod's files were mounted at start, so a reload cannot change them; its `[[shader]]` files are not
@@ -800,6 +837,7 @@ impl Mods {
             None => self.order.push(key),
         }
         self.sort_order();
+        self.order_revision += 1;
         if let Some((mut bound, _claims)) = systems {
             for system in &mut bound {
                 system.owner = key;

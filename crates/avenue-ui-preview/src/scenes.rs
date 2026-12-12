@@ -7,6 +7,7 @@
 
 use avenue_ui::UiCall;
 use avenue_ui::call::{CityMode, GameCommand};
+use avenue_ui::state::RegionModButton;
 use serde_json::json;
 
 use crate::api::SceneInfo;
@@ -95,14 +96,22 @@ fn the_region(state: &mut PreviewCityState, _: &mut dyn ModCatalog) {
     region::show_region(state);
 }
 
-fn giant_region(state: &mut PreviewCityState, mods: &mut dyn ModCatalog) {
+/// The region with a button a running mod placed on it (a mega city conversion, the way Giant City reaches the
+/// player): the generic region button, the engine has none of its own for one mod.
+fn region_with_a_mod_button(state: &mut PreviewCityState, mods: &mut dyn ModCatalog) {
     the_region(state, mods);
-    state.set_large_city(true);
+    state.snapshot.region.region_mod_buttons = vec![RegionModButton {
+        id: "mega".into(),
+        owner: "giant_city".into(),
+        label: "Mega City".into(),
+        enabled: true,
+    }];
 }
 
-fn failing_giant_region(state: &mut PreviewCityState, mods: &mut dyn ModCatalog) {
-    giant_region(state, mods);
-    state.world.fail_next = true;
+/// A region that is one city as wide as the whole region: the badge by its name.
+fn mega_region(state: &mut PreviewCityState, mods: &mut dyn ModCatalog) {
+    the_region(state, mods);
+    state.snapshot.region.is_large_city = true;
 }
 
 fn failing_region(state: &mut PreviewCityState, mods: &mut dyn ModCatalog) {
@@ -380,39 +389,18 @@ pub const SCENES: &[Scene] = &[
         steps: &[Step::Click("[data-city=big-city]")],
     },
     Scene {
-        name: "region-giant-idle",
+        name: "region-mod-button",
         aliases: &[],
-        title: "The region while Giant City runs, before the player asks",
-        setup: giant_region,
+        title: "A running mod's button on the region strip",
+        setup: region_with_a_mod_button,
         steps: &[],
-    },
-    Scene {
-        name: "mega-confirm",
-        aliases: &["region-giant"],
-        title: "The mega city conversion question",
-        setup: giant_region,
-        steps: &[Step::Click("[data-key=mega-city]")],
-    },
-    Scene {
-        name: "region-giant-working",
-        aliases: &[],
-        title: "The region being converted to a mega city",
-        setup: giant_region,
-        steps: &[Step::Click("[data-key=mega-city]"), Step::Click("[data-key=mega-city-confirm]")],
     },
     Scene {
         name: "region-mega",
         aliases: &[],
-        title: "A region converted to a mega city",
-        setup: giant_region,
-        steps: &[Step::Click("[data-key=mega-city]"), Step::Click("[data-key=mega-city-confirm]"), Step::Wait(2.0)],
-    },
-    Scene {
-        name: "mega-error",
-        aliases: &[],
-        title: "A mega city conversion that failed",
-        setup: failing_giant_region,
-        steps: &[Step::Click("[data-key=mega-city]"), Step::Click("[data-key=mega-city-confirm]"), Step::Wait(2.0)],
+        title: "A region that is one mega city",
+        setup: mega_region,
+        steps: &[],
     },
     Scene {
         name: "restore-list",
@@ -517,19 +505,18 @@ mod tests {
             "options-audio",
             "options-display",
             "region",
-            "region-giant-idle",
-            "region-giant",
+            "region-mod-button",
+            "region-mega",
             "region-restore",
             "compat",
             "modal",
             "budget",
             "advisors",
             "graphs",
-            "mega-confirm",
         ] {
             assert!(find(name).is_some(), "{name}");
         }
-        assert_eq!(find("region-giant").map(|s| s.name), Some("mega-confirm"));
+        assert_eq!(find("region-restore").map(|s| s.name), Some("restore-list"));
         assert_eq!(infos().len(), SCENES.len());
     }
 
@@ -548,6 +535,8 @@ mod tests {
             assert!(report.unmatched.is_empty(), "{}: {:?}", scene.name, report.unmatched);
             let frame = engine.frame();
             assert_eq!(frame.rgba.len(), 960 * 600 * 4, "{}", scene.name);
+            let mod_buttons = engine.query("[data-mod-button=\"giant_city/mega\"]").len();
+            let badges = engine.query(".s-region .mega-badge").len();
             let state = engine.state();
             let snapshot = &state.snapshot;
             match scene.name {
@@ -566,16 +555,14 @@ mod tests {
                     assert_eq!(phase, scene.name.strip_prefix("compat-"));
                 }
                 "region-picked" => assert!(snapshot.region.picked.is_some()),
-                "mega-confirm" => assert!(snapshot.region.large_confirm_open),
-                "region-giant-working" => assert!(snapshot.region.giant_working),
-                "region-mega" => assert!(snapshot.region.is_large_city),
-                "mega-error" => assert!(!snapshot.region.giant_error.is_empty()),
+                "region-mod-button" => assert_eq!((mod_buttons, badges), (1, 0)),
+                "region-mega" => assert_eq!((mod_buttons, badges), (0, 1)),
                 "restore-list" => assert!(snapshot.region.restore_open),
                 "restore-working" => assert!(snapshot.region.restore_working),
                 "restore-error" => assert!(!snapshot.region.restore_error.is_empty()),
                 _ => {}
             }
-            if scene.name.starts_with("region") || scene.name.starts_with("restore") || scene.name.starts_with("mega") {
+            if scene.name.starts_with("region") || scene.name.starts_with("restore") {
                 assert_eq!(snapshot.scene, "region", "{}", scene.name);
             }
         }

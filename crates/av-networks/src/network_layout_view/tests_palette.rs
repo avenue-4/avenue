@@ -11,14 +11,9 @@ use crate::extension_hooks::{self, MapColour, MapPaletteInput, test_lock};
 
 const BLUE: u32 = 0xff00_00ff;
 const GREEN: u32 = 0xff00_ff00;
-const LEGACY: u32 = 0xff12_3456;
 
 fn colour(network_type: u8, argb: u32) -> MapColour {
     MapColour { network_type, argb }
-}
-
-fn no_legacy() -> u32 {
-    panic!("the legacy colour is read only without an answer")
 }
 
 /// Behaviour: two extra networks with different colours on the same map take their own map indices (14 and 15, in
@@ -27,7 +22,7 @@ fn no_legacy() -> u32 {
 #[test]
 fn two_extra_networks_draw_in_their_own_colours() {
     let answer = [colour(7, BLUE), colour(11, GREEN)];
-    let compiled = palette::compile((1 << 7) | (1 << 11), Some(&answer), no_legacy);
+    let compiled = palette::compile((1 << 7) | (1 << 11), &answer);
     assert_eq!(
         compiled.extras,
         [
@@ -48,48 +43,27 @@ fn two_extra_networks_draw_in_their_own_colours() {
 #[test]
 fn a_hidden_override_draws_nothing_and_keeps_the_lower_layer() {
     let answer = [colour(7, 0x00ff_ffff), colour(11, GREEN)];
-    let compiled = palette::compile((1 << 7) | (1 << 11), Some(&answer), no_legacy);
+    let compiled = palette::compile((1 << 7) | (1 << 11), &answer);
     assert_eq!(compiled.extras, [MapExtra { map_index: 14, network_type: 11, argb: GREEN }]);
     assert!(compiled.map_types().iter().all(|&(_, nt)| nt != 7));
     assert_eq!(compiled.network_flags(), CORE_NETWORK_FLAGS | (1 << 11), "a hidden network is not read");
 }
 
-/// Behaviour: an answer's colour wins over the legacy colour, which is then not even read; for a network answered
-/// twice the last colour wins.
+/// Behaviour: for a network answered twice the last colour wins.
 #[test]
-fn an_explicit_colour_wins_over_the_legacy_colour() {
+fn the_last_colour_of_a_network_wins() {
     let answer = [colour(11, BLUE), colour(11, GREEN)];
-    let compiled = palette::compile(1 << 11, Some(&answer), no_legacy);
+    let compiled = palette::compile(1 << 11, &answer);
     assert_eq!(compiled.extras, [MapExtra { map_index: 14, network_type: 11, argb: GREEN }]);
-}
-
-/// Behaviour: with no answer every extra network takes the legacy colour, read once; a hidden legacy colour draws
-/// none. Why: the transitional case of a requester with no style provider keeps today's map.
-#[test]
-fn without_a_provider_the_legacy_colour_still_applies() {
-    let reads = AtomicU32::new(0);
-    let compiled = palette::compile((1 << 7) | (1 << 11), None, || {
-        reads.fetch_add(1, Ordering::SeqCst);
-        LEGACY
-    });
-    assert_eq!(reads.load(Ordering::SeqCst), 1);
-    assert_eq!(
-        compiled.extras,
-        [
-            MapExtra { map_index: 14, network_type: 7, argb: LEGACY },
-            MapExtra { map_index: 15, network_type: 11, argb: LEGACY }
-        ]
-    );
-    assert!(palette::compile(1 << 11, None, || 0x0012_3456).extras.is_empty());
 }
 
 /// Behaviour: with an answer, a network it gives no colour is not drawn.
 /// Why: installing a style provider must not add or recolour a network it does not style.
 #[test]
 fn with_a_provider_a_network_it_does_not_style_is_hidden() {
-    let compiled = palette::compile((1 << 7) | (1 << 11), Some(&[colour(11, GREEN)]), no_legacy);
+    let compiled = palette::compile((1 << 7) | (1 << 11), &[colour(11, GREEN)]);
     assert_eq!(compiled.extras, [MapExtra { map_index: 14, network_type: 11, argb: GREEN }]);
-    assert!(palette::compile(1 << 7, Some(&[]), no_legacy).extras.is_empty());
+    assert!(palette::compile(1 << 7, &[]).extras.is_empty());
 }
 
 static CALLS: AtomicU32 = AtomicU32::new(0);
@@ -113,15 +87,15 @@ fn the_palette_compiles_once_per_revision() {
     extension_hooks::register_map_palette_hook(counting_hook);
     let mut base = K_DEFAULT_COLORS;
     let want = CompiledMapPalette { extras: vec![MapExtra { map_index: 14, network_type: 11, argb: GREEN }] };
-    assert_eq!(palette::current(&base, 1 << 11, no_legacy), want);
-    assert_eq!(palette::current(&base, 1 << 11, no_legacy), want);
+    assert_eq!(palette::current(&base, 1 << 11), want);
+    assert_eq!(palette::current(&base, 1 << 11), want);
     assert_eq!(CALLS.load(Ordering::SeqCst), 1, "the same inputs reuse the compiled palette");
     assert_eq!(LAST_EXTRA.load(Ordering::SeqCst), 1 << 11);
     let mut revision = LAST_REVISION.load(Ordering::SeqCst);
 
     let mut asked_again = |change: &mut dyn FnMut(&mut [u32; 14]), calls: u32| {
         change(&mut base);
-        palette::current(&base, 1 << 11, no_legacy);
+        palette::current(&base, 1 << 11);
         assert_eq!(CALLS.load(Ordering::SeqCst), calls);
         let now = LAST_REVISION.load(Ordering::SeqCst);
         assert_ne!(now, revision, "the seam is told the palette changed");
@@ -133,14 +107,14 @@ fn the_palette_compiles_once_per_revision() {
 }
 
 /// Behaviour: with no extra network the palette is the original map's: the nine map types, the original network
-/// flags, and neither the seam nor the legacy colour is asked, even with a seam registered.
+/// flags, and the seam is not asked, even with a seam registered.
 /// Why: the original game (and every deterministic run) must not change or pay for the palette.
 #[test]
 fn vanilla_map_is_unchanged() {
     let _lock = test_lock::hold();
     CALLS.store(0, Ordering::SeqCst);
     extension_hooks::register_map_palette_hook(counting_hook);
-    let compiled = palette::current(&K_DEFAULT_COLORS, 0, no_legacy);
+    let compiled = palette::current(&K_DEFAULT_COLORS, 0);
     assert_eq!(compiled, CompiledMapPalette::vanilla());
     assert_eq!(CALLS.load(Ordering::SeqCst), 0);
     assert_eq!(compiled.network_flags(), 0x1f4f);
@@ -186,7 +160,7 @@ fn the_original_flags_read_bit_for_bit() {
 /// Why: network 7 is outside the original flags; without the widening it is never drawn.
 #[test]
 fn the_occupant_filter_includes_the_extra_networks() {
-    let compiled = palette::compile((1 << 7) | (1 << 11), Some(&[colour(7, BLUE), colour(11, GREEN)]), no_legacy);
+    let compiled = palette::compile((1 << 7) | (1 << 11), &[colour(7, BLUE), colour(11, GREEN)]);
     let flags = compiled.network_flags();
     assert_eq!(flags, 0x1f4f | (1 << 7));
     let no_edges = |_| 0;
@@ -200,7 +174,7 @@ fn the_occupant_filter_includes_the_extra_networks() {
 #[test]
 fn extras_never_propagate_and_layer_after_the_core() {
     let answer: Vec<MapColour> = (0u8..13).map(|nt| colour(nt, BLUE)).collect();
-    let compiled = palette::compile(0x1fff, Some(&answer), no_legacy);
+    let compiled = palette::compile(0x1fff, &answer);
     assert_eq!(compiled.extras.len(), 13 - MAP_INDEX_TO_NETWORK_TYPE.len());
     let dims = LayoutGridDims::new(256, 256);
     let types = compiled.map_types();
@@ -210,4 +184,26 @@ fn extras_never_propagate_and_layer_after_the_core() {
         assert_eq!((800u64 >> (low & 63)) & 1, 0, "an extra never spreads");
         assert!(types[..position].iter().all(|&(core, _)| core < mi), "drawn after every layer before it");
     }
+}
+
+fn silent_hook(_input: &MapPaletteInput<'_>) -> Option<Vec<MapColour>> {
+    CALLS.fetch_add(1, Ordering::SeqCst);
+    None
+}
+
+/// Behaviour: an extra network no style provider colours is not drawn: with no seam registered, and with a seam
+/// whose mods give no answer, the palette of a requested extra network is the original map's.
+/// Why: the SDK's documented rule (a network no subscriber styles is not drawn); the engine holds no colour of its
+/// own for an extra network.
+#[test]
+fn an_extra_network_no_provider_styles_is_not_drawn() {
+    let _lock = test_lock::hold();
+    let base = K_DEFAULT_COLORS;
+    assert!(!extension_hooks::map_palette_hooked());
+    assert_eq!(palette::current(&base, (1 << 7) | (1 << 11)), CompiledMapPalette::vanilla());
+    CALLS.store(0, Ordering::SeqCst);
+    extension_hooks::register_map_palette_hook(silent_hook);
+    assert_eq!(palette::current(&base, 1 << 11), CompiledMapPalette::vanilla());
+    assert_eq!(CALLS.load(Ordering::SeqCst), 1, "the seam was asked");
+    assert_eq!(palette::current(&base, 1 << 11).network_flags(), CORE_NETWORK_FLAGS);
 }

@@ -5043,6 +5043,9 @@ mod tests_spawn;
 mod tests_state16;
 
 #[cfg(test)]
+mod tests_vehicle_objects;
+
+#[cfg(test)]
 mod tests_wide_route_cells;
 
 #[cfg(test)]

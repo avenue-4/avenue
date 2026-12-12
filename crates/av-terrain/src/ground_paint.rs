@@ -4,9 +4,9 @@
 //! The static land overlay manager draws the set after the game's decals and before its shadows, so shadows fall on
 //! the paint. With no shapes nothing is drawn and no draw state is touched.
 //!
-//! The paint is kept in layers ([`GroundPaintLayer`]): the mods' shapes, and the region border layer, the dashed
-//! line a mod draws along the open city's border ([`region_border_dashes_of`], [`set_region_border`]). The border
-//! layer ([`GroundPaintLayer::is_region_border`]) is drawn on top and only while the open city is drawn against its
+//! The paint is kept in layers ([`GroundPaintLayer`]): the mods' shapes, the mods' data views (grid overlays, never
+//! drawn in thumbnails or read-back frames), and the region border layer, the dashed line a mod draws along the open
+//! city's border ([`region_border_dashes_of`], [`set_region_border`]). The border layer ([`GroundPaintLayer::is_region_border`]) is drawn on top and only while the open city is drawn against its
 //! neighbours ([`crate::horizon_rules::city_backdrop`]), never in thumbnails or read-back frames. [`set_shapes`],
 //! [`clear`], [`is_empty`] and [`stats`] are the mods' layer; [`set_layer`] and [`layer_stats`] reach any layer.
 //!
@@ -65,13 +65,17 @@ struct Stored {
 pub enum GroundPaintLayer {
     /// The shapes the mods paint.
     Mods,
+    /// The mods' data views (grid overlays), drawn only in the live view: never in thumbnails, saved images or
+    /// read-back frames.
+    GridOverlays,
     /// The dashed line along the open city's border, drawn only while the city is drawn against its neighbours.
     RegionBorder,
 }
 
 impl GroundPaintLayer {
     /// Every layer, in draw order.
-    pub const ALL: [GroundPaintLayer; 2] = [GroundPaintLayer::Mods, GroundPaintLayer::RegionBorder];
+    pub const ALL: [GroundPaintLayer; 3] =
+        [GroundPaintLayer::Mods, GroundPaintLayer::GridOverlays, GroundPaintLayer::RegionBorder];
 
     fn index(self) -> usize {
         self as usize
@@ -85,13 +89,18 @@ impl GroundPaintLayer {
 
     /// Whether the layer is drawn now.
     fn drawn(self) -> bool {
-        !self.is_region_border() || crate::horizon_rules::city_backdrop()
+        use framework::extension::render_scope::{in_readback, in_thumbnail};
+        match self {
+            GroundPaintLayer::Mods => true,
+            GroundPaintLayer::GridOverlays => !in_thumbnail() && !in_readback(),
+            GroundPaintLayer::RegionBorder => crate::horizon_rules::city_backdrop(),
+        }
     }
 }
 
 thread_local! {
     /// Each layer's shapes in draw order. Shared so a draw holds no borrow while it calls the draw context.
-    static SHAPES: [RefCell<Rc<Vec<Stored>>>; 2] = [RefCell::new(Rc::new(Vec::new())), RefCell::new(Rc::new(Vec::new()))];
+    static SHAPES: [RefCell<Rc<Vec<Stored>>>; 3] = std::array::from_fn(|_| RefCell::new(Rc::new(Vec::new())));
 }
 
 fn shapes_of(layer: GroundPaintLayer) -> Rc<Vec<Stored>> {
@@ -168,6 +177,14 @@ pub fn stats() -> GroundPaintStats {
 pub fn layer_stats(layer: GroundPaintLayer) -> GroundPaintStats {
     let shapes = shapes_of(layer);
     GroundPaintStats { shapes: shapes.len(), triangles: shapes.iter().map(|s| s.shape.vertices.len() / 3).sum() }
+}
+
+/// The vertices `layer` draws now, in draw order; none while the layer is not drawn (see [`GroundPaintLayer`]).
+pub fn layer_vertices(layer: GroundPaintLayer) -> Vec<PaintVertex> {
+    if !layer.drawn() {
+        return Vec::new();
+    }
+    shapes_of(layer).iter().flat_map(|s| s.shape.vertices.iter().copied()).collect()
 }
 
 /// The pixels one 16 m cell spans across the screen at each zoom of the city view, closest last.
@@ -579,6 +596,37 @@ mod tests {
         }
         clear_layer(GroundPaintLayer::RegionBorder);
         assert_eq!(region_border_owner(), None);
+    }
+
+    /// Behaviour: the mods' data views are a layer of their own, drawn over the mods' shapes and under the border;
+    /// setting or clearing either of the others leaves it, [`layer_vertices`] gives what it draws now, and inside a
+    /// read-back or a thumbnail (saved images and region thumbnails) it draws nothing.
+    /// Why: a data view is a live-view aid; saved images, region thumbnails and read-back frames must look as the
+    /// original's.
+    #[test]
+    fn grid_overlay_layer_is_kept_apart_and_left_out_of_saved_images() {
+        use framework::extension::render_scope::{ReadbackScope, ThumbnailScope};
+        let layer = GroundPaintLayer::GridOverlays;
+        assert_eq!(GroundPaintLayer::ALL, [GroundPaintLayer::Mods, layer, GroundPaintLayer::RegionBorder]);
+        assert!(!layer.is_region_border());
+        assert!(layer_vertices(layer).is_empty());
+        set_layer(layer, vec![shape("b", 1, 0, 6)]);
+        set_shapes(vec![shape("a", 1, 0, 3)]);
+        assert_eq!(layer_stats(layer), GroundPaintStats { shapes: 1, triangles: 2 });
+        clear();
+        assert_eq!(layer_stats(layer).shapes, 1, "clearing the mods' paint keeps the data views");
+        assert_eq!(layer_vertices(layer).len(), 6);
+        {
+            let _readback = ReadbackScope::enter();
+            assert!(!layer.drawn() && layer_vertices(layer).is_empty());
+        }
+        {
+            let _thumbnail = ThumbnailScope::enter();
+            assert!(!layer.drawn() && layer_vertices(layer).is_empty());
+        }
+        assert!(layer.drawn());
+        clear_layer(layer);
+        assert_eq!(layer_stats(layer), GroundPaintStats::default());
     }
 
     #[test]

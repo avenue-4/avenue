@@ -20,6 +20,10 @@ pub enum Disabled {
     JobFailed(String),
     #[error("a decision failed: {0}")]
     DecideFailed(String),
+    /// A light slot call to the mod failed (`Mods::slot_call`): a trap, a cut, a refused reply or an answer the
+    /// slot's rules refuse. The mod keeps its claim on the slot, so the game's algorithm does not resume.
+    #[error("its slot {slot} failed: {why}")]
+    SlotFailed { slot: String, why: String },
 }
 
 /// The level of a mod that is running. An overrun moves it one level up; [`STEP_DOWN_CLEAN_STEPS`] clean steps in
@@ -81,6 +85,17 @@ pub enum Refused {
     /// A mod it needs (not optionally) was refused when the systems were bound.
     #[error("it needs {dep}, which was refused: {why}")]
     DependencyRefused { dep: ModId, why: String },
+    /// Its `[ruleset]` pins the game system `slot` to `wanted`, which does not own it once the systems are bound:
+    /// `bound` does, or nobody. Host-only, never on the wire.
+    #[error(
+        "its ruleset pins {slot} to {wanted}, but {} owns it",
+        .bound.as_ref().map_or("no mod", ModId::as_str)
+    )]
+    RulesetProviderMissing { slot: String, wanted: ModId, bound: Option<ModId> },
+    /// More than one package with a `[ruleset]` runs: every one is refused, each naming its ruleset and the other
+    /// packages in load order. Host-only, never on the wire.
+    #[error("its ruleset {ruleset} cannot run next to the ruleset of {}; only one ruleset runs", join_ids(.with))]
+    RulesetConflict { ruleset: String, with: Vec<ModId> },
 }
 
 /// The ids, comma separated, for a reason text.
@@ -116,6 +131,9 @@ pub struct DispatchCounters {
     pub bytes_in: u64,
     /// Bytes the guests answered with; a zero-length reply adds nothing.
     pub bytes_out: u64,
+    /// Loads the budget settlement at the start of a tick looked at: the ones charged since the previous one, the
+    /// throttled ones and the ones with a last step to clear, never the idle rest.
+    pub settled: u64,
 }
 
 /// A set of hooks, one bit each: bit `n` is the hook whose wire id is `n`, so ids 0..=127 fit.

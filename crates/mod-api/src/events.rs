@@ -4,11 +4,15 @@ use crate::registrar::SettingValue;
 use crate::types::{CellRect, CellXZ, Date, Edge, JobId, JobKind, LotConfigId, SystemId, VehicleId, ZoneType};
 
 mod extension;
+mod grid_pages;
+mod interface;
 mod objects;
 mod palette;
 mod receipt;
 mod route;
 pub use extension::*;
+pub use grid_pages::*;
+pub use interface::*;
 pub use objects::*;
 pub use palette::*;
 pub use receipt::*;

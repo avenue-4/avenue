@@ -63,7 +63,8 @@ fn the_summary_counts_each_colour_once() {
 fn the_lua_arguments_name_the_setups() {
     assert_eq!(Setup::parse("vanilla", 5, &[]), Ok(Setup::Vanilla));
     assert_eq!(Setup::parse("vanilla_seam", 5, &[]), Ok(Setup::VanillaWithSeam));
-    assert_eq!(Setup::parse("legacy", 0x800, &[]), Ok(Setup::Legacy(0x800)));
+    assert_eq!(Setup::parse("unstyled", 0x800, &[]), Ok(Setup::Unstyled(0x800)));
+    assert!(Setup::parse("legacy", 0x800, &[]).is_err(), "the legacy colour is gone");
     assert_eq!(
         Setup::parse("styled", 0x820, &[(5.0, f64::from(RED.argb)), (11.0, f64::from(GREEN.argb))]),
         Ok(Setup::Styled { mask: 0x820, colours: vec![RED, GREEN] })
@@ -90,12 +91,12 @@ fn a_styled_setup_answers_through_the_real_seam_and_is_taken_back() {
     assert_eq!(extension_hooks::map_palette(&input()), None);
 }
 
-/// The legacy setup has no provider; the vanilla-with-seam one has an empty one and no extra network.
+/// The unstyled setup has no provider; the vanilla-with-seam one has an empty one and no extra network.
 #[test]
-fn legacy_has_no_provider_and_vanilla_with_seam_has_a_silent_one() {
+fn unstyled_has_no_provider_and_vanilla_with_seam_has_a_silent_one() {
     let _turn = turn();
     {
-        let _guard = Guard::apply(&Setup::Legacy(0x800)).unwrap();
+        let _guard = Guard::apply(&Setup::Unstyled(0x800)).unwrap();
         assert!(!extension_hooks::map_palette_hooked());
         assert_eq!(rules::with_current(|r| r.transport_map_extra_networks), 0x800);
     }
@@ -115,8 +116,8 @@ fn a_setup_takes_the_boot_provider_out_of_the_slot() {
     let _turn = turn();
     extension_hooks::register_map_palette_hook(|_| Some(vec![RED]));
     {
-        let _guard = Guard::apply(&Setup::Legacy(0x800)).unwrap();
-        assert!(!extension_hooks::map_palette_hooked(), "legacy means no provider at all");
+        let _guard = Guard::apply(&Setup::Unstyled(0x800)).unwrap();
+        assert!(!extension_hooks::map_palette_hooked(), "unstyled means no provider at all");
     }
     extension_hooks::register_map_palette_hook(|_| Some(vec![RED]));
     {

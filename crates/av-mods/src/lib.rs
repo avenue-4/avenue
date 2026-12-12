@@ -14,6 +14,7 @@ pub mod provider;
 pub mod services;
 pub mod site;
 pub mod site_objects;
+pub mod site_slots;
 
 mod choices;
 mod discovery;
@@ -40,8 +41,9 @@ pub use discovery::{Available, Catalog, Linked, Source, discover, discover_with}
 pub use error::{ManifestError, ModError, ModWarning, PackageError, SettingError, WasmError};
 pub use id::ModId;
 pub use manifest::{
-    COMPATIBILITY_REASON_MAX, Capability, Compatibility, Dependency, LoadOrder, Manifest, ManifestSetting, ModKind,
-    Network, NetworkPolicy, Resources, SERVED, Shader, ShaderSlot, UiFragmentSpec, UiSection,
+    COMPATIBILITY_REASON_MAX, Capability, Compatibility, Dependency, GoalSpec, InitialState, Interface, InterfaceRole,
+    LoadOrder, Manifest, ManifestSetting, ModKind, Network, NetworkPolicy, Resources, Ruleset, SERVED, Shader,
+    ShaderSlot, UiFragmentSpec, UiSection,
 };
 pub use order::{LoadPlan, Pin, Pins, SkipReason, dependency_closure, resolve};
 pub use package::{ENTRY_LIMIT, Package, PackageLimits};
@@ -58,7 +60,7 @@ pub use runtime::{
     TabWidgets, Timing, Toast, ToggleMode, UNWIRED_HOOKS, UiInput, UiState, added_system_id, is_wired, quota_per_frame,
     record_key, run_inline, slot_number,
 };
-pub use runtime::{CompatEntry, ORIGINAL_MAX_CITY_CELLS, compat_stamp_key, encode_compat_stamp};
+pub use runtime::{CompatEntry, ORIGINAL_MAX_CITY_CELLS, SavedRuleset, compat_stamp_key, encode_compat_stamp};
 pub use runtime::{ConfirmSpec, RegionButtonSpec, RegionProgress};
 pub use runtime::{
     JOB_BOUNDS, JobBounds, REGION_JOB_BOUNDS, REGION_JOB_INPUT_BYTES, REGION_JOB_OUTPUT_BYTES, REGION_JOB_STORE_BYTES,

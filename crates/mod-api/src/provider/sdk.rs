@@ -47,7 +47,8 @@ pub struct Edge {
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Trip {
     pub id: RequestId,
-    /// The first start node in key order, or `None` when no published node lies in the start rectangle.
+    /// The first start node in key order, or `None` when no published node lies in the start rectangle outside its
+    /// corners ([`is_corner`]).
     pub from: Option<NodeId>,
     pub start: RouteRect,
     pub goal: RouteRect,
@@ -62,10 +63,20 @@ pub trait TrafficWorld {
     fn outgoing(&self, node: NodeId) -> &[Edge];
     /// Whether `next` may follow `prev` in a path: turn and transfer legality, the rule the host validates with.
     fn may_follow(&self, prev: EdgeId, next: EdgeId) -> bool;
-    /// Whether `node` lies in the trip's goal rectangle.
+    /// Whether `node` lies in the trip's goal rectangle and is not one of its four corners ([`is_corner`]): the host
+    /// refuses a path that arrives on a corner.
     fn is_goal(&self, trip: &Trip, node: NodeId) -> bool;
-    /// The published nodes in the trip's start rectangle, in key order.
+    /// The published nodes in the trip's start rectangle, its four corners left out ([`is_corner`]), in key order: the
+    /// host refuses a path that leaves from a corner.
     fn starts(&self, trip: &Trip) -> &[NodeId];
+}
+
+/// Whether the cell `(x, z)` is one of the four corner cells of `rect`: on an x edge and a z edge at once. The host
+/// grows a lot by one ring of cells into a request rectangle, so its corners are the cells diagonal to the lot, and a
+/// path may neither leave from nor arrive on one. A rectangle one cell wide keeps its middle cells.
+#[must_use]
+pub fn is_corner(rect: &RouteRect, x: i32, z: i32) -> bool {
+    (x == i32::from(rect.x1) || x == i32::from(rect.x2)) && (z == i32::from(rect.z1) || z == i32::from(rect.z2))
 }
 
 /// One final answer.
@@ -464,7 +475,11 @@ impl<'a> World<'a> {
         let trips = requests
             .iter()
             .map(|request| {
-                let nodes = index.nodes_in(&request.start);
+                let mut nodes = index.nodes_in(&request.start);
+                nodes.retain(|node| {
+                    let (x, z) = index.xz(node.0);
+                    !is_corner(&request.start, x, z)
+                });
                 let trip = Trip {
                     id: RequestId(request.id),
                     from: nodes.first().copied(),
@@ -494,7 +509,9 @@ impl TrafficWorld for World<'_> {
     fn is_goal(&self, trip: &Trip, node: NodeId) -> bool {
         let (x, z) = self.index.xz(node.0);
         let goal = &trip.goal;
-        (i32::from(goal.x1)..=i32::from(goal.x2)).contains(&x) && (i32::from(goal.z1)..=i32::from(goal.z2)).contains(&z)
+        (i32::from(goal.x1)..=i32::from(goal.x2)).contains(&x)
+            && (i32::from(goal.z1)..=i32::from(goal.z2)).contains(&z)
+            && !is_corner(goal, x, z)
     }
 
     fn starts(&self, trip: &Trip) -> &[NodeId] {

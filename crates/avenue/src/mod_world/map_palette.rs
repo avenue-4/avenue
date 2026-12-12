@@ -3,7 +3,8 @@
 //! Every mod that subscribes to `TransportMapPalette` answers a colour per network it styles. Per network the last
 //! answer in load order wins; when two mods give one network different colours, both are told in their logs. A
 //! mod can only style the networks the map draws: a colour for any other network is ignored, so a style provider
-//! never adds a network to the map. When no mod answers, the seam leaves the map's own colours.
+//! never adds a network to the map. A network no mod styles is not drawn: when no mod answers, the map draws no
+//! extra network at all.
 
 use av_mods::ModId;
 use av_networks::extension_hooks::{MapColour, MapPaletteInput};
@@ -54,7 +55,8 @@ fn merge(extra_networks: u32, answers: &[(ModId, Vec<avenue_mod_api::MapColour>)
     Merged { colours, conflicts }
 }
 
-/// The palette seam: asks the mods, merges their answers and logs the conflicts; `None` when no mod answers.
+/// The palette seam: asks the mods, merges their answers and logs the conflicts; `None` when no mod answers (the
+/// map then draws none of its extra networks).
 pub(crate) fn palette_hook(input: &MapPaletteInput<'_>) -> Option<Vec<MapColour>> {
     let answers = av_mods::site::transport_map_palette(|| TransportMapPaletteEvent {
         revision: input.revision,

@@ -1,6 +1,6 @@
 //! `UpdateJobs` with the job splits the shipped buildings really have (property 0x27812841, `$`/`$$`/`$$$` entries
 //! 0x2010/0x2020/0x2030 of `SimCity_1.dat`): the three buildings whose split puts a high-wealth count within 10% of the
-//! `$` count lose that bracket under the original rule, and keep it with community fix B0414.
+//! `$` count lose that bracket under the original rule, and keep it under the rule `trip_capacity_wealth_source` `[0, 1, 2]` (each wealth reads its own).
 use super::*;
 use crate::traffic_simulator::TrafficSimulator;
 use av_iface::prelude::ctx;

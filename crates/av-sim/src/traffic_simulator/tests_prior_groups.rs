@@ -14,8 +14,8 @@ use crate::aura_simulator::tests_support::grid;
 use crate::extension::test_support;
 use crate::path_finder::PathFinderTrafficSim;
 
-/// The checked mask of community fix B0409: the road types plus train, freight train, light rail and monorail.
-pub(super) const B0409_MASK: u64 = 0x16 | 1 << 3 | 1 << 5 | 1 << 7 | 1 << 8;
+/// A checked mask a mod may publish: the road types plus train, freight train, light rail and monorail.
+pub(super) const RAIL_PRIOR_MASK: u64 = 0x16 | 1 << 3 | 1 << 5 | 1 << 7 | 1 << 8;
 /// Cells per side of the test city.
 pub(super) const SIDE: i32 = 8;
 
@@ -84,13 +84,13 @@ fn road_word(sim: &TrafficSimulator, x: i32, z: i32, edge: usize) -> u16 {
 /// not something to derive.
 #[test]
 fn the_old_mask_maps_to_the_existing_groups() {
-    let legacy = PriorPolicy::from_legacy_mask(B0409_MASK);
+    let legacy = PriorPolicy::from_legacy_mask(RAIL_PRIOR_MASK);
     let groups: Vec<_> = (0..9).map(|t| legacy.group_of(t)).collect();
     assert_eq!(groups, [None, None, None, Some(0), None, Some(0), None, Some(1), Some(2)]);
     let sources: Vec<_> = (0..9).filter(|&t| legacy.rebuilds(t)).collect();
     assert_eq!(sources, [3, 7, 8]);
-    assert_eq!(legacy.checked, B0409_MASK);
-    assert_eq!(PriorPolicy::from_table(B0409_MASK, &legacy_table()), Ok(legacy), "the table equal to the mapping");
+    assert_eq!(legacy.checked, RAIL_PRIOR_MASK);
+    assert_eq!(PriorPolicy::from_table(RAIL_PRIOR_MASK, &legacy_table()), Ok(legacy), "the table equal to the mapping");
 
     let original = PriorPolicy::from_legacy_mask(0x16);
     assert_eq!(original, PriorPolicy::ORIGINAL);
@@ -119,10 +119,10 @@ fn invalid_tables_are_refused_whole() {
         (vec![row(0, 0, true)], PriorPolicyError::RecordWordsOnly(0)),
     ];
     for (table, why) in cases {
-        assert_eq!(PriorPolicy::from_table(B0409_MASK, &table), Err(why), "{table:?}");
-        assert_eq!(PriorPolicy::resolve(&rules(B0409_MASK, Some(table))), PriorPolicy::ORIGINAL, "{why}");
+        assert_eq!(PriorPolicy::from_table(RAIL_PRIOR_MASK, &table), Err(why), "{table:?}");
+        assert_eq!(PriorPolicy::resolve(&rules(RAIL_PRIOR_MASK, Some(table))), PriorPolicy::ORIGINAL, "{why}");
     }
-    let mixed = PriorPolicy::from_table(B0409_MASK, &[row(3, 0, true), row(8, 0, false)]).expect("modes may mix");
+    let mixed = PriorPolicy::from_table(RAIL_PRIOR_MASK, &[row(3, 0, true), row(8, 0, false)]).expect("modes may mix");
     assert_eq!(mixed.group_of(8), Some(0));
 }
 
@@ -132,7 +132,7 @@ fn invalid_tables_are_refused_whole() {
 #[test]
 fn train_and_freight_share_the_train_built_words() {
     for table in [None, Some(legacy_table())] {
-        let _rules = test_support::rules(rules(B0409_MASK, table.clone()));
+        let _rules = test_support::rules(rules(RAIL_PRIOR_MASK, table.clone()));
         let c = city();
         c.sim.full_set_path_node_connection(3, 3, 0, 2, 3);
         let cell = c.sim.cell_idx(4, 3).wrap::<usize>();
@@ -141,7 +141,7 @@ fn train_and_freight_share_the_train_built_words() {
         assert_eq!(words(&c.sim, 4, 3, 0), [0xffff; 4], "words start all allowed; the bit lands in group 0");
     }
     // A cleared group-0 word is what both read.
-    let _rules = test_support::rules(rules(B0409_MASK, Some(legacy_table())));
+    let _rules = test_support::rules(rules(RAIL_PRIOR_MASK, Some(legacy_table())));
     let c = city();
     let cell = c.sim.cell_idx(4, 3).wrap::<usize>();
     c.sim.rail_prior_bits.borrow_mut().as_mut().expect("rail words")[cell][0][0] = 0x0010;
@@ -154,7 +154,7 @@ fn train_and_freight_share_the_train_built_words() {
 /// Why: the package chooses which modes share a group; a hardcoded grouping would ignore it.
 #[test]
 fn an_alternate_grouping_moves_the_monorail_words() {
-    let _rules = test_support::rules(rules(B0409_MASK, Some(alternate_table())));
+    let _rules = test_support::rules(rules(RAIL_PRIOR_MASK, Some(alternate_table())));
     let c = city();
     let cell = c.sim.cell_idx(4, 3).wrap::<usize>();
     {
@@ -175,7 +175,7 @@ fn an_alternate_grouping_moves_the_monorail_words() {
 /// Why: an elevated rail over a road must not take the road's previous connections, nor give its own.
 #[test]
 fn stacked_tracks_keep_road_and_rail_words_apart() {
-    let _rules = test_support::rules(rules(B0409_MASK, None));
+    let _rules = test_support::rules(rules(RAIL_PRIOR_MASK, None));
     let c = city();
     let cell = c.sim.cell_idx(4, 3).wrap::<usize>();
     c.sim.rec_mut(c.sim.cell_idx(4, 3), |r| r.prior_bits = [0; 8]);
@@ -201,12 +201,12 @@ fn tunnel_decider(_site: Site, _args: [i64; 4], _current: i64) -> i64 {
 
 /// Behaviour: at a tunnel cell a mod answering `PriorRebuildCell` with 0 keeps the rail groups from being rebuilt
 /// there, with 1 lets them rebuild; off tunnels, or with no group rebuilt at all, the site is never asked.
-/// Why: the rebuild would clear the rail's words at a tunnel's edge and block the tunnel (community fix B0593),
+/// Why: the rebuild would clear the rail's words at a tunnel's edge and block the tunnel,
 /// and the original game must never pay for the question.
 #[test]
 fn tunnel_cells_follow_the_rebuild_decision() {
     let _decider = test_support::decider(tunnel_decider, Site::PriorRebuildCell.bit());
-    let legacy = PriorPolicy::from_legacy_mask(B0409_MASK);
+    let legacy = PriorPolicy::from_legacy_mask(RAIL_PRIOR_MASK);
     ASKED.with(|a| a.set(0));
     ANSWER.with(|a| a.set(0));
     let refused = rebuilt_rail_types(&legacy, true, 4, 4);
@@ -234,15 +234,15 @@ fn a_policy_change_rebuilds_and_bumps_the_epoch() {
     let cell = c.sim.cell_idx(4, 3).wrap::<usize>();
     c.sim.rail_prior_bits.borrow_mut().as_mut().expect("rail words")[cell][0] = [0x1234; 4];
     let (epoch, rev) = (c.sim.world_epoch(), c.sim.prior_policy_rev());
-    let _rules = test_support::rules(rules(B0409_MASK, None));
+    let _rules = test_support::rules(rules(RAIL_PRIOR_MASK, None));
     assert!(c.sim.refresh_prior_policy());
-    assert_eq!(c.sim.prior_policy(), PriorPolicy::from_legacy_mask(B0409_MASK));
+    assert_eq!(c.sim.prior_policy(), PriorPolicy::from_legacy_mask(RAIL_PRIOR_MASK));
     assert_ne!(c.sim.prior_policy_rev(), rev);
     assert_ne!(c.sim.world_epoch(), epoch);
     assert_eq!(words(&c.sim, 4, 3, 0), [0xffff; 4], "the connections were rebuilt under the new policy");
 
     let (epoch, rev) = (c.sim.world_epoch(), c.sim.prior_policy_rev());
-    let _same = test_support::rules(rules(B0409_MASK, None));
+    let _same = test_support::rules(rules(RAIL_PRIOR_MASK, None));
     assert!(!c.sim.refresh_prior_policy(), "the same policy again");
     assert_eq!((c.sim.world_epoch(), c.sim.prior_policy_rev()), (epoch, rev));
 }
@@ -270,14 +270,14 @@ fn vanilla_policy_never_rebuilds_or_bumps() {
 fn changing_only_guest_policy_changes_the_policy_the_searches_read() {
     let policies = [
         PriorPolicy::resolve(&RuleSet::default()),
-        PriorPolicy::resolve(&rules(B0409_MASK, None)),
-        PriorPolicy::resolve(&rules(B0409_MASK, Some(alternate_table()))),
+        PriorPolicy::resolve(&rules(RAIL_PRIOR_MASK, None)),
+        PriorPolicy::resolve(&rules(RAIL_PRIOR_MASK, Some(alternate_table()))),
     ];
     assert_ne!(policies[0], policies[1]);
     assert_ne!(policies[1], policies[2]);
     assert_ne!(policies[0], policies[2]);
     for (policy, table) in policies.iter().zip([None, Some(None), Some(Some(alternate_table()))]) {
-        let _rules = table.map(|t| test_support::rules(rules(B0409_MASK, t)));
+        let _rules = table.map(|t| test_support::rules(rules(RAIL_PRIOR_MASK, t)));
         let c = city();
         assert_eq!(c.sim.prior_policy(), *policy, "the records take the policy in force");
         assert_eq!(gather::gather_tables(&c.sim).rules.prior, *policy, "and the gathered batch carries it");
@@ -402,11 +402,11 @@ fn an_alternate_grouping_changes_the_monorail_route() {
     let detour_a = vec![(0, 2), (1, 2), (2, 2), (2, 1), (3, 1), (4, 1), (4, 2), (5, 2), (6, 2)];
     let cases = [
         (RuleSet::default(), PriorPolicy::ORIGINAL, straight),
-        (rules(B0409_MASK, None), PriorPolicy::from_legacy_mask(B0409_MASK), detour_b.clone()),
-        (rules(B0409_MASK, Some(legacy_table())), PriorPolicy::from_legacy_mask(B0409_MASK), detour_b),
+        (rules(RAIL_PRIOR_MASK, None), PriorPolicy::from_legacy_mask(RAIL_PRIOR_MASK), detour_b.clone()),
+        (rules(RAIL_PRIOR_MASK, Some(legacy_table())), PriorPolicy::from_legacy_mask(RAIL_PRIOR_MASK), detour_b),
         (
-            rules(B0409_MASK, Some(alternate_table())),
-            PriorPolicy::from_table(B0409_MASK, &alternate_table()).expect("valid"),
+            rules(RAIL_PRIOR_MASK, Some(alternate_table())),
+            PriorPolicy::from_table(RAIL_PRIOR_MASK, &alternate_table()).expect("valid"),
             detour_a,
         ),
     ];
@@ -427,9 +427,9 @@ fn an_alternate_grouping_changes_the_monorail_route() {
 fn the_worker_routes_each_policy_as_the_main_thread_does() {
     let tables = [
         RuleSet::default(),
-        rules(B0409_MASK, None),
-        rules(B0409_MASK, Some(legacy_table())),
-        rules(B0409_MASK, Some(alternate_table())),
+        rules(RAIL_PRIOR_MASK, None),
+        rules(RAIL_PRIOR_MASK, Some(legacy_table())),
+        rules(RAIL_PRIOR_MASK, Some(alternate_table())),
     ];
     let mut routes = Vec::new();
     for rule_set in tables {

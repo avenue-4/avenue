@@ -1,0 +1,11 @@
+api = "1.3"
+kind = "wasm"
+# The slot grant, the city's money for the monthly levy, and the city record of the rent history.
+capabilities = ["replace-economy-demand", "funds", "persistence"]
+
+[runtime]
+deterministic = "run"
+
+[[providers]]
+name = "housing_market"
+replaces = "economy.demand@1"

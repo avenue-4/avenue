@@ -5,6 +5,7 @@
 //! append-only, and the reply to a query carries the query's number. A world that cannot answer yet says
 //! [`QueryReply::Unsupported`], so a mod must handle it.
 
+use crate::ledger::LedgerLine;
 use crate::rules::{Rule, RuleKind};
 use crate::sim::{GridData, GridMap};
 use crate::types::{BuildingTypeId, CellRect, CellXZ, Date, Edge, LotConfigId, Money, ObjRef, Tgi};
@@ -526,6 +527,16 @@ pub enum Query {
     TrafficTable {
         kind: RuleKind,
     },
+    /// API 1.3: every line of the city's mod ledger with its year to date ([`crate::ledger`]), by mod then line.
+    LedgerLines,
+    /// API 1.3: the read model `provider` last published for `interface@major`
+    /// ([`crate::InterfaceCommand::Publish`]), as of the start of the tick: a publish is readable from the tick after
+    /// it was sent, and gone once its provider stops running or the city closes.
+    ReadModel {
+        provider: String,
+        interface: String,
+        major: u16,
+    },
 }
 
 /// The number of the first typed query.
@@ -600,6 +611,19 @@ pub enum QueryReply {
     NetworkType(Option<NetworkTypeData>),
     /// API 1.1: the answer of [`Query::TrafficTable`]; `None` for a table that is not a traffic table.
     TrafficTable(Option<Rule>),
+    /// API 1.3: the answer of [`Query::LedgerLines`].
+    LedgerLines(Vec<LedgerLine>),
+    /// API 1.3: the answer of [`Query::ReadModel`]; `None` while the provider has published nothing readable.
+    ReadModel(Option<ReadModelData>),
+}
+
+/// A provider's read model of one interface ([`QueryReply::ReadModel`]).
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct ReadModelData {
+    /// Counts the provider's publishes of the interface, from 1: a reader that saw this revision has seen these bytes.
+    pub revision: u64,
+    /// At most [`crate::command::MAX_READ_MODEL_BYTES`].
+    pub bytes: Vec<u8>,
 }
 
 impl QueryReply {
@@ -621,6 +645,8 @@ impl QueryReply {
             QueryReply::Objects(items) => items.len() <= MAX_ITEMS,
             QueryReply::LineItems(items) => items.len() <= MAX_ITEMS,
             QueryReply::BuildingTypes(items) => items.len() <= MAX_ITEMS,
+            QueryReply::LedgerLines(lines) => lines.len() <= MAX_ITEMS,
+            QueryReply::ReadModel(Some(model)) => model.bytes.len() <= crate::command::MAX_READ_MODEL_BYTES,
             QueryReply::BudgetHistory(lines) => {
                 lines.len() <= MAX_ITEMS && lines.iter().all(|line| line.values.len() <= crate::command::YEAR_MONTHS)
             }
@@ -724,6 +750,7 @@ wire_struct!(LineItem { id, full_expense, expense, income });
 wire_struct!(BudgetHistoryLine { line, values });
 wire_struct!(BuildingTypeCount { building_type, count });
 wire_struct!(OccupantFilter { kinds, networks });
+wire_struct!(ReadModelData { revision, bytes });
 wire_struct!(NetworkTypeData { network_type, name, max_slope, max_slope_change, travel_types });
 
 wire_enum!(Query {
@@ -754,6 +781,8 @@ wire_enum!(Query {
     43 => OccupantsIn { rect, filter },
     44 => NetworkTypeInfo { network_type },
     45 => TrafficTable { kind },
+    46 => LedgerLines,
+    47 => ReadModel { provider, interface, major },
 });
 
 // A data reply carries the number of the query it answers.
@@ -788,6 +817,8 @@ wire_enum!(QueryReply {
     43 => OccupantsIn(v),
     44 => NetworkType(v),
     45 => TrafficTable(v),
+    46 => LedgerLines(v),
+    47 => ReadModel(v),
 });
 
 #[cfg(test)]
@@ -852,6 +883,39 @@ mod tests {
         assert_eq!(bytes.len(), 3 + 16);
         assert_eq!(round_trip(&QueryReply::GridRect(Some(page)))[..2], [39, 1]);
         assert_eq!(round_trip(&QueryReply::GridRect(None)), [39, 0]);
+    }
+
+    /// Behaviour: `LedgerLines` is query 46 with no argument; its reply carries 46 and the lines (owner, line, year
+    /// to date). Why: query numbers are append-only and a reply names the query it answers.
+    #[test]
+    fn ledger_lines_query_round_trips() {
+        assert_eq!(round_trip(&Query::LedgerLines), [46]);
+        let line = LedgerLine { owner: "m".to_owned(), line: "l".to_owned(), year_to_date: 1200 };
+        let bytes = round_trip(&QueryReply::LedgerLines(vec![line]));
+        assert_eq!(bytes[..5], [46, 1, 0, 0, 0]);
+        assert_eq!(bytes[5..], [1, 0, 0, 0, b'm', 1, 0, 0, 0, b'l', 0xb0, 0x04, 0, 0, 0, 0, 0, 0]);
+        assert!(
+            !QueryReply::LedgerLines(vec![
+                LedgerLine { owner: String::new(), line: String::new(), year_to_date: 0 };
+                MAX_ITEMS + 1
+            ])
+            .within_caps()
+        );
+    }
+
+    /// Behaviour: `ReadModel` is query 47 with the provider, the interface and the major; its reply carries 47 and the
+    /// model (revision, bytes), or nothing. A model past the publish cap is over the reply caps.
+    /// Why: query numbers are append-only and a reply names the query it answers.
+    #[test]
+    fn read_model_query_round_trips() {
+        let query = Query::ReadModel { provider: "f".to_owned(), interface: "a.b".to_owned(), major: 2 };
+        assert_eq!(round_trip(&query), [47, 1, 0, 0, 0, b'f', 3, 0, 0, 0, b'a', b'.', b'b', 2, 0]);
+        let model = ReadModelData { revision: 5, bytes: vec![7, 8] };
+        assert_eq!(round_trip(&QueryReply::ReadModel(Some(model))), [47, 1, 5, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 7, 8]);
+        assert_eq!(round_trip(&QueryReply::ReadModel(None)), [47, 0]);
+        let cap = crate::command::MAX_READ_MODEL_BYTES;
+        assert!(QueryReply::ReadModel(Some(ReadModelData { revision: 1, bytes: vec![0; cap] })).within_caps());
+        assert!(!QueryReply::ReadModel(Some(ReadModelData { revision: 1, bytes: vec![0; cap + 1] })).within_caps());
     }
 
     /// Behaviour: a city whose sides are not multiples of a page gets narrower pages at its east and south edges; a

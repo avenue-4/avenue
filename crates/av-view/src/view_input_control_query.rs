@@ -2446,7 +2446,7 @@ pub const TRAFFIC_TABLE_A: [(u32, u32); 7] = [
     (9, 0),
 ];
 pub const TRAFFIC_TABLE_B: [(u32, u32); 3] = [(3, 0x4b8b_4693), (5, 0xcb8c_5c08), (9, 0)];
-/// The rail query rows with the `nam` mod's Monorail row added after the original's two.
+/// The rail query rows with a Monorail row added after the original's two (see [`rail_traffic_table`]).
 pub const TRAFFIC_TABLE_B_WITH_MONORAIL: [(u32, u32); 4] =
     [(3, 0x4b8b_4693), (5, 0xcb8c_5c08), (8, 0xcc05_a60f), (9, 0)];
 pub const TRAFFIC_TABLE_C: [(u32, u32); 2] = [(6, 0xab8b_3a4a), (9, 0)];

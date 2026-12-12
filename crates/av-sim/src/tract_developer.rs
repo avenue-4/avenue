@@ -1337,7 +1337,7 @@ impl TractDeveloper {
     }
 
     /// Side weights come from the developer's type (types 1 to 3; others 0). For each candidate the score starts at 0, and kind 1 stays 0. Otherwise the score is capacity times the capacity weight plus lots in state 4 times the state weight, plus (set size - 1) times the kind 3 or kind 4 weight. When the rail weight is not 0, each side adds its weighted terms in order (float arithmetic, in that order).
-    /// Community fix B0406: the gate is any non-zero side weight, so commercial (type 2, rail weight 0) candidates get their road and avenue score.
+    /// A mod answering the decision site `GrowthSideBonus` may widen the gate, for example to any non-zero side weight, so commercial (type 2, rail weight 0) candidates get their road and avenue score.
     pub fn score_candidate_lots(&self) {
         let dev = self.growth_developer.borrow().clone().expect("+0xc8 null (the original crashes)");
         let t = dev.get_type();
@@ -1347,10 +1347,9 @@ impl TractDeveloper {
         } else {
             (0.0, 0.0, 0.0)
         };
-        // Bug B0406, kept with the community fix off: the side bonus is gated on the rail weight, which is 0 for commercial developers, so their candidates skip the road and avenue terms too.
-        // Community fix B0406 (live gameplay): the bonus applies when any of the three side weights is non-zero.
+        // A known bug, kept as in the original: the side bonus is gated on the rail weight, which is 0 for commercial developers, so their candidates skip the road and avenue terms too.
         // The decision site `GrowthSideBonus` answers first when a mod subscribed ([`crate::extension::growth_side_bonus`]).
-        let side_bonus = crate::extension::growth_side_bonus(t, rail_w, avenue_w, road_w, false);
+        let side_bonus = crate::extension::growth_side_bonus(t, rail_w, avenue_w, road_w);
         let cands: Vec<CandidateLotRef> = self.candidates.borrow().clone();
         for c in &cands {
             let mut c = c.borrow_mut();
@@ -1899,7 +1898,7 @@ impl TractDeveloper {
         // ([`crate::extension::growth_replace_occupied`]).
         let cfg_wealth_mask =
             || (0..32).filter(|&w| cfg.is_compatible_with_wealth_type(w)).fold(0u32, |m, w| m | 1 << w);
-        if !crate::extension::growth_replace_occupied(c.occupied_wealth_mask, cfg_wealth_mask, false) {
+        if !crate::extension::growth_replace_occupied(c.occupied_wealth_mask, cfg_wealth_mask) {
             return done(12, 12);
         }
         let slope = match c.lot.clone() {
@@ -2351,12 +2350,11 @@ fn zero_key() -> PersistResourceKey {
 }
 
 impl TractDeveloper {
-    /// Returns the styles a building of purpose is checked against: none without active styles or for purposes outside 1 to 3; otherwise the current year's style, whatever the style mode (bug B0431, kept with the community fix off).
-    /// Community fix B0431 (live gameplay): when all styles are built at once, every active style counts, as lot configuration checks already do.
-    /// The rule `building_style_check` decides first when a mod set it ([`crate::extension::building_style_check`]).
+    /// Returns the styles a building of purpose is checked against: none without active styles or for purposes outside 1 to 3; otherwise the current year's style, whatever the style mode (a known bug, kept as in the original).
+    /// The rule `building_style_check` may make every active style count when all styles are built at once, as lot configuration checks already do ([`crate::extension::building_style_check`]).
     pub fn building_check_styles(&self, purpose: u32) -> Vec<u32> {
         let styles = self.active_styles_ref();
-        let check = crate::extension::with_rules(|rules| crate::extension::building_style_check(rules, false));
+        let check = crate::extension::with_rules(crate::extension::building_style_check);
         if styles.is_empty() || purpose.wrapping_sub(1) > 2 {
             Vec::new()
         } else if check == framework::extension::rules::StyleCheck::ActiveStyles && self.one_style_at_a_time.get() == 0
@@ -2372,7 +2370,7 @@ impl TractDeveloper {
     }
 
     /// Returns the outcome for a building type. Checks in order: its purpose against the developer's purpose (7), and its wealth against the developer's wealth (8). With active styles and purposes 1 to 3, the current style must be an occupant group of the building's exemplar (9). Capacity (16-bit) below the developer's minimum gives 11, above its maximum gives 13. Then the exemplar's monopoly flag (false without an exemplar) and monopoly use: 0 or 1 gives 2 when the flag is set, else 27; 2 gives 27 when the flag is set, else 2; others give 27. Each outcome is counted.
-    /// Community fix B0431: with all styles built at once, a building in any active style passes the style test (see `building_check_styles`).
+    /// The styles tested are those of `building_check_styles` (the rule `building_style_check`).
     pub fn is_building_compatible(&self, building_type: u32) -> Outcome {
         let bds = self.bds();
         let profile = bds.get_building_profile(building_type);
@@ -3364,33 +3362,44 @@ mod tests_no_kick_out {
         assert_eq!(outcome(4, 1, 2, false), 27);
     }
 
-    /// No Kick Out driven by a mod's decision handler with the legacy switch off: the outcomes are exactly the
-    /// legacy switch's.
+    /// The replacement of occupied lots driven by a mod's decision handler at `GrowthReplaceOccupied`.
     mod extension_parity_tests {
         use super::*;
         use crate::extension::test_support;
-        use crate::extension_parity_tests::{RULE_TEST_SITES, test_rule_decider};
+        use crate::extension_parity_tests::{RULE_TEST_SITES, original_decider};
 
-        fn outcomes(no_kick_out: bool) -> Vec<i32> {
+        fn outcomes(refuses_wealth_mismatch: bool) -> Vec<i32> {
             let mut out = Vec::new();
             for state in 0..=4 {
                 for stage in 1..=2 {
                     for wealth in 1..=3 {
-                        out.push(outcome(state, stage, wealth, no_kick_out));
+                        out.push(outcome(state, stage, wealth, refuses_wealth_mismatch));
                     }
                 }
             }
             out
         }
 
-        /// Behaviour: a handler refusing the replacement as No Kick Out does gives the switch's outcomes.
+        /// The outcomes with no handler (the original game).
+        const ORIGINAL: [i32; 30] = [
+            12, 27, 27, 27, 27, 27, 12, 27, 27, 27, 27, 27, 12, 27, 27, 27, 27, 27, 12, 27, 27, 27, 27, 27, 12, 27, 27,
+            27, 27, 27,
+        ];
+
+        /// The outcomes with a handler refusing a configuration that drops an occupant's wealth.
+        const REFUSING: [i32; 30] = [
+            12, 12, 12, 27, 12, 12, 12, 12, 12, 27, 12, 12, 12, 12, 12, 27, 12, 12, 12, 12, 12, 27, 12, 12, 12, 27, 27,
+            27, 27, 27,
+        ];
+
+        /// Behaviour: a handler refusing the replacement gives its pinned outcomes; with no handler, or one that
+        /// leaves the answer, the outcomes are the original's. Why: only a subscribed mod protects occupants.
         #[test]
-        fn no_kick_out_decision_matches_the_legacy_switch() {
-            let original = outcomes(false);
-            let legacy = outcomes(true);
-            assert_ne!(original, legacy);
-            let _mod = test_support::decider(test_rule_decider, RULE_TEST_SITES);
-            assert_eq!(outcomes(false), legacy);
+        fn no_kick_out_decision_matches_pinned_outcomes() {
+            assert_eq!(outcomes(true), REFUSING);
+            assert_eq!(outcomes(false), ORIGINAL, "no handler");
+            let _leave = test_support::decider(original_decider, RULE_TEST_SITES);
+            assert_eq!(outcomes(false), ORIGINAL, "a handler that leaves the answer");
         }
     }
 }

@@ -239,7 +239,7 @@ pub fn enabled() -> bool {
 
 /// Keeps the game's own UI off the screen and away from the input while the HUD is in use. Call once, after the game
 /// has initialised its window manager and before its first frame; does nothing in a run without the HUD. Either way
-/// the classic region panel gets Avenue's buttons (converting to a mega city, restoring a backup).
+/// the classic region panel gets Avenue's button for restoring a backup.
 pub fn gate_classic_ui() {
     region::install_classic_extras();
     if enabled() {

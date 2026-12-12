@@ -16,7 +16,9 @@
 //!   fallback to the game's search.
 //!
 //! The first slice routes only one-way legs to a place (`TripGoal::Place`): freight re-routes. Every other leg is a
-//! predeclared delegate: it is searched natively and counted, never sent.
+//! predeclared delegate: it is searched natively and counted, never sent. The questions of one source's freight legs
+//! share a `Solve`, up to [`MAX_REQUESTS`] at a time, in trip order; an answer is taken only for the very question its
+//! leg asks (see `SnapshotWorld::answer`).
 //!
 //! Nothing here runs in a vanilla game: with no link installed the mirror carries no [`RoutePass`] and the trip pass
 //! takes exactly its old path.
@@ -26,10 +28,12 @@ pub(crate) mod inline;
 pub(crate) mod port_mods;
 pub(crate) mod validate;
 
+use std::collections::VecDeque;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use avenue_mod_api::provider::schema::{OpenRecord, ReadyRecord, RouteRequest, RouteResult};
-use avenue_mod_api::{Hook, RouteCostTransformEvent};
+use avenue_mod_api::provider::schema::{MAX_REQUESTS, OpenRecord, ReadyRecord, RouteRequest, RouteResult};
+use avenue_mod_api::types::SystemId;
+use avenue_mod_api::{Hook, RouteCommittedEvent, RouteCostTransformEvent};
 
 use super::projection::costs::{self, CostAnswer};
 use super::projection::journal::Marks;
@@ -116,16 +120,29 @@ pub(crate) struct SeamLink {
     stats: SeamStats,
     /// Round trips are eligible too (outward and return legs); off in the first slice.
     round_trips: bool,
+    /// The most requests one `Solve` carries.
+    batch_limit: usize,
     /// The cost adjustments the game thread gathered for the next publication; `None`: keep the pricing in force.
     staged_costs: Option<Vec<CostAnswer>>,
     /// Whether the pricing in force (or staged) moves any cost, so dropping the last pricer republishes the game's.
     priced: bool,
     /// Why cost adjustment lists were refused, oldest first, at most [`MAX_COST_REFUSALS`].
     cost_refusals: Vec<String>,
+    /// The committed-route notices (`RouteCommitted`) waiting for the next observation boundary, oldest first, at
+    /// most [`MAX_ROUTE_NOTICES`].
+    notices: VecDeque<RouteCommittedEvent>,
+    /// Notices dropped from the full queue since the last delivery.
+    lost_notices: u64,
+    /// Every notice delivered so far, for tests.
+    #[cfg(test)]
+    delivered: Vec<RouteCommittedEvent>,
 }
 
 /// The most refusal lines of cost adjustments a link keeps.
 const MAX_COST_REFUSALS: usize = 64;
+
+/// The most committed-route notices a link holds between two deliveries; past it the oldest are dropped and counted.
+pub(crate) const MAX_ROUTE_NOTICES: usize = 1024;
 
 impl std::fmt::Debug for SeamLink {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -167,6 +184,50 @@ impl RoutePass {
         });
         RoutePass { link, city, marks }
     }
+}
+
+/// A test's stand-in for the running mods' cost transforms of a pass with no provider bound (the mods' subscription
+/// table is process-wide; this is per test thread).
+#[cfg(test)]
+type TestPricer = std::rc::Rc<dyn Fn(&RouteCostTransformEvent) -> Vec<CostAnswer>>;
+
+#[cfg(test)]
+thread_local! {
+    static TEST_PRICER: std::cell::RefCell<Option<TestPricer>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Installs (`Some`) or removes a test pricer on this thread.
+#[cfg(test)]
+pub(crate) fn set_test_pricer(pricer: Option<TestPricer>) {
+    TEST_PRICER.with(|p| *p.borrow_mut() = pricer);
+}
+
+#[cfg(test)]
+fn test_pricer() -> Option<TestPricer> {
+    TEST_PRICER.with(|p| p.borrow().clone())
+}
+
+/// Whether a running mod transforms route costs (`RouteCostTransform`): one relaxed load with no listener.
+pub(crate) fn native_pricing_wanted() -> bool {
+    #[cfg(test)]
+    if test_pricer().is_some() {
+        return true;
+    }
+    av_mods::site::wants(Hook::RouteCostTransform)
+}
+
+/// The running mods' cost adjustment lists for a pass with no provider bound, asked on the game thread when its batch
+/// is gathered, in load order; `None` with no listener, and then `event` is never built.
+pub(crate) fn native_cost_answers(event: impl FnOnce() -> RouteCostTransformEvent) -> Option<Vec<CostAnswer>> {
+    #[cfg(test)]
+    if let Some(pricer) = test_pricer() {
+        return Some(pricer(&event()));
+    }
+    if !av_mods::site::wants(Hook::RouteCostTransform) {
+        return None;
+    }
+    let answers = av_mods::site::route_cost_transform(event);
+    Some(answers.into_iter().map(|(owner, deltas)| (owner.as_str().to_owned(), deltas)).collect())
 }
 
 /// Asks `ask` for the cost adjustments of the publication the pass of `marks` makes, once, and stages them on the
@@ -212,10 +273,61 @@ impl SeamLink {
             paused: None,
             stats: SeamStats::default(),
             round_trips: false,
+            batch_limit: MAX_REQUESTS,
             staged_costs: None,
             priced: false,
             cost_refusals: Vec::new(),
+            notices: VecDeque::new(),
+            lost_notices: 0,
+            #[cfg(test)]
+            delivered: Vec::new(),
         }
+    }
+
+    /// The slot's system id.
+    pub(crate) fn system(&self) -> u32 {
+        self.system
+    }
+
+    /// Queues the notices of a committed chunk, in commit order. A full queue drops its oldest notice for each new one
+    /// and counts it.
+    pub(crate) fn queue_notices(&mut self, notices: Vec<RouteCommittedEvent>) {
+        for notice in notices {
+            if self.notices.len() == MAX_ROUTE_NOTICES {
+                self.notices.pop_front();
+                self.lost_notices += 1;
+            }
+            self.notices.push_back(notice);
+        }
+    }
+
+    /// Takes the queued notices for delivery, oldest first. After a loss a resync notice comes first: `request` 0 (no
+    /// request has id 0) and `sequence` the number of notices lost, for the city of the oldest kept notice.
+    pub(crate) fn take_notices(&mut self) -> Vec<RouteCommittedEvent> {
+        let mut out = Vec::with_capacity(self.notices.len() + usize::from(self.lost_notices > 0));
+        if self.lost_notices > 0 {
+            let city = self.notices.front().map_or(0, |n| n.city);
+            out.push(RouteCommittedEvent {
+                city,
+                sequence: std::mem::take(&mut self.lost_notices),
+                request: 0,
+                system: SystemId(self.system),
+                edges: 0,
+                cost_ms: 0,
+                transfers: 0,
+            });
+        }
+        out.extend(self.notices.drain(..));
+        #[cfg(test)]
+        self.delivered.extend_from_slice(&out);
+        out
+    }
+
+    /// Every notice delivered so far followed by those still queued (which this delivers).
+    #[cfg(test)]
+    pub(crate) fn notices(&mut self) -> Vec<RouteCommittedEvent> {
+        self.take_notices();
+        self.delivered.clone()
     }
 
     /// Whether the next pass for `city` with `marks` may publish: a new city, a rescan, or something marked.
@@ -351,28 +463,46 @@ impl SeamLink {
         Ok(())
     }
 
-    /// Sends one request pinned to the acknowledged revision and returns its answer.
+    /// The most requests one `Solve` of this link carries: [`MAX_REQUESTS`] unless a test lowers it.
+    pub(crate) fn batch_limit(&self) -> usize {
+        self.batch_limit
+    }
+
+    /// Sets the most requests one `Solve` carries (1: one request per solve), at most [`MAX_REQUESTS`].
+    #[cfg(test)]
+    pub(crate) fn set_batch_limit(&mut self, limit: usize) {
+        self.batch_limit = limit.clamp(1, MAX_REQUESTS);
+    }
+
+    /// Sends `requests` as one `Solve` pinned to the acknowledged revision, numbered in order, and returns their
+    /// answers, one per request in the same order, with the session's sequence number of that solve. More than
+    /// [`MAX_REQUESTS`] (or none) is refused before any request is numbered or sent.
     ///
     /// # Errors
-    /// A diagnostic naming the request, the fault and the revision.
-    pub(crate) fn solve_one(&mut self, request: &mut RouteRequest) -> Result<RouteResult, String> {
-        request.id = self.next_request;
-        self.next_request += 1;
-        self.stats.requests += 1;
+    /// A diagnostic naming the requests, the fault and the revision.
+    pub(crate) fn solve_batch(&mut self, requests: &mut [RouteRequest]) -> Result<(Vec<RouteResult>, u64), String> {
+        if requests.is_empty() || requests.len() > MAX_REQUESTS {
+            return Err(format!("{} requests in one solve (1 to {MAX_REQUESTS})", requests.len()));
+        }
+        for request in requests.iter_mut() {
+            request.id = self.next_request;
+            self.next_request += 1;
+        }
+        self.stats.requests += requests.len() as u64;
+        let (first, last) = (requests[0].id, requests[requests.len() - 1].id);
+        let named = if first == last { format!("request {first}") } else { format!("requests {first}..={last}") };
         let revision = self.projection.as_ref().map(Projection::revision);
         let Some(session) = self.session.as_mut() else {
-            return Err(format!("request {}: no provider session is open", request.id));
+            return Err(format!("{named}: no provider session is open"));
         };
-        let mut out = Vec::with_capacity(1);
-        let tag = session
-            .solve(std::slice::from_ref(request), &mut out)
-            .map_err(|f| format!("request {}: {f:?} at revision {revision:?}", request.id))?;
-        let mut results = session
-            .accept(tag, out)
-            .ok_or_else(|| format!("request {}: the answer is stale at revision {revision:?}", request.id))?;
-        match results.pop() {
-            Some(result) if result.request == request.id => Ok(result),
-            _ => Err(format!("request {}: no answer to it at revision {revision:?}", request.id)),
+        let mut out = Vec::with_capacity(requests.len());
+        let tag = session.solve(requests, &mut out).map_err(|f| format!("{named}: {f:?} at revision {revision:?}"))?;
+        let sequence = tag.sequence;
+        let results =
+            session.accept(tag, out).ok_or_else(|| format!("{named}: the answer is stale at revision {revision:?}"))?;
+        if let Some((asked, _)) = requests.iter().zip(&results).find(|(asked, result)| result.request != asked.id) {
+            return Err(format!("request {}: no answer to it at revision {revision:?}", asked.id));
         }
+        Ok((results, sequence))
     }
 }

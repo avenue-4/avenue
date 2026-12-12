@@ -129,12 +129,6 @@ words!(
         ToggleNames = "toggleNames",
         ToggleBorders = "toggleBorders",
         Options = "options",
-        /// Opens the dialog that converts the region into one mega city (the Giant City mod).
-        MegaCity = "megaCity",
-        /// Backs the region up once and converts it.
-        MegaCityConfirm = "megaCityConfirm",
-        /// Closes the dialog without converting.
-        MegaCityCancel = "megaCityCancel",
         /// Opens the dialog that lists the region's backups.
         RestoreBackup = "restoreBackup",
         /// Puts the region back as the backup named by the call's id holds it.
@@ -786,7 +780,7 @@ mod tests {
         check(RegionAction::ALL, RegionAction::name, "region.act", 0);
         check(MySimAction::ALL, MySimAction::name, "mysim.act", 0);
         assert_eq!(GameCommand::ALL.len(), 11);
-        assert_eq!(RegionAction::ALL.len(), 23);
+        assert_eq!(RegionAction::ALL.len(), 20);
         for action in CompatAction::ALL {
             assert_eq!(UiCall::parse("compat.act", &[json!(action.name())]), Ok(UiCall::CompatAct(*action)));
         }
@@ -814,6 +808,20 @@ mod tests {
             let attribute = UiAction::Call(call.clone());
             assert_eq!(UiAction::decode(&attribute.encode()), Some(attribute), "{word}");
         }
+    }
+
+    /// The engine has no region action of its own for one mod: the words of the removed mega city dialog are
+    /// unknown, and a mod's region button (the way such a mod reaches the player) still parses.
+    #[test]
+    fn region_act_refuses_the_removed_mega_city_words() {
+        for word in ["megaCity", "megaCityConfirm", "megaCityCancel"] {
+            let refused = UiCall::parse("region.act", &[json!(word)]).unwrap_err();
+            assert_eq!(refused.to_string(), format!("region.act: unknown RegionAction \"{word}\""));
+        }
+        assert_eq!(
+            UiCall::parse("region.act", &[json!("modButton"), json!("giant_city/mega")]),
+            Ok(UiCall::RegionAct { action: RegionAction::ModButton, id: "giant_city/mega".into() })
+        );
     }
 
     /// A number written where a name goes (`map.dataView(3)`, a numeric tool id) is the name's text.

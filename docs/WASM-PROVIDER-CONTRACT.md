@@ -357,6 +357,17 @@ first route replacement if the combination would require a guest call back onto 
 Name both subscriptions and suggest the cost transform. Eliminate the incompatibility only after testing
 equivalent cost semantics and worker replay. A normal route provider must keep worker eligibility in Play.
 
+### Corner cells of a request rectangle
+
+The host grows a lot by one ring of cells into each `RouteRect` of a request. It does not clamp the rectangle to
+the map, so the rectangle's four corner cells are exactly the cells diagonal to the lot. The game never starts or
+ends a trip on them. **The four corner cells of a request rectangle are never a start or an arrival cell.** A path
+whose first edge leaves a start corner fails validation with `DiagonalStart`. A path whose last edge arrives on a
+goal corner fails with `DiagonalArrival`. Either failure discards the source and pauses the provider, like any other
+invalid path. A corner is a cell on an x edge and a z edge at once, so a rectangle one cell wide keeps its middle
+cells. The SDK follows the rule: `TrafficWorld::starts` and `Trip::from` leave the start corners out,
+`TrafficWorld::is_goal` is false on a goal corner, and `provider::sdk::is_corner` is the shared test.
+
 ### Cost transforms, components and messages
 
 - For the pilot, a pricing mod emits sorted, unique pairs of edge ID and signed integer milliseconds.
@@ -491,6 +502,76 @@ context if the recorded provider or execution configuration is unavailable.
   A warm restart, cache discard, save/load and fresh activation from identical inputs must agree.
 
 
+### The `economy.demand@1` slot
+
+The game's tax and economy modifiers of its twelve demand blocks, asked once per update
+(`update_tax_and_economy_modifiers` in [demand_simulator.rs](../crates/av-sim/src/demand_simulator.rs)). The types
+and rules are in [economy.rs](../crates/mod-api/src/provider/economy.rs) and
+[schema.rs](../crates/mod-api/src/provider/schema.rs); a model implements `DemandModel` and is exported with
+`avenue_mod_api::export!(Mod, economy = Model)`.
+
+**Manifest.** The file is `mod.toml`, at the root of the package (`<id>.citymod`, a zip) next to `mod.wasm`. A provider
+needs `api = "1.3"`, `kind = "wasm"`, the grant `replace-economy-demand` (`sim-read` and `sim-write` do not grant it,
+and it grants neither) and one `[[providers]]` table:
+
+```toml
+id = "flat-demand"
+name = "Flat demand"
+version = "0.0.1"
+api = "1.3"
+kind = "wasm"
+capabilities = ["replace-economy-demand"]
+
+[runtime]
+deterministic = "run"
+
+[[providers]]
+name = "flat_demand"
+replaces = "economy.demand@1"
+```
+
+**Replacement system.** The host takes a provider declaration only after the module registered a system that
+replaces the slot under the `[[providers]]` name. `export!(Mod, economy = Model)` (and `provider = Routes`) registers
+it for the mod, named after the crate (`CARGO_CRATE_NAME`: the package `flat-demand` gives `flat_demand`), so the
+manifest row above needs that name. `export!(Mod, economy = Model, name = "other")` picks another name. A mod whose
+`Hooks::register` registers its own `SystemSpec { name, replaces: Some("economy.demand@1") }` keeps that one, and the
+SDK then registers nothing.
+
+**Values.** Every modifier is an `i32` in milli: the host sets `milli / 1000` as the game's `f32` modifier, so `1000`
+is the factor 1.0. A value must be within -10_000..=10_000 (`MODIFIER_LIMIT_MILLI`), ends included; one value outside
+it refuses the whole answer. The host neither rounds nor clamps what it accepts. An answer holds exactly one value
+per block, in block order, each naming its block's `demand` id, or is `Delegate` with no values.
+
+**Facts and rounding.** The host carries each fact times 1000 as an `i32`, rounded half to even, saturating, NaN as
+0. `supply` and `demand_value` are whole units, not milli. The host expects no rounding of answers: do integer math
+(`i64` intermediates) and end in the range, so every machine agrees.
+
+**Stored versus nation economy.** The game's economy modifier of a block is `nation_economy_milli` plus, for
+the commercial and industrial blocks, `stored_economy_milli` (zero elsewhere). An answer replaces the whole
+modifier: to keep the game's value, answer the sum; the nation value alone drops the stored part. The tax modifier
+is replaced the same way (the game's is its tax curve of `max * 0.1 / floor` plus `ordinance_factor - 1`).
+
+**Delegate.** `Delegate` makes the game run its own update once; the next update asks again. A failing model, an
+answer that breaks the rules or a trap switches the owner off: the game then skips the update and keeps the
+modifiers it last committed, and does not resume its own algorithm.
+
+### Writing a standalone guest crate
+
+A provider mod can live outside the game workspace. The reference is
+[flat-demand](../crates/av-mods/tests/fixtures/flat-demand):
+
+1. `Cargo.toml`: `[lib] crate-type = ["cdylib", "rlib"]` (the `cdylib` becomes the `.wasm`; the `rlib` lets native
+   tests link the crate), the dependency `avenue-mod-api = { path = "..." }`, an empty `[workspace]` table (so Cargo
+   does not look for a parent workspace), and a `[profile.release]` of `opt-level = "s"`, `lto = true`,
+   `panic = "abort"`.
+2. `src/lib.rs`: a `Hooks + Default` type, a `DemandModel + Default` type, and one
+   `avenue_mod_api::export!(Mod, economy = Model);`. Test natively with `DemandHarness` and `economy_entry()`.
+3. Build: `rustup target add wasm32-unknown-unknown`, then
+   `cargo build --release --target wasm32-unknown-unknown`; the module is
+   `target/wasm32-unknown-unknown/release/<crate_name_with_underscores>.wasm`.
+4. Package: a zip named `<id>.citymod` with `mod.toml` and that file as `mod.wasm` (`avenue mod pack` does this),
+   put in the mods folder (`AVENUE_MODS`), then enabled in the launcher.
+
 ### Regional jobs
 
 A region job reads one region folder and writes another. The guest never touches a file: the host does every
@@ -522,3 +603,102 @@ file operation. The types live in [region_job.rs](../crates/mod-api/src/region_j
   to 256 MiB. A region over the input bound is refused by name from its files' sizes, before any file is copied. When a
   wasm guest's output is over its bound, the job fails and the error names the cap. Plain jobs keep their own bounds: 1 MiB input, 16 MiB
   output (1 MiB through a wasm guest's `job_output`) and a 64 MiB store. A mod may have up to 64 jobs queued.
+
+### Demand cap relief
+
+`EconomyCommand::SetDemandCapRelief { demand, building_type, amount }` (Economy group, tag 11, API 1.3) raises the
+supply of the city demand `demand` by the mod's relief for `building_type`. A cap demand such as the I-HT Cap
+`0x4c00` is the usual target. The demand's supply holds the sum of every building type's relief for that demand,
+and the sum is recomputed when a relief changes and after each month. An amount of 0 removes one relief. An amount
+that is not a number is refused. The command needs `sim-write` and an open city (it is refused on the region
+screen). The relief is never saved, because the host takes it out of the supply it writes, and it ends when the
+city closes. A demand the city does not have moves nothing until the city has it. The older
+`SetTransientCapRelief { building_type, amount }` (tag 8) stays for guests built before tag 11. It names no demand
+and always lands on the I-HT Cap. New guests name the demand.
+
+### Read models (query 47)
+
+A mod that provides an interface replaces its read model with `InterfaceCommand::Publish { interface, major, bytes }`
+(at most 60 KiB, `MAX_READ_MODEL_BYTES`). Only the providing mod may publish it. Any mod with `sim-read` reads it
+with `Query::ReadModel { provider, interface, major }` (query 47). The reply, also numbered 47, is
+`QueryReply::ReadModel(Option<ReadModelData { revision, bytes }>)`. A publish becomes readable from the tick after
+the one that sent it: the query answers the model as of the start of the tick. `revision` counts the provider's
+publishes of that interface from 1. The reply is none before the first publish, once the provider stops running,
+and after the city closes. Closing the city also drops any publish still waiting to be delivered, so the next city
+starts from revision 1. "Once the provider stops running" holds even when no mod is left running: the tick boundary
+still runs then and drops the models of the last provider to stop.
+
+### User-left notice (hook 80)
+
+When a mod that lists an interface as `uses` stops running (disabled or unloaded live, or switched off by the host),
+each running provider of that interface that opted in to it (`Registrar::interface_handler`) gets one host notice
+in its next `InterfaceMessagesEvent`, at the first tick boundary after the user stopped, ahead of that boundary's
+messages. The notice is an ordinary `InterfaceMessage`: `from` is the user, `interface` and `major` the interface
+it used, `kind` is `INTERFACE_USER_LEFT` (`0xffff`), `sequence` is 0 and `bytes` is empty. Sequence 0 marks a host
+notice, since every mod's messages count from 1; check it with `InterfaceMessage::is_user_left()`. The event layout
+does not change, so a guest built before the notice decodes it as a message of an unknown kind. A provider drops
+what it keeps for that user (its rules, its subscriptions). A user therefore no longer has to renew its state every
+tick (a lease) for the provider to notice that it is gone: sending at `Enabled` and on `SettingsChanged` is enough.
+When the provider itself stops, its users are told by the `resync` flag instead, as before.
+
+### Saved data within one call
+
+Attachment writes (`AttachmentType::set`/`clear`, `ChunkedAttachment::set`/`clear`) are commands: the host commits
+them after the guest's call returns. Within the same call, `get` answers the record as it was when the call began,
+not the value just set. This is intended, not a gap: a call reads one consistent snapshot. A guest that handles a
+batch of events in one call (a batching guest, or a hook batched per tick in a deterministic run, such as
+`CommuteTrip`) and updates a record per event must fold the batch in memory and `set` once.
+
+### Paged map notices (hook 79)
+
+Hook 79, `GridPagesChanged`, is a notice for mods with `sim-read`. It lists the 16 x 16 cell pages
+(`GRID_PAGE_SIDE`) of the watched maps whose values changed since the last tick. A map is watched once a mod reads it
+with `Query::Grid` or `Query::GridRect`. The event is `GridPagesChangedEvent { revision, pages }`, where each page is
+`GridPage { kind, page }`, sorted by map then page. Pages are numbered row by row from the north-west corner:
+`(z / 16) * ceil(width / 16) + x / 16`. `grid_page_of` and `grid_page_rect` convert between cells and pages, and
+`grid_page_rect` gives the rectangle to read again with `GridRect` (query 39, at most 256 cells a side). One event
+holds at most 4,096 pages (`MAX_GRID_PAGES`); more changed pages arrive in further events of the same tick with the
+same revision. A tick with no change sends nothing. With no running subscriber the host reads and compares nothing.
+A map too large to read whole is not compared and gets no notice.
+
+### Rulesets
+
+A scenario or total conversion is a package with a `[ruleset]` table (API 1.3). The parser is in
+[manifest.rs](../crates/av-mods/src/manifest.rs), the binding check in
+[systems.rs](../crates/av-mods/src/runtime/systems.rs) and the save record in
+[attachments.rs](../crates/av-mods/src/runtime/attachments.rs). The reference package is
+[island-scenario](../crates/av-mods/tests/fixtures/island-scenario).
+
+```toml
+[dependencies]
+flat-demand = ">=0.0.1"
+
+[ruleset]
+id = "island_economy"     # 1 to 64 bytes of a-z, 0-9, '_', '.', '-'
+version = 1               # from 1
+providers = { "economy.demand@1" = "flat-demand" }
+initial = { name = "Isle", funds = 50000, year = 2000, month = 1, day = 1 }
+goals = [ { id = "pop10k", label = "Reach 10,000 residents" } ]
+```
+
+- **Providers.** Each pinned mod must be a required (not optional) dependency, or the manifest is refused
+  (`ruleset.providers`). Once the systems are bound, each pinned slot must be owned by the mod it names. If not, the
+  ruleset package is refused with `RulesetProviderMissing { slot, wanted, bound }`, and so is every mod that needs it.
+  The provider itself keeps running. A ruleset enabled live is checked the same way against the running mods.
+- **One ruleset.** If more than one package with a ruleset loads, every one of them is refused with
+  `RulesetConflict { ruleset, with }`, naming the others. No order picks a winner. Both refusals are host-only and
+  never on the wire.
+- **Initial state and goals.** `initial` follows the founding rules (a one-line name of 1 to 64 bytes, funds that are
+  not negative, a real date). `InitialState::date()` gives the date as the game keeps it: the Julian day number, with a
+  0-based month. The host does not found the city itself. The ruleset's guest sends `WorldEditCommand::FoundCity` on
+  `CityOpened` for an unfounded city, so it needs `world-write` and `world-edit-bulk`. Goals are labels only: the
+  guest evaluates them and shows them in its own panel.
+- **Saves.** A save made while a ruleset runs stamps the ruleset package in the compatibility stamp, even when it
+  declares nothing about save compatibility. The stamp is then written as layout version 2, which adds the
+  ruleset's id, version (`u32`) and package after the entries. A stamp without a ruleset keeps layout version 1, byte
+  for byte. A vanilla save gets no stamp. The city opens only under a ruleset with the same id at the saved version or
+  a later one. Otherwise it is refused, and the message names the ruleset, its version and its package
+  (`Mods::ruleset_refusal`, used by the game's open check). Opening the city without the ruleset does not drop it: a
+  later save still names it.
+- **Deferred.** World generation, a custom calendar (month length, years beyond the founding date), map size and
+  region scenarios.

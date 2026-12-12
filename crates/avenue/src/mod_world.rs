@@ -22,6 +22,7 @@ mod catalog;
 mod domain;
 mod economy;
 mod grid;
+mod grid_overlay;
 mod grids;
 mod ground;
 pub mod input;
@@ -36,7 +37,7 @@ mod ui;
 mod visuals;
 
 pub use input::{MainThreadInput, cursor_capture_wanted, install_event_pump};
-pub use visuals::{free_camera_frame, mod_cas_strength, set_mod_cas_strength, sync_mod_shaders, track_renderer};
+pub use visuals::{free_camera_frame, set_sharpen_hint, sharpen_hint, sync_mod_shaders, track_renderer};
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -81,13 +82,34 @@ fn store_render_hint(hint: RenderHint) {
     RENDER_HINTS_REVISION.fetch_add(1, Ordering::AcqRel);
 }
 
-/// The render property a hint maps to, set where it is safe. Only `ZoomLodBias` has a property with the same meaning: `kModelLODOffset` (int property 22), which the model maker reads at init and clamps to 0..=2 itself; the property has no negative rows, so a negative bias stores 0. The other hints have no property of the same unit (pool sizes, fade distance in metres, a vehicle count) and stay in [`active_render_hints`] for the renderer.
+/// The render property a hint maps to, set where it is safe. `ZoomLodBias` has a property with the same meaning:
+/// `kModelLODOffset` (int property 22), which the model maker reads at init and clamps to 0..=2 itself; the
+/// property has no negative rows, so a negative bias stores 0. `CasStrength` (percent) sets the strength of the
+/// built-in sharpening, which draws nothing under `--vanilla` and in automated runs
+/// (`visuals::wanted_sharpen_strength`). `Anisotropy` sets the sampler level of live play only: deterministic,
+/// vanilla and automated runs keep level 1, the original's pixels. The other hints have no property of the same
+/// unit (pool sizes, fade distance in metres, a vehicle count) and stay in [`active_render_hints`] for the renderer.
 fn apply_render_property(hint: RenderHint) {
-    let RenderHint::ZoomLodBias(bias) = hint else { return };
-    let Some(props) = ctx().try_render_properties() else { return };
-    let id = props.int_property_id_from_name("ModelLODOffset");
-    if let Ok(id) = u32::try_from(id) {
-        props.set_int_value(id, i32::from(bias.max(0)));
+    match hint {
+        RenderHint::ZoomLodBias(bias) => {
+            let Some(props) = ctx().try_render_properties() else { return };
+            let id = props.int_property_id_from_name("ModelLODOffset");
+            if let Ok(id) = u32::try_from(id) {
+                props.set_int_value(id, i32::from(bias.max(0)));
+            }
+        }
+        RenderHint::CasStrength(percent) => set_sharpen_hint(f32::from(percent) / 100.0),
+        RenderHint::Anisotropy(level) => {
+            if !framework::clock::deterministic() && !framework::vanilla::vanilla() && !crate::platform::automated_run()
+            {
+                graphic::wgpu_driver::render::set_live_anisotropy(u16::from(level));
+            }
+        }
+        RenderHint::VehicleFadeDistance(_)
+        | RenderHint::MaxAutomataVehicles(_)
+        | RenderHint::TexturePoolMb(_)
+        | RenderHint::LabelCacheMb(_)
+        | RenderHint::PauseSimOnScroll(_) => {}
     }
 }
 
@@ -178,6 +200,7 @@ pub fn frame_services() {
     });
     rules::publish_current();
     ground::frame();
+    grid_overlay::frame();
     let Some(toasts) = av_mods::site::with_mods(|mods| {
         if mods.dirty_settings().is_empty() {
             SETTINGS_DIRTY_SINCE.set(None);
@@ -461,7 +484,9 @@ fn is_immediate(command: &EconomyCommand) -> bool {
         command,
         EconomyCommand::IssueBond { .. }
             | EconomyCommand::SetTransientCapRelief { .. }
+            | EconomyCommand::SetDemandCapRelief { .. }
             | EconomyCommand::SetYearToDate { .. }
+            | EconomyCommand::PostLedger { .. }
     )
 }
 
@@ -553,7 +578,9 @@ fn economy_now(command: &EconomyCommand) {
         // Queued, not immediate ([`is_immediate`]).
         EconomyCommand::IssueBond { .. }
         | EconomyCommand::SetTransientCapRelief { .. }
-        | EconomyCommand::SetYearToDate { .. } => {}
+        | EconomyCommand::SetDemandCapRelief { .. }
+        | EconomyCommand::SetYearToDate { .. }
+        | EconomyCommand::PostLedger { .. } => {}
     }
 }
 
@@ -598,6 +625,103 @@ mod tests {
         let hints = active_render_hints();
         assert_eq!(hints.iter().filter(|h| matches!(h, RenderHint::TexturePoolMb(_))).count(), 1);
         assert!(hints.contains(&RenderHint::TexturePoolMb(1024)));
+    }
+
+    /// Serialises the tests that write the process-global live anisotropy.
+    static ANISOTROPY_TEST_LOCK: Mutex<()> = Mutex::new(());
+
+    /// Behaviour: a mod's `CasStrength` render hint, carried through the command path, sets the strength the
+    /// built-in sharpening draws with (percent to `0.0..=1.0`); `CasStrength(0)` turns it back off.
+    /// Why: port-only; the hint is the generic way a mod with `render-hints` asks for sharpening.
+    #[test]
+    fn a_cas_strength_hint_reaches_the_sharpening() {
+        let _lock = visuals::SHARPEN_HINT_TEST_LOCK.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let hint = |p| Command::Camera(CameraCommand::SetRenderHint(RenderHint::CasStrength(p)));
+        CityWorld.apply_command("test-mod", &hint(50)).expect("kept");
+        assert_eq!(sharpen_hint(), 0.5);
+        CityWorld.apply_command("test-mod", &hint(0)).expect("kept");
+        assert_eq!(sharpen_hint(), 0.0);
+    }
+
+    /// Behaviour: a mod's `Anisotropy` render hint sets the sampler level live play asks for; under a deterministic
+    /// clock the hint leaves the faithful level 1. Why: port-only; automated and deterministic runs keep the
+    /// original's pixels, a live mod with `render-hints` gets the filtering it asked for.
+    #[test]
+    fn an_anisotropy_hint_reaches_the_sampler_level() {
+        use graphic::wgpu_driver::render::{live_anisotropy, set_live_anisotropy};
+        let _lock = ANISOTROPY_TEST_LOCK.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let hint = |level| Command::Camera(CameraCommand::SetRenderHint(RenderHint::Anisotropy(level)));
+        CityWorld.apply_command("test-mod", &hint(8)).expect("kept");
+        assert_eq!(live_anisotropy(), 8);
+        CityWorld.apply_command("test-mod", &hint(1)).expect("kept");
+        assert_eq!(live_anisotropy(), 1);
+        {
+            let _deterministic = framework::clock::deterministic_on_this_thread(true);
+            CityWorld.apply_command("test-mod", &hint(8)).expect("kept");
+            assert_eq!(live_anisotropy(), 1, "deterministic runs keep the faithful level");
+        }
+        set_live_anisotropy(1);
+    }
+
+    /// On the month: asks for 50 % sharpening and 8x anisotropy.
+    struct Sharpener;
+
+    impl avenue_mod_api::Hooks for Sharpener {
+        fn register(&self, r: &mut dyn avenue_mod_api::Registrar) {
+            r.subscribe(avenue_mod_api::Hook::Month);
+        }
+
+        fn month(&self, host: &mut dyn avenue_mod_api::SimHost, _e: &mut avenue_mod_api::MonthEvent) {
+            host.command(Command::Camera(CameraCommand::SetRenderHint(RenderHint::CasStrength(50))));
+            host.command(Command::Camera(CameraCommand::SetRenderHint(RenderHint::Anisotropy(8))));
+        }
+    }
+
+    /// Behaviour: a running mod's `CasStrength` and `Anisotropy` hints reach the sharpening and the sampler level
+    /// through the real runtime and `CityWorld`; disabling that mod live hands the game the renderer's own values, so
+    /// the sharpening goes back to off (0.0) and the sampler level to 1.
+    /// Why: W45 item 8: the renderer kept a disabled mod's sharpening and filtering until the game restarted.
+    #[test]
+    fn disabling_the_hint_owner_restores_the_sharpening_and_the_sampler_level() {
+        use av_mods::{ChoiceStore, Choices, Linked, LoadOptions, ModId, ModPaths, Mods, Timing, run_inline};
+        use graphic::wgpu_driver::render::{live_anisotropy, set_live_anisotropy};
+        let _sharpen = visuals::SHARPEN_HINT_TEST_LOCK.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let _anisotropy = ANISOTROPY_TEST_LOCK.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let dir = tempfile::tempdir().expect("a temp folder");
+        let paths = ModPaths { mods_dir: dir.path().join("mods"), settings_dir: dir.path().join("settings") };
+        std::fs::create_dir_all(&paths.mods_dir).expect("the folder is made");
+        let mut choices = Choices::default();
+        choices.set_enabled(ModId::new("sharpener").expect("an id"), true);
+        choices.set_trusted("sharpener@1.0.0".to_owned(), true);
+        ChoiceStore::in_folder(&paths.settings_dir).save(&choices).expect("choices are saved");
+        let manifest = "id = \"sharpener\"\nname = \"sharpener\"\nversion = \"1.0.0\"\napi = \"1.1\"\n\
+                        kind = \"native\"\ncapabilities = [\"render-hints\"]\n[native]\nbuild = \"test\"\n";
+        let entry = || avenue_mod_api::NativeMod {
+            api: avenue_mod_api::API,
+            create: || -> Box<dyn avenue_mod_api::Hooks> { Box::new(Sharpener) },
+        };
+        let mut mods = Mods::load(LoadOptions {
+            paths: Some(paths),
+            linked: vec![Linked { locales: &[], manifest, entry }],
+            build: "test".to_owned(),
+            timing: Timing::Deterministic,
+            spawn: run_inline(),
+        });
+        let carry_out = |orders: Vec<av_mods::Order>| {
+            for order in orders {
+                CityWorld.apply_command(order.owner.as_str(), &order.command).expect("carried out");
+            }
+        };
+        let mut out = Vec::new();
+        mods.month(&CityWorld, &mut avenue_mod_api::MonthEvent { date: Date::default() }, &mut out);
+        carry_out(out);
+        assert_eq!((sharpen_hint(), live_anisotropy()), (0.5, 8), "the hints are in force");
+        let mut out = Vec::new();
+        mods.disable_live_in(&CityWorld, "sharpener", &mut out).expect("disabled");
+        carry_out(out);
+        assert_eq!((sharpen_hint(), live_anisotropy()), (0.0, 1), "the renderer's own values are back");
+        set_live_anisotropy(1);
+        set_sharpen_hint(0.0);
     }
 
     #[test]

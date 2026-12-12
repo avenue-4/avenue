@@ -1,8 +1,7 @@
 //! What the preview's HUD shows, and what the game would hold behind it.
 //!
 //! [`PreviewCityState`] wraps the exact schema the game fills each frame ([`UiStateSnapshot`]) and adds replicas of
-//! the game's hidden state machines: the Establish City dialog, the abandon question, the mega city conversion, the
-//! backup restore, the save-compatibility prompt and a city that runs by itself. Every call a template can make is
+//! the game's hidden state machines: the Establish City dialog, the abandon question, the backup restore, the save-compatibility prompt and a city that runs by itself. Every call a template can make is
 //! handled by [`PreviewCityState::apply`], one `match` with an arm per call and no catch-all, so a call added to the
 //! UI layer stops the preview compiling until it has a handler. Each handler names the game function it mirrors in
 //! its doc comment ("Game ref").
@@ -23,7 +22,7 @@ use crate::mods::ModCatalog;
 
 pub use sim::SimClock;
 
-/// How long a dialog's job (a mega city conversion, a backup restore) runs in the preview, in seconds.
+/// How long a dialog's job (a backup restore) runs in the preview, in seconds.
 pub const JOB_SECONDS: f32 = 1.5;
 /// How long the compatibility prompt's backup runs, in seconds.
 pub const COMPAT_SECONDS: f32 = 1.0;
@@ -55,15 +54,11 @@ pub struct World {
     pub sim: SimClock,
     /// The game's own question on screen, and what answering it does.
     pub pending: Option<PendingModal>,
-    /// The mega city conversion's job, while it runs.
-    pub mega: Job,
     /// The backup restore's job, while it runs.
     pub restore: Job,
     /// The compatibility prompt's backup, while it runs.
     pub compat: Job,
-    /// The Giant City mod counts as running: the region offers the conversion.
-    pub large_city_running: bool,
-    /// The next job (conversion, restore, compatibility backup) fails.
+    /// The next job (restore, compatibility backup) fails.
     pub fail_next: bool,
     /// The radio's station, an index into [`city::STATIONS`].
     pub radio: usize,
@@ -191,12 +186,6 @@ impl PreviewCityState {
         changed |= city::advance_toasts(self, dt);
         changed |= sim::advance(self, dt);
         changed
-    }
-
-    /// Turns the Giant City mod on or off: the region offers its conversion while it runs.
-    pub fn set_large_city(&mut self, on: bool) {
-        self.world.large_city_running = on;
-        region::fill(self);
     }
 
     /// The call a key the HUD did not take stands for in the game, if any.

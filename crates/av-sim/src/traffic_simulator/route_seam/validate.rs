@@ -5,6 +5,11 @@
 //! allows for the side the traveller entered from, and the travel type changes only at a transit switch. On top of
 //! that the path starts in the request's start rectangle with an allowed start type, uses only allowed types, ends in
 //! its goal rectangle and is no longer than the request's cap.
+//!
+//! A request rectangle is a lot grown by one cell on each side (past the map edge too). Its four corner cells are
+//! diagonal to the lot: the game's own search never starts there (it seeds the cells sharing a side with the start
+//! lot) nor arrives there (it arrives on a cell sharing a side with the end lot), so a path may neither leave from a
+//! corner of its start rectangle nor arrive on a corner of its goal rectangle.
 
 use avenue_mod_api::provider::graph::{Edge, TRAVEL_TYPES};
 use avenue_mod_api::provider::schema::{MAX_PATH_EDGES, RouteRect, RouteRequest};
@@ -40,12 +45,24 @@ pub(crate) enum PathFault {
     Empty,
     TooLong(usize),
     UnknownEdge(u32),
-    Discontinuous { at: usize },
-    IllegalTurn { at: usize },
-    IllegalTransfer { at: usize },
-    ModeNotAllowed { at: usize },
+    Discontinuous {
+        at: usize,
+    },
+    IllegalTurn {
+        at: usize,
+    },
+    IllegalTransfer {
+        at: usize,
+    },
+    ModeNotAllowed {
+        at: usize,
+    },
     StartOutside,
     GoalOutside,
+    /// The path leaves from a corner cell of its start rectangle, diagonal to the start lot.
+    DiagonalStart,
+    /// The path arrives on a corner cell of its goal rectangle, diagonal to the end lot.
+    DiagonalArrival,
 }
 
 /// Checks `edges` for `request` against `mirror`.
@@ -84,6 +101,9 @@ pub(crate) fn validate(mirror: &NetworkMirror, request: &RouteRequest, edges: &[
             None => {
                 if !in_rect(&request.start, x, z) {
                     return Err(PathFault::StartOutside);
+                }
+                if corner(&request.start, x, z) {
+                    return Err(PathFault::DiagonalStart);
                 }
                 if request.start_types >> travel & 1 == 0 {
                     return Err(PathFault::ModeNotAllowed { at });
@@ -137,6 +157,9 @@ pub(crate) fn validate(mirror: &NetworkMirror, request: &RouteRequest, edges: &[
     if !in_rect(&request.goal, x, z) {
         return Err(PathFault::GoalOutside);
     }
+    if corner(&request.goal, x, z) {
+        return Err(PathFault::DiagonalArrival);
+    }
     nodes.push(PathNode { x, z, travel });
     Ok(ValidPath { nodes })
 }
@@ -158,6 +181,11 @@ pub(super) fn on_map(mirror: &NetworkMirror, x: i32, z: i32) -> bool {
 
 fn in_rect(rect: &RouteRect, x: i32, z: i32) -> bool {
     (i32::from(rect.x1)..=i32::from(rect.x2)).contains(&x) && (i32::from(rect.z1)..=i32::from(rect.z2)).contains(&z)
+}
+
+/// Whether the cell `(x, z)` of `rect` is one of its four corners: on an x edge and a z edge at once.
+fn corner(rect: &RouteRect, x: i32, z: i32) -> bool {
+    (x == i32::from(rect.x1) || x == i32::from(rect.x2)) && (z == i32::from(rect.z1) || z == i32::from(rect.z2))
 }
 
 /// Whether a traveller of `travel` may leave cell `key` by `side` from some entry side.

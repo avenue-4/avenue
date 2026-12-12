@@ -2687,7 +2687,7 @@ impl ResidentialSimulator {
             // property is missing, this starts from 0.
             let mut cap = 0u32;
             prop_u32(&*holder, p_cap, &mut cap);
-            // Community fix B0426 (live gameplay): the Opera House's capacity.
+            // A mod's property read override may answer the capacity.
             let cap = occupant_school_capacity(&**occ, p_cap, cap);
             let served = self.get_population_served(
                 &**occ, radius, cap, &c_age, &c_wealth, &c_dist, &effects, coverage, divisor, &tracts, None,
@@ -3475,36 +3475,25 @@ pub const MSG_DAILY_IDLE: u32 = <msg::Daily as MessageId>::ID;
 pub const OCCUPANT_TYPE_BUILDING: u32 = 0x2781_28a0;
 /// Property id for school capacity, read by the school query data.
 pub const PROP_SCHOOL_CAPACITY: u32 = 0x8922_041b;
-/// Building type of the Opera House reward (community fix B0426). Its school capacity is the value the exemplar ships with, which is also the value the Opera House fix sets.
-pub const OPERA_HOUSE_BUILDING_TYPE: u32 = 0x032b_0000;
-pub const OPERA_HOUSE_SHIPPED_CAPACITY: u32 = 1200;
-pub const OPERA_HOUSE_FIXED_CAPACITY: u32 = 25_000;
 
-/// The Opera House's exemplar
-/// gives it a school capacity (0x8922041b) of only 1200 with a city-wide coverage, so once the
-/// city has more students than that its grade ratio (capacity / served) drops and it dilutes the
-/// grade of every tract it covers: city education falls (a data bug; the original's code treats
-/// it like any school). The fix reads that capacity as [`OPERA_HOUSE_FIXED_CAPACITY`] wherever
-/// the simulator reads it as a number (`ComputeOccupantGrade`, `EstimateCurrentOccupantCapacity`,
-/// `GetSchoolQueryData`). Only for the Opera House, only for the shipped 1200 (a mod that changed
-/// it wins), never for other schools; the building's properties are not touched (saves stay
-/// the original's). `building_type`: the occupant's, `None` when it is no building.
-/// When a mod set property read overrides (the rule `property_read_overrides`), they answer instead of the fix
-/// ([`crate::extension::read_property`]).
-pub fn community_school_capacity(building_type: Option<u32>, prop: u32, cap: u32) -> u32 {
+/// The school capacity `cap` (property `prop`) of a building of type `building_type` as the simulator reads it as a
+/// number (`ComputeOccupantGrade`, `EstimateCurrentOccupantCapacity`, `GetSchoolQueryData`): `cap`, unless a mod's
+/// property read override (the rule `property_read_overrides`, [`crate::extension::read_property`]) matches the
+/// building type, the property and the value. The building's properties are not touched (saves stay the
+/// original's). `building_type`: the occupant's, `None` when it is no building.
+pub fn school_capacity_read(building_type: Option<u32>, prop: u32, cap: u32) -> u32 {
     let Some(building_type) = building_type else { return cap };
-    crate::extension::with_rules(|rules| crate::extension::read_property(rules, false, building_type, prop, cap))
+    crate::extension::with_rules(|rules| crate::extension::read_property(rules, building_type, prop, cap))
 }
 
-/// [`community_school_capacity`] for an occupant (its building type when it is a building). The
-/// interface query only runs when a read may be answered differently: the shipped Opera House value with the fixes
-/// on, or any value while a mod overrides property reads.
+/// [`school_capacity_read`] for an occupant (its building type when it is a building). The interface query only
+/// runs while a mod overrides property reads.
 fn occupant_school_capacity(occ: &dyn OccupantInterface, prop: u32, cap: u32) -> u32 {
-    if !crate::extension::with_rules(|rules| crate::extension::property_reads_overridden(rules, false)) {
+    if !crate::extension::with_rules(crate::extension::property_reads_overridden) {
         return cap;
     }
     let ty = occ.as_building_occupant().map(|b| b.get_building_type().cast_unsigned());
-    community_school_capacity(ty, prop, cap)
+    school_capacity_read(ty, prop, cap)
 }
 pub const PROP_SCHOOL_2C: u32 = 0xe924_4b2e;
 pub const PROP_SCHOOL_38: u32 = 0x0922_0161;
@@ -3929,7 +3918,7 @@ impl ResidentialSimulator {
         }
         let h = occ.as_property_holder().expect("AsPropertyHolder null (the original crashes)");
         prop_u32(&*h, prop, &mut value);
-        // Community fix B0426 (live gameplay): the Opera House's capacity.
+        // A mod's property read override may answer the capacity.
         let value = occupant_school_capacity(&**occ, prop, value);
         let c = cvtt64(m * value.to_f32_lossy() * pa.0).trunc::<u32>();
         *cap = c;
@@ -4055,7 +4044,7 @@ impl ResidentialSimulator {
         {
             return false;
         }
-        // Community fix B0426 (live gameplay): the Opera House's capacity.
+        // A mod's property read override may answer the capacity.
         q.property_a_28 = occupant_school_capacity(occ, PROP_SCHOOL_CAPACITY, q.property_a_28);
         let mut f = 0.0f32;
         if !prop_f32(&*h, SCHOOL_STRIKE_ARGS.1, &mut f) {
@@ -4636,11 +4625,27 @@ mod tests_workforce;
 mod tests_opera_house_capacity {
     use super::*;
 
+    use crate::extension_parity_tests::{
+        OPERA_HOUSE_BUILDING_TYPE, OPERA_HOUSE_SHIPPED_CAPACITY, opera_capacity_rules,
+    };
+
     /// The original reads the exemplar's 1200 as is (a data bug, no code path changes it).
     #[test]
-    fn b0426_original_keeps_the_shipped_capacity() {
+    fn original_keeps_the_shipped_capacity() {
+        let _rules = crate::extension::test_support::rules(framework::extension::rules::RuleSet::default());
         let ty = Some(OPERA_HOUSE_BUILDING_TYPE);
-        assert_eq!(community_school_capacity(ty, PROP_SCHOOL_CAPACITY, 1200), 1200);
+        assert_eq!(school_capacity_read(ty, PROP_SCHOOL_CAPACITY, OPERA_HOUSE_SHIPPED_CAPACITY), 1200);
+    }
+
+    /// A mod's property read override answers the school capacity read: only for its building type and shipped
+    /// value, and not for a read that is no building's.
+    #[test]
+    fn a_property_read_override_answers_the_read() {
+        let _rules = crate::extension::test_support::rules(opera_capacity_rules());
+        let ty = Some(OPERA_HOUSE_BUILDING_TYPE);
+        assert_eq!(school_capacity_read(ty, PROP_SCHOOL_CAPACITY, OPERA_HOUSE_SHIPPED_CAPACITY), 25_000);
+        assert_eq!(school_capacity_read(ty, PROP_SCHOOL_CAPACITY, 1300), 1300);
+        assert_eq!(school_capacity_read(None, PROP_SCHOOL_CAPACITY, OPERA_HOUSE_SHIPPED_CAPACITY), 1200);
     }
 }
 

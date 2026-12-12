@@ -1,0 +1,19 @@
+# The pricing package of the city-level route proof (crates/avenue/tests/route_proof.rs). Its own workspace, apart
+# from the runtime-level guests next to it: it depends on the public SDK only, like them.
+[package]
+name = "freight_pricing"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+avenue-mod-api = { path = "../../../../../../mod-api" }
+
+[workspace]
+resolver = "3"
+
+[profile.dev]
+opt-level = 2

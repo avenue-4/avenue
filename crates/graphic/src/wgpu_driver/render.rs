@@ -131,6 +131,9 @@ pub struct DrawStats {
     /// them.
     pub shadow_passes: u64,
     pub shadow_casters: u64,
+    /// Exists only in Avenue, for mod shaders: post passes run on frames leaving the renderer (one per
+    /// active post shader per frame; none inside a readback scope).
+    pub post_passes: u64,
     /// Exists only in Avenue (live play): backing-store restores done as dirty tiles, and the tiles
     /// they copied (`dirty`).
     pub partial_restores: u64,
@@ -216,8 +219,9 @@ struct SamplerKey {
     anisotropy: u16,
 }
 
-/// Exists only in Avenue: the anisotropy live play asks for on fully trilinear samplers. 1 (off) until the
-/// `visual_clarity` mod raises it, as the original's Mac GL driver never sets the texture anisotropy.
+/// Exists only in Avenue: the anisotropy live play asks for on fully trilinear samplers. 1 (off) until a mod's
+/// `Anisotropy` render hint raises it (and 1 again once that mod goes away), as the original's Mac GL driver never
+/// sets the texture anisotropy.
 static LIVE_ANISOTROPY: std::sync::atomic::AtomicU16 = std::sync::atomic::AtomicU16::new(1);
 
 /// Exists only in Avenue: sets the anisotropy live play asks for, snapped down to a valid level (1, 2, 4, 8 or 16).
@@ -415,6 +419,35 @@ impl GpuTimer {
         }
     }
 
+    /// Whether a new pair can be captured: no pair is waiting to be read back.
+    fn idle(&self) -> bool {
+        self.pending.is_none() && !self.copied
+    }
+
+    /// A pass in `enc` clearing `mark` (a 1x1 target) that writes the first timestamp of the pair (`end`: the
+    /// second): the bracket around work another encoder records, for a stage whose passes are not encoded here.
+    /// A pass with no work may be dropped by the backend before its timestamps are written, so the mark clears.
+    fn mark(&self, enc: &mut wgpu::CommandEncoder, mark: &wgpu::TextureView, end: bool) {
+        let index = Some(u32::from(end));
+        let _pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
+            label: Some("timestamp mark"),
+            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                view: mark,
+                depth_slice: None,
+                resolve_target: None,
+                ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::BLACK), store: wgpu::StoreOp::Store },
+            })],
+            depth_stencil_attachment: None,
+            timestamp_writes: Some(wgpu::RenderPassTimestampWrites {
+                query_set: &self.set,
+                beginning_of_pass_write_index: if end { None } else { index },
+                end_of_pass_write_index: if end { index } else { None },
+            }),
+            occlusion_query_set: None,
+            multiview_mask: None,
+        });
+    }
+
     /// Copies the pair the pass wrote to the readback buffer (skipped while the last readback is not done).
     fn resolve(&mut self, enc: &mut wgpu::CommandEncoder) {
         if self.pending.is_some() || self.copied {
@@ -594,6 +627,11 @@ pub struct Renderer {
     relief: DepthRelief,
     /// Times the relief stage's passes; made on its first active frame, None without timestamp queries.
     relief_timer: Option<GpuTimer>,
+    /// Times the post chain (live only); made on its first live frame with post passes, None without timestamp
+    /// queries.
+    post_timer: Option<GpuTimer>,
+    /// The 1x1 target the post timer's marks clear ([`GpuTimer::mark`]); made with the timer.
+    post_mark: Option<wgpu::TextureView>,
 }
 
 /// One state block being packed (`Renderer::push_uniforms`): its words and how many are written.
@@ -1419,6 +1457,8 @@ impl Renderer {
             tracked_submit: false,
             relief: DepthRelief::new(),
             relief_timer: None,
+            post_timer: None,
+            post_mark: None,
         }
     }
 
@@ -1632,7 +1672,16 @@ impl Renderer {
         }
         let size = self.target_size();
         let chain = if self.shaders.has_post() {
-            self.shaders.run_post(&self.device, &self.queue, &self.color_view, &self.depth, size)
+            let timed = self.begin_post_timing();
+            let out = self.shaders.run_post(&self.device, &self.queue, &self.color_view, &self.depth, size);
+            if out.is_some() {
+                let passes = self.shaders.active().post_sources().len();
+                self.stats.post_passes += u64::try_from(passes).unwrap_or(u64::MAX);
+            }
+            if timed {
+                self.end_post_timing(out.is_some());
+            }
+            out
         } else {
             None
         };
@@ -1640,6 +1689,52 @@ impl Renderer {
             return chain;
         }
         self.run_depth_relief(chain.as_ref(), size).or(chain)
+    }
+
+    /// Live only: submits the first timestamp of the post chain's pair ahead of the chain, when the device has
+    /// timestamp queries and the last pair was read back; whether it did.
+    fn begin_post_timing(&mut self) -> bool {
+        if framework::clock::deterministic() {
+            return false;
+        }
+        if self.post_timer.is_none() {
+            self.post_timer = GpuTimer::new(&self.device, &self.queue);
+            self.post_mark = self.post_timer.as_ref().map(|_| {
+                let tex = self.device.create_texture(&wgpu::TextureDescriptor {
+                    label: Some("post timing mark"),
+                    size: wgpu::Extent3d { width: 1, height: 1, depth_or_array_layers: 1 },
+                    mip_level_count: 1,
+                    sample_count: 1,
+                    dimension: wgpu::TextureDimension::D2,
+                    format: COLOR_FORMAT,
+                    usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+                    view_formats: &[],
+                });
+                tex.create_view(&wgpu::TextureViewDescriptor::default())
+            });
+        }
+        let (Some(timer), Some(mark)) = (self.post_timer.as_ref().filter(|t| t.idle()), &self.post_mark) else {
+            return false;
+        };
+        let mut enc =
+            self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("post chain start") });
+        timer.mark(&mut enc, mark, false);
+        self.submit_now(enc.finish());
+        true
+    }
+
+    /// Submits the second timestamp after the chain and, when the chain ran (`ran`), the copy of the pair.
+    fn end_post_timing(&mut self, ran: bool) {
+        let (Some(timer), Some(mark)) = (&mut self.post_timer, &self.post_mark) else {
+            return;
+        };
+        let mut enc =
+            self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("post chain end") });
+        timer.mark(&mut enc, mark, true);
+        if ran {
+            timer.resolve(&mut enc);
+        }
+        self.submit_now(enc.finish());
     }
 
     /// Exists only in Avenue: the relief stage on `chain` (the post chain's output) or the colour
@@ -1703,6 +1798,15 @@ impl Renderer {
         // The timestamps' copy may be in a command buffer still waiting: it goes out before the mapping.
         self.flush_pending();
         self.relief_timer.as_mut()?.poll(&self.device)
+    }
+
+    /// Exists only in Avenue: how long the GPU took for the post chain the last time its timestamps
+    /// arrived, in milliseconds; None without timestamp queries, in deterministic runs or before a timed run.
+    /// Never waits for the GPU.
+    pub fn last_post_gpu_ms(&mut self) -> Option<f32> {
+        // The timestamps' copy may be in a command buffer still waiting: it goes out before the mapping.
+        self.flush_pending();
+        self.post_timer.as_mut()?.poll(&self.device)
     }
 
     /// RGBA8 of what leaves the renderer for the window (the colour target after the post chain,

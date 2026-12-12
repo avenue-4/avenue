@@ -1,42 +1,25 @@
 //! The simulators' reads of the generic extension points: rule values ([`framework::extension::rules`]) and
 //! decision sites ([`framework::extension::decide`]).
 //!
-//! Each site resolves its answer in one place here, from the rules in force, the decision handler, and the legacy
-//! switch it started from, in this order:
-//! - a rule a mod moved off the original's value drives the site;
-//! - a decision site some mod subscribed to drives the site: the handler folds the original game's answer;
-//! - otherwise the legacy switch decides, as before, and with it off the site is the original game.
+//! Each site resolves its answer in one place here:
+//! - a rule site answers the rule's value in force; the original rules ([`RuleSet::default`]) are the original
+//!   game's values;
+//! - a decision site some mod subscribed to answers the handler's fold of the original game's answer; with no
+//!   subscriber it answers the original's.
 //!
-//! So with no mod running every site is the original game, bit for bit; a mod that sets the rule (or answers the
-//! decision site) the way the legacy switch would gets exactly the legacy switch's behaviour.
+//! So with no mod running every site is the original game, bit for bit, and only a mod moves a site.
 //!
-//! The resolvers take the rules and the legacy switch as arguments, so they are pure; the sites read the rules
-//! through [`with_rules`] and ask the decision sites through [`subscribed`] and [`decide`].
+//! The resolvers take the rules (and the decision site's arguments) as arguments, so they are pure; the sites read
+//! the rules through [`with_rules`] and ask the decision sites through [`subscribed`] and [`decide`].
 
 use framework::extension::decide::{self as framework_decide, Site};
-use framework::extension::rules::{
-    self as framework_rules, LotFacingNetworks, ORIGINAL_AUTO_CONNECT_STUB_NETWORKS, ORIGINAL_LOT_FACING_LOW_PRIORITY,
-    ORIGINAL_LOT_FACING_MASK, ORIGINAL_LOT_ROAD_ACCESS_NETWORKS, ORIGINAL_TRANSIT_NETWORK_TYPES,
-    ORIGINAL_TUNNEL_ROUTED_NETWORK_TYPES, RuleSet, StyleCheck,
-};
+use framework::extension::rules::{self as framework_rules, LotFacingNetworks, RuleSet, StyleCheck};
 
 /// One bit per map edge, in the order of [`RuleSet::neighbor_commute_edges`]: west, north, east, south.
 pub const EDGE_WEST: u8 = 1 << 0;
 pub const EDGE_NORTH: u8 = 1 << 1;
 pub const EDGE_EAST: u8 = 1 << 2;
 pub const EDGE_SOUTH: u8 = 1 << 3;
-
-/// The network types the `nam` mod's tunnels (N6) add after the original's: Dirt Road, Street and Light Rail.
-pub const N6_EXTRA_TUNNEL_NETWORK_TYPES: [u32; 3] = [11, 3, 8];
-
-/// The Dirt Road network type's bit, which the `nam` mod's lot access (N13) adds.
-pub const DIRT_ROAD_NETWORK_BIT: u32 = 1 << 11;
-
-/// The seaport trip factor order of community fix B0430: the two factors swapped.
-pub const B0430_SEAPORT_TRIP_FACTOR_ORDER: [u8; 2] = [1, 0];
-
-/// The trip capacity wealth sources of community fix B0414: each wealth reads its own.
-pub const B0414_TRIP_CAPACITY_WEALTH_SOURCE: [u8; 3] = [0, 1, 2];
 
 // --- Reading the rules and the decision sites ---
 
@@ -157,80 +140,44 @@ pub fn edge_pair_allowed(matrix: &[u8; 4], start: u8, dest: u8) -> bool {
     (0..4).all(|edge| start & (1 << edge) == 0 || dest & !matrix[edge] == 0)
 }
 
-/// The strategy `ordinance` falls back to when its exemplar has none: the rule's table when a mod set one, else
-/// B0422's Carpool Incentive strategy when its legacy switch is on, else none (the original).
+/// The strategy `ordinance` falls back to when its exemplar has none: the rule's table entry for it (none in the
+/// original).
 #[must_use]
-pub fn ordinance_travel_fallback(rules: &RuleSet, ordinance: u32, legacy_b0422: bool) -> Option<[i32; 9]> {
-    use crate::traffic_simulator::{CARPOOL_INCENTIVE_TRAVEL_STRATEGY, ORDINANCE_CARPOOL_INCENTIVE};
-    if !rules.ordinance_travel_strategy_fallback.is_empty() {
-        rules.ordinance_travel_fallback(ordinance)
-    } else {
-        (legacy_b0422 && ordinance == ORDINANCE_CARPOOL_INCENTIVE).then_some(CARPOOL_INCENTIVE_TRAVEL_STRATEGY)
-    }
+pub fn ordinance_travel_fallback(rules: &RuleSet, ordinance: u32) -> Option<[i32; 9]> {
+    rules.ordinance_travel_fallback(ordinance)
 }
 
-/// Whether an enacted Carpool Incentive cuts car volume: the rule when a mod set one, else not with B0422's legacy
-/// switch on, else yes (the original).
+/// Whether an enacted Carpool Incentive cuts car volume: the rule's answer when it names Carpool Incentive, else yes
+/// (the original).
 #[must_use]
-pub fn carpool_cuts_car_volume(rules: &RuleSet, legacy_b0422: bool) -> bool {
-    if rules.ordinance_car_volume_cut.is_some() {
-        rules.ordinance_cuts_car_volume(crate::traffic_simulator::ORDINANCE_CARPOOL_INCENTIVE, true)
-    } else {
-        !legacy_b0422
-    }
+pub fn carpool_cuts_car_volume(rules: &RuleSet) -> bool {
+    rules.ordinance_cuts_car_volume(crate::traffic_simulator::ORDINANCE_CARPOOL_INCENTIVE, true)
 }
 
-/// For each wealth, the wealth whose trip capacity it reads: the rule when a mod set it, else B0414's own wealth when
-/// its legacy switch is on, else wealth 0 for all (the original).
+/// For each wealth, the wealth whose trip capacity it reads: the rule's (wealth 0 for all in the original).
 #[must_use]
-pub fn trip_capacity_wealth_source(rules: &RuleSet, legacy_b0414: bool) -> [u8; 3] {
-    if rules.trip_capacity_wealth_source != [0, 0, 0] {
-        rules.trip_capacity_wealth_source
-    } else if legacy_b0414 {
-        B0414_TRIP_CAPACITY_WEALTH_SOURCE
-    } else {
-        [0, 0, 0]
-    }
+pub fn trip_capacity_wealth_source(rules: &RuleSet) -> [u8; 3] {
+    rules.trip_capacity_wealth_source
 }
 
-/// The value a building type's property reads as: the rule's overrides when a mod set some, else the Opera House
-/// school capacity of B0426 when its legacy switch is on, else `value` (the original).
+/// The value a building type's property reads as: the rule's override matching the building type, the property and
+/// `value`, else `value` (the original).
 #[must_use]
-pub fn read_property(rules: &RuleSet, legacy_b0426: bool, building_type: u32, property: u32, value: u32) -> u32 {
-    use crate::residential_simulator::{
-        OPERA_HOUSE_BUILDING_TYPE, OPERA_HOUSE_FIXED_CAPACITY, OPERA_HOUSE_SHIPPED_CAPACITY, PROP_SCHOOL_CAPACITY,
-    };
-    if !rules.property_read_overrides.is_empty() {
-        rules.read_property(building_type, property, value)
-    } else if legacy_b0426
-        && building_type == OPERA_HOUSE_BUILDING_TYPE
-        && property == PROP_SCHOOL_CAPACITY
-        && value == OPERA_HOUSE_SHIPPED_CAPACITY
-    {
-        OPERA_HOUSE_FIXED_CAPACITY
-    } else {
-        value
-    }
+pub fn read_property(rules: &RuleSet, building_type: u32, property: u32, value: u32) -> u32 {
+    rules.read_property(building_type, property, value)
 }
 
 /// Whether any property read may be answered differently from its stored value (a quick test before the building
-/// type is looked up).
+/// type is looked up): some override is set.
 #[must_use]
-pub fn property_reads_overridden(rules: &RuleSet, legacy_b0426: bool) -> bool {
-    !rules.property_read_overrides.is_empty() || legacy_b0426
+pub fn property_reads_overridden(rules: &RuleSet) -> bool {
+    !rules.property_read_overrides.is_empty()
 }
 
-/// The order the two seaport trip factors apply in: the rule when a mod set it, else B0430's swap when its legacy
-/// switch is on, else `[0, 1]` (the original).
+/// The order the two seaport trip factors apply in: the rule's (`[0, 1]` in the original).
 #[must_use]
-pub fn seaport_trip_factor_order(rules: &RuleSet, legacy_b0430: bool) -> [u8; 2] {
-    if rules.seaport_trip_factor_order != [0, 1] {
-        rules.seaport_trip_factor_order
-    } else if legacy_b0430 {
-        B0430_SEAPORT_TRIP_FACTOR_ORDER
-    } else {
-        [0, 1]
-    }
+pub fn seaport_trip_factor_order(rules: &RuleSet) -> [u8; 2] {
+    rules.seaport_trip_factor_order
 }
 
 /// Picks the two factors in `order` (a permutation of `[0, 1]`; any other index reads the first factor).
@@ -240,86 +187,43 @@ pub fn ordered_pair(factors: (f32, f32), order: [u8; 2]) -> (f32, f32) {
     (pick(order[0]), pick(order[1]))
 }
 
-/// The styles the growth check accepts: the rule when a mod set it, else every active style with B0431's legacy
-/// switch on, else the current style (the original).
+/// The styles the growth check accepts: the rule's (the current style in the original).
 #[must_use]
-pub fn building_style_check(rules: &RuleSet, legacy_b0431: bool) -> StyleCheck {
-    if rules.building_style_check != StyleCheck::CurrentStyle {
-        rules.building_style_check
-    } else if legacy_b0431 {
-        StyleCheck::ActiveStyles
-    } else {
-        StyleCheck::CurrentStyle
-    }
+pub fn building_style_check(rules: &RuleSet) -> StyleCheck {
+    rules.building_style_check
 }
 
-/// The networks whose stubs connect on their own: the rule when a mod set it, else none with the `nam` mod's N5 on,
-/// else Road, Street, One-Way Road and Dirt Road (the original).
+/// The networks whose stubs connect on their own: the rule's (Road, Street, One-Way Road and Dirt Road in the
+/// original).
 #[must_use]
-pub fn auto_connect_stub_networks(rules: &RuleSet, legacy_n5: bool) -> u32 {
-    if rules.auto_connect_stub_networks != ORIGINAL_AUTO_CONNECT_STUB_NETWORKS {
-        rules.auto_connect_stub_networks
-    } else if legacy_n5 {
-        0
-    } else {
-        ORIGINAL_AUTO_CONNECT_STUB_NETWORKS
-    }
+pub fn auto_connect_stub_networks(rules: &RuleSet) -> u32 {
+    rules.auto_connect_stub_networks
 }
 
-/// The network types routed through tunnels, in the order they are tried: the rule when a mod set it, else the
-/// original's followed by the `nam` mod's N6 types when its legacy switch is on, else the original's.
+/// The network types routed through tunnels, in the order they are tried: the rule's (2, 6, 0, 1, 10, 12, 9 in the
+/// original).
 #[must_use]
-pub fn tunnel_routed_network_types(rules: &RuleSet, legacy_n6: bool) -> Vec<u32> {
-    if rules.tunnel_routed_network_types != ORIGINAL_TUNNEL_ROUTED_NETWORK_TYPES {
-        rules.tunnel_routed_network_types.clone()
-    } else if legacy_n6 {
-        ORIGINAL_TUNNEL_ROUTED_NETWORK_TYPES.into_iter().chain(N6_EXTRA_TUNNEL_NETWORK_TYPES).collect()
-    } else {
-        ORIGINAL_TUNNEL_ROUTED_NETWORK_TYPES.to_vec()
-    }
+pub fn tunnel_routed_network_types(rules: &RuleSet) -> Vec<u32> {
+    rules.tunnel_routed_network_types.clone()
 }
 
-/// The networks that give a lot road access: the rule when a mod set it, else the original's plus Dirt Road with
-/// the `nam` mod's N13 on, else the original's.
+/// The networks that give a lot road access: the rule's (Road, One-Way Road, Avenue and Street in the original).
 #[must_use]
-pub fn lot_road_access_networks(rules: &RuleSet, legacy_n13: bool) -> u32 {
-    if rules.lot_road_access_networks != ORIGINAL_LOT_ROAD_ACCESS_NETWORKS {
-        rules.lot_road_access_networks
-    } else if legacy_n13 {
-        ORIGINAL_LOT_ROAD_ACCESS_NETWORKS | DIRT_ROAD_NETWORK_BIT
-    } else {
-        ORIGINAL_LOT_ROAD_ACCESS_NETWORKS
-    }
+pub fn lot_road_access_networks(rules: &RuleSet) -> u32 {
+    rules.lot_road_access_networks
 }
 
-/// The networks a lot may face: the rule when a mod set it, else the original's plus Dirt Road with the `nam` mod's
-/// N13 on, else the original's.
+/// The networks a lot may face, and those it faces only when nothing better is there: the rule's.
 #[must_use]
-pub fn lot_facing_networks(rules: &RuleSet, legacy_n13: bool) -> LotFacingNetworks {
-    if rules.lot_facing_networks != LotFacingNetworks::default() {
-        rules.lot_facing_networks
-    } else if legacy_n13 {
-        LotFacingNetworks {
-            mask: ORIGINAL_LOT_FACING_MASK | DIRT_ROAD_NETWORK_BIT,
-            low_priority: ORIGINAL_LOT_FACING_LOW_PRIORITY | DIRT_ROAD_NETWORK_BIT,
-        }
-    } else {
-        LotFacingNetworks::default()
-    }
+pub fn lot_facing_networks(rules: &RuleSet) -> LotFacingNetworks {
+    rules.lot_facing_networks
 }
 
-/// The transit network bits of each network type: the rule when a mod set it, else the `nam` mod's dual network
-/// transit table with N14 on, else the original's.
+/// The transit network bits of each network type: the rule's table (the original's
+/// [`crate::traffic_simulator::K_NETWORK_MANAGER_TYPE_TO_TRANSIT_NETWORK_TYPE`] by default).
 #[must_use]
-pub fn transit_network_types(rules: &RuleSet, legacy_n14: bool) -> [u32; 13] {
-    use crate::traffic_simulator::K_NETWORK_MANAGER_TYPE_TO_TRANSIT_NETWORK_TYPE_NAM;
-    if rules.transit_network_types != ORIGINAL_TRANSIT_NETWORK_TYPES {
-        rules.transit_network_types
-    } else if legacy_n14 {
-        K_NETWORK_MANAGER_TYPE_TO_TRANSIT_NETWORK_TYPE_NAM
-    } else {
-        ORIGINAL_TRANSIT_NETWORK_TYPES
-    }
+pub fn transit_network_types(rules: &RuleSet) -> [u32; 13] {
+    rules.transit_network_types
 }
 
 /// The network types the transit network `mode` runs on, one bit per network type: those whose entry of `transit`
@@ -350,28 +254,23 @@ pub fn transit_mode_networks(rules: &RuleSet, transit: &[u32; 13], mode: u32) ->
 // --- Decision sites (E2) ---
 
 /// Whether a port's stage swap retires the old stage's demand effect first: the handler's fold of the original's
-/// no when a mod answers [`Site::PortStageSwap`], else B0402's legacy switch.
+/// no when a mod answers [`Site::PortStageSwap`], else no.
 #[must_use]
-pub fn port_stage_swap_retires(old_building_type: u32, new_lot_config: u32, stage: u32, legacy_b0402: bool) -> bool {
-    if subscribed(Site::PortStageSwap) {
+pub fn port_stage_swap_retires(old_building_type: u32, new_lot_config: u32, stage: u32) -> bool {
+    subscribed(Site::PortStageSwap) && {
         let args = [i64::from(old_building_type), i64::from(new_lot_config), i64::from(stage), 0];
         decide_bool(Site::PortStageSwap, args, false)
-    } else {
-        legacy_b0402
     }
 }
 
 /// Whether the candidate lots of a developer get their side scores: the handler's fold of the original's answer (a
-/// rail weight) when a mod answers [`Site::GrowthSideBonus`], else any side weight with B0406's legacy switch on,
-/// else the rail weight (the original).
+/// rail weight) when a mod answers [`Site::GrowthSideBonus`], else the rail weight (the original).
 #[must_use]
-pub fn growth_side_bonus(dev_type: i32, rail: f32, avenue: f32, road: f32, legacy_b0406: bool) -> bool {
+pub fn growth_side_bonus(dev_type: i32, rail: f32, avenue: f32, road: f32) -> bool {
     let original = rail != 0.0;
     if subscribed(Site::GrowthSideBonus) {
         let args = [i64::from(dev_type), f32_arg(rail), f32_arg(avenue), f32_arg(road)];
         decide_bool(Site::GrowthSideBonus, args, original)
-    } else if legacy_b0406 {
-        original || avenue != 0.0 || road != 0.0
     } else {
         original
     }
@@ -379,23 +278,14 @@ pub fn growth_side_bonus(dev_type: i32, rail: f32, avenue: f32, road: f32, legac
 
 /// Whether a lot occupied by buildings of the wealths `occupied_wealth_mask` may be replaced by a configuration
 /// taking the wealths `cfg_wealth_mask()`: the handler's fold of the original's yes when a mod answers
-/// [`Site::GrowthReplaceOccupied`], else not when No Kick Out's legacy switch is on and an occupant's wealth is not
-/// taken, else yes (the original). `cfg_wealth_mask` is computed only when needed.
+/// [`Site::GrowthReplaceOccupied`], else yes (the original). `cfg_wealth_mask` is computed only when a mod answers.
 #[must_use]
-pub fn growth_replace_occupied(
-    occupied_wealth_mask: u32,
-    cfg_wealth_mask: impl FnOnce() -> u32,
-    legacy_no_kick_out: bool,
-) -> bool {
-    if occupied_wealth_mask == 0 {
+pub fn growth_replace_occupied(occupied_wealth_mask: u32, cfg_wealth_mask: impl FnOnce() -> u32) -> bool {
+    if occupied_wealth_mask == 0 || !subscribed(Site::GrowthReplaceOccupied) {
         return true;
     }
-    if subscribed(Site::GrowthReplaceOccupied) {
-        let args = [i64::from(occupied_wealth_mask), i64::from(cfg_wealth_mask()), 0, 0];
-        decide_bool(Site::GrowthReplaceOccupied, args, true)
-    } else {
-        !(legacy_no_kick_out && occupied_wealth_mask & !cfg_wealth_mask() != 0)
-    }
+    let args = [i64::from(occupied_wealth_mask), i64::from(cfg_wealth_mask()), 0, 0];
+    decide_bool(Site::GrowthReplaceOccupied, args, true)
 }
 
 /// Whether the prior rebuild runs at the tunnel cell `(x, z)` for the rebuild source `travel_type`: the handler's
@@ -407,28 +297,26 @@ pub fn prior_rebuild_tunnel_cell(x: i32, z: i32, travel_type: u32) -> bool {
 }
 
 /// Whether the first accident check after a load only arms the cooldown: the handler's fold of the original's no
-/// when a mod answers [`Site::AccidentFirstCheck`], else `legacy_live` (B0576's live-play switch). `viewport` gives
-/// the viewport's size, read only when a mod answers.
+/// when a mod answers [`Site::AccidentFirstCheck`], else no. `viewport` gives the viewport's size, read only when a
+/// mod answers.
 #[must_use]
-pub fn accident_first_check_arms(legacy_live: bool, viewport: impl FnOnce() -> (i32, i32)) -> bool {
-    if subscribed(Site::AccidentFirstCheck) {
+pub fn accident_first_check_arms(viewport: impl FnOnce() -> (i32, i32)) -> bool {
+    subscribed(Site::AccidentFirstCheck) && {
         let (width, height) = viewport();
         decide_bool(Site::AccidentFirstCheck, [0, i64::from(width), i64::from(height), 0], false)
-    } else {
-        legacy_live
     }
 }
 
 /// The chance of a potential accident of stored probability `probability`, in a viewport of `width` by `height`:
-/// the handler's fold of the original's value when a mod answers [`Site::AccidentProbability`], else `legacy` (the
-/// legacy switch's normalised value, or the original's).
+/// the handler's fold of the original's value when a mod answers [`Site::AccidentProbability`], else `probability`
+/// (the original).
 #[must_use]
-pub fn accident_probability(probability: f32, width: i32, height: i32, legacy: impl FnOnce() -> f32) -> f32 {
+pub fn accident_probability(probability: f32, width: i32, height: i32) -> f32 {
     if subscribed(Site::AccidentProbability) {
         let args = [f32_arg(probability), i64::from(width), i64::from(height), 0];
         decide_f32(Site::AccidentProbability, args, probability)
     } else {
-        legacy()
+        probability
     }
 }
 

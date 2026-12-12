@@ -2275,60 +2275,38 @@ fn a_trackpad_scrolls_the_vertical_catalog_point_for_point() {
     assert!((pan(&mut session) - 13.0).abs() < 0.01);
 }
 
-/// Avenue-only. While the Giant City mod runs, the region's top strip offers to convert the region into one mega
-/// city; the button asks the game to open its one-time dialog, whose answers are the game's to act on. A converted
-/// region shows only a small badge by its name.
+/// Avenue-only. A mod reaches the player on the region view only through the generic region button: the button a
+/// running mod placed (a mega city conversion, say) shows on the top strip with its label, and a click on it names
+/// that mod's button to the game. The engine has no button or dialog of its own for one mod. A region that already
+/// is one city as wide as the region shows only a small badge by its name.
 #[test]
-fn the_region_offers_the_mega_city_until_it_is_one() {
+fn a_mod_region_button_shows_on_the_region_hud() {
+    use avenue_ui::state::RegionModButton;
     let mut state = sample();
     state.scene = "region".into();
     let mut session = console(&state);
-    assert_eq!(count(&mut session, "[data-key=mega-city]"), 0, "no button without the mod");
+    assert_eq!(count(&mut session, ".strip.top [data-mod-button]"), 0, "no button without a mod");
     assert_eq!(count(&mut session, ".mega-badge"), 0);
 
-    state.region.large_city_available = true;
+    state.region.region_mod_buttons = vec![RegionModButton {
+        id: "mega".into(),
+        owner: "giant_city".into(),
+        label: "Mega City".into(),
+        enabled: true,
+    }];
     session.set_state(&state);
     assert_eq!(session.errors(), Vec::new());
-    let button = session.query(".strip.top [data-key=mega-city]");
+    let button = session.query(".strip.top [data-mod-button=\"giant_city/mega\"]");
     assert_eq!(button.len(), 1);
-    assert_eq!(button[0].text.trim(), "Convert region to mega city");
-    assert_eq!(count(&mut session, ".strip.top [data-key=mega-city] .av-icon"), 1, "the button has its icon");
+    assert_eq!(button[0].text.trim(), "Mega City");
     assert_eq!(
-        click(&mut session, ".strip.top [data-key=mega-city]"),
-        [UiCall::RegionAct { action: RegionAction::MegaCity, id: String::new() }]
+        click(&mut session, ".strip.top [data-mod-button=\"giant_city/mega\"]"),
+        [UiCall::RegionAct { action: RegionAction::ModButton, id: "giant_city/mega".into() }]
     );
-    assert_eq!(count(&mut session, "[data-dialog=mega-city]"), 0, "the game opens the dialog");
+    assert_eq!(count(&mut session, "[data-key=mega-city], [data-dialog=mega-city]"), 0, "no surface for one mod");
 
-    state.region.large_confirm_open = true;
-    session.set_state(&state);
-    assert_eq!(count(&mut session, ".scrim [data-dialog=mega-city]"), 1);
-    let words = texts(&mut session, "[data-dialog=mega-city] p").join(" ");
-    assert!(words.contains("one mega city"), "the dialog names what it makes: {words}");
-    assert!(!words.contains("Giant City"), "one name for one thing, the mod's name is not the city's: {words}");
-    assert_eq!(
-        click(&mut session, "[data-dialog=mega-city] .btn.primary"),
-        [UiCall::RegionAct { action: RegionAction::MegaCityConfirm, id: String::new() }]
-    );
-    assert_eq!(texts(&mut session, "[data-dialog=mega-city] .btn.primary"), ["Convert & Backup Once"]);
-    assert_eq!(
-        click(&mut session, "[data-dialog=mega-city] .btn:not(.primary)"),
-        [UiCall::RegionAct { action: RegionAction::MegaCityCancel, id: String::new() }]
-    );
-    // While the backup and the conversion run, the dialog only says so; a failure says why.
-    state.region.giant_working = true;
-    session.set_state(&state);
-    assert_eq!(count(&mut session, "[data-dialog=mega-city] .btn"), 0);
-    assert_eq!(count(&mut session, "[data-dialog=mega-city] .mega-state"), 1);
-    state.region.giant_working = false;
-    state.region.giant_error = "The disk is full".into();
-    session.set_state(&state);
-    assert_eq!(texts(&mut session, "[data-dialog=mega-city] .mega-state.bad"), ["The disk is full"]);
-
-    state.region.large_confirm_open = false;
-    state.region.giant_error.clear();
     state.region.is_large_city = true;
     session.set_state(&state);
-    assert_eq!(count(&mut session, "[data-key=mega-city]"), 0, "a mega city is not converted again");
     assert_eq!(texts(&mut session, ".s-region .mega-badge"), ["Mega City"]);
 }
 

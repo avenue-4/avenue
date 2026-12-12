@@ -800,10 +800,12 @@ fn compiled_rust_provider_round_trip() {
         .publish(&begin, &mut pages.into_iter(), &SealRecord { graph: 17, inputs: 4, digest })
         .expect("the guest seals the host's digest");
     let mut asks = requests(2);
-    asks[0].start = RouteRect { x1: 0, z1: 0, x2: 0, z2: 0 };
-    asks[0].goal = RouteRect { x1: 0, z1: 3, x2: 0, z2: 3 };
-    asks[1].start = RouteRect { x1: 0, z1: 3, x2: 0, z2: 3 };
-    asks[1].goal = RouteRect { x1: 0, z1: 0, x2: 0, z2: 0 };
+    // A rectangle's four corner cells never count (the native arrival rule), so each end is three cells wide with
+    // the corridor cell in the middle.
+    asks[0].start = RouteRect { x1: -1, z1: 0, x2: 1, z2: 0 };
+    asks[0].goal = RouteRect { x1: -1, z1: 3, x2: 1, z2: 3 };
+    asks[1].start = RouteRect { x1: -1, z1: 3, x2: 1, z2: 3 };
+    asks[1].goal = RouteRect { x1: -1, z1: 0, x2: 1, z2: 0 };
     let mut out = Vec::new();
     session.solve_all((17, 4), &asks, &mut out).expect("answered");
     assert_eq!(out.len(), 2);

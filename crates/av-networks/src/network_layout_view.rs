@@ -34,40 +34,10 @@ const MAP_INDEX_TO_NETWORK_TYPE: [u32; 9] = [3, 1, 10, 0, 6, 9, 8, 12, 2];
 /// The network type of the Dirt Road, the extra network the tests use.
 #[cfg(test)]
 const DIRT_ROAD_NETWORK_TYPE: u32 = 11;
-/// The property of the colour table exemplar that holds the Dirt Road colour (ARGB).
-const DIRT_ROAD_COLOR_PROPERTY: u32 = 0xab9e_c144;
-/// The colour table indices of the Road (map index 3) and the Highway (map index 8).
-const COLOR_INDEX_ROAD: usize = 3;
-const COLOR_INDEX_HIGHWAY: usize = 8;
-
-/// The colour the regional transport map draws Dirt Roads in: the exemplar's own colour when it has one, else the
-/// Highway colour, else the Road colour; 0 (not drawn) when both of those are hidden. A colour is hidden when its
-/// alpha is 0.
-fn dirt_road_map_color(property: Option<u32>, colors: &[u32; 14]) -> u32 {
-    if let Some(color) = property {
-        return color;
-    }
-    if colors[COLOR_INDEX_HIGHWAY] >> 24 != 0 {
-        return colors[COLOR_INDEX_HIGHWAY];
-    }
-    if colors[COLOR_INDEX_ROAD] >> 24 != 0 { colors[COLOR_INDEX_ROAD] } else { 0 }
-}
-
 /// The network types (a mask) the map draws besides its own nine: the published `transport_map_extra_networks`
 /// rule's (none by default).
 fn extra_map_networks() -> u32 {
     framework::extension::rules::with_current(|r| r.transport_map_extra_networks)
-}
-
-/// Reads the Dirt Road colour property of the colour table exemplar.
-fn dirt_road_color_property() -> Option<u32> {
-    let rm = ::av_res::exemplar_cache::sp_rm_slots()?;
-    let key = PersistResourceKey { type_id: 0x6534_284a, group_id: 0x690f_693f, instance_id: 0x0b9e_c13d };
-    let res = rm.get_resource(&key, IID_ISC_RES_EXEMPLAR)?;
-    let ex = res.role::<dyn ResExemplarInterface>()?;
-    let holder = ex.as_isc_property_holder()?;
-    let p = holder.get_property(DIRT_ROAD_COLOR_PROPERTY)?;
-    p.get_property_value().uint32_values().first().copied()
 }
 
 /// The network flags of an occupant the map reads: those of `extra` (the drawn extra networks' flags) as they are,
@@ -486,7 +456,7 @@ impl NetworkLayoutView {
         let rm = ::av_res::exemplar_cache::sp_rm_slots().expect("SL::spRM (the original does not test)");
         let key = PersistResourceKey { type_id: 0x6534_284a, group_id: 0x690f_693f, instance_id: 0x0b9e_c13d };
         if let Some(res) = rm.get_resource(&key, IID_ISC_RES_EXEMPLAR) {
-            let ex = res.role::<dyn ResExemplarInterface>().expect("GetResource pelo IID de cISCResExemplar");
+            let ex = res.role::<dyn ResExemplarInterface>().expect("GetResource by the cISCResExemplar IID");
             let holder = ex.as_isc_property_holder().expect("cISCPropertyHolder null (the original crashes)");
             if let Some(p) = holder.get_property(0xab9e_c143) {
                 let var = p.get_property_value();
@@ -529,12 +499,9 @@ impl NetworkLayoutView {
     /// Rebuilds the layout map.
     pub fn rebuild_map(&self) {
         let om = ctx().occupant_manager();
-        // The `transport_map_extra_networks` rule adds networks to the map, each in its palette colour; with none the
-        // palette is the original map's and nothing is read for it.
-        let palette = {
-            let colors = self.colors.borrow();
-            palette::current(&colors, extra_map_networks(), || dirt_road_map_color(dirt_road_color_property(), &colors))
-        };
+        // The `transport_map_extra_networks` rule adds networks to the map, each in the colour a style provider gives
+        // it; with none, or no provider, the palette is the original map's.
+        let palette = palette::current(&self.colors.borrow(), extra_map_networks());
         let network_flags = palette.network_flags();
         let filter: Rc<dyn OccupantFilterInterface> = NetworkORFilter::with_flags(network_flags);
         let mut occupants: Vec<Rc<dyn OccupantInterface>> = Vec::new();
@@ -1032,36 +999,19 @@ mod tests_extra_networks_rule {
         });
         let extra = extra_map_networks();
         assert_eq!(extra, (1 << DIRT_ROAD_NETWORK_TYPE) | 1 | (1 << 7));
-        let types = |colour: u32| palette::compile(extra, None, || colour).map_types()[9..].to_vec();
+        let types = |argb: u32| {
+            let colours = [0, 7, DIRT_ROAD_NETWORK_TYPE]
+                .map(|nt| crate::extension_hooks::MapColour { network_type: nt.trunc::<u8>(), argb });
+            palette::compile(extra, &colours).map_types()[9..].to_vec()
+        };
         assert_eq!(types(visible), [(14, 7), (15, DIRT_ROAD_NETWORK_TYPE)], "Road (0) is on the map already");
         assert!(types(0x00ff_ffff).is_empty(), "a hidden colour draws nothing");
     }
 
-    /// The colour table with the Road and the Highway colours given (the other entries are not read).
-    fn table(road: u32, highway: u32) -> [u32; 14] {
-        let mut t = K_DEFAULT_COLORS;
-        t[COLOR_INDEX_ROAD] = road;
-        t[COLOR_INDEX_HIGHWAY] = highway;
-        t
-    }
-
-    /// Behaviour: the Dirt Road is drawn in the exemplar's own colour; without one in the Highway colour; when the
-    /// Highway is hidden (alpha 0) in the Road colour; when both are hidden not at all.
-    /// Why: nam-dll `DirtRoadRegionalTransportMap.cpp` `GetDirtRoadColor`, for `NetworkLayoutView::RebuildMap`, which
-    /// draws a colour only when its alpha is not 0.
-    #[test]
-    fn dirt_road_colour_falls_back_to_highway_then_road() {
-        let (road, highway) = (0xff11_2233, 0x8044_5566);
-        assert_eq!(dirt_road_map_color(Some(0xff00_ff00), &table(road, highway)), 0xff00_ff00);
-        assert_eq!(dirt_road_map_color(None, &table(road, highway)), highway);
-        assert_eq!(dirt_road_map_color(None, &table(road, 0x0044_5566)), road);
-        assert_eq!(dirt_road_map_color(None, &table(0x0011_2233, 0x0044_5566)), 0);
-    }
-
     /// Behaviour: the Dirt Road's map index follows the nine of the original, past the five zone and lot colours,
     /// and maps to network type 11, which the map's network mask already holds.
-    /// Why: `NetworkLayoutView::RebuildMap` walks 9 map indices; nam-dll lengthens the walk to 15 with the Dirt
-    /// Road at 14 and a colour slot after the 14 of the table.
+    /// Why: the original map walks 9 map indices; the first extra network takes index 14, the slot after the 14
+    /// colours of the table.
     #[test]
     fn dirt_road_follows_the_original_nine_map_indices() {
         assert_eq!(MAP_INDEX_TO_NETWORK_TYPE.len(), 9);

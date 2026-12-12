@@ -1,0 +1,19 @@
+[package]
+name = "housing-market"
+version = "0.0.1"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+avenue-mod-api = { path = "../../../../mod-api" }
+
+# Standalone: not a member of the game workspace; the test builds it on its own.
+[workspace]
+
+[profile.release]
+opt-level = "s"
+lto = true
+panic = "abort"

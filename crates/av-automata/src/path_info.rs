@@ -963,7 +963,7 @@ impl PathInfoInterface for PathInfo {
                         0
                     };
                     // The swap applies only for `(type | 4) == 5` (types 1 and 5), the default of the rule.
-                    // B0428 (community fix, a deliberate change): the rail types too.
+                    // The `left_hand_mirrored_path_types` rule may add other types (the rail types, for one).
                     let swaps = mirrored & (1 << ptype) != 0;
                     let lane_bits: u8 = u8::from(!swaps) | drive_side;
                     let ext_flag = if lane_bits == 0 { entry } else { exit };

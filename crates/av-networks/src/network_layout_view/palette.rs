@@ -5,9 +5,9 @@
 //! `14 + k` with its own colour. Packed into the map grid that is `15 + k`, at most 27: never one of the wide
 //! networks that spread to their neighbours, and always drawn over the nine of the map.
 //!
-//! The colours come from the palette seam ([`crate::extension_hooks::map_palette`]). With no seam registered, or
-//! when it leaves the game's colours, every extra network takes the one colour the caller's `legacy` gives (the
-//! colour the map used before the seam existed). With an answer, a network it gives no colour is not drawn.
+//! The colours come from the palette seam ([`crate::extension_hooks::map_palette`]). A network the seam gives no
+//! visible colour is not drawn: with no seam registered, or when no mod answers, no extra network is drawn and the
+//! map is the original's.
 
 use std::cell::RefCell;
 
@@ -83,24 +83,12 @@ fn extra_types(extra_networks: u32) -> impl Iterator<Item = u32> {
         .filter(move |&nt| extra_networks >> nt & 1 != 0 && !MAP_INDEX_TO_NETWORK_TYPE.contains(&nt))
 }
 
-/// Compiles the palette of `extra_networks`: `answer` is the seam's (`None` without one); `legacy` is asked, at
-/// most once, only when there is no answer. A hidden colour (alpha 0) leaves its network off the map, so the layers
-/// below it stay visible.
-pub(crate) fn compile(
-    extra_networks: u32,
-    answer: Option<&[MapColour]>,
-    legacy: impl FnOnce() -> u32,
-) -> CompiledMapPalette {
-    let mut legacy = Some(legacy);
-    let mut legacy_colour = None;
+/// Compiles the palette of `extra_networks` from the seam's `colours`: per network the last colour wins, and a
+/// network with no colour, or a hidden one (alpha 0), is left off the map, so the layers below it stay visible.
+pub(crate) fn compile(extra_networks: u32, colours: &[MapColour]) -> CompiledMapPalette {
     let mut extras = Vec::new();
     for network_type in extra_types(extra_networks) {
-        let argb = match answer {
-            Some(colours) => {
-                colours.iter().rev().find(|c| u32::from(c.network_type) == network_type).map_or(0, |c| c.argb)
-            }
-            None => *legacy_colour.get_or_insert_with(|| legacy.take().map_or(0, |f| f())),
-        };
+        let argb = colours.iter().rev().find(|c| u32::from(c.network_type) == network_type).map_or(0, |c| c.argb);
         if argb >> 24 == 0 {
             continue;
         }
@@ -121,15 +109,12 @@ thread_local! {
     static CACHE: RefCell<Option<Cached>> = const { RefCell::new(None) };
 }
 
-/// The palette of `extra_networks` over the table `base`. With no extra network it is the original map's, and
-/// neither the seam nor `legacy` is asked. With a seam registered, it is asked once per [`PaletteKey`]: the same
-/// inputs reuse the palette compiled last. Without a seam, `legacy` is asked on every call, as the map always did.
-pub(crate) fn current(base: &[u32; 14], extra_networks: u32, legacy: impl FnOnce() -> u32) -> CompiledMapPalette {
-    if extra_networks == 0 {
+/// The palette of `extra_networks` over the table `base`. With no extra network, or no seam registered, it is the
+/// original map's and nothing is asked. With a seam registered, it is asked once per [`PaletteKey`]: the same
+/// inputs reuse the palette compiled last.
+pub(crate) fn current(base: &[u32; 14], extra_networks: u32) -> CompiledMapPalette {
+    if extra_networks == 0 || !extension_hooks::map_palette_hooked() {
         return CompiledMapPalette::vanilla();
-    }
-    if !extension_hooks::map_palette_hooked() {
-        return compile(extra_networks, None, legacy);
     }
     let key = PaletteKey {
         rules: framework::extension::rules::generation(),
@@ -145,7 +130,7 @@ pub(crate) fn current(base: &[u32; 14], extra_networks: u32, legacy: impl FnOnce
         let revision = cache.as_ref().map_or(1, |c| c.revision + 1);
         let input = MapPaletteInput { base, extra_networks, revision };
         let answer = extension_hooks::map_palette(&input);
-        let palette = compile(extra_networks, answer.as_deref(), legacy);
+        let palette = compile(extra_networks, answer.as_deref().unwrap_or_default());
         *cache = Some(Cached { key, revision, palette: palette.clone() });
         palette
     })

@@ -55,8 +55,8 @@ mod tests {
 
     use super::*;
 
-    /// The reference guest: community fixes' B0561 far abutment with the fix on (`cf-wasm/src/networks.rs`,
-    /// `far_abutment`), copied as it is.
+    /// A reference guest's far abutment rule, copied as it is: past the first wet step, the first dry step holds the
+    /// far end; something in the way of a wet step that cannot hold an abutment refuses the span.
     fn reference_far_abutment(span: &BridgeSpanEvent) -> Option<u32> {
         let wet = |step: &BridgeStep| step.water > step.ground;
         let steps = &span.steps;

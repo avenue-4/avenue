@@ -21,16 +21,43 @@ pub struct NativeMod {
 /// `Hooks::decide` of the registered instance (see [`crate::abi::EXPORT_DECIDE`]).
 ///
 /// `avenue_mod_api::export!(Type, provider = Routes);` (API 1.3) adds the route provider `Routes: TrafficRoutes +
-/// Default` of the slot `traffic.routes@1` to the same module: `mod_register` registers the mod, then declares the
-/// provider (declaration kind 6) and keeps its maker for the provider instance, which the host drives through
+/// Default` of the slot `traffic.routes@1` to the same module: `mod_register` registers the mod, then the replacement
+/// system (below), then declares the provider (declaration kind 6) and keeps its maker for the provider instance, which the host drives through
 /// `mod_call2` with the provider hook. Natively, `pub fn provider_entry()` answers the maker, for
 /// [`crate::provider::testing::Harness`]. The package still has one module.
 ///
 /// `avenue_mod_api::export!(Type, economy = Model);` (API 1.3) adds instead the demand model `Model: DemandModel +
 /// Default` of the slot `economy.demand@1`: `mod_register` registers the mod, then declares the provider (declaration
-/// kind 6, slot `economy.demand`, major 1) and keeps its maker; the host calls it through the provider hook of the
+/// kind 6, slot `economy.demand`, major 1) after the replacement system (below) and keeps its maker; the host calls it through the provider hook of the
 /// mod's own instance. Natively, `pub fn economy_entry()` answers the maker, for
-/// [`crate::provider::economy::DemandHarness`].
+/// [`crate::provider::economy::DemandHarness`]. The manifest of such a module (`mod.toml` in the package, next to
+/// `mod.wasm`) names the slot and holds its grant:
+///
+/// ```toml
+/// id = "flat-demand"            # the mod's durable id
+/// name = "Flat demand"
+/// version = "0.0.1"
+/// api = "1.3"                   # providers need API 1.3
+/// kind = "wasm"
+/// capabilities = ["replace-economy-demand"]
+///
+/// [[providers]]
+/// name = "flat_demand"          # the system `export!` registers: the crate name, or its `name = "..."`
+/// replaces = "economy.demand@1" # needs the grant above; `sim-read` and `sim-write` do not stand in for it
+/// ```
+///
+/// **The replacement system.** The host takes a provider declaration only after the module registered a system
+/// replacing its slot, named as the manifest's `[[providers]]` row. Both provider forms register it for the mod: a
+/// `SystemSpec { name, replaces: Some("traffic.routes@1") }` (or `"economy.demand@1"`) whose name is the crate's name
+/// (`CARGO_CRATE_NAME`, the package name with `-` as `_`; `flat-demand` gives `flat_demand`). Write that name in
+/// `[[providers]] name`, or pick another with `export!(Type, economy = Model, name = "my_model")` (also after
+/// `provider = Routes`). A mod whose `Hooks::register` already registers a system replacing the slot keeps its own
+/// registration and name; the SDK then registers nothing, so the system is never declared twice.
+///
+/// The values the model answers and the rules they keep are in [`crate::provider::economy`]. A crate that is not
+/// part of the game workspace builds with `crate-type = ["cdylib", "rlib"]` (the `cdylib` is the `.wasm`, the `rlib`
+/// is what native tests link), an empty `[workspace]` table, and `cargo build --release --target
+/// wasm32-unknown-unknown`; see the recipe in `docs/WASM-PROVIDER-CONTRACT.md`.
 ///
 /// The `#[unsafe(no_mangle)]` exports are required for wasm symbols in edition 2024. Their names are
 /// global, so call `export!` once per wasm module.
@@ -59,12 +86,16 @@ pub struct NativeMod {
 /// mod with_provider {
 ///     avenue_mod_api::export!(super::Plain, provider = super::Delegates);
 /// }
+/// mod named_provider {
+///     avenue_mod_api::export!(super::Plain, provider = super::Delegates, name = "router");
+/// }
 ///
 /// fn main() {
 ///     assert_eq!(one_type::mod_entry().api, avenue_mod_api::API);
 ///     let hooks: Box<dyn Hooks> = (with_provider::mod_entry().create)();
 ///     assert!(hooks.settings_schema().is_empty());
 ///     assert_eq!((with_provider::provider_entry())().workspace_bytes(), 4 << 20);
+///     assert_eq!((named_provider::provider_entry())().columns(), avenue_mod_api::provider::schema::COLUMNS_V1);
 /// }
 /// ```
 #[macro_export]
@@ -153,14 +184,18 @@ macro_rules! export {
         }
     };
     ($t:ty, provider = $p:ty) => {
+        $crate::export!($t, provider = $p, name = ::core::env!("CARGO_CRATE_NAME"));
+    };
+    ($t:ty, provider = $p:ty, name = $name:expr) => {
         $crate::export!(@common $t);
 
-        /// Makes the mod's instance and lets it register with the host, then registers its route provider (declared
-        /// after the replacement it implements).
+        /// Makes the mod's instance and lets it register with the host, then registers the replacement of the route
+        /// slot (unless the mod registered it) and its route provider (declared after the replacement it implements).
         #[cfg(target_arch = "wasm32")]
         #[unsafe(no_mangle)]
         pub extern "C" fn mod_register() {
             $crate::guest::register(|| ::std::boxed::Box::new(<$t as ::std::default::Default>::default()));
+            $crate::provider::guest::claim_slot($name, $crate::provider::guest::ROUTES_TARGET);
             $crate::provider::guest::install(|| ::std::boxed::Box::new(<$p as ::std::default::Default>::default()));
         }
 
@@ -173,14 +208,18 @@ macro_rules! export {
         }
     };
     ($t:ty, economy = $e:ty) => {
+        $crate::export!($t, economy = $e, name = ::core::env!("CARGO_CRATE_NAME"));
+    };
+    ($t:ty, economy = $e:ty, name = $name:expr) => {
         $crate::export!(@common $t);
 
-        /// Makes the mod's instance and lets it register with the host, then registers its demand model (declared
-        /// after the replacement it implements).
+        /// Makes the mod's instance and lets it register with the host, then registers the replacement of the demand
+        /// slot (unless the mod registered it) and its demand model (declared after the replacement it implements).
         #[cfg(target_arch = "wasm32")]
         #[unsafe(no_mangle)]
         pub extern "C" fn mod_register() {
             $crate::guest::register(|| ::std::boxed::Box::new(<$t as ::std::default::Default>::default()));
+            $crate::provider::guest::claim_slot($name, $crate::provider::guest::ECONOMY_TARGET);
             $crate::provider::guest::install_economy(|| ::std::boxed::Box::new(<$e as ::std::default::Default>::default()));
         }
 

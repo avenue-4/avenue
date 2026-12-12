@@ -41,7 +41,7 @@ type TripList = Rc<RefCell<Vec<Rc<TripData>>>>;
 /// The live simulator as the trip phase sees it.
 pub struct LiveTripWorld<'a> {
     sim: &'a TrafficSimulator,
-    /// What does not depend on the simulator (tunables, community fixes, ordinances, clock, mods).
+    /// What does not depend on the simulator (tunables, rules, ordinances, clock, mods).
     globals: LiveWorld,
     /// The destinations handed out since the last [`PathWorld::enter`], indexed by [`LiveTripDest`].
     dests: RefCell<Vec<DestEntry>>,

@@ -109,6 +109,31 @@ impl RowView {
     }
 }
 
+/// A package or item of the mods folder that did not load and has no row of its own (the list shows the mods the
+/// game knows; this is what it refused before that: a package the mods profile leaves out, a manifest that does not
+/// parse, a folder that is not a package, ...). It has no checkbox and no settings.
+/// This exists only in Avenue, not in the original game.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProblemView {
+    /// The package's name when its manifest could be read, else the file, folder or mod the problem is about.
+    pub name: String,
+    /// "v1.2.0" when the manifest could be read, else empty.
+    pub version: String,
+    /// Why it did not load.
+    pub reason: String,
+}
+
+impl ProblemView {
+    /// The first line: "Name  v1.2.0  [Not loaded]".
+    pub fn headline(&self) -> String {
+        if self.version.is_empty() {
+            format!("{}  [Not loaded]", self.name)
+        } else {
+            format!("{}  {}  [Not loaded]", self.name, self.version)
+        }
+    }
+}
+
 /// One control of a settings page.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SettingView {
@@ -124,6 +149,8 @@ pub struct View {
     /// The settings page: what an edit does (under the title). The list: the mods folder (in the footer).
     pub subtitle: String,
     pub rows: Vec<RowView>,
+    /// The list: what did not load and has no row, each with its reason, after the rows (paged with them).
+    pub problems: Vec<ProblemView>,
     pub settings: Vec<SettingView>,
     /// Settings page: the first setting row shown (the page scrolls when it has more rows than
     /// `visible_rows`); always in `0..=settings.len() - visible_rows`.
@@ -137,7 +164,7 @@ pub struct View {
     pub restart_notice: bool,
     /// The answer to the last action (an error, or what changed).
     pub messages: Vec<String>,
-    /// The list: one line that sums up the boot problems (the details are in the log), if any.
+    /// The list: one line that sums up the boot problems (each is listed in `problems`), if any.
     pub warning: Option<String>,
 }
 
@@ -160,8 +187,8 @@ fn plural(n: usize, one: &str, many: &str) -> String {
     format!("{n} {}", if n == 1 { one } else { many })
 }
 
-/// One line for the boot problems: how many folders were ignored and how many mods could not be read (each
-/// problem's full text, with its path, goes to the log at boot, not onto the screen).
+/// One line for the boot problems: how many folders were ignored and how many mods could not be read (each problem
+/// also has its own line in the list, [`problem_lines`], without its full path; the full text goes to the log).
 fn problems_summary(problems: &[ModError]) -> Option<String> {
     let ignored = problems.iter().filter(|p| matches!(p, ModError::NotAPackage { .. })).count();
     let other = problems.len() - ignored;
@@ -173,6 +200,56 @@ fn problems_summary(problems: &[ModError]) -> Option<String> {
         parts.push(format!("{} could not be loaded", plural(other, "mod", "mods")));
     }
     (!parts.is_empty()).then(|| parts.join("; ") + ".")
+}
+
+/// The subject and the reason of a boot problem, with the subject's own prefix taken off the reason; the id of the
+/// mod it is about, when it names one that may have a row of its own.
+fn problem_parts(problem: &ModError) -> (Option<&ModId>, String, String) {
+    let text = problem.to_string();
+    let reason = |prefix: &str| text.strip_prefix(&format!("{prefix}: ")).unwrap_or(&text).to_owned();
+    let file = |path: &std::path::Path| {
+        path.file_name().map_or_else(|| path.display().to_string(), |name| name.to_string_lossy().into_owned())
+    };
+    match problem {
+        ModError::Io { path, .. }
+        | ModError::Package { path, .. }
+        | ModError::Setting { path, .. }
+        | ModError::Store { path, .. }
+        | ModError::NotAPackage { path } => (None, file(path), reason(&path.display().to_string())),
+        ModError::Manifest { origin, source } => (None, file(std::path::Path::new(origin)), source.to_string()),
+        // The copy that is not kept has no row: the problem is its own line, named after the kept id.
+        ModError::Duplicate { id, .. } => (None, id.to_string(), text.clone()),
+        ModError::Wasm { id, .. }
+        | ModError::Declaration { id, .. }
+        | ModError::DependencyDown { id, .. }
+        | ModError::Live { id, .. } => (Some(id), id.to_string(), reason(id.as_str())),
+        ModError::NoUserFolder | ModError::UnknownMod(_) => (None, "Mods".to_owned(), text.clone()),
+    }
+}
+
+/// One line for each thing that did not load and has no row in `rows`: first each package the mods profile left
+/// out (with its manifest's name and version), then every other boot problem, in the order they were met. A problem
+/// about a mod that has a row is shown on that row, not again here.
+/// This exists only in Avenue, not in the original game. While the profile leaves a package out, this reads the
+/// mods folder's manifests again ([`Mods::refused_packages`]); the screen asks for it only when it redraws.
+fn problem_lines(mods: &Mods, rows: &[av_mods::ModRow]) -> Vec<ProblemView> {
+    let refused = mods.refused_packages();
+    let mut lines: Vec<ProblemView> = refused
+        .iter()
+        .map(|(manifest, why)| ProblemView {
+            name: manifest.name.clone(),
+            version: format!("v{}", manifest.version),
+            reason: why.clone(),
+        })
+        .collect();
+    for problem in mods.problems() {
+        let (id, name, reason) = problem_parts(problem);
+        let shown = id.is_some_and(|id| rows.iter().any(|r| r.id == *id) || refused.iter().any(|(m, _)| m.id == *id));
+        if !shown {
+            lines.push(ProblemView { name, version: String::new(), reason });
+        }
+    }
+    lines
 }
 
 fn value_text(c: &Control) -> String {
@@ -304,6 +381,15 @@ impl ScreenModel {
                         }
                     })
                     .collect();
+                // The lines of what did not load follow the rows, on the same pages.
+                let unloaded = problem_lines(mods, &all);
+                let total = all.len() + unloaded.len();
+                let rows_shown = all.len().saturating_sub(*first).min(ROWS_PER_PAGE);
+                let problems = unloaded
+                    .into_iter()
+                    .skip(first.saturating_sub(all.len()))
+                    .take(ROWS_PER_PAGE - rows_shown)
+                    .collect();
                 let folder = mods.paths().map(|p| p.mods_dir.display().to_string());
                 View {
                     title: "Mods".into(),
@@ -313,11 +399,12 @@ impl ScreenModel {
                         None => "No user folder: mods are off".into(),
                     },
                     rows,
+                    problems,
                     settings: Vec::new(),
                     scroll: 0,
                     visible_rows: self.visible_rows,
                     has_prev: *first > 0,
-                    has_next: first + ROWS_PER_PAGE < all.len(),
+                    has_next: first + ROWS_PER_PAGE < total,
                     is_settings: false,
                     restart_notice,
                     messages,
@@ -351,6 +438,7 @@ impl ScreenModel {
                         "Changes are saved and apply when the mod is on.".into()
                     },
                     rows: Vec::new(),
+                    problems: Vec::new(),
                     scroll: self.scroll.min(self.max_scroll(settings.len())),
                     visible_rows: self.visible_rows,
                     settings,

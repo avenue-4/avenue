@@ -646,7 +646,7 @@ fn region_fed_fields(key: &str) -> (bool, bool) {
 /// The comparison rules of [`save_reload_same`] for a dump before the save (`a`) and one after
 /// the reload (`b`): each block normalised on its own ([`normalize_reload`]), then the first
 /// blocks' histories and advices reconciled ([`reconcile_histories`], [`reconcile_advices`] with
-/// `advices_kept`, community fix B0602), so only what the original's own save and load change is
+/// `advices_kept`, an `AdvicesKeptOnLoad` filter installed), so only what the original's own save and load change is
 /// let through.
 fn normalize_reload_pair(a: &mut [avenue::city_dump::Block], b: &mut [avenue::city_dump::Block], advices_kept: bool) {
     normalize_reload(a);
@@ -703,10 +703,10 @@ fn reconcile_histories(a: &avenue::city_dump::Block, b: &mut avenue::city_dump::
 /// Makes the advices of `a` and `b` comparable, so [`check_same`] reports only real differences.
 /// A loaded city gets a new advisor system whose last simulated day is 0, so the city-established
 /// message runs every advisor's month pass, and that pass may raise advices that were not active
-/// before the save. An advice only in `b` is therefore dropped from `b`, with the fix on or off.
-/// With `kept` false (community fix B0602 off) the load also clears the advices the save
+/// before the save. An advice only in `b` is therefore dropped from `b`, with or without a filter.
+/// With `kept` false (no `AdvicesKeptOnLoad` filter) the load also clears the advices the save
 /// restored (the advisor's init empties the active map after its read filled it), so an advice of
-/// `a` may be missing from `b` and is copied into it. With `kept` true the fix keeps the saved
+/// `a` may be missing from `b` and is copied into it. With `kept` true the filter keeps the saved
 /// advices, so a missing one stays a difference. An advice in both must have the same priority.
 fn reconcile_advices(a: &avenue::city_dump::Block, b: &mut avenue::city_dump::Block, kept: bool) {
     b.order.retain(|k| !k.starts_with("advice ") || a.records.contains_key(k));

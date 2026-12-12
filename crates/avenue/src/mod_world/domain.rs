@@ -24,9 +24,9 @@ use av_view::view3_d_win::{
 use avenue_mod_api::query::MAX_ITEMS;
 use avenue_mod_api::support;
 use avenue_mod_api::{
-    BuildingTypeId, CellRect, CellXZ, CheatCommand, Command, Date, EconomyCommand, EnvCommand, LotCommand, Money,
-    NetworkCommand, ObjRef, OccupantKind, OccupantKinds, QueryReply, RegionCommand, StorageCommand, TerrainCommand,
-    Tgi, ToolCommand, ToolRef, WorldEditCommand,
+    CellRect, CellXZ, CheatCommand, Command, Date, EconomyCommand, EnvCommand, LotCommand, Money, NetworkCommand,
+    ObjRef, OccupantKind, OccupantKinds, QueryReply, RegionCommand, StorageCommand, TerrainCommand, Tgi, ToolCommand,
+    ToolRef, WorldEditCommand,
 };
 use framework::EngineString;
 use framework::cast::{FloatCast, ToFloat};
@@ -203,7 +203,7 @@ fn carry_out(owner: &str, command: &Command) -> Result<(), String> {
     match command {
         Command::Env(env) => environment(env),
         Command::Cheat(CheatCommand::Execute { line }) => cheat(line),
-        Command::Economy(economy) => spend(economy),
+        Command::Economy(economy) => spend(owner, economy),
         Command::Tool(tool) => hold(tool),
         Command::Lots(lots) => lot_command(owner, lots),
         Command::Network(NetworkCommand::Drag { kind, from, to }) => {
@@ -245,7 +245,9 @@ fn sim_date(city: &Rc<dyn CityInterface>) -> Result<Rc<dyn DateInterface>, Strin
 
 /// Founds the open, unfounded city as the game's founding dialog does: the name (marked as the player's own), the
 /// starting funds and, when `date` is a day of the calendar (day number above 0), the date; then it is established.
-/// Everything is checked before anything changes, so a refusal leaves the city as it was.
+/// The open tile's region record gets the same name and is marked founded, since the region view and a reopen read
+/// that record (a save writes it as it is). Everything is checked before anything changes, so a refusal leaves the
+/// city and its record as they were.
 fn found_city(name: &str, funds: Money, date: Date) -> Result<(), String> {
     let city = city_for_command()?;
     if city.get_established() {
@@ -253,17 +255,22 @@ fn found_city(name: &str, funds: Money, date: Date) -> Result<(), String> {
     }
     let budget = city.get_budget_simulator().ok_or("no budget")?;
     let day = if date.day_number == 0 { None } else { Some(sim_date(&city)?) };
-    city.set_city_name(&EngineString::from_str(name));
+    let name = EngineString::from_str(name);
+    city.set_city_name(&name);
     city.set_city_name_changed(true);
     budget.set_total_funds(funds.0);
     if let Some(day) = day {
         day.set_4(date.day_number);
     }
     city.set_established(true);
+    if let Some(record) = ctx().try_sc4().and_then(|app| app.get_regional_city()) {
+        record.set_city_name(&name);
+        record.set_established(true);
+    }
     Ok(())
 }
 
-/// Sets budget line `line`'s year to date to the sum of `values` (community fix B0601's command).
+/// Sets budget line `line`'s year to date to the sum of `values` (`EconomyCommand::SetYearToDate`).
 fn set_year_to_date_on(budget: &BudgetSimulator, line: u32, values: &[Money]) -> Result<(), String> {
     let values: Vec<i64> = values.iter().map(|value| value.0).collect();
     if budget.set_year_to_date(line, &values) {
@@ -280,12 +287,12 @@ fn year_to_date(line: u32, values: &[Money]) -> Result<(), String> {
     set_year_to_date_on(&budget, line, values)
 }
 
-/// Sets the open city's demand cap relief of `building_type` to `amount`: the demand simulator keeps it until the city
-/// closes and never saves it.
-fn cap_relief(building_type: BuildingTypeId, amount: f32) -> Result<(), String> {
+/// Sets a cap relief on the open city's demand simulator through `set`: the simulator keeps it until the city closes
+/// and never saves it.
+fn cap_relief(set: impl FnOnce(&DemandSimulator)) -> Result<(), String> {
     let demand = city_for_command()?.get_demand_simulator().ok_or("no demand simulator")?;
     let demand = demand.role::<DemandSimulator>().ok_or("no demand simulator")?;
-    demand.set_transient_cap_relief(building_type.0, amount);
+    set(&demand);
     Ok(())
 }
 
@@ -350,7 +357,7 @@ fn cheat(line: &str) -> Result<(), String> {
     Ok(())
 }
 
-fn spend(command: &EconomyCommand) -> Result<(), String> {
+fn spend(owner: &str, command: &EconomyCommand) -> Result<(), String> {
     match *command {
         EconomyCommand::Deposit(_)
         | EconomyCommand::Withdraw(_)
@@ -359,8 +366,19 @@ fn spend(command: &EconomyCommand) -> Result<(), String> {
         | EconomyCommand::SetOrdinance { .. }
         | EconomyCommand::SetLineItemFullExpenses { .. }
         | EconomyCommand::RemoveLineItem { .. } => super::economy_now(command),
-        EconomyCommand::SetTransientCapRelief { building_type, amount } => cap_relief(building_type, amount)?,
+        // Legacy (old guests): the I-HT cap, the only demand this command reaches.
+        EconomyCommand::SetTransientCapRelief { building_type, amount } => {
+            cap_relief(|demand| demand.set_transient_cap_relief(building_type.0, amount))?;
+        }
+        EconomyCommand::SetDemandCapRelief { demand: id, building_type, amount } => {
+            cap_relief(|demand| demand.set_demand_cap_relief(id, building_type.0, amount))?;
+        }
         EconomyCommand::SetYearToDate { line, ref values } => year_to_date(line, values)?,
+        // Queued in the open city's budget for its next monthly pass, under the posting mod's name.
+        EconomyCommand::PostLedger { ref transaction } => {
+            let budget = city_for_command()?.get_budget_simulator().ok_or("no budget")?;
+            budget.role::<BudgetSimulator>().ok_or("no budget")?.post_ledger(owner, transaction)?;
+        }
         EconomyCommand::IssueBond { amount } => {
             let budget = open_city_now()?.get_budget_simulator().ok_or("no budget")?;
             let limit = budget.get_current_bond_limit();
@@ -915,7 +933,7 @@ mod tests {
         Command::Lots(LotCommand::PlopLot { request: 1, lot: LotConfigId(0x6000_0001), cell, facing: Edge::South })
     }
 
-    /// Behaviour: B0601's command sets the budget's year to date of the income or the expense line to the sum of the
+    /// Behaviour: `SetYearToDate` sets the budget's year to date of the income or the expense line to the sum of the
     /// months it sends; another line is refused and changes nothing. Why: the budget window's year-end estimate adds
     /// the year to date, which a load leaves at 0.
     #[test]
@@ -933,9 +951,45 @@ mod tests {
         assert_eq!((town.budget.get_ytd_income(), town.budget.get_ytd_expenses()), (149, 42));
     }
 
+    /// Behaviour: a balanced ledger transaction a mod sends is queued, and the drain hands it to the open city's
+    /// budget under the mod's name for the next monthly pass; an unbalanced one is refused with the `Unbalanced`
+    /// text and leaves the budget as it was. `Query::LedgerLines` answers the budget's lines by mod then line.
+    /// Why: 6.1d: the ledger is namespaced per (mod, line) by the host, never by what the mod claims.
+    #[test]
+    fn a_ledger_transaction_reaches_the_city_budget_under_its_mod() {
+        use avenue_mod_api::ledger::{LedgerAccount, LedgerEntry, LedgerLine, LedgerTransaction, UNBALANCED};
+        clear();
+        let (town, _close) = open_town();
+        let post = |household: i64| {
+            let entries = vec![
+                LedgerEntry { account: LedgerAccount::CityFunds, amount: 1200 },
+                LedgerEntry { account: LedgerAccount::Mod { name: "households".to_owned() }, amount: household },
+            ];
+            let transaction = LedgerTransaction { line: "housing_levy".to_owned(), entries };
+            Command::Economy(EconomyCommand::PostLedger { transaction })
+        };
+        assert_eq!(request("housing", &post(-1200), true), Ok(()));
+        assert!(town.budget.ledger.borrow().pending.is_empty(), "nothing moves before the drain");
+        drain();
+        let pending = town.budget.ledger.borrow().pending.clone();
+        assert_eq!(pending, [("housing".to_owned(), "housing_levy".to_owned(), 1200)]);
+        assert_eq!(request("housing", &post(-1000), true), Err(UNBALANCED.to_owned()));
+        assert_eq!(carry_out("housing", &post(-1000)), Err(UNBALANCED.to_owned()));
+        assert_eq!(town.budget.ledger.borrow().pending, pending);
+        assert_eq!(town.budget.get_total_funds(), 20_000, "the money moves only at the monthly pass");
+
+        town.budget.ledger.borrow_mut().year_to_date.insert(("housing".to_owned(), "housing_levy".to_owned()), 1200);
+        let line = LedgerLine { owner: "housing".to_owned(), line: "housing_levy".to_owned(), year_to_date: 1200 };
+        assert_eq!(
+            super::super::query::answer(&avenue_mod_api::Query::LedgerLines, Date::default()),
+            QueryReply::LedgerLines(vec![line])
+        );
+        clear();
+    }
+
     /// Behaviour: a mod's cap relief raises the I-HT cap's supply by exactly its amount, an amount of 0 takes it
-    /// back, and the relief ends with the city (it is never saved). Why: community fix B0427 relieves the cap per
-    /// Space Port from the mod, and a relief that outlived the city would raise the next city's cap for good.
+    /// back, and the relief ends with the city (it is never saved). Why: a mod relieves the cap for the buildings it
+    /// counts, and a relief that outlived the city would raise the next city's cap for good.
     #[test]
     fn cap_relief_moves_the_iht_cap_supply_until_the_city_closes() {
         let (town, _close) = open_town();
@@ -948,16 +1002,54 @@ mod tests {
             carry_out("mod", &Command::Economy(command))
         };
         assert_eq!(relief(150_000.0), Ok(()));
-        assert_eq!(town.demand.transient_cap_relief(), [(0x0384_0000, 150_000.0)]);
+        assert_eq!(town.demand.demand_cap_relief(), [(DEMAND_IHT_CAP, 0x0384_0000, 150_000.0)]);
         assert_eq!(cap.query_supply_value(), 151_000.0);
         assert_eq!(relief(0.0), Ok(()));
-        assert!(town.demand.transient_cap_relief().is_empty());
+        assert!(town.demand.demand_cap_relief().is_empty());
         assert_eq!(cap.query_supply_value(), 1000.0);
 
         assert_eq!(relief(500.0), Ok(()));
         town.demand.set_initialized(1);
         assert!(DemandSimulatorInterface::shutdown(&*town.demand));
-        assert!(town.demand.transient_cap_relief().is_empty(), "closing the city ends the relief");
+        assert!(town.demand.demand_cap_relief().is_empty(), "closing the city ends the relief");
+    }
+
+    /// Behaviour: a demand-addressed cap relief moves the supply of exactly the demand it names: 300 on a second cap
+    /// leaves the I-HT cap at 1000, 50 on the I-HT cap leaves the second cap at 2300, an old guest's relief still
+    /// lands on the I-HT cap only, an amount of 0 takes one relief back, and a relief of a demand the city lacks
+    /// moves nothing. Why: a guest names the demand it relieves (SCHEMA R1); the host picks no demand for it.
+    #[test]
+    fn demand_cap_relief_moves_only_the_named_demand() {
+        const OTHER_CAP: u32 = 0x4c10;
+        let (town, _close) = open_town();
+        let caps = [(DEMAND_IHT_CAP, 1000.0), (OTHER_CAP, 2000.0)].map(|(id, supply)| {
+            let cap = Demand::gzcom_create();
+            cap.id.set(id);
+            cap.supply_value.set(supply);
+            town.demand.demands.borrow_mut().insert(id, cap.clone() as Rc<dyn DemandInterface>);
+            cap
+        });
+        let supplies = || caps.each_ref().map(|cap| cap.query_supply_value());
+        let relief = |demand, building_type, amount| {
+            let command =
+                EconomyCommand::SetDemandCapRelief { demand, building_type: BuildingTypeId(building_type), amount };
+            carry_out("mod", &Command::Economy(command))
+        };
+        assert_eq!(relief(OTHER_CAP, 0x10, 300.0), Ok(()));
+        assert_eq!(supplies(), [1000.0, 2300.0], "only the named demand moves");
+        assert_eq!(relief(DEMAND_IHT_CAP, 0x10, 50.0), Ok(()));
+        assert_eq!(supplies(), [1050.0, 2300.0]);
+        let legacy = EconomyCommand::SetTransientCapRelief { building_type: BuildingTypeId(0x20), amount: 25.0 };
+        assert_eq!(carry_out("mod", &Command::Economy(legacy)), Ok(()));
+        assert_eq!(supplies(), [1075.0, 2300.0], "the old command keeps the I-HT cap");
+        assert_eq!(relief(0x9999, 0x10, 40.0), Ok(()));
+        assert_eq!(supplies(), [1075.0, 2300.0], "a demand the city lacks moves nothing");
+        assert_eq!(relief(OTHER_CAP, 0x10, 0.0), Ok(()));
+        assert_eq!(supplies(), [1075.0, 2000.0]);
+        assert_eq!(
+            town.demand.demand_cap_relief(),
+            [(DEMAND_IHT_CAP, 0x10, 50.0), (DEMAND_IHT_CAP, 0x20, 25.0), (0x9999, 0x10, 40.0)]
+        );
     }
 
     /// Behaviour: founding names the open tile, sets its funds and its date, and establishes it; a city that is
@@ -976,6 +1068,61 @@ mod tests {
         assert!(again.contains("already founded"), "{again}");
         assert_eq!((town.name.borrow().as_str(), town.budget.get_total_funds()), ("Mega", 75_000));
         assert_eq!(town.clock.date.day_number(), FIRST_DAY + 400);
+    }
+
+    /// The region's record of the open tile: the name and the founded flag the region view lists and a save writes.
+    #[derive(Default)]
+    struct TileRecord {
+        name: RefCell<String>,
+        established: Cell<bool>,
+    }
+
+    impl framework::Object for TileRecord {}
+
+    impl av_iface::FakeRegionalCityInterface for TileRecord {
+        fn get_city_name(&self, out: &mut EngineString) {
+            *out = EngineString::from_str(&self.name.borrow());
+        }
+        fn set_city_name(&self, name: &EngineString) {
+            *self.name.borrow_mut() = name.as_str().to_owned();
+        }
+        fn get_established(&self) -> bool {
+            self.established.get()
+        }
+        fn set_established(&self, established: bool) {
+            self.established.set(established);
+        }
+    }
+
+    /// A game whose region has `record` as the open tile's record.
+    struct Game {
+        record: Rc<TileRecord>,
+    }
+
+    impl framework::Object for Game {}
+
+    impl av_iface::FakeApplicationInterface for Game {
+        fn get_regional_city(&self) -> Option<Rc<dyn av_iface::RegionalCityInterface>> {
+            Some(self.record.clone())
+        }
+    }
+
+    /// Behaviour: founding also names the open tile's region record and marks it founded; a refused second founding
+    /// leaves the record as it was. Why: the region view and the reopen read the record a save writes, so a city a
+    /// mod founded would otherwise come back as an empty tile named after the launch.
+    #[test]
+    fn found_city_names_and_establishes_the_region_record() {
+        let (town, _close) = open_town();
+        let record = Rc::new(TileRecord::default());
+        *record.name.borrow_mut() = "New City (3)".to_owned();
+        ctx().set_app(Some(Rc::new(Game { record: record.clone() }) as Rc<dyn av_iface::ApplicationInterface>));
+        let founded = carry_out("mod", &found("Isle", 50_000, 0));
+        let again = carry_out("mod", &found("Other", 1, 0));
+        ctx().set_app(None);
+        assert_eq!(founded, Ok(()));
+        assert!(again.is_err(), "founded already");
+        assert!(town.established.get());
+        assert_eq!((record.name.borrow().as_str(), record.established.get()), ("Isle", true));
     }
 
     /// Behaviour: a date of day 0 leaves the city's date as it is. Why: a plan with no date of its own sends the
@@ -998,6 +1145,11 @@ mod tests {
             found("Mega", 1, FIRST_DAY),
             Command::Economy(EconomyCommand::SetYearToDate { line: HISTORY_MONTHLY_INCOME, values: vec![Money(1)] }),
             Command::Economy(EconomyCommand::SetTransientCapRelief { building_type: BuildingTypeId(1), amount: 1.0 }),
+            Command::Economy(EconomyCommand::SetDemandCapRelief {
+                demand: 0x4c10,
+                building_type: BuildingTypeId(1),
+                amount: 1.0,
+            }),
         ];
         for command in &commands {
             assert_eq!(request("mod", command, false), Err(support::NEEDS_CITY.to_owned()), "{command:?}");

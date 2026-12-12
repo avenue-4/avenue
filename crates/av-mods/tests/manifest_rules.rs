@@ -339,3 +339,66 @@ fn a_render_hint_without_the_capability_is_dropped() {
     assert!(world.hints.borrow().is_empty());
     assert!(mods.log_lines("greedy").iter().any(|line| line.contains("\"render-hints\"")));
 }
+
+/// A manifest at API 1.3 with `extra` (the `[[interfaces]]` rows and the dependencies they ride on).
+fn with_interfaces(extra: &str) -> Result<av_mods::Manifest, av_mods::ManifestError> {
+    let text = format!(
+        "id = \"user\"\nname = \"user\"\nversion = \"1.0.0\"\napi = \"1.3\"\nkind = \"native\"\n{extra}\n[native]\nbuild = \"test\"\n"
+    );
+    av_mods::Manifest::parse(&text)
+}
+
+/// The field a manifest error of the `InvalidRequirement` kind names.
+fn failing_field(parsed: Result<av_mods::Manifest, av_mods::ManifestError>) -> String {
+    match parsed {
+        Err(av_mods::ManifestError::InvalidRequirement { field, .. }) => field,
+        other => panic!("expected an invalid field, got {other:?}"),
+    }
+}
+
+/// Behaviour: a `uses` row of `[[interfaces]]` with no `[dependencies]` entry to provide it is a manifest error, and
+/// so is one whose `optional` no dependency shares; with a dependency of the same flag it parses, the rows kept in
+/// order with their name, major and role.
+/// Why: 6.3a: an interface is only ever used through a dependency (it orders the provider first and names who
+/// provides it), so a `uses` row with none could never resolve.
+#[test]
+fn uses_without_a_dependency_is_a_manifest_error() {
+    assert_eq!(failing_field(with_interfaces("[[interfaces]]\nuses = \"transit.fares@1\"")), "interfaces.uses");
+    let optional_only =
+        "[dependencies.lib]\nversion = \"1\"\noptional = true\n[[interfaces]]\nuses = \"transit.fares@1\"";
+    assert_eq!(failing_field(with_interfaces(optional_only)), "interfaces.uses", "a required use needs a required one");
+
+    let text = "[dependencies]\nlib = \"1\"\n[[interfaces]]\nprovides = \"transit.stops@3\"\n[[interfaces]]\nuses = \"transit.fares@1\"";
+    let manifest = with_interfaces(text).expect("a use backed by a dependency parses");
+    let rows: Vec<(String, u16, av_mods::InterfaceRole)> =
+        manifest.interfaces.iter().map(|row| (row.name.clone(), row.major, row.role)).collect();
+    assert_eq!(
+        rows,
+        [
+            ("transit.stops".to_owned(), 3, av_mods::InterfaceRole::Provides),
+            ("transit.fares".to_owned(), 1, av_mods::InterfaceRole::Uses { optional: false }),
+        ]
+    );
+}
+
+/// Behaviour: the other `[[interfaces]]` rules: a row names exactly one of `provides` or `uses`, `optional` only on a
+/// `uses` row, `<name>@<major>` with a `u16` major, no interface listed twice, and only from API 1.3.
+/// Why: 6.3a: a typo or a contradiction is refused when the manifest is read, not found at run time.
+#[test]
+fn interface_rows_are_checked_when_the_manifest_is_read() {
+    let dep = "[dependencies]\nlib = \"1\"\n";
+    for (extra, field) in [
+        ("[[interfaces]]\nprovides = \"a@1\"\nuses = \"b@1\"", "interfaces"),
+        ("[[interfaces]]\noptional = true", "interfaces"),
+        ("[[interfaces]]\nprovides = \"a@1\"\noptional = false", "interfaces.optional"),
+        ("[[interfaces]]\nprovides = \"Transit@1\"", "interfaces.provides"),
+        ("[[interfaces]]\nprovides = \"a@70000\"", "interfaces.provides"),
+        ("[[interfaces]]\nprovides = \"a\"", "interfaces.provides"),
+        ("[[interfaces]]\nprovides = \"a@1\"\n[[interfaces]]\nuses = \"a@1\"", "interfaces.uses"),
+    ] {
+        assert_eq!(failing_field(with_interfaces(&format!("{dep}{extra}"))), field, "{extra}");
+    }
+    let old = "id = \"user\"\nname = \"user\"\nversion = \"1.0.0\"\napi = \"1.2\"\nkind = \"native\"\n\
+               [[interfaces]]\nprovides = \"a@1\"\n[native]\nbuild = \"test\"\n";
+    assert!(matches!(av_mods::Manifest::parse(old), Err(av_mods::ManifestError::KeyNeedsApi { .. })));
+}

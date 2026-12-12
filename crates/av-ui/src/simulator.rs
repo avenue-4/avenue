@@ -1902,7 +1902,7 @@ mod tests_mod_hooks;
 #[cfg(test)]
 mod tests_agent_order;
 
-/// B0423: the `SimDate` cheat with and without the community fix.
+/// The `SimDate` cheat, handled by the game or by a mod that registered the cheat code.
 #[cfg(test)]
 mod tests_simdate_cheat;
 

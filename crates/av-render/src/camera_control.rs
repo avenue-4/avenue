@@ -1270,7 +1270,7 @@ impl CameraControlImpl {
     }
 
     /// This exists only in Avenue: the world extent the classic and orthographic clip planes reach, `extent` while
-    /// the region horizon is drawn ([`crate::horizon_rules::active`]: the legacy horizon or a rule asks for it); `None` (the original's planes) in deterministic runs and inside thumbnail and
+    /// the region horizon is drawn ([`crate::horizon_rules::active`]: a rule asks for it); `None` (the original's planes) in deterministic runs and inside thumbnail and
     /// readback scopes, which must look as the original's.
     fn reached_extent(extent: Option<[f32; 4]>) -> Option<[f32; 4]> {
         extent.filter(|_| crate::horizon_rules::active())

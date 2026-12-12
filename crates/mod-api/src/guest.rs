@@ -36,7 +36,7 @@ use crate::events::{
     WeatherEvent, WeekEvent,
 };
 use crate::events::{ChangeKind, ObjectChangeEvent, ObjectKind, object_events};
-use crate::events::{RouteCommittedEvent, RouteCostTransformEvent};
+use crate::events::{GridPagesChangedEvent, InterfaceMessagesEvent, RouteCommittedEvent, RouteCostTransformEvent};
 use crate::hooks::{Hook, Hooks};
 use crate::host::{DrawHost, JobHost, SimHost, SimView};
 use crate::parts::{BuildingPart, LotPart, NetworkPart, VehiclePart};
@@ -60,6 +60,8 @@ thread_local! {
     static INSTANCE: RefCell<Option<Box<dyn Hooks>>> = const { RefCell::new(None) };
     /// The Parts the instance attached, by table index: what the SDK's object handlers route to.
     static PARTS: RefCell<Vec<GuestPart>> = const { RefCell::new(Vec::new()) };
+    /// The `system@major` targets the module registered a replacing system for, in registration order.
+    static REPLACED: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
 }
 
 /// The top bit of the handler id the SDK declares for an attached Part: the rest is the Part's index in `PARTS`.
@@ -159,6 +161,9 @@ const DECLARE_DECIDE: u32 = 5;
 const DECLARE_PROVIDER: u32 = 6;
 /// API 1.3: an object handler ([`Registrar::object_handler`]); the payload is its [`ObjectHandlerSpec`].
 const DECLARE_OBJECT_HANDLER: u32 = 7;
+/// API 1.3: a versioned interface the mod takes messages on ([`Registrar::interface_handler`]); the payload is the
+/// interface's name and major, `(String, u16)`.
+const DECLARE_INTERFACE_HANDLER: u32 = 8;
 
 /// The length of `bytes` as the host takes it.
 fn length_of(bytes: &[u8]) -> u32 {
@@ -168,6 +173,16 @@ fn length_of(bytes: &[u8]) -> u32 {
 fn host_declare_bytes(what: u32, bytes: &[u8]) {
     // SAFETY: the host reads `length` bytes at `pointer`, which `bytes` owns for the whole call.
     unsafe { host_declare(what, bytes.as_ptr(), length_of(bytes)) }
+}
+
+/// Registers the system `name` as replacing `target` (`system@major`, declaration kind 3), unless the module already
+/// registered a system replacing `target`: that registration wins. Called during registration, before the provider
+/// of `target` is declared.
+pub fn declare_replacement(name: &'static str, target: &'static str) {
+    if REPLACED.with_borrow(|replaced| replaced.iter().any(|seen| seen == target)) {
+        return;
+    }
+    GuestRegistrar::default().system(SystemSpec { name, replaces: Some(target) });
 }
 
 /// Declares the provider the module implements (declaration kind 6), during registration.
@@ -238,6 +253,9 @@ impl Registrar for GuestRegistrar {
         s.name.to_owned().encode(&mut out);
         // An empty name means "replaces nothing" on the host side.
         s.replaces.unwrap_or_default().to_owned().encode(&mut out);
+        if let Some(target) = s.replaces {
+            REPLACED.with_borrow_mut(|replaced| replaced.push(target.to_owned()));
+        }
         host_declare_bytes(DECLARE_SYSTEM, &out);
     }
 
@@ -252,6 +270,10 @@ impl Registrar for GuestRegistrar {
 
     fn object_handler(&mut self, spec: ObjectHandlerSpec) {
         host_declare_bytes(DECLARE_OBJECT_HANDLER, &to_bytes(&spec));
+    }
+
+    fn interface_handler(&mut self, interface: &str, major: u16) {
+        host_declare_bytes(DECLARE_INTERFACE_HANDLER, &to_bytes(&(interface.to_owned(), major)));
     }
 
     // A Part stays in the guest; the host gets an object handler for its kind and type, and its records come back
@@ -541,6 +563,7 @@ pub fn free(pointer: u32, length: u32) {
 pub fn register(make: fn() -> Box<dyn Hooks>) {
     let hooks = make();
     PARTS.with(|parts| parts.borrow_mut().clear());
+    REPLACED.with_borrow_mut(Vec::clear);
     hooks.register(&mut GuestRegistrar::default());
     INSTANCE.with(|i| *i.borrow_mut() = Some(hooks));
 }
@@ -797,6 +820,8 @@ pub(super) fn dispatch(hook: u32, input: &[u8], out: &mut Vec<u8>) -> bool {
             gather::<RouteCostTransformEvent, _>(input, out, |h, view, e| h.route_cost_transform(view, e))
         }
         Hook::RouteCommitted => notice::<RouteCommittedEvent>(input, |h, host, e| h.route_committed(host, e)),
+        Hook::InterfaceMessages => notice::<InterfaceMessagesEvent>(input, |h, host, e| h.interface_messages(host, e)),
+        Hook::GridPagesChanged => notice::<GridPagesChangedEvent>(input, |h, host, e| h.grid_pages_changed(host, e)),
         // `NetworkTilePair` is native only: the host never calls a guest with it.
         Hook::NetworkTilePair => false,
     }

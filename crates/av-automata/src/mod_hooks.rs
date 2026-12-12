@@ -336,7 +336,7 @@ pub fn take_mod_cars() -> Vec<CarInstance> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     #[test]
@@ -451,7 +451,7 @@ mod tests {
         assert!(!crosses_border(&inner, 64, 64));
     }
 
-    mod vehicle_objects {
+    pub(crate) mod vehicle_objects {
         use std::sync::Mutex;
 
         use av_mods::site::Session;
@@ -472,7 +472,7 @@ mod tests {
         /// What the mods were handed, in order.
         static JOURNAL: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
-        fn journal() -> std::sync::MutexGuard<'static, Vec<String>> {
+        pub(crate) fn journal() -> std::sync::MutexGuard<'static, Vec<String>> {
             JOURNAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
         }
 
@@ -501,7 +501,7 @@ mod tests {
 
         /// Every vehicle change; journals `<change> <saved>.<generation> #<live> type <type> at <x>,<z>`.
         #[derive(Default)]
-        struct Buses;
+        pub(crate) struct Buses;
 
         impl Hooks for Buses {
             fn register(&self, r: &mut dyn Registrar) {
@@ -526,7 +526,7 @@ mod tests {
 
         /// Lots only: a mod that does not listen to vehicles.
         #[derive(Default)]
-        struct Lots;
+        pub(crate) struct Lots;
 
         impl Hooks for Lots {
             fn register(&self, r: &mut dyn Registrar) {
@@ -536,7 +536,7 @@ mod tests {
         }
 
         /// Runs `body` with the native mod `H` installed (capabilities sim-read and traffic).
-        fn with_mod<H: Hooks + Default + 'static>(id: &str, body: impl FnOnce()) {
+        pub(crate) fn with_mod<H: Hooks + Default + 'static>(id: &str, body: impl FnOnce()) {
             let _turn = TURN.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
             let dir = std::env::temp_dir().join(format!("av-automata-vehicle-objects-{}-{id}", std::process::id()));
             let paths = ModPaths { mods_dir: dir.join("Mods"), settings_dir: dir.join("Settings") };

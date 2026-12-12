@@ -145,7 +145,8 @@ fn opposite_edge_is_an_involution() {
     }
 }
 
-/// Behaviour: the old B0409 mask `0x1be` checks road types 1, 2, 4 and rail types 3, 5, 7, 8 only, and groups
+/// Behaviour: the old-contract mask `0x1be` (`PriorPolicy::from_legacy_mask`, legacy guests only) checks road
+/// types 1, 2, 4 and rail types 3, 5, 7, 8 only, and groups
 /// only the rail types. Why: walking (0) and subway (6) have no previous-connection words of their own.
 #[test]
 fn prior_check_set_has_the_expected_travel_types() {

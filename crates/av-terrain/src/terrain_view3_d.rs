@@ -1636,7 +1636,7 @@ pub fn set_triangle_indices_for_cell(s: &mut ViewStatics, terrain: &dyn TerrainV
     t[3..].copy_from_slice(&second);
 }
 
-/// B0425 (port-only): `set_triangle_indices_for_cell` for every cell with a corner in the vertex
+/// Port-only, for a registered chunk-diagonal provider: `set_triangle_indices_for_cell` for every cell with a corner in the vertex
 /// rectangle `r` (inclusive), clamped to the cells; nothing before sAllTriangleIndices exists.
 pub fn resplit_cells_around(s: &mut ViewStatics, terrain: &dyn TerrainViewTerrain, r: &GridRect<i32>) {
     let (cx, cz) = (s.geom.size.cell_count_x.cast_signed(), s.geom.size.cell_count_z.cast_signed());
@@ -1919,8 +1919,8 @@ impl TerrainView3D {
             }
         });
         drop(pts);
-        // B0425 (port-only): the adaptive split depends on the altitudes, so the cells touching
-        // the changed vertices are re-split. The original's split depends on the flags alone and
+        // Port-only: a registered chunk-diagonal provider may answer from the altitudes, so the cells
+        // touching the changed vertices are re-split. The original's split depends on the flags alone and
         // it re-splits only when they change.
         if crate::cell_diagonal::split_follows_altitudes() {
             crate::cell_diagonal::invalidate_chunk_diagonals();

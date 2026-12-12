@@ -17,8 +17,8 @@ use framework::extension::decide::Site;
 
 use super::prior_groups::PriorPolicy;
 use super::tests_prior_groups::{
-    B0409_MASK, City, MONORAIL, SIDE, alternate_table, city_in, legacy_table, monorail_route, monorail_search, rules,
-    words,
+    City, MONORAIL, RAIL_PRIOR_MASK, SIDE, alternate_table, city_in, legacy_table, monorail_route, monorail_search,
+    rules, words,
 };
 use super::*;
 use crate::extension::test_support;
@@ -267,7 +267,7 @@ fn asked_at_mouths(sources: &[i64]) -> BTreeSet<(i64, i64, i64)> {
     mouths.iter().flat_map(|&(x, z)| sources.iter().map(move |&t| (x, z, t))).collect()
 }
 
-/// A mod keeping the words at tunnel cells (community fix B0593).
+/// A mod keeping the words at tunnel cells.
 fn keep_tunnel_words(_site: Site, args: [i64; 4], _current: i64) -> i64 {
     ask(args);
     0
@@ -358,11 +358,11 @@ fn route_over_row(row: u16) -> Vec<(u16, u16)> {
 #[test]
 fn a_group_table_changed_mid_session_rebuilds_the_tunnel_under_the_new_policy() {
     let _keep = test_support::decider(keep_tunnel_words, Site::PriorRebuildCell.bit());
-    let _legacy = test_support::rules(rules(B0409_MASK, Some(legacy_table())));
+    let _legacy = test_support::rules(rules(RAIL_PRIOR_MASK, Some(legacy_table())));
     take_asked();
     let c = tunnel_city();
     let sim = &*c.sim;
-    assert_eq!(sim.prior_policy(), PriorPolicy::from_legacy_mask(B0409_MASK));
+    assert_eq!(sim.prior_policy(), PriorPolicy::from_legacy_mask(RAIL_PRIOR_MASK));
     assert_eq!(take_asked(), asked_at_mouths(&[3, 7, 8]), "each rebuild source is asked at both mouths");
     assert_eq!(words(sim, MOUTH_B.0, MOUTH_B.1, 2), OPEN, "monorail's words are kept through the tunnel");
     assert_eq!(words(sim, 5, 2, 2), WEST_TO_EAST_CLEARED, "the viaduct start on row 2");
@@ -382,9 +382,9 @@ fn a_group_table_changed_mid_session_rebuilds_the_tunnel_under_the_new_policy() 
     let old_batch = finish_gather(sim, &mut old_cursor, &mut old_pending);
 
     let (epoch, rev) = (sim.world_epoch(), sim.prior_policy_rev());
-    let _alternate = test_support::rules(rules(B0409_MASK, Some(alternate_table())));
+    let _alternate = test_support::rules(rules(RAIL_PRIOR_MASK, Some(alternate_table())));
     assert!(sim.refresh_prior_policy());
-    let alternate = PriorPolicy::from_table(B0409_MASK, &alternate_table()).expect("valid");
+    let alternate = PriorPolicy::from_table(RAIL_PRIOR_MASK, &alternate_table()).expect("valid");
     assert_eq!(sim.prior_policy(), alternate);
     assert_ne!(sim.prior_policy_rev(), rev);
     assert_ne!(sim.world_epoch(), epoch);

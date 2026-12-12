@@ -175,11 +175,12 @@ fn open_and_publish(port: &mut ModsRoutePort, epoch: u32) -> Result<(), Provider
 
 /// Down the corridor (a path) and back up against its one-way direction (unreachable).
 fn ask(port: &mut ModsRoutePort) -> Result<Vec<RouteResult>, ProviderFault> {
+    // Each end is a row of three cells along x: the corridor cell is its only cell that is no corner.
     let request = |id, from: i16, to: i16| RouteRequest {
         id,
         leg: 0,
-        start: RouteRect { x1: 0, z1: from, x2: 0, z2: from },
-        goal: RouteRect { x1: 0, z1: to, x2: 0, z2: to },
+        start: RouteRect { x1: -1, z1: from, x2: 1, z2: from },
+        goal: RouteRect { x1: -1, z1: to, x2: 1, z2: to },
         start_types: 1,
         allowed_types: 1,
         max_edges: 64,

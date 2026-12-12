@@ -1,0 +1,14 @@
+[package]
+name = "student-discount"
+version = "0.0.1"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+avenue-mod-api = { path = "../../../../mod-api" }
+
+# Standalone: not a member of the game workspace; the test builds it on its own.
+[workspace]

@@ -1,5 +1,4 @@
-//! The region's calls and the replicas of its long jobs: the mega city conversion, the backup restore and the
-//! save-compatibility backup. The game runs each job on a thread of its own; the preview counts it down in
+//! The region's calls and the replicas of its long jobs: the backup restore and the save-compatibility backup. The game runs each job on a thread of its own; the preview counts it down in
 //! [`PreviewCityState::advance`].
 
 use avenue_ui::UiStateSnapshot;
@@ -12,7 +11,7 @@ use crate::mods::ModCatalog;
 /// A click this close to a city's spot, in logical pixels, picks the city.
 pub const PICK_RADIUS: f32 = 60.0;
 
-/// The calls that change the region: they wait while a conversion or a restore runs. Game ref: `region.rs`
+/// The calls that change the region: they wait while a restore runs. Game ref: `region.rs`
 /// `changes_the_region`.
 fn changes_the_region(action: RegionAction) -> bool {
     matches!(
@@ -24,7 +23,6 @@ fn changes_the_region(action: RegionAction) -> bool {
             | RegionAction::Play
             | RegionAction::Found
             | RegionAction::Save
-            | RegionAction::MegaCityConfirm
             | RegionAction::RestoreBackupConfirm
     )
 }
@@ -32,23 +30,16 @@ fn changes_the_region(action: RegionAction) -> bool {
 /// The calls that destroy what the player has: refused while the compatibility backup is being copied. Game ref:
 /// `region.rs` `is_destructive`.
 fn is_destructive(action: RegionAction) -> bool {
-    matches!(
-        action,
-        RegionAction::Delete
-            | RegionAction::Abandon
-            | RegionAction::MegaCityConfirm
-            | RegionAction::RestoreBackupConfirm
-    )
+    matches!(action, RegionAction::Delete | RegionAction::Abandon | RegionAction::RestoreBackupConfirm)
 }
 
-/// `region.act(action, id)`. Game ref: `region.rs` `act`: calls that change the region wait while a conversion or
-/// a restore runs; renaming is not something the game's region view can do.
+/// `region.act(action, id)`. Game ref: `region.rs` `act`: calls that change the region wait while a restore runs; renaming is not something the game's region view can do.
 pub(super) fn act(state: &mut PreviewCityState, action: RegionAction, id: &str) -> Applied {
     if is_destructive(action) && state.world.compat.running() {
         return Applied::done(format!("region.act({action:?}) refused while the region is being backed up"));
     }
-    if changes_the_region(action) && (state.world.mega.running() || state.world.restore.running()) {
-        return Applied::done(format!("region.act({action:?}) waits: the region is being converted or restored"));
+    if changes_the_region(action) && state.world.restore.running() {
+        return Applied::done(format!("region.act({action:?}) waits: the region is being restored"));
     }
     let applied = match action {
         RegionAction::Pick => pick(state, id),
@@ -81,18 +72,6 @@ pub(super) fn act(state: &mut PreviewCityState, action: RegionAction, id: &str) 
         RegionAction::Rename | RegionAction::RenameCity => {
             Applied::unwired("the game's region view cannot rename: not run")
         }
-        RegionAction::MegaCity => mega_ask(state),
-        RegionAction::MegaCityCancel => {
-            let mega = &mut state.world.mega;
-            if mega.running() {
-                Applied::done("a conversion under way is not cancelled")
-            } else {
-                mega.open = false;
-                mega.error.clear();
-                Applied::done("conversion dialog closed")
-            }
-        }
-        RegionAction::MegaCityConfirm => mega_confirm(state),
         RegionAction::RestoreBackup => {
             let restore = &mut state.world.restore;
             if !restore.running() {
@@ -406,37 +385,9 @@ fn delete_region(state: &mut PreviewCityState) -> Applied {
     Applied::done(format!("region {} deleted", gone.name))
 }
 
-/// Opens the conversion dialog, while the mod runs and the region is not one mega city already. Game ref:
-/// `region.rs` `Mega::ask`.
-fn mega_ask(state: &mut PreviewCityState) -> Applied {
-    let mega = &mut state.world.mega;
-    if !state.world.large_city_running {
-        return Applied::done("the Giant City mod is not running: nothing changed");
-    }
-    if state.snapshot.region.is_large_city {
-        return Applied::done("the region is one mega city already");
-    }
-    if !mega.running() {
-        mega.open = true;
-        mega.error.clear();
-    }
-    Applied::done("conversion dialog")
-}
-
-/// Starts the backup and the conversion; never while a restore runs. Game ref: `region.rs` `Mega::confirm`.
-fn mega_confirm(state: &mut PreviewCityState) -> Applied {
-    let mega = &mut state.world.mega;
-    if !(mega.open && !mega.running() && state.world.large_city_running) || state.world.restore.running() {
-        return Applied::done("no conversion to start: nothing changed");
-    }
-    mega.left = Some(JOB_SECONDS);
-    mega.error.clear();
-    Applied::done("converting")
-}
-
-/// Starts restoring the backup `id`; never while a conversion runs. Game ref: `region.rs` `Restore::confirm`.
+/// Starts restoring the backup `id`, once. Game ref: `region.rs` `Restore::confirm`.
 fn restore_confirm(state: &mut PreviewCityState, id: &str) -> Applied {
-    if state.world.restore.running() || state.world.mega.running() {
+    if state.world.restore.running() {
         return Applied::done("busy: nothing changed");
     }
     let restore = &mut state.world.restore;
@@ -469,13 +420,9 @@ fn add_backup(state: &mut PreviewCityState) {
     state.snapshot.region.backups.insert(0, entry);
 }
 
-/// Puts the dialogs' state into the snapshot. Game ref: `region.rs` `Mega::fill`, `Restore::fill`.
+/// Puts the dialogs' state into the snapshot. Game ref: `region.rs` `Restore::fill`.
 pub(super) fn fill(state: &mut PreviewCityState) {
     let (world, region) = (&state.world, &mut state.snapshot.region);
-    region.large_city_available = world.large_city_running;
-    region.large_confirm_open = world.mega.open && (region.large_city_available || world.mega.running());
-    region.giant_working = world.mega.running();
-    region.giant_error.clone_from(&world.mega.error);
     region.has_backups = !region.backups.is_empty();
     region.restore_open =
         world.restore.open && (region.has_backups || world.restore.running() || !world.restore.error.is_empty());
@@ -498,16 +445,6 @@ fn count_down(job: &mut super::Job, dt: f32) -> bool {
 /// when the snapshot changed.
 pub(super) fn advance_jobs(state: &mut PreviewCityState, dt: f32) -> bool {
     let mut changed = false;
-    if count_down(&mut state.world.mega, dt) {
-        if std::mem::take(&mut state.world.fail_next) {
-            "the region could not be backed up: preview failure".clone_into(&mut state.world.mega.error);
-        } else {
-            add_backup(state);
-            state.snapshot.region.is_large_city = true;
-            state.world.mega.open = false;
-        }
-        changed = true;
-    }
     if count_down(&mut state.world.restore, dt) {
         let target = std::mem::take(&mut state.world.restore.target);
         let made = state.snapshot.region.backups.iter().find(|b| b.id == target).map(|b| b.made.clone());
@@ -695,52 +632,11 @@ mod tests {
         assert_eq!(state.snapshot.region.population, before - northgate.population);
     }
 
-    /// The conversion is offered only while the Giant City mod runs; it asks, runs for a while (no answer while it
-    /// does), then the region is one mega city with one more backup. A failure is shown in the dialog.
-    #[test]
-    fn mega_city_flow() {
-        let (mut state, mut mods) = region();
-        act_on(&mut state, &mut mods, RegionAction::MegaCity, "");
-        assert!(!state.snapshot.region.large_confirm_open, "the mod is not running");
-        state.set_large_city(true);
-        assert!(state.snapshot.region.large_city_available);
-        act_on(&mut state, &mut mods, RegionAction::MegaCity, "");
-        assert!(state.snapshot.region.large_confirm_open);
-        act_on(&mut state, &mut mods, RegionAction::MegaCityCancel, "");
-        assert!(!state.snapshot.region.large_confirm_open);
-        let backups = state.snapshot.region.backups.len();
-        act_on(&mut state, &mut mods, RegionAction::MegaCity, "");
-        act_on(&mut state, &mut mods, RegionAction::MegaCityConfirm, "");
-        assert!(state.snapshot.region.giant_working && state.snapshot.region.large_confirm_open);
-        act_on(&mut state, &mut mods, RegionAction::MegaCityCancel, "");
-        assert!(state.snapshot.region.giant_working, "a conversion under way is not cancelled");
-        assert!(state.advance(JOB_SECONDS * 0.5) || state.snapshot.region.giant_working);
-        assert!(state.snapshot.region.giant_working);
-        assert!(state.advance(JOB_SECONDS));
-        let shown = &state.snapshot.region;
-        assert!(shown.is_large_city && !shown.giant_working && !shown.large_confirm_open);
-        assert_eq!(shown.backups.len(), backups + 1);
-        act_on(&mut state, &mut mods, RegionAction::MegaCity, "");
-        assert!(!state.snapshot.region.large_confirm_open, "a mega city is not converted again");
-
-        let (mut state, mut mods) = region();
-        state.set_large_city(true);
-        state.world.fail_next = true;
-        act_on(&mut state, &mut mods, RegionAction::MegaCity, "");
-        act_on(&mut state, &mut mods, RegionAction::MegaCityConfirm, "");
-        state.advance(JOB_SECONDS + 0.1);
-        let shown = &state.snapshot.region;
-        assert!(!shown.is_large_city && shown.large_confirm_open && !shown.giant_working);
-        assert!(shown.giant_error.starts_with("the region could not be backed up"));
-        assert!(!state.world.fail_next, "only the next job fails");
-    }
-
     /// A restore takes a backup's id, runs for a while and keeps the region as it was as a new backup; while it runs
-    /// the conversion and every call that changes the region wait. An unknown backup fails in the dialog.
+    /// every call that changes the region waits, another restore too. An unknown backup fails in the dialog.
     #[test]
     fn restore_flow_and_exclusion() {
         let (mut state, mut mods) = region();
-        state.set_large_city(true);
         act_on(&mut state, &mut mods, RegionAction::RestoreBackup, "");
         assert!(state.snapshot.region.restore_open);
         act_on(&mut state, &mut mods, RegionAction::RestoreBackupCancel, "");
@@ -751,10 +647,8 @@ mod tests {
         let waits = act_on(&mut state, &mut mods, RegionAction::Delete, "");
         assert!(waits.wired && waits.effect.contains("waits"));
         assert_eq!(state.snapshot.region.regions.len(), 4, "nothing deleted");
-        act_on(&mut state, &mut mods, RegionAction::MegaCity, "");
-        act_on(&mut state, &mut mods, RegionAction::MegaCityConfirm, "");
-        assert!(!state.snapshot.region.giant_working, "never while a restore runs");
-        act_on(&mut state, &mut mods, RegionAction::MegaCityCancel, "");
+        let again = act_on(&mut state, &mut mods, RegionAction::RestoreBackupConfirm, "b2");
+        assert!(again.effect.contains("waits"), "one restore at a time: {}", again.effect);
         state.advance(JOB_SECONDS + 0.1);
         let shown = &state.snapshot.region;
         assert!(!shown.restore_open && !shown.restore_working && shown.restore_error.is_empty());

@@ -63,6 +63,17 @@ fn budget_history() -> QueryReply {
     QueryReply::BudgetHistory(history_lines(concrete.budget_history_snapshot()))
 }
 
+/// `Query::LedgerLines`: every line of the open city's mod ledger with its year to date, by mod then line.
+fn ledger_lines() -> QueryReply {
+    let Some(budget) = ctx().try_city().and_then(|c| c.get_budget_simulator()) else { return QueryReply::Unsupported };
+    let Some(concrete) = budget.role::<BudgetSimulator>() else { return QueryReply::Unsupported };
+    let lines = concrete.ledger_lines();
+    if lines.len() > MAX_ITEMS {
+        return QueryReply::TooLarge;
+    }
+    QueryReply::LedgerLines(lines)
+}
+
 /// The budget history lines of `snapshot`, each keeping its last [`avenue_mod_api::command::YEAR_MONTHS`] values.
 fn history_lines(snapshot: Vec<(u32, Vec<i64>)>) -> Vec<BudgetHistoryLine> {
     snapshot
@@ -152,6 +163,7 @@ pub(super) fn answer(query: &Query, date: Date) -> QueryReply {
         Query::HeightField { rect } => grids::height_field(rect),
         Query::SeaLevel => grids::sea_level(),
         Query::Grid { kind } => grids::grid(kind),
+        Query::GridRect { kind, rect } => grids::grid_rect(kind, rect),
         Query::LotAt { cell } => catalog::lot_at(cell),
         Query::LotsInRect { rect } => catalog::lots_in_rect(rect),
         Query::OccupantsInRect { rect, kinds } => catalog::occupants_in_rect(rect, kinds),
@@ -170,12 +182,14 @@ pub(super) fn answer(query: &Query, date: Date) -> QueryReply {
         Query::BudgetHistory => budget_history(),
         Query::OccupiedBuildingTypes => occupied_building_types(),
         Query::TrafficTable { kind } => traffic_table(kind),
+        Query::LedgerLines => ledger_lines(),
         // The game's menus are built straight into their windows; there is no list to read them from yet.
-        // The host asks for placed objects with the mod's name (`WorldView::placed_objects`).
+        // The host asks for placed objects with the mod's name (`WorldView::placed_objects`), and answers a read
+        // model from its own interface store (`av_mods::runtime::interfaces`): neither reaches the game.
         Query::MenuCatalog { .. }
         | Query::PlacedObjects { .. }
+        | Query::ReadModel { .. }
         | Query::Text { .. }
-        | Query::GridRect { .. }
         | Query::OccupantsIn { .. }
         | Query::NetworkTypeInfo { .. } => QueryReply::Unsupported,
     }
@@ -217,11 +231,16 @@ mod tests {
             Query::BudgetHistory,
             Query::OccupiedBuildingTypes,
             Query::TrafficTable { kind: RuleKind::TransitNetworkTypes },
+            Query::LedgerLines,
+            Query::ReadModel { provider: "p".to_owned(), interface: "a.b".to_owned(), major: 1 },
         ];
         for query in &queries {
             assert_eq!(answer(query, Date::default()), QueryReply::Unsupported, "{query:?}");
         }
         assert_eq!(answer(&Query::Grid { kind: SimGrid::Zone }, Date::default()), QueryReply::Grid(None));
+        assert_eq!(answer(&Query::GridRect { kind: SimGrid::Zone, rect }, Date::default()), QueryReply::GridRect(None));
+        let wide = CellRect { x0: 0, z0: 0, x1: 256, z1: 0 };
+        assert_eq!(answer(&Query::GridRect { kind: SimGrid::Zone, rect: wide }, Date::default()), QueryReply::TooLarge);
     }
 
     #[test]

@@ -1100,6 +1100,10 @@ pub struct ModInfo {
     /// The required dependencies that are not installed, or not in a version the requirement takes: the engine
     /// refuses the mod at start until they are.
     pub missing_dependencies: Vec<MissingDependency>,
+    /// Why the profile's mods profile refuses this mod (a native package, or one that needs one, under
+    /// WASM-only: [`crate::mods_profile::refusals`]); absent when it may load.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub incompatible: Option<String>,
 }
 
 /// A required dependency a mod lacks.
@@ -1154,6 +1158,8 @@ pub struct ModList {
     pub plugins_dir: Option<String>,
     /// The classic plugins placed by hand in that folder or in its `PluginsDisabled` folder ([`legacy_plugins`]).
     pub legacy_plugins: Vec<LegacyPlugin>,
+    /// The profile's mods profile ([`ModList::with_mods_profile`]).
+    pub mods_profile: crate::mods_profile::ModsProfile,
 }
 
 impl ModList {
@@ -1170,6 +1176,20 @@ impl ModList {
             if let Some(state) = native_build_state(&info.manifest, linked, builds, target) {
                 info.build_state = Some(state);
                 info.not_built = state != NativeBuildState::Ready;
+            }
+        }
+        self
+    }
+
+    /// The list as `profile` loads it: each mod it refuses is marked [`ModInfo::incompatible`] and offers no
+    /// native build. Compatibility marks nothing.
+    pub fn with_mods_profile(mut self, profile: crate::mods_profile::ModsProfile) -> Self {
+        self.mods_profile = profile;
+        let mut refused = crate::mods_profile::refusals(profile, &self.mods);
+        for info in &mut self.mods {
+            if let Some(why) = refused.remove(&info.manifest.id) {
+                info.incompatible = Some(why);
+                info.build_state = None;
             }
         }
         self
@@ -1542,6 +1562,7 @@ pub fn list(repo: Option<&Path>, mods_dir: &Path, settings_dir: &Path, profile_m
                 settings_issues,
                 package: packages.get(&m.id).cloned(),
                 missing_dependencies: missing_dependencies(&m, &versions),
+                incompatible: None,
                 source,
                 manifest: m,
             }
@@ -1558,6 +1579,7 @@ pub fn list(repo: Option<&Path>, mods_dir: &Path, settings_dir: &Path, profile_m
         ui_themes: ui_themes(repo, mods_dir),
         plugins_dir: None,
         legacy_plugins: Vec::new(),
+        mods_profile: crate::mods_profile::ModsProfile::default(),
     }
 }
 

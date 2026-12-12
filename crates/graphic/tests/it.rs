@@ -15,6 +15,8 @@ mod blt_shade;
 mod buffer_edges;
 #[path = "buffer_shapes.rs"]
 mod buffer_shapes;
+#[path = "cas_parity.rs"]
+mod cas_parity;
 #[path = "colorspace.rs"]
 mod colorspace;
 #[path = "compositor_gpu.rs"]

@@ -703,6 +703,9 @@ impl Mods {
     /// jobs are delivered, the `Tick` subscribers run, then each system step.
     pub fn tick(&mut self, world: &dyn WorldView, event: &mut TickEvent, step_budget_ms: f32, out: &mut Vec<Order>) {
         if self.order.is_empty() {
+            // No mod runs, but the last ones to stop may have left read models and messages behind: the interface
+            // boundary drops them as it does while other mods run (it does nothing once nothing is left).
+            self.deliver_interface_messages(world, out);
             return;
         }
         self.settle_step(step_budget_ms);
@@ -710,6 +713,8 @@ impl Mods {
         self.session.step += 1;
         // The notices of the previous tick come before anything of this one.
         self.flush_notices(world, out);
+        self.deliver_interface_messages(world, out);
+        self.deliver_grid_pages(world, out);
         self.deliver_jobs(world, out);
         self.session.flush_pending(out);
         if self.wants(Hook::Tick) {
@@ -718,16 +723,18 @@ impl Mods {
         self.step_systems(world, event, out);
     }
 
-    /// Delivers every mod's waiting notices (the batchable ones a batching guest gathers), in load order: the whole
-    /// order, not a subscriber list, since any mod may have mail. Each tick
-    /// starts with it and every lifecycle hook too; the game also calls it once a frame while the sim is paused, so
-    /// a paused city's notices are not held back until it runs again.
+    /// Delivers every mod's waiting notices (the batchable ones a batching guest gathers), in load order: the mods
+    /// the mailbox names, not the whole order, so an idle mod costs nothing. Mail a delivery posts for a mod later in
+    /// the order goes out in the same flush; mail for one already passed waits for none. Each tick starts with it and
+    /// every lifecycle hook too; the game also calls it once a frame while the sim is paused, so a paused city's
+    /// notices are not held back until it runs again.
     pub fn flush_notices(&mut self, world: &dyn WorldView, out: &mut Vec<Order>) {
         if self.session.mailbox.is_empty() {
             return;
         }
-        for at in 0..self.order.len() {
-            let key = self.order[at];
+        let mut passed = None;
+        while let Some((at, key)) = self.next_with_mail(passed) {
+            passed = Some(at);
             let Some(loaded) = self.loaded.get_mut(key) else { continue };
             self.session.counters.visited += 1;
             flush_mod(&mut self.session, key, loaded, world, out);
@@ -971,4 +978,182 @@ sites! {
     replace ordinance_available OrdinanceAvailable OrdinanceAvailableEvent => bool;
     replace placement_conflict PlacementConflict PlacementConflictEvent => ConflictAnswer;
     replace network_tile_pair NetworkTilePair NetworkTilePairEvent => PairAnswer;
+}
+
+#[cfg(test)]
+mod idle_mod_tests {
+    use std::sync::Arc;
+
+    use avenue_mod_api::{CellXZ, CommuteTripEvent, Date, Hook, Hooks, Money, ObjRef, TickEvent, ZoneType};
+
+    use crate::id::ModId;
+    use crate::runtime::mods::{Instance, LoadedMod, Mods};
+    use crate::runtime::registration::Registration;
+    use crate::runtime::state::{DispatchCounters, RunState};
+    use crate::screen::ModStatus;
+    use crate::world::{Order, WorldView};
+
+    struct City;
+
+    impl WorldView for City {
+        fn date(&self) -> Date {
+            Date::default()
+        }
+        fn funds(&self) -> Money {
+            Money(0)
+        }
+        fn residential_population(&self) -> u32 {
+            0
+        }
+        fn city_cells(&self) -> (u32, u32) {
+            (64, 64)
+        }
+        fn zone_at(&self, _cell: CellXZ) -> Option<ZoneType> {
+            None
+        }
+        fn saved_id(&self, _object: ObjRef) -> Option<u64> {
+            None
+        }
+    }
+
+    /// A native mod whose hooks do nothing: what it listens to is set on its registration.
+    struct Quiet;
+    impl Hooks for Quiet {
+        fn register(&self, _r: &mut dyn avenue_mod_api::Registrar) {}
+    }
+
+    fn push(mods: &mut Mods, id: &str, hooks: &[Hook], batching: bool) {
+        let mut registration = Registration::default();
+        for &hook in hooks {
+            registration.subscribed.insert(hook);
+        }
+        let mut loaded = LoadedMod::new(
+            ModId::new(id).expect("a valid id"),
+            Instance::Native(Arc::new(Quiet)),
+            registration,
+            ModStatus::Loaded(RunState::Running),
+            None,
+        );
+        loaded.batching = batching;
+        mods.push_loaded(loaded);
+    }
+
+    /// `loaded` running mods: `loaded - 1` idle ones (`Month` only) first, then the listener of `hooks`.
+    fn host(loaded: usize, hooks: &[Hook], batching: bool) -> Mods {
+        let mut mods = Mods::none();
+        for n in 0..loaded - 1 {
+            push(&mut mods, &format!("idle_{n:03}"), &[Hook::Month], false);
+        }
+        push(&mut mods, "zz_listener", hooks, batching);
+        mods.refresh_subscribed();
+        mods
+    }
+
+    fn tick(mods: &mut Mods, out: &mut Vec<Order>) {
+        mods.tick(&City, &mut TickEvent { date: Date::default(), speed: 3 }, 8.0, out);
+    }
+
+    /// What one steady tick of a host with one `Tick` listener among `loaded` mods touched.
+    fn one_tick(loaded: usize) -> DispatchCounters {
+        let mut mods = host(loaded, &[Hook::Tick], false);
+        let mut out = Vec::new();
+        for _ in 0..3 {
+            tick(&mut mods, &mut out);
+        }
+        mods.reset_dispatch_counters();
+        tick(&mut mods, &mut out);
+        mods.dispatch_counters()
+    }
+
+    /// Behaviour: a steady tick with one `Tick` listener touches the same loads with 99 idle mods loaded as alone: the
+    /// listener's call, and the settlement of the one load charged since the previous tick.
+    /// Why: the per-tick cost must follow the listeners and the mods with pending work, not every loaded mod.
+    #[test]
+    fn a_steady_tick_touches_the_same_loads_with_99_idle_mods() {
+        let alone = one_tick(1);
+        let crowded = one_tick(100);
+        assert_eq!((alone.calls, alone.visited, alone.settled), (1, 1, 1), "{alone:?}");
+        assert_eq!(crowded, alone, "99 idle mods add no touch to a tick");
+    }
+
+    /// What the flush at the start of a tick touched with one batching `CommuteTrip` listener among `loaded` mods,
+    /// which has one notice waiting.
+    fn one_flush(loaded: usize) -> DispatchCounters {
+        let mut mods = host(loaded, &[Hook::CommuteTrip], true);
+        let mut out = Vec::new();
+        let mut trip = CommuteTripEvent {
+            origin: CellXZ { x: 1, z: 0 },
+            destination: CellXZ { x: 0, z: 1 },
+            found: true,
+            route: vec![CellXZ { x: 1, z: 1 }],
+            modes: vec![1],
+            commuters: 1,
+            cost: 1.0,
+        };
+        mods.commute_trip(&City, &mut trip, &mut out);
+        assert_eq!(mods.dispatch_counters().calls, 0, "the notice waits for the flush");
+        mods.reset_dispatch_counters();
+        mods.flush_notices(&City, &mut out);
+        assert!(mods.session.mailbox.is_empty());
+        mods.dispatch_counters()
+    }
+
+    /// Writes its name down on every trip it gets.
+    struct Named(&'static str, Arc<std::sync::Mutex<Vec<&'static str>>>);
+    impl Hooks for Named {
+        fn register(&self, _r: &mut dyn avenue_mod_api::Registrar) {}
+        fn commute_trip(&self, _host: &mut dyn avenue_mod_api::SimHost, _e: &mut CommuteTripEvent) {
+            self.1.lock().expect("the journal").push(self.0);
+        }
+    }
+
+    /// Behaviour: the flush delivers in the current load order, not in the order the mail came in.
+    /// Why: each mod's commands leave before the next mod is called, so the order of the deliveries is the order of
+    /// the commands the game gets.
+    #[test]
+    fn a_flush_delivers_in_load_order() {
+        let journal = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let mut mods = Mods::none();
+        for name in ["first", "second", "third"] {
+            let mut registration = Registration::default();
+            registration.subscribed.insert(Hook::CommuteTrip);
+            let hooks = Arc::new(Named(name, Arc::clone(&journal)));
+            let status = ModStatus::Loaded(RunState::Running);
+            let mut loaded = LoadedMod::new(
+                ModId::new(name).expect("a valid id"),
+                Instance::Native(hooks),
+                registration,
+                status,
+                None,
+            );
+            loaded.batching = name != "second";
+            mods.push_loaded(loaded);
+        }
+        mods.refresh_subscribed();
+        let mut out = Vec::new();
+        let mut trip = CommuteTripEvent {
+            origin: CellXZ { x: 1, z: 0 },
+            destination: CellXZ { x: 0, z: 1 },
+            found: true,
+            route: Vec::new(),
+            modes: Vec::new(),
+            commuters: 1,
+            cost: 1.0,
+        };
+        mods.commute_trip(&City, &mut trip, &mut out);
+        assert_eq!(std::mem::take(&mut *journal.lock().expect("the journal")), vec!["second"], "not batching");
+        mods.order.reverse();
+        mods.flush_notices(&City, &mut out);
+        assert_eq!(*journal.lock().expect("the journal"), vec!["third", "first"]);
+    }
+
+    /// Behaviour: the flush delivers the one waiting batch and visits only its mod, with 1 or 100 mods loaded.
+    /// Why: the flush runs at every tick boundary while any mod has mail; idle mods have none to look for.
+    #[test]
+    fn a_flush_visits_only_the_mods_with_mail() {
+        let alone = one_flush(1);
+        let crowded = one_flush(100);
+        assert_eq!((alone.calls, alone.visited), (1, 1), "{alone:?}");
+        assert_eq!(crowded, alone, "99 idle mods add no visit to a flush");
+    }
 }

@@ -262,3 +262,40 @@ fn no_budget_hook_without_a_listener() {
     assert_eq!(env.outcome(), plain.outcome());
     assert_eq!(calls_and_log("idle").0, 0);
 }
+
+/// Behaviour: the player's edit of a department's funding asks the mods once, naming the department, before the
+/// department's lines are recalculated for the new funding: the line the mod raises to 2000 shows at 1000 at 50%
+/// (not at the 500 its old full expense gives), and the monthly pass that follows still asks once more, with no
+/// department. An edit that changes nothing asks nobody. Why: a mod that adjusts a line in `BudgetRecalculating` must
+/// see it in the actual line the budget window shows right after the edit, not only at the month's end.
+#[test]
+fn a_department_edit_asks_the_mods_once_before_its_lines_are_recalculated() {
+    let env = Env::new();
+    let _site = install::<Raiser>("raiser", &env.budget);
+    env.clock.year.set(2005);
+    env.clock.month.set(4);
+    let department = env.budget.get_department_budget(DEPARTMENT).expect("the department");
+    department.set_funding_percentage(&Percentage(0.5), 0);
+    let line = department.get_line_item(ITEM).expect("the line");
+    assert_eq!(line.get_current_expenses(), MOD_EXPENSE / 2, "the mod's line counts at the new funding");
+    let (calls, log) = calls_and_log("raiser");
+    assert_eq!(calls, 1, "one call per edit");
+    assert!(log.last().is_some_and(|l| l.ends_with(&format!("department Some({DEPARTMENT}) 4/2005"))), "{log:?}");
+
+    department.set_funding_percentage(&Percentage(0.5), 0);
+    assert_eq!(calls_and_log("raiser").0, 1, "an edit that changes nothing asks nobody");
+    env.run_may();
+    assert_eq!(calls_and_log("raiser").0, 2, "the monthly pass still asks once");
+}
+
+/// Behaviour: with no listener, a department edit gives the original's line (full 1000 at 50% is 500) and calls no
+/// mod. Why: a run where nobody listens must stay the original game.
+#[test]
+fn a_department_edit_without_a_listener_is_the_original() {
+    let env = Env::new();
+    let _site = install::<Idle>("idle", &env.budget);
+    let department = env.budget.get_department_budget(DEPARTMENT).expect("the department");
+    department.set_funding_percentage(&Percentage(0.5), 0);
+    assert_eq!(department.get_line_item(ITEM).expect("the line").get_current_expenses(), 500);
+    assert_eq!(calls_and_log("idle").0, 0);
+}

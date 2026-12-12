@@ -127,6 +127,11 @@ impl Mailbox {
         self.pending.is_empty()
     }
 
+    /// The loads that have records waiting.
+    pub(crate) fn keys(&self) -> impl Iterator<Item = ModKey> + '_ {
+        self.pending.iter().map(|pending| pending.key)
+    }
+
     /// The bytes of records `key` has waiting.
     pub(crate) fn bytes_of(&self, key: ModKey) -> usize {
         self.pending.iter().find(|pending| pending.key == key).map_or(0, Gathered::live_bytes)

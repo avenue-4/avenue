@@ -311,7 +311,7 @@ impl ViewInputControlNetworkIntxTool {
     }
 
     /// Outside the top, nothing happens. Esc ends the tool. Home, End and Tab (Shift+Tab) swap the rule for its neighbour in the intersection rule table and redo [`Self::on_mouse_move`] at the cursor position.
-    /// B0435: a repeated Tab key-down of one press is consumed without a step.
+    /// The [`fold_rule_key_step`] decision may take a key-down (a repeated Tab of one press, for one) without a step.
     pub fn on_key_down(&self, this: *const u8, vkey: u32, modifiers: u32) -> bool {
         if !self.base.is_on_top(this) {
             return false;

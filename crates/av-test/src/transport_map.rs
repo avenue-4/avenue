@@ -11,13 +11,14 @@
 //! setup, registers a fake palette provider in the real seam (`av_networks::extension_hooks`, the one a mod's
 //! palette hook is registered in). Dropping the guard puts the rules and the seam back.
 //!
-//! The vanilla and legacy setups use nothing but what existed before the palette seam (the rule, a fresh view,
-//! its buffer), so the same capture code yields the value of the code before the seam: see the done file.
+//! The vanilla setup uses nothing but what existed before the palette seam (the rule, a fresh view, its buffer), so
+//! the same capture code yields the value of the code before the seam. An extra network no provider styles is not
+//! drawn, so the unstyled setup's map is the vanilla map.
 //!
 //! The Lua entry is `sc4test.transport_map(mode, mask [, type, argb, ...])` -> `hash, vertices, colours, calls`:
 //! - `mode` `"vanilla"`: no extra network, no provider. `mask` is ignored.
 //! - `"vanilla_seam"`: no extra network, a provider that must never be asked.
-//! - `"legacy"`: the extra networks of `mask`, no provider (the colour every extra network had before the seam).
+//! - `"unstyled"`: the extra networks of `mask`, no provider: none of them is drawn.
 //! - `"styled"`: the extra networks of `mask`, a provider answering the (network type, ARGB) pairs given.
 //! - `hash`: 16 hex digits; `vertices`: the buffer's length; `colours`: `rrggbbaa:count` words, in colour order,
 //!   separated by spaces; `calls`: how many times the provider was asked.
@@ -44,8 +45,8 @@ pub enum Setup {
     Vanilla,
     /// No extra network, a provider registered: it must never be asked.
     VanillaWithSeam,
-    /// The extra networks of the mask, no provider.
-    Legacy(u32),
+    /// The extra networks of the mask, no provider: none of them is drawn.
+    Unstyled(u32),
     /// The extra networks of the mask, a provider answering `colours`.
     Styled { mask: u32, colours: Vec<MapColour> },
 }
@@ -55,14 +56,14 @@ impl Setup {
     fn mask(&self) -> u32 {
         match self {
             Setup::Vanilla | Setup::VanillaWithSeam => 0,
-            Setup::Legacy(mask) | Setup::Styled { mask, .. } => *mask,
+            Setup::Unstyled(mask) | Setup::Styled { mask, .. } => *mask,
         }
     }
 
     /// What the fake provider answers, or `None` with no provider.
     fn answer(&self) -> Option<Vec<MapColour>> {
         match self {
-            Setup::Vanilla | Setup::Legacy(_) => None,
+            Setup::Vanilla | Setup::Unstyled(_) => None,
             Setup::VanillaWithSeam => Some(Vec::new()),
             Setup::Styled { colours, .. } => Some(colours.clone()),
         }
@@ -73,7 +74,7 @@ impl Setup {
         match mode {
             "vanilla" => Ok(Setup::Vanilla),
             "vanilla_seam" => Ok(Setup::VanillaWithSeam),
-            "legacy" => Ok(Setup::Legacy(mask)),
+            "unstyled" => Ok(Setup::Unstyled(mask)),
             "styled" => {
                 let mut colours = Vec::with_capacity(pairs.len());
                 for &(network, argb) in pairs {

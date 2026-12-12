@@ -4,15 +4,16 @@
 -- the map's vertex buffer, so there are no shots). Paused.
 --   vanilla        no extra network, no provider: the map of the unchanged game (the golden of the vanilla map)
 --   vanilla_seam   no extra network, a provider registered: the same map, and the provider is never asked
---   legacy         the dirt road as an extra network, no provider: the one colour the map always gave extras
+--   unstyled       the dirt road as an extra network, no provider: a network no provider styles is not drawn,
+--                  so the map is the vanilla map
 --   styled         the dirt road and the power line as extra networks, a fake provider in the real seam gives
---                  them two colours; swapped colours are another map; a network the provider leaves out is hidden
--- The vanilla and legacy captures use only what existed before the palette seam, so the same values come out of
--- the code before it (see the done file of packet 1B evidence).
+--                  them two colours; swapped colours are another map; a network the provider leaves out is hidden,
+--                  and a provider that styles neither leaves the vanilla map
+-- The vanilla capture uses only what existed before the palette seam, so the same value comes out of the code
+-- before it (see the done file of packet 1B evidence).
 -- Arguments: those of the prelude, and
 --   vanilla:<hash>  overrides the recorded golden of the vanilla map (16 hex digits)
---   legacy:<hash>   overrides the recorded golden of the legacy dirt-road map
--- Goldens recorded 2026-12 on the current code (small Timbuktu tile, street/road/rail/highway + dirt road).
+-- Golden recorded 2026-12 on the current code (small Timbuktu tile, street/road/rail/highway + dirt road).
 
 local P = arg and arg.prelude
 if not P then
@@ -69,26 +70,28 @@ main(function()
     local want = argval("vanilla", "f002474e0026ad59")
     if want then expect_eq(vanilla.hash, want, "the vanilla map is not the recorded golden") end
 
-    -- Legacy: the dirt road, no provider.
-    local legacy = capture("legacy", "legacy", DIRT_MASK)
-    if not legacy then return end
-    expect(legacy.hash ~= vanilla.hash, "the dirt road is not drawn with no provider")
-    expect_eq(legacy.calls, 0, "no provider, yet a call")
-    local want_legacy = argval("legacy", "8d4b182878dffa51")
-    if want_legacy then expect_eq(legacy.hash, want_legacy, "the legacy map is not the recorded golden") end
+    -- Unstyled: the dirt road, no provider: it is not drawn.
+    local unstyled = capture("unstyled", "unstyled", DIRT_MASK)
+    if not unstyled then return end
+    expect_eq(unstyled.hash, vanilla.hash, "an extra network no provider styles was drawn")
+    expect_eq(unstyled.vertices, vanilla.vertices, "an unstyled extra network moved a vertex")
+    expect_eq(unstyled.calls, 0, "no provider, yet a call")
 
     -- Styled: two extra networks in two colours through the seam.
     local styled = capture("styled", "styled", BOTH_MASK, DIRT, GREEN, POWER, RED)
     local swapped = capture("styled_swapped", "styled", BOTH_MASK, DIRT, RED, POWER, GREEN)
     local dirt_only = capture("styled_dirt_only", "styled", BOTH_MASK, DIRT, GREEN)
-    if not (styled and swapped and dirt_only) then return end
+    local neither = capture("styled_neither", "styled", BOTH_MASK)
+    if not (styled and swapped and dirt_only and neither) then return end
     expect_eq(styled.calls, 1, "one provider call per build")
     expect(has(styled, RED_RGBA) and has(styled, GREEN_RGBA), "both colours are drawn: " .. styled.colours)
-    expect(styled.hash ~= vanilla.hash and styled.hash ~= legacy.hash, "styled looks like an unstyled map")
+    expect(styled.hash ~= vanilla.hash, "styled looks like an unstyled map")
     expect(swapped.hash ~= styled.hash, "swapping the two colours changed nothing")
     expect_eq(swapped.vertices, styled.vertices, "swapping colours moved a vertex")
     expect(has(dirt_only, GREEN_RGBA) and not has(dirt_only, RED_RGBA), "the unstyled network is drawn: " .. dirt_only.colours)
     expect(dirt_only.hash ~= styled.hash, "hiding the power line changed nothing")
+    expect_eq(neither.calls, 1, "one provider call per build")
+    expect_eq(neither.hash, vanilla.hash, "a provider that styles nothing drew an extra network")
     leave_city()
   end)
 end)

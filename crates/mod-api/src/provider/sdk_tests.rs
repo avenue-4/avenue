@@ -210,15 +210,16 @@ fn opened(routes: Box<dyn TrafficRoutes>) -> Harness {
     harness
 }
 
-/// Requests `(x1, z1)` to `(x2, z2)` by cell, ids from 1.
+/// Requests `(x1, z1)` to `(x2, z2)` by cell, ids from 1. Each end is a row of three cells along x around its cell,
+/// so the cell itself is no corner of its rectangle (a one-cell rectangle is all corner).
 fn requests(cells: &[(i16, i16, i16, i16)]) -> Vec<RouteRequest> {
     cells
         .iter()
         .zip(1..)
         .map(|(&(x1, z1, x2, z2), id)| RouteRequest {
             id,
-            start: RouteRect { x1, z1, x2: x1, z2: z1 },
-            goal: RouteRect { x1: x2, z1: z2, x2, z2 },
+            start: RouteRect { x1: x1 - 1, z1, x2: x1 + 1, z2: z1 },
+            goal: RouteRect { x1: x2 - 1, z1: z2, x2: x2 + 1, z2 },
             start_types: 1,
             allowed_types: 1,
             max_edges: 64,
@@ -308,4 +309,50 @@ fn a_dynamic_delta_updates_costs_only() {
     let page = PageRecord { kind: PageKind::Dynamic, page: 0, epoch: 1, body: dynamic };
     harness.publish(&begin, &[page], &SealRecord { graph: 17, inputs: 5, digest }).expect("the delta is sealed");
     assert_eq!(harness.solve((17, 5), &ask).expect("answered")[0].edges, [2500]);
+}
+
+/// Behaviour: the four corner cells of a request rectangle are never a start or a goal: with the start rectangle
+/// x 0..=2, z -1..=1 only the corridor cell (0, 0) starts (the corner (0, 1) does not), with the goal rectangle
+/// x 0..=2, z 1..=3 only (0, 2) is a goal (the corners (0, 1) and (0, 3) are not), and a breadth-first provider
+/// therefore walks two edges to (0, 2) instead of stopping on the corner (0, 1). A one-cell-wide rectangle keeps its
+/// middle cells. Why: the host refuses a path that leaves from or arrives on a corner (the cells diagonal to the
+/// lot), and pauses the provider (contract section 5, "Corner cells of a request rectangle").
+#[test]
+fn request_corners_are_never_a_start_or_a_goal() {
+    /// Answers each trip with its start nodes, a 900 marker, the corridor nodes that are goals, a 901 marker and
+    /// its first start node (902 for none).
+    struct Probe;
+    impl TrafficRoutes for Probe {
+        fn solve(
+            &mut self,
+            world: &dyn TrafficWorld,
+            trips: &[Trip],
+            out: &mut dyn RouteWriter,
+        ) -> Result<(), ProviderError> {
+            for trip in trips {
+                let mut seen: Vec<EdgeId> = world.starts(trip).iter().map(|n| EdgeId(n.0)).collect();
+                seen.push(EdgeId(900));
+                seen.extend((0..4).filter(|&z| world.is_goal(trip, NodeId(z))).map(EdgeId));
+                seen.push(EdgeId(901));
+                seen.push(EdgeId(trip.from.map_or(902, |n| n.0)));
+                out.push(trip.id, Route::Path(&seen))?;
+            }
+            Ok(())
+        }
+    }
+    let square = |id, start: (i16, i16, i16, i16), goal: (i16, i16, i16, i16)| RouteRequest {
+        id,
+        start: RouteRect { x1: start.0, z1: start.1, x2: start.2, z2: start.3 },
+        goal: RouteRect { x1: goal.0, z1: goal.1, x2: goal.2, z2: goal.3 },
+        start_types: 1,
+        allowed_types: 1,
+        max_edges: 64,
+        ..RouteRequest::default()
+    };
+    let asks = [square(1, (0, -1, 2, 1), (0, 1, 2, 3)), square(2, (-1, 0, 1, 0), (-1, 3, 1, 3))];
+    let answers = opened(Box::new(Probe)).solve(REVISION, &asks).expect("answered");
+    assert_eq!(answers[0].edges, [0, 900, 2, 901, 0], "the corners (0, 1) and (0, 3) are neither start nor goal");
+    assert_eq!(answers[1].edges, [0, 900, 3, 901, 0], "a thin rectangle keeps its middle cells");
+    let routed = opened(Box::new(SingleTrip(Bfs))).solve(REVISION, &asks[..1]).expect("answered");
+    assert_eq!((routed[0].kind, routed[0].edges.as_slice()), (ResultKind::Path, &[3, 43][..]));
 }

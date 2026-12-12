@@ -75,6 +75,7 @@
         "description": "string",
         "id": "string",
         "modsEnabled": "boolean",
+        "modsProfile": "string",
         "name": "string",
         "uiTheme": "string",
         "uiThemeDir": "null",
@@ -301,6 +302,7 @@
       }
     ],
     "modsDir": "string",
+    "modsProfile": "string",
     "pluginsDir": "null",
     "problems": [],
     "profileModsEnabled": "boolean",
@@ -324,6 +326,7 @@
     "description": "string",
     "id": "string",
     "modsEnabled": "boolean",
+    "modsProfile": "string",
     "name": "string",
     "uiTheme": "string",
     "uiThemeDir": "null",

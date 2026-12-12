@@ -24,9 +24,11 @@ use avenue_mod_api::provider::schema::{
 };
 use avenue_mod_api::provider::sdk::{EdgeId, FindPath, Found, NodeId, ProviderError, SingleTrip, TrafficWorld, Trip};
 use avenue_mod_api::provider::testing::{Harness, HarnessError};
+use avenue_mod_api::{CostDelta, RouteCostTransformEvent};
 use framework::clock::{ThreadDeterministic, deterministic_on_this_thread};
 use framework::object::Object;
 
+use super::projection::costs::CostAnswer;
 use super::projection::pages::Delta;
 use super::projection::port::{PortFault, RoutePort};
 use super::route_seam::encode::encode_compressed;
@@ -392,15 +394,38 @@ fn digest(c: &City) -> Digest {
 // ---------------------------------------------------------------------------------------------
 
 /// A time-minimising router: Dijkstra over (last edge) states with the published step costs, ties broken by edge
-/// id. `corrupt` answers that request number (1-based) with its first edge twice, a discontinuous path, and
-/// `corrupt_start` does so for every request whose start rectangle is `(x1, z1, x2, z2)`; `delegate` answers every
-/// trip with `Delegate`.
+/// id. It never starts or arrives on a corner cell of a request rectangle (diagonal to the lot), unless `corners`
+/// makes it take the whole goal rectangle as it is, judged by the router itself rather than by the SDK's `is_goal`
+/// (which leaves the corners out), so it arrives diagonally to a lot. `corrupt` answers that request number (1-based) with its first
+/// edge twice, a discontinuous path, and `corrupt_start` does so for every request whose start rectangle is
+/// `(x1, z1, x2, z2)`; `delegate` answers every trip with `Delegate`.
 #[derive(Clone, Copy, Default)]
 struct TimeRouter {
     corrupt: Option<u64>,
     corrupt_start: Option<(i16, i16, i16, i16)>,
     delegate: bool,
+    corners: bool,
     answered: u64,
+}
+
+/// The cell shift of the test city's projection keys (the game's key layout: x above an 8-bit z).
+const SHIFT: u32 = 8;
+
+/// The cell of `node`.
+fn cell(node: NodeId) -> (i16, i16) {
+    ((node.0 >> SHIFT) as i16, (node.0 & ((1 << SHIFT) - 1)) as i16)
+}
+
+/// Whether `node` is one of the four corner cells of `rect`: a cell diagonal to the lot the rectangle grows.
+fn corner(rect: &avenue_mod_api::provider::schema::RouteRect, node: NodeId) -> bool {
+    let (x, z) = cell(node);
+    (x == rect.x1 || x == rect.x2) && (z == rect.z1 || z == rect.z2)
+}
+
+/// Whether `node` lies in `rect`, corners included.
+fn inside(rect: &avenue_mod_api::provider::schema::RouteRect, node: NodeId) -> bool {
+    let (x, z) = cell(node);
+    (rect.x1..=rect.x2).contains(&x) && (rect.z1..=rect.z2).contains(&z)
 }
 
 impl FindPath for TimeRouter {
@@ -416,7 +441,7 @@ impl FindPath for TimeRouter {
         }
         let mut best: std::collections::BTreeMap<u32, (u64, Option<u32>)> = std::collections::BTreeMap::new();
         let mut open: std::collections::BTreeSet<(u64, u32)> = std::collections::BTreeSet::new();
-        for &start in world.starts(trip) {
+        for &start in world.starts(trip).iter().filter(|&&n| self.corners || !corner(&trip.start, n)) {
             for e in world.outgoing(start) {
                 if e.allowed && trip.start_modes >> e.mode & 1 != 0 && trip.allowed_modes >> e.mode & 1 != 0 {
                     let cost = u64::from(e.cost_ms);
@@ -434,7 +459,11 @@ impl FindPath for TimeRouter {
             }
             let to = edge_target(world, id);
             if let Some(to) = to
-                && world.is_goal(trip, to)
+                && (if self.corners {
+                    inside(&trip.goal, to)
+                } else {
+                    world.is_goal(trip, to) && !corner(&trip.goal, to)
+                })
             {
                 goal = Some(id);
                 break;
@@ -483,6 +512,8 @@ struct PortCounters {
     pages: AtomicU64,
     topology_pages: AtomicU64,
     solves: AtomicU64,
+    /// The requests of every `Solve`, in order.
+    solved: std::sync::Mutex<Vec<Vec<RouteRequest>>>,
 }
 
 enum Call {
@@ -585,6 +616,7 @@ impl RoutePort for HarnessPort {
         out: &mut Vec<RouteResult>,
     ) -> Result<(), PortFault> {
         self.counters.solves.fetch_add(1, Ordering::Relaxed);
+        self.counters.solved.lock().expect("the counters").push(requests.to_vec());
         match self.call(Call::Solve(revision, requests.to_vec())) {
             Answer::Solved(r) => {
                 out.extend(r?);
@@ -749,6 +781,78 @@ fn the_validator_names_each_broken_rule() {
     let _: &ValidPath = &path;
 }
 
+/// Behaviour: a path may start and arrive on any cell of its request rectangles but their four corners: a path that
+/// leaves from a corner of the start rectangle or arrives on a corner of the goal rectangle (a cell diagonal to the
+/// lot) is refused, while the same road arriving on a cell beside the lot is accepted.
+/// Why: the game's own search seeds only the cells sharing a side with the start lot and arrives only on a cell sharing
+/// a side with the end lot (`PathFinderState::create_start_nodes`, `at_goal`); a provider may not commit an arrival
+/// the game could never produce (SCHEMA.md decision (seam)).
+#[test]
+fn a_diagonal_departure_or_arrival_is_refused() {
+    let c = city();
+    let world = gathered_world(&c);
+    let m: &NetworkMirror = &world.mirror;
+    assert_eq!(m.cell_shift, SHIFT);
+    let east = |x: u32| ((x << SHIFT) | ROAD.cast_unsigned()) * 40 + TRUCK.cast_unsigned() * 4 + 2;
+    let truck = 1u16 << TRUCK;
+    // The lot (2, 3) grown by one, to the lot (5, 3) grown by one; the road runs along row 2.
+    let ask = request((1, 2, 3, 4), (4, 2, 6, 4), truck);
+    let path = validate(m, &ask, &[east(2), east(3), east(4)]).expect("beside both lots");
+    assert_eq!((path.nodes[0].x, path.nodes[0].z, path.arrival()), (2, ROAD, (5, ROAD)));
+    assert_eq!(validate(m, &ask, &[east(1), east(2), east(3), east(4)]), Err(PathFault::DiagonalStart));
+    assert_eq!(validate(m, &ask, &[east(3), east(4)]), Err(PathFault::DiagonalStart));
+    assert_eq!(validate(m, &ask, &[east(2), east(3)]), Err(PathFault::DiagonalArrival));
+    assert_eq!(validate(m, &ask, &[east(2), east(3), east(4), east(5)]), Err(PathFault::DiagonalArrival));
+    // A lot on the map edge: its rectangle reaches one cell past the map, so the edge cell beside it is no corner.
+    let edge = request((1, 2, 3, 4), (5, 2, 8, 4), truck);
+    assert_eq!(validate(m, &edge, &[east(2), east(3), east(4), east(5), east(6)]).map(|p| p.arrival()), Ok((7, ROAD)));
+}
+
+/// Behaviour: every request's rectangles are its lots grown by one cell on each side, even past the map edge, so
+/// their corner cells are exactly the cells diagonal to the lots.
+/// Why: the corner rule must be computable from the request alone, by the host's validator and by a guest; clamping
+/// a rectangle to the map would turn a legal edge cell into a corner.
+#[test]
+fn request_rectangles_are_the_lots_grown_by_one_cell() {
+    let (c, _link, counters) = bound(TimeRouter::default());
+    c.reroute(0.0);
+    let solved = counters.solved.lock().expect("the counters").concat();
+    assert_eq!(solved.len(), usize::from(SOURCES));
+    let grown = |(x1, z1, x2, z2): (i32, i32, i32, i32)| {
+        let r = (x1 - 1, z1 - 1, x2 + 1, z2 + 1);
+        (r.0 as i16, r.1 as i16, r.2 as i16, r.3 as i16)
+    };
+    let rect = |r: &avenue_mod_api::provider::schema::RouteRect| (r.x1, r.z1, r.x2, r.z2);
+    for (i, request) in solved.iter().enumerate() {
+        let (sx, sz) = SOURCE_CELLS[i % SOURCE_CELLS.len()];
+        let (dx, dz) = FREIGHT_DESTS[i % FREIGHT_DESTS.len()];
+        let lot = LOTS.iter().map(|l| l.0).find(|l| (l.0..=l.2).contains(&i32::from(dx)) && l.1 == i32::from(dz));
+        assert_eq!(rect(&request.start), grown((sx, sz, sx, sz)), "source {i}");
+        assert_eq!(rect(&request.goal), grown(lot.expect("a freight lot")), "source {i}");
+    }
+}
+
+/// Behaviour: a provider that takes the request rectangles whole, corners included, arrives diagonally to a lot: the
+/// validator refuses that path, the link pauses naming the request and the fault, and the faulting source keeps its
+/// trips exactly.
+/// Why: a diagonal arrival is refused before effects, like any other illegal path (contract section 5, item 4).
+#[test]
+fn a_corner_arrival_discards_the_source_and_pauses() {
+    let before = city().all_trips();
+    let (c, link, _) = bound(TimeRouter { corners: true, ..TimeRouter::default() });
+    c.reroute(0.0);
+    let why = lock(&link).paused().map(str::to_string).expect("the link is paused");
+    assert!(why.contains("Diagonal"), "{why}");
+    let request: usize = why
+        .strip_prefix("request ")
+        .and_then(|rest| rest.split(':').next())
+        .and_then(|n| n.parse().ok())
+        .expect("the diagnostic names the request");
+    // Request n is the freight leg of source n - 1.
+    assert_eq!(c.trips(request - 1), before[request - 1], "the faulting source is untouched");
+    assert_eq!(stats(&link).invalid, 1);
+}
+
 // ---------------------------------------------------------------------------------------------
 // Shadow and authoritative passes.
 // ---------------------------------------------------------------------------------------------
@@ -772,10 +876,20 @@ fn a_shadow_run_writes_nothing() {
     assert_eq!(s.asked, s.agreed + s.differed + s.invalid, "{s:?}");
     assert_eq!(s.native_searches, searched_commutes(&reference), "the ineligible legs: {s:?}");
     assert_eq!(s.invalid, 0, "{s:?}");
-    // The router may start anywhere next to the source and stop anywhere next to the lot: it finds shorter routes.
-    assert!(s.differed > 0, "{s:?}");
+    // Starting and arriving only beside the lots, as the game's search does, the router finds the game's own routes.
+    assert_eq!((s.agreed, s.differed), (u64::from(SOURCES), 0), "{s:?}");
     assert_eq!(counters.opens.load(Ordering::Relaxed), 1);
     assert_eq!(counters.solves.load(Ordering::Relaxed), u64::from(SOURCES));
+
+    // A router that also uses the corner cells answers diagonal paths: refused and counted, and still nothing written.
+    let c = city();
+    c.sim.force_trip_worker(Some(true));
+    let (wide, _) = self::link(SeamMode::Shadow, TimeRouter { corners: true, ..TimeRouter::default() });
+    c.bind(&wide);
+    c.reroute(0.0);
+    assert_eq!(digest(&c), reference);
+    let s = stats(&wide);
+    assert!(s.invalid > 0 && lock(&wide).paused().is_none(), "{s:?}");
 }
 
 /// Behaviour: an authoritative provider routes the freight legs: each routed freight trip carries the provider's
@@ -1067,6 +1181,99 @@ fn an_authoritative_source_commits_in_one_work_call() {
     assert_eq!(stats(&link).requests, u64::from(SOURCES) + 40);
 }
 
+/// Behaviour: the host refuses to send more than 32 requests in one `Solve` before numbering or sending any of them,
+/// and sends 32 as one `Solve` whose answers come back one per request, in order.
+/// Why: the batch bound of contract section 7 (up to 32 independent requests per solve) is the host's to enforce.
+#[test]
+fn the_host_sends_at_most_32_requests_in_one_solve() {
+    use avenue_mod_api::provider::schema::{MAX_REQUESTS, ResultKind};
+    let (c, link, counters) = bound(TimeRouter::default());
+    c.reroute(0.0);
+    let solves = counters.solves.load(Ordering::Relaxed);
+    let requests = stats(&link).requests;
+    // Source (1, 3) to the lot (6, 3), both grown by one.
+    let ask = request((0, 2, 2, 4), (5, 2, 8, 4), 1 << TRUCK);
+    let mut l = lock(&link);
+    let why = l.solve_batch(&mut vec![ask.clone(); MAX_REQUESTS + 1]).expect_err("33 requests are refused");
+    assert!(why.contains("33"), "{why}");
+    assert_eq!(counters.solves.load(Ordering::Relaxed), solves, "nothing was sent");
+    assert_eq!(l.stats().requests, requests, "no request was numbered");
+    let mut full = vec![ask; MAX_REQUESTS];
+    let (results, _) = l.solve_batch(&mut full).expect("32 requests fit one solve");
+    assert_eq!(counters.solves.load(Ordering::Relaxed), solves + 1);
+    assert_eq!(l.stats().requests, requests + 32);
+    for (i, (asked, result)) in full.iter().zip(&results).enumerate() {
+        assert_eq!(asked.id, requests + 1 + i as u64, "numbered in order");
+        assert_eq!((result.request, result.kind), (asked.id, ResultKind::Path), "one answer each, in order");
+    }
+}
+
+/// Behaviour: the eligible legs of one source share a `Solve`, up to 32 at a time (41 freight legs: a solve of 32, then
+/// one of 9), and the city, the committed-route notices (but their solve sequence and city generation) and the request
+/// numbers are exactly those of one request per solve; on the worker, sliced and whole, and inline.
+/// Why: contract section 5, item 3: batch only independent decisions, in source order; grouping must not change
+/// accepted trips. Test batch sizes 1 and 32.
+#[test]
+fn up_to_32_requests_share_a_solve_and_grouping_changes_nothing() {
+    let run = |limit: usize, ms: f32, inline: bool| {
+        let (c, link, counters) = bound(TimeRouter::default());
+        let extra = (0..40u32).map(|i| reroute(1 + i % 3, 3, FREIGHT_DESTS[(i % 2) as usize]));
+        c.sources[0].trips.borrow_mut().extend(extra);
+        lock(&link).set_batch_limit(limit);
+        let _det = deterministic_on_this_thread(inline);
+        c.reroute(ms);
+        assert_eq!(c.sim.trip_worker.borrow().inline_passes >= 1, inline);
+        let sizes: Vec<usize> = counters.solved.lock().expect("the counters").iter().map(Vec::len).collect();
+        let notices: Vec<_> = notices(&link)
+            .into_iter()
+            .map(|n| avenue_mod_api::RouteCommittedEvent { sequence: 0, city: 0, ..n })
+            .collect();
+        let s = stats(&link);
+        assert_eq!((s.requests, s.invalid, s.delegated), (u64::from(SOURCES) + 40, 0, 0), "{s:?}");
+        (digest(&c), notices, sizes)
+    };
+    for (ms, inline) in [(0.0, false), (60_000.0, false), (0.0, true)] {
+        let (single, single_notices, single_sizes) = run(1, ms, inline);
+        let (batched, batched_notices, sizes) = run(32, ms, inline);
+        assert!(single_sizes.iter().all(|&n| n == 1), "{single_sizes:?}");
+        assert_eq!(single_sizes.len(), usize::from(SOURCES) + 40);
+        assert_eq!(sizes[..2], [32, 9], "the big source: one full solve, then the rest: {sizes:?}");
+        assert!(sizes[2..].iter().all(|&n| n == 1), "one freight leg in each other source: {sizes:?}");
+        let routed = batched.trips[0].iter().filter(|t| t.byte_37 == TRIP_ROUTED).count();
+        assert!(routed > 30, "ms {ms} inline {inline}: routed {routed}");
+        assert_eq!(batched, single, "ms {ms} inline {inline}: grouping changed the city");
+        assert_eq!(batched_notices, single_notices, "ms {ms} inline {inline}");
+    }
+}
+
+/// Behaviour: when a trip predicted in a batch loses its destination before its turn (its lot filled up), its answer is
+/// dropped and the next trip takes its own answer: nothing is refused, the batches asked more questions than one
+/// request per solve did, and the city is exactly the one-request-per-solve city.
+/// Why: an answer is only taken for the very question asked; shared capacity is checked in source order and grouping
+/// must not change accepted trips (contract section 5, item 3).
+#[test]
+fn a_predicted_leg_whose_trip_loses_its_lot_is_dropped() {
+    let run = |limit: usize| {
+        let (c, link, counters) = bound(TimeRouter::default());
+        set_trip_capacity(&*c.lots.0.borrow()[0].holder, 3, 12);
+        let extra = (0..40u32).map(|i| reroute(1 + i % 3, 3, FREIGHT_DESTS[(i % 2) as usize]));
+        c.sources[0].trips.borrow_mut().extend(extra);
+        lock(&link).set_batch_limit(limit);
+        c.reroute(0.0);
+        let s = stats(&link);
+        assert_eq!((s.invalid, s.delegated), (0, 0), "limit {limit}: {s:?}");
+        assert!(lock(&link).paused().is_none(), "limit {limit}");
+        let asked: usize = counters.solved.lock().expect("the counters").iter().map(Vec::len).sum();
+        (digest(&c), asked)
+    };
+    let (single, searched) = run(1);
+    let lost = single.trips[0].iter().filter(|t| t.byte_37 == super::trip_engine::TRIP_FULL).count();
+    assert!(lost > 0, "the lot filled up in the middle of the big source");
+    let (batched, asked) = run(32);
+    assert!(asked > searched, "the lost trips' answers were dropped: asked {asked}, searched {searched}");
+    assert_eq!(batched, single, "grouping changed the city");
+}
+
 /// A provider link that also routes round trips (both legs).
 fn round_trip_link(router: TimeRouter) -> (City, SeamHandle, Arc<PortCounters>) {
     let (c, link, counters) = bound(router);
@@ -1234,4 +1441,242 @@ fn an_offered_route_port_is_bound_by_the_next_pass() {
     assert!(s.paused_legs > 0, "the claimed legs wait: {s:?}");
     drop(l);
     assert_eq!(digest(&c), before);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Committed-route notices (hook 76).
+// ---------------------------------------------------------------------------------------------
+
+/// Every committed-route notice of `link` so far: those already delivered, then those still queued.
+fn notices(link: &SeamHandle) -> Vec<avenue_mod_api::RouteCommittedEvent> {
+    lock(link).notices()
+}
+
+/// Checks the notices of one clean pass over `c`: exactly one per provider route the city holds, in commit (source)
+/// order, each describing its committed route.
+fn assert_one_notice_per_committed_route(c: &City, link: &SeamHandle) {
+    let notices = notices(link);
+    let (city, shift) = {
+        let l = lock(link);
+        let p = l.projection().expect("published");
+        (p.city(), p.cell_shift())
+    };
+    let routed: Vec<TripData> =
+        c.all_trips().into_iter().map(|t| t[0].clone()).filter(|t| t.byte_37 == TRIP_ROUTED).collect();
+    assert!(routed.len() > 10, "routed freight trips: {}", routed.len());
+    assert_eq!(notices.len(), routed.len(), "one notice per committed provider route: {notices:?}");
+    for (notice, trip) in notices.iter().zip(&routed) {
+        assert_eq!((notice.city, notice.system.0), (city, 1), "{notice:?}");
+        assert_ne!(notice.request, 0, "{notice:?}");
+        assert_eq!(notice.edges as usize, edges_of(&trip.vec_0, shift).len(), "{notice:?}");
+        assert_eq!(notice.transfers, 0, "freight stays on its truck road: {notice:?}");
+        assert!(notice.cost_ms > 0, "{notice:?}");
+    }
+    assert!(notices.windows(2).all(|w| w[0].request < w[1].request && w[0].sequence < w[1].sequence), "{notices:?}");
+}
+
+/// Behaviour: a clean authoritative pass gives exactly one committed-route notice per provider route the city now
+/// holds, with its request, solve sequence, system, city, edge count, transfers and cost, in commit order; on the
+/// worker (sliced and whole) and inline in a deterministic run alike.
+/// Why: hook 76 observers see committed work only, once each (contract section 5, item 6).
+#[test]
+fn each_committed_provider_route_is_noticed_once() {
+    for ms in [0.0, 60_000.0] {
+        let (c, link, _) = bound(TimeRouter::default());
+        c.reroute(ms);
+        assert_one_notice_per_committed_route(&c, &link);
+    }
+    let (c, link, _) = bound(TimeRouter::default());
+    let _det = deterministic_on_this_thread(true);
+    c.reroute(0.0);
+    assert!(c.sim.trip_worker.borrow().inline_passes >= 1, "the pass ran inline");
+    assert_one_notice_per_committed_route(&c, &link);
+}
+
+/// Behaviour: when a road edit drops the chunks searched before it, no notice names a dropped route: the notices
+/// match the provider routes the city holds, one each.
+/// Why: a stale chunk never commits, so it must never be observed (contract section 5, item 6).
+#[test]
+fn dropped_chunks_give_no_notice() {
+    let (c, link, _) = bound(TimeRouter::default());
+    assert!(!c.reroute_until(0.0, |st| st.gather_b.sent >= 8));
+    c.sim.do_connections_changed(5, ROAD, 5, ROAD);
+    assert!(c.continue_until(0.0, |_| false));
+    assert!(stats(&link).stale >= 1);
+    let routed = c.all_trips().iter().filter(|t| t[0].byte_37 == TRIP_ROUTED).count();
+    let notices = notices(&link);
+    assert_eq!(notices.len(), routed, "{notices:?}");
+    let mut requests: Vec<u64> = notices.iter().map(|n| n.request).collect();
+    requests.dedup();
+    assert_eq!(requests.len(), notices.len(), "each request noticed once");
+}
+
+/// Behaviour: a faulted source (a discontinuous answer) gives no notice for any of its routes, while the sources
+/// committed before it give theirs.
+/// Why: a dropped source never reaches observers.
+#[test]
+fn a_faulted_source_gives_no_notice() {
+    let (c, link, _) = bound(TimeRouter { corrupt: Some(10), ..TimeRouter::default() });
+    c.reroute(0.0);
+    assert!(lock(&link).paused().is_some());
+    let notices = notices(&link);
+    let routed = c.all_trips().iter().filter(|t| t[0].byte_37 == TRIP_ROUTED).count();
+    assert!(routed > 0);
+    assert_eq!(notices.len(), routed, "{notices:?}");
+    assert!(notices.iter().all(|n| n.request < 10), "{notices:?}");
+}
+
+/// Behaviour: the notice queue keeps at most its bound; past it the oldest are dropped and counted, and the next
+/// delivery starts with one resync notice (`request` 0, `sequence` the number lost) before the newest notices. A
+/// delivery without loss has no resync, and a delivered queue is empty.
+/// Why: an optional observer that falls behind must never grow host memory nor silently miss work.
+#[test]
+fn the_notice_queue_is_bounded_and_resyncs_after_loss() {
+    use avenue_mod_api::RouteCommittedEvent;
+    use avenue_mod_api::types::SystemId;
+    let (link, _) = link(SeamMode::Authoritative, TimeRouter::default());
+    let notice = |request: u64| RouteCommittedEvent {
+        city: 9,
+        sequence: request,
+        request,
+        system: SystemId(1),
+        edges: 3,
+        cost_ms: 7,
+        transfers: 0,
+    };
+    let cap = route_seam::MAX_ROUTE_NOTICES as u64;
+    lock(&link).queue_notices((1..=cap + 6).map(notice).collect());
+    let delivered = lock(&link).take_notices();
+    assert_eq!(delivered.len() as u64, cap + 1);
+    assert_eq!((delivered[0].request, delivered[0].sequence, delivered[0].city), (0, 6, 9), "the resync first");
+    assert_eq!(delivered[1], notice(7), "the oldest six were lost");
+    assert_eq!(*delivered.last().expect("notices"), notice(cap + 6));
+    assert!(lock(&link).take_notices().is_empty());
+    lock(&link).queue_notices(vec![notice(1), notice(2)]);
+    assert_eq!(lock(&link).take_notices(), [notice(1), notice(2)], "no loss, no resync");
+}
+
+/// Behaviour: in a deterministic run, a road edit between two inline work calls makes the inline pass's world stale:
+/// the next call ends the pass at its last committed source without sending a request or committing anything, counts
+/// it stale, and the following pass publishes the edit once and finishes the city.
+/// Why: the inline runner keeps its world across work calls; answers searched over a network that moved must never
+/// commit (contract section 5), and the check runs before any work of the call.
+#[test]
+fn an_inline_pass_goes_stale_when_the_network_moves_between_calls() {
+    let (c, link, _) = bound(TimeRouter::default());
+    let _det = deterministic_on_this_thread(true);
+    let streaming =
+        |st: &TripWorkerState| st.inline.as_ref().is_some_and(|p| p.world.is_some()) && st.gather_b.sent >= 4;
+    assert!(!c.reroute_until(0.0, streaming), "the inline pass is streaming sources");
+    let graph = lock(&link).projection().expect("published").revision().0;
+    let at_edit = c.all_trips();
+    assert!(at_edit.iter().any(|t| t[0].byte_37 == TRIP_ROUTED), "some sources were committed before the edit");
+    assert!(at_edit.iter().any(|t| t[0].byte_37 == TRIP_REROUTE), "some sources wait");
+    let before = stats(&link);
+    c.sim.do_connections_changed(5, ROAD, 5, ROAD);
+
+    assert!(!c.sim.work_on_re_route_trips(&LimitTimer::start_ms(0.0)));
+    let after = stats(&link);
+    assert_eq!(after.stale, before.stale + 1, "{after:?}");
+    assert_eq!(after.requests, before.requests, "no request over the stale world: {after:?}");
+    assert_eq!(c.all_trips(), at_edit, "nothing of the stale world is committed");
+    assert!(c.sim.trip_worker.borrow().inline.is_none(), "the stale pass ended");
+
+    assert!(c.continue_until(0.0, |_| false));
+    assert_eq!(lock(&link).projection().expect("published").revision().0, graph + 1, "the edit, published once");
+}
+
+// ---------------------------------------------------------------------------------------------
+// Cost transforms with no provider bound: the game's own search reads the pricing.
+// ---------------------------------------------------------------------------------------------
+
+/// Removes the test pricer when the test ends, however it ends.
+struct PricerGuard;
+impl Drop for PricerGuard {
+    fn drop(&mut self) {
+        route_seam::set_test_pricer(None);
+    }
+}
+
+/// Installs a pricer answering `answers` for every pass; returns the events it was asked.
+fn install_pricer(answers: Vec<CostAnswer>) -> (Rc<RefCell<Vec<RouteCostTransformEvent>>>, PricerGuard) {
+    let asked = Rc::new(RefCell::new(Vec::new()));
+    let seen = Rc::clone(&asked);
+    route_seam::set_test_pricer(Some(Rc::new(move |event: &RouteCostTransformEvent| {
+        seen.borrow_mut().push(*event);
+        answers.clone()
+    })));
+    (asked, PricerGuard)
+}
+
+/// The truck step leaving road cell (x, ROAD) by a side its record allows, and that cell's key.
+fn truck_step(c: &City, x: i32) -> (u32, u32) {
+    let world = gathered_world(c);
+    let key = (x << world.mirror.cell_shift | ROAD).cast_unsigned();
+    let mask = world.mirror.cells[key as usize].connection_masks[TRUCK as usize];
+    let side = (0..4u32).find(|&s| (0..4u32).any(|from| mask >> (s + from * 4) & 1 != 0)).expect("a road cell");
+    (key * 40 + TRUCK.cast_unsigned() * 4 + side, key)
+}
+
+/// Behaviour: with no provider bound and a running cost transform, a deterministic re-route pass runs inline (the
+/// in-thread search over the live city reads no pricing): the pricer is asked once on the game thread with the city,
+/// graph 0 and the world epoch, both searches of the inline world add +5 min to entering the priced road cell, and
+/// the city ends as the vanilla live worker leaves it (the only road is the route either way, and pricing never
+/// reaches the trip lengths). A pricer that moves nothing gives the same city.
+/// Why: contract section 5 (cost transforms) and "requires deterministic = run": a transform must apply in
+/// deterministic runs too, and it moves the objective only.
+#[test]
+fn a_pricer_with_no_provider_prices_the_deterministic_inline_search() {
+    let reference = native_reroute();
+    for priced in [true, false] {
+        let c = city();
+        c.sim.force_trip_worker(Some(true));
+        let (edge, key) = truck_step(&c, 3);
+        let answers =
+            if priced { vec![("toll".to_owned(), vec![CostDelta { edge, delta_ms: 300_000 }])] } else { vec![] };
+        let (asked, _guard) = install_pricer(answers);
+        let _det = deterministic_on_this_thread(true);
+        let mut table = None;
+        let ended = c.reroute_until(0.0, |st| {
+            table = st
+                .inline
+                .as_ref()
+                .and_then(|p| p.world.as_deref())
+                .map(|w| w.native_step_costs().map(|t| t.map(|t| t.delta(key, TRUCK.trunc::<u8>()))));
+            table.is_some()
+        });
+        assert!(!ended, "a 0 ms deterministic pass yields between sources");
+        let want = if priced { Some(300.0) } else { None };
+        assert_eq!(table, Some([want, want]), "priced {priced}");
+        assert!(c.continue_until(0.0, |_| false));
+        let st = c.sim.trip_worker.borrow();
+        assert!(st.worker.is_none() && st.inline_passes == 1, "one inline pass, no worker");
+        drop(st);
+        let asked = asked.borrow();
+        assert_eq!(asked.len(), 1, "asked once per pass");
+        assert_eq!((asked[0].city, asked[0].graph), (c.sim.projection_city(), 0));
+        assert_eq!(asked[0].inputs, c.sim.world_epoch());
+        assert_eq!(digest(&c), reference, "priced {priced}: the trip lengths and routes are the game's");
+    }
+}
+
+/// Behaviour: on the live worker with no provider bound, the pricer is asked once per pass on the game thread (two
+/// passes, two events), and with no pricer it is never asked and the trip pass is the vanilla one.
+#[test]
+fn a_pricer_with_no_provider_is_asked_once_per_worker_pass() {
+    let reference = native_reroute();
+    let c = city();
+    c.sim.force_trip_worker(Some(true));
+    let (asked, guard) = install_pricer(Vec::new());
+    c.reroute(0.0);
+    assert_eq!(asked.borrow().len(), 1);
+    assert_eq!(digest(&c), reference);
+    c.mark_all_for_reroute();
+    c.reroute(0.0);
+    assert_eq!(asked.borrow().len(), 2);
+    drop(guard);
+    c.mark_all_for_reroute();
+    c.reroute(0.0);
+    assert_eq!(asked.borrow().len(), 2, "no listener, nobody asked");
+    assert_eq!(c.sim.trip_worker.borrow().inline_passes, 0);
 }

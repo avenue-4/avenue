@@ -304,20 +304,25 @@ fn themes_and_mod_fragments_through_the_engine() {
 }
 
 /// A template that nests deeper than the tree limit is cut off by the renderer and the document builder alike:
-/// painting it must come back, not overflow the stack.
+/// painting it must come back, not overflow the stack. It runs on a thread with the game thread's stack (64 MiB, see
+/// `avenue` main), where the game paints: a tree at the limit is laid out and painted recursively, and a debug build
+/// on Windows needs more than a test thread's 2 MiB for that.
 #[test]
 fn a_very_deep_tree_is_cut_off_instead_of_overflowing_the_stack() {
     use avenue_ui::template::Template;
     use avenue_ui::theme::ThemeLayer;
 
-    let nest = format!("{}<av-include template=\"deep\"/>{}", "<div>".repeat(100), "</div>".repeat(100));
-    let mut layer = ThemeLayer { id: "deep".into(), ..ThemeLayer::default() };
-    layer.templates.insert("hud".into(), Template::parse("<av-include template=\"deep\"/>").unwrap());
-    layer.templates.insert("deep".into(), Template::parse(&nest).unwrap());
-    let mut themes = ThemeSet::default();
-    themes.layers.push(layer);
-    let mut session = session(themes, 320, 200, 1.0);
-    let painted = paint(&mut session);
-    assert_eq!((painted.width, painted.height), (320, 200));
-    assert!(!session.errors().is_empty(), "the cut is reported");
+    let on_game_stack = std::thread::Builder::new().stack_size(64 << 20).spawn(|| {
+        let nest = format!("{}<av-include template=\"deep\"/>{}", "<div>".repeat(100), "</div>".repeat(100));
+        let mut layer = ThemeLayer { id: "deep".into(), ..ThemeLayer::default() };
+        layer.templates.insert("hud".into(), Template::parse("<av-include template=\"deep\"/>").unwrap());
+        layer.templates.insert("deep".into(), Template::parse(&nest).unwrap());
+        let mut themes = ThemeSet::default();
+        themes.layers.push(layer);
+        let mut session = session(themes, 320, 200, 1.0);
+        let painted = paint(&mut session);
+        assert_eq!((painted.width, painted.height), (320, 200));
+        assert!(!session.errors().is_empty(), "the cut is reported");
+    });
+    on_game_stack.expect("the thread starts").join().expect("the deep tree paints");
 }

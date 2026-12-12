@@ -31,7 +31,9 @@ fn user_data_directory() {
     get_user_data_directory(None, &mut s, false);
     // The port's Documents folder is the sandbox (crate::platform::documents_folder).
     assert_eq!(s, format!("{}/SimCity 4/", avenue::platform::documents_folder().unwrap()));
-    assert!(!s.starts_with(&format!("{}/Documents/", std::env::var("HOME").unwrap())));
+    // HOME on Unix; USERPROFILE on Windows, where HOME is usually unset.
+    let home = std::env::var("HOME").or_else(|_| std::env::var("USERPROFILE")).expect("a home folder");
+    assert!(!s.starts_with(&format!("{home}/Documents/")));
 }
 
 #[test]

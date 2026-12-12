@@ -69,13 +69,5 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo test -p graphic --lib --test it --no-run
       - run: dpkg -l | grep -E "mesa-vulkan|libllvm" || true
-      - name: serial
-        run: cargo test -p graphic --lib --test it -- --test-threads=1 2>&1 | grep -E "test result|SIGSEGV|panicked|error" || true
-      - name: parallel under gdb
-        run: |
-          for bin in $(ls target/debug/deps/graphic-* target/debug/deps/it-* | grep -v '\.d$'); do
-            echo "=== $bin"
-            for i in 1 2; do
-              gdb -q -batch -ex "set pagination off" -ex "handle SIGPIPE nostop" -ex run -ex "bt 60" -ex "info threads" --args $bin -q 2>&1 | grep -v "^\[New Thread\|^\[Thread .* exited\|^test .* ok$" | tail -120
-            done
-          done
+      - name: parallel, three times
+        run: for i in 1 2 3; do cargo test -p graphic --lib --test it 2>&1 | grep -E "test result|SIGSEGV|panicked|error" || true; done

@@ -40,8 +40,8 @@ impl SharedGpu {
     /// recognises textures by their id, which is only unique within one instance (as in the game, which has one).
     pub fn headless() -> Option<SharedGpu> {
         static INSTANCE: std::sync::OnceLock<wgpu::Instance> = std::sync::OnceLock::new();
-        let instance = INSTANCE
-            .get_or_init(|| wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle_from_env()));
+        let instance =
+            INSTANCE.get_or_init(|| wgpu::Instance::new(super::render::Renderer::headless_instance_descriptor()));
         SharedGpu::new(instance.clone(), None)
     }
 }

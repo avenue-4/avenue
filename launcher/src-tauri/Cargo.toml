@@ -1,6 +1,6 @@
 [package]
 name = "avenue-launcher"
-version = "0.0.3"
+version = "0.0.4"
 description = "Avenue Launcher: picks the game data, mods, profile and display options, then starts the engine"
 edition = "2024"
 license = "GPL-3.0-or-later"

@@ -1,0 +1,29 @@
+# Posts a published release to the Discord server's #releases channel through the Avenue 4 bot.
+# Needs the repository secret DISCORD_BOT_TOKEN (the bot's token; the bot must be able to send messages there).
+# A draft does not trigger it: it runs when a maintainer publishes the release after signing its files.
+name: Discord release post
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    if: ${{ !github.event.release.prerelease }}
+    steps:
+      - name: Post to #releases
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          CHANNEL_ID: "1577482616234319962"
+          TAG: ${{ github.event.release.tag_name }}
+          URL: ${{ github.event.release.html_url }}
+        run: |
+          if [ -z "$DISCORD_BOT_TOKEN" ]; then echo "DISCORD_BOT_TOKEN is not set"; exit 1; fi
+          content=$(printf 'Avenue 4 %s is out.\n\nDownload the launcher: https://avenue4.dev/download\nRelease notes and checksums: %s\n\nIf you already have the launcher, it updates the next time you open it.' "$TAG" "$URL")
+          jq -n --arg c "$content" '{content: $c, flags: 4}' > body.json
+          curl -sSf -X POST "https://discord.com/api/v10/channels/$CHANNEL_ID/messages" \
+            -H "Authorization: Bot $DISCORD_BOT_TOKEN" -H "Content-Type: application/json" --data @body.json > /dev/null

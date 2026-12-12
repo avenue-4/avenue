@@ -73,13 +73,14 @@ fn v2_hook_capability(hook: Hook) -> Option<Capability> {
 }
 
 /// The hooks a mod needs the `traffic` capability for.
-const TRAFFIC_HOOKS: [Hook; 10] = [
+const TRAFFIC_HOOKS: [Hook; 11] = [
     Hook::VehicleDespawn,
     Hook::CommuteTrip,
     Hook::TrafficNetwork,
     Hook::VehicleSpawn,
     Hook::VehicleKeepAlive,
     Hook::EdgeDensity,
+    Hook::EdgeTable,
     Hook::TripGoalCost,
     Hook::VehiclePath,
     Hook::TrafficFrame,
@@ -182,6 +183,11 @@ pub(crate) struct LoadedMod {
     pub log: VecDeque<String>,
     /// The systems the mod owns, in declaration order; set by `bind_systems`.
     pub owned_systems: Vec<avenue_mod_api::SystemId>,
+    /// The systems the mod adds, the ones `SystemStep` runs; a replacement it owns is never stepped.
+    pub stepped_systems: Vec<avenue_mod_api::SystemId>,
+    /// Receipts of the mod's refused commands, delivered as `CommandReceipt` after the step (only kept while the mod
+    /// subscribes to that hook, at most `MAX_PENDING_RECEIPTS`).
+    pub(crate) receipts: Vec<avenue_mod_api::CommandReceiptEvent>,
     /// The mod's package, for a wasm or content mod and a native one that ships content.
     pub package: Option<Package>,
     /// The `[[shader]]` files of the mod, read at load (empty without the `shaders` capability).
@@ -232,6 +238,8 @@ impl LoadedMod {
             store: Store::default(),
             log: VecDeque::new(),
             owned_systems: Vec::new(),
+            stepped_systems: Vec::new(),
+            receipts: Vec::new(),
             package,
             shaders: Vec::new(),
             settings_dirty: false,

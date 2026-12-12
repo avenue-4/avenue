@@ -47,6 +47,10 @@
 //! memory_mb = 256              # 1 to 2048, default 256
 //! minutes = 10                 # 1 to 60, default 10
 //!
+//! [[providers]]                # API 1.3, optional, repeatable; a module system that replaces a game system
+//! name = "metro_router"        # the name the module registers it under (`SystemSpec::name`)
+//! replaces = "traffic.routes@1" # the slot and its major (`SystemSpec::replaces`); needs "replace-traffic-routes"
+//!
 //! [[shader]]                   # optional, repeatable; needs the "shaders" capability when capabilities are listed
 //! slot = "water"               # lighting, fog, water, sky, shadow or post; one file per slot
 //! file = "shaders/water.wgsl"  # a path inside the package: relative, '/' separated, no '..'
@@ -185,11 +189,14 @@ pub enum Capability {
     /// API 1.1: bulk world edits and founding a city (`Command::WorldEdit`), with `world-write`.
     #[serde(alias = "world_edit_bulk")]
     WorldEditBulk,
+    /// API 1.3: taking over the game's route system (`traffic.routes`); granted apart from `traffic`, which only
+    /// observes.
+    ReplaceTrafficRoutes,
 }
 
 impl Capability {
     /// Every capability, in display order.
-    pub const ALL: [Capability; 21] = [
+    pub const ALL: [Capability; 22] = [
         Capability::Funds,
         Capability::Traffic,
         Capability::RenderHints,
@@ -211,7 +218,17 @@ impl Capability {
         Capability::Export,
         Capability::Rules,
         Capability::WorldEditBulk,
+        Capability::ReplaceTrafficRoutes,
     ];
+
+    /// The grant a replacement of the game system `slot` (`<slot>` or `<slot>@<major>`) needs: the capability named
+    /// `replace-<slot with dots as dashes>`; `None` when no such capability exists, so no mod can replace it.
+    #[must_use]
+    pub fn replacement_grant(slot: &str) -> Option<Capability> {
+        let slot = slot.split_once('@').map_or(slot, |(slot, _major)| slot);
+        let wanted = format!("replace-{}", slot.replace('.', "-"));
+        Capability::ALL.into_iter().find(|capability| capability.name() == wanted)
+    }
 
     /// The capabilities a content mod (no code) may list from API 1.1: the ones its declarative tables use
     /// (`[[shader]]`, `[ui]`, `[resources]`, `[network_policy]`). Every other one is only used by code.
@@ -243,6 +260,7 @@ impl Capability {
             Capability::Export => "export",
             Capability::Rules => "rules",
             Capability::WorldEditBulk => "world-edit-bulk",
+            Capability::ReplaceTrafficRoutes => "replace-traffic-routes",
         }
     }
 }
@@ -466,6 +484,73 @@ struct RawRuntime {
     deterministic: DeterministicMode,
 }
 
+/// A `[[providers]]` entry (API 1.3): a system of the module that replaces a game system.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Provider {
+    /// The name the module registers the system under (`SystemSpec::name`).
+    pub name: String,
+    /// The slot it replaces with its major, `<slot>@<major>` (`SystemSpec::replaces`).
+    pub replaces: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawProvider {
+    name: String,
+    replaces: String,
+}
+
+/// The API line that brought `[[providers]]` and the replacement grants.
+const PROVIDERS_SINCE: ApiLine = ApiLine::new(1, 3);
+
+/// Whether `text` is `<slot>@<major>`: a slot of lowercase letters, digits, `_` and `.`, and a decimal major.
+fn is_slot_with_major(text: &str) -> bool {
+    let Some((slot, major)) = text.split_once('@') else { return false };
+    let slot_ok = !slot.is_empty()
+        && slot.bytes().all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || matches!(byte, b'_' | b'.'));
+    slot_ok && !major.is_empty() && major.len() <= 5 && major.bytes().all(|byte| byte.is_ascii_digit())
+}
+
+/// `[[providers]]`, checked against the manifest alone: the API line, the names and slots, one provider per slot
+/// and per name, the slot's grant in `capabilities`, and a mod that runs in a deterministic run. The module's
+/// registration is matched at binding.
+fn providers_of(
+    raw: Vec<RawProvider>,
+    api: ApiLine,
+    capabilities: &[Capability],
+    deterministic: DeterministicMode,
+) -> Result<Vec<Provider>, ManifestError> {
+    if raw.is_empty() {
+        return Ok(Vec::new());
+    }
+    needs_api(api, PROVIDERS_SINCE, || "providers".to_owned())?;
+    let mut providers: Vec<Provider> = Vec::with_capacity(raw.len());
+    for RawProvider { name, replaces } in raw {
+        if name.is_empty() || name.len() > 256 {
+            return Err(invalid("providers.name", &name, "1 to 256 bytes".to_owned()));
+        }
+        if !is_slot_with_major(&replaces) {
+            return Err(invalid("providers.replaces", &replaces, "expected \"<slot>@<major>\"".to_owned()));
+        }
+        if !Capability::replacement_grant(&replaces).is_some_and(|grant| capabilities.contains(&grant)) {
+            let needed = format!("replace-{}", replaces.split_once('@').map_or("", |(slot, _)| slot).replace('.', "-"));
+            return Err(invalid("providers.replaces", &replaces, format!("needs the capability \"{needed}\"")));
+        }
+        if providers.iter().any(|seen| seen.name == name || seen.replaces == replaces) {
+            return Err(invalid("providers", &replaces, "a name or a slot is declared twice".to_owned()));
+        }
+        providers.push(Provider { name, replaces });
+    }
+    if deterministic == DeterministicMode::Skip {
+        return Err(invalid(
+            "runtime.deterministic",
+            "skip",
+            "an authoritative provider must run in a deterministic run".to_owned(),
+        ));
+    }
+    Ok(providers)
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct RawDecide {
@@ -602,6 +687,8 @@ pub struct Manifest {
     /// The mod's runtime texts by key: the `[strings]` of `locales/en.toml`, translated by the other locale files.
     /// Empty until the locale files are applied.
     pub strings: BTreeMap<String, LocalizedText>,
+    /// `[[providers]]` (API 1.3), in the file's order: the module's systems that replace game systems.
+    pub providers: Vec<Provider>,
 }
 
 #[derive(Deserialize)]
@@ -732,6 +819,8 @@ struct RawManifest {
     runtime: Option<RawRuntime>,
     decide: Option<RawDecide>,
     jobs: Option<RawJobs>,
+    #[serde(default)]
+    providers: Vec<RawProvider>,
     #[serde(default, rename = "mixin")]
     _mixin: Vec<toml::Table>,
 }
@@ -1143,6 +1232,8 @@ impl Manifest {
         }
         let pure_decisions = pure_decisions_of(raw.decide.map(|decide| decide.pure).as_deref().unwrap_or_default())?;
         let long_jobs = raw.jobs.map(RawJobs::checked).transpose()?;
+        let deterministic = raw.runtime.map(|runtime| runtime.deterministic).unwrap_or_default();
+        let providers = providers_of(raw.providers, api, capabilities.as_deref().unwrap_or_default(), deterministic)?;
         let manifest = Manifest {
             api,
             id: raw.id,
@@ -1169,10 +1260,11 @@ impl Manifest {
             resources: raw.resources.unwrap_or_default(),
             network_policy: raw.network_policy,
             groups,
-            deterministic: raw.runtime.map(|runtime| runtime.deterministic).unwrap_or_default(),
+            deterministic,
             pure_decisions,
             long_jobs,
             strings: BTreeMap::new(),
+            providers,
         };
         manifest.validate()?;
         Ok(manifest)
@@ -1450,7 +1542,7 @@ mod tests {
 
     #[test]
     fn an_api_line_that_is_not_served_is_reported_before_unknown_fields() {
-        for required in ["0.1", "0.2", "0.3", "1.3", "2.0"] {
+        for required in ["0.1", "0.2", "0.3", "1.4", "2.0"] {
             let text = minimal("future_field = 1").replace("api = \"1.0\"", &format!("api = \"{required}\""));
             assert_eq!(
                 Manifest::parse(&text),
@@ -1842,11 +1934,12 @@ mod tests {
     fn only_the_one_api_line_is_served() {
         assert_eq!(Manifest::parse(&minimal("")).unwrap().api, ApiLine::new(1, 0));
         assert_eq!(
-            Manifest::parse(&minimal("").replace("api = \"1.0\"", "api = \"1.2\"")).unwrap().api,
+            Manifest::parse(&minimal("").replace("api = \"1.0\"", "api = \"1.3\"")).unwrap().api,
             avenue_mod_api::API
         );
+        assert_eq!(Manifest::parse(&minimal("").replace("api = \"1.0\"", "api = \"1.2\"")).unwrap().api.minor, 2);
         assert_eq!(SERVED, avenue_mod_api::API);
-        for old in ["0.1", "0.2", "1.3", "2.0"] {
+        for old in ["0.1", "0.2", "1.4", "2.0"] {
             let text = minimal("").replace("api = \"1.0\"", &format!("api = \"{old}\""));
             assert!(matches!(Manifest::parse(&text), Err(ManifestError::ApiNotServed { .. })), "{old}");
         }
@@ -2258,5 +2351,62 @@ mod tests {
                 "{extra}"
             );
         }
+    }
+
+    fn wasm_1_3(extra: &str) -> Result<Manifest, ManifestError> {
+        Manifest::parse(&with_kind("wasm", extra).replace("api = \"1.0\"", "api = \"1.3\""))
+    }
+
+    const ROUTER: &str = "[[providers]]\nname = \"metro_router\"\nreplaces = \"traffic.routes@1\"\n";
+
+    /// Behaviour: an API 1.3 manifest may declare `[[providers]]`: each names the module's system and the slot with
+    /// its major it replaces; the slot's grant `replace-traffic-routes` is listed apart from `traffic`.
+    /// Why: contract section 3; a replacement is opted into explicitly and granted separately from observation.
+    #[test]
+    fn a_provider_with_its_grant_parses() {
+        let manifest = wasm_1_3(&format!("capabilities = [\"traffic\", \"replace-traffic-routes\"]\n{ROUTER}"))
+            .expect("a provider with its grant parses");
+        assert_eq!(
+            manifest.providers,
+            [Provider { name: "metro_router".to_owned(), replaces: "traffic.routes@1".to_owned() }]
+        );
+        assert!(manifest.allows(Capability::ReplaceTrafficRoutes) && manifest.allows(Capability::Traffic));
+        assert_eq!(Capability::replacement_grant("traffic.routes@1"), Some(Capability::ReplaceTrafficRoutes));
+        assert_eq!(Capability::replacement_grant("traffic.routes"), Some(Capability::ReplaceTrafficRoutes));
+        assert_eq!(Capability::replacement_grant("traffic@1"), None, "no grant exists for another slot");
+        assert!(wasm_1_3("").expect("no providers").providers.is_empty());
+    }
+
+    /// Behaviour: a provider without its slot's grant, with `deterministic = "skip"`, with a malformed slot, twice
+    /// for one slot, or in a manifest older than 1.3, is refused at parse, naming the field.
+    /// Why: contract section 3 and the failure matrix; an authoritative provider must run in every deterministic run,
+    /// and a missing grant must fail before activation, never at the first route request.
+    #[test]
+    fn a_provider_without_grant_or_skipped_or_malformed_is_refused() {
+        let field_of = |result: Result<Manifest, ManifestError>| match result {
+            Err(ManifestError::InvalidRequirement { field, .. }) => field,
+            other => panic!("expected a refusal, got {other:?}"),
+        };
+        let granted = "capabilities = [\"replace-traffic-routes\"]\n";
+        assert_eq!(field_of(wasm_1_3(&format!("capabilities = [\"traffic\"]\n{ROUTER}"))), "providers.replaces");
+        assert_eq!(
+            field_of(wasm_1_3(&format!("{granted}[runtime]\ndeterministic = \"skip\"\n{ROUTER}"))),
+            "runtime.deterministic"
+        );
+        for slot in ["traffic.routes", "traffic.routes@", "@1", "traffic.routes@x", "Traffic.routes@1"] {
+            let text = format!("{granted}[[providers]]\nname = \"r\"\nreplaces = \"{slot}\"\n");
+            assert_eq!(field_of(wasm_1_3(&text)), "providers.replaces", "{slot}");
+        }
+        let twice = format!("{granted}{ROUTER}[[providers]]\nname = \"other\"\nreplaces = \"traffic.routes@1\"\n");
+        assert_eq!(field_of(wasm_1_3(&twice)), "providers");
+        let unnamed = format!("{granted}[[providers]]\nname = \"\"\nreplaces = \"traffic.routes@1\"\n");
+        assert_eq!(field_of(wasm_1_3(&unnamed)), "providers.name");
+        let old = Manifest::parse(
+            &with_kind("wasm", &format!("{granted}{ROUTER}")).replace("api = \"1.0\"", "api = \"1.2\""),
+        );
+        assert!(matches!(old, Err(ManifestError::KeyNeedsApi { ref key, .. }) if key == "providers"), "{old:?}");
+        let unknown =
+            wasm_1_3(&format!("{granted}[[providers]]\nname = \"r\"\nreplaces = \"traffic.routes@1\"\nextra = 1\n"));
+        assert!(matches!(unknown, Err(ManifestError::Syntax(_))), "{unknown:?}");
     }
 }

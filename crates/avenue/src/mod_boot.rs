@@ -293,6 +293,8 @@ pub fn boot_with(linked: Vec<Linked>, paths: Result<ModPaths, ModError>) -> Opti
         let ids: Vec<&str> = order.iter().map(av_mods::ModId::as_str).collect();
         crate::log_line!("[mods] loaded in order: {}", ids.join(", "));
     }
+    // The mods own their systems (added and replaced, against the game's catalogue) before their first hook.
+    mods.bind_base_catalogue();
     let mut boot_orders = Vec::new();
     mods.notify_enabled(&crate::mod_world::CityWorld, &mut boot_orders);
     let watch = mods.paths().cloned().map(|paths| (paths, mods.control()));
@@ -527,6 +529,73 @@ mod tests {
         framework::clock::set_deterministic(was);
         assert!(WATCHER.lock().unwrap().is_none());
         site::uninstall();
+    }
+
+    /// A code mod that adds the system `counter`; when enabled it sends a command to it, and it logs every step.
+    struct CounterTest;
+
+    impl avenue_mod_api::Hooks for CounterTest {
+        fn register(&self, r: &mut dyn avenue_mod_api::Registrar) {
+            r.system(avenue_mod_api::SystemSpec { name: "counter", replaces: None });
+            r.subscribe(avenue_mod_api::Hook::Enabled);
+            r.subscribe(avenue_mod_api::Hook::SystemStep);
+        }
+
+        fn enabled(&self, host: &mut dyn avenue_mod_api::SimHost) {
+            let own = av_mods::added_system_id(&av_mods::ModId::new("counter_test").unwrap(), "counter");
+            host.command(avenue_mod_api::Command::System { system: own, command: 1, arguments: vec![] });
+        }
+
+        fn system_step(&self, host: &mut dyn avenue_mod_api::SimHost, e: &mut avenue_mod_api::SystemStepEvent) {
+            host.log(&format!("step {}", e.system.0));
+        }
+    }
+
+    /// Behaviour: the boot binds the mods' systems against the game's catalogue before they hear `Enabled`: a
+    /// command sent from `Enabled` to the mod's own system is refused as unhandled (not as "does not own"), and one
+    /// tick steps the added system exactly once. Why: contract section 3 item 6; a mod owns its systems from its
+    /// first hook on, and an added system steps.
+    #[test]
+    fn boot_binds_systems_before_enabled() {
+        let dir = tempfile::tempdir().unwrap();
+        let text = format!(
+            "id = \"counter_test\"\nname = \"counter test\"\nversion = \"1.0.0\"\napi = \"1.1\"\nkind = \"native\"\n\
+             [native]\nbuild = \"{}\"\n",
+            env!("CARGO_PKG_VERSION")
+        );
+        let manifest: &'static str = Box::leak(text.into_boxed_str());
+        let linked = || {
+            vec![Linked {
+                locales: &[],
+                manifest,
+                entry: || avenue_mod_api::NativeMod {
+                    api: avenue_mod_api::API,
+                    create: || -> Box<dyn avenue_mod_api::Hooks> { Box::new(CounterTest) },
+                },
+            }]
+        };
+        let mut mods = Mods::load(LoadOptions {
+            paths: Some(paths(dir.path())),
+            linked: linked(),
+            build: env!("CARGO_PKG_VERSION").into(),
+            timing: Timing::Deterministic,
+            spawn: run_inline(),
+        });
+        mods.set_enabled("counter_test", true).unwrap();
+        mods.set_trusted("counter_test", true).unwrap();
+        drop(mods);
+        let _ = boot_with(linked(), Ok(paths(dir.path())));
+        let date = avenue_mod_api::Date { day_number: 1, day: 1, month: 1, year: 2001 };
+        site::tick(|| avenue_mod_api::TickEvent { date, speed: 1 }, 10.0);
+        let lines =
+            site::with_mods(|m| m.log_lines("counter_test").iter().map(|l| (*l).to_owned()).collect::<Vec<_>>());
+        site::uninstall();
+        let lines = lines.unwrap();
+        let own = av_mods::added_system_id(&av_mods::ModId::new("counter_test").unwrap(), "counter");
+        assert!(!lines.iter().any(|l| l.contains("does not own")), "bound after Enabled: {lines:?}");
+        assert!(lines.iter().any(|l| l.contains(avenue_mod_api::support::NO_SYSTEM)), "{lines:?}");
+        let steps = lines.iter().filter(|l| **l == format!("step {}", own.0)).count();
+        assert_eq!(steps, 1, "{lines:?}");
     }
 
     /// A code mod that answers the cursor site: the game's cursor plus one.

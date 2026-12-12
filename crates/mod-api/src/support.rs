@@ -81,8 +81,15 @@ pub const NO_CALL_SITE: &str = "the game has no call site for it yet";
 pub const NO_DISPATCH: &str = "the runtime does not dispatch it yet";
 /// Why a decision site the game never asks is not consulted.
 pub const NO_DECISION_SITE: &str = "the game never asks this decision yet";
-/// Why a system command is refused in a city.
-pub const NO_SYSTEM: &str = "unsupported: no system is wired in the city yet";
+/// Why a system command is refused in a city. The sender also gets a `CommandReceipt` (hook 74) with the reason.
+pub const NO_SYSTEM: &str = "unsupported: no system handles commands in the city yet";
+/// Why a replacement of a game system is accepted but has no effect yet.
+pub const NO_SYSTEM_BOUNDARY: &str =
+    "a replacement claim is accepted and recorded, but no game algorithm consults its owner yet";
+
+/// The game's systems a mod may take over, by `<slot>@<major>`, with how far the game honours a replacement. A
+/// replacement needs the capability `replace-<slot with dots as dashes>`.
+pub const SYSTEM_CATALOGUE: [(&str, Support); 1] = [("traffic.routes@1", Support::Partial(NO_SYSTEM_BOUNDARY))];
 /// Why the game cannot raise a building type's demand cap for a mod.
 pub const NO_CAP_RELIEF: &str = "unsupported: the game has no transient demand cap relief yet";
 /// Why the game cannot set a budget line's year to date.
@@ -142,8 +149,10 @@ pub const fn hook_support(hook: Hook) -> Support {
         | Hook::GrowthCandidate
         | Hook::OrdinanceMonthly
         | Hook::OrdinanceAvailable
-        | Hook::OrdinanceChanged => Supported,
-        Hook::SystemStep => Partial("runs only for the systems bound to the mod, and the boot binds none yet"),
+        | Hook::OrdinanceChanged
+        | Hook::EdgeTable => Supported,
+        // Once per step for each system the mod adds; a replacement it owns is never stepped (by design).
+        Hook::SystemStep | Hook::CommandReceipt => Supported,
         Hook::Enabled => Partial("orders queued while enabling, other than render hints, are not applied at boot"),
         Hook::PlaceLot
         | Hook::ScriptCommand
@@ -173,7 +182,6 @@ pub const fn hook_support(hook: Hook) -> Support {
         | Hook::WeatherChanged
         | Hook::DemandUpdated
         | Hook::LocaleChanged
-        | Hook::EdgeTable
         | Hook::BudgetRecalculating
         | Hook::TerrainCellDiagonals
         | Hook::BridgeFarAbutment
@@ -477,7 +485,6 @@ mod tests {
             Hook::WeatherChanged,
             Hook::DemandUpdated,
             Hook::LocaleChanged,
-            Hook::EdgeTable,
             Hook::BudgetRecalculating,
             Hook::TerrainCellDiagonals,
             Hook::BridgeFarAbutment,
@@ -509,6 +516,18 @@ mod tests {
         assert!(RuleKind::ALL.into_iter().all(|kind| rule_support(kind) == Support::Supported));
     }
 
+    /// Behaviour: the system catalogue starts with the route slot, and a replacement of it is reported partial: the
+    /// claim is recorded but no algorithm runs it yet. Why: a mod's author must not read a recorded claim as a
+    /// working replacement.
+    #[test]
+    fn the_route_slot_is_catalogued_as_partial() {
+        assert_eq!(SYSTEM_CATALOGUE.len(), 1);
+        let (slot, support) = SYSTEM_CATALOGUE[0];
+        assert_eq!(slot, "traffic.routes@1");
+        assert_eq!(support, Support::Partial(NO_SYSTEM_BOUNDARY));
+        assert!(support.runs() && support.why().is_some());
+    }
+
     /// Behaviour: the commands the city cannot carry out name the reason the host answers with, and the commands of
     /// live play say so. Why: the host reads these constants, so the table and the game's answer are one.
     #[test]
@@ -521,6 +540,7 @@ mod tests {
         let thumbnail = command_support(&Command::Region(RegionCommand::RefreshThumbnail));
         assert_eq!(thumbnail.1.why(), Some(NO_THUMBNAIL));
         assert!(!thumbnail.1.runs() && paused.1.runs());
+        assert!(hook_support(Hook::CommandReceipt).runs(), "the refusal comes back as a receipt");
         let (name, text) = query_support(&Query::Text { key: "k".to_owned() });
         assert_eq!((name, text), ("Text", Support::Rejected(NO_ANSWER)));
     }

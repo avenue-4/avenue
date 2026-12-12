@@ -193,8 +193,8 @@ fn hooks_62_to_72_are_pinned() {
         (Hook::CliCommand, 71, "cli_command", Replacement),
         (Hook::Decide, 72, "decide_bytes", Replacement),
     ];
-    assert_eq!(Hook::COUNT, 74, "1.2 appends the palette hook (73) after them");
-    assert_eq!(Hook::ALL.len(), 74);
+    assert_eq!(Hook::COUNT, 75, "1.2 appends the palette hook (73) and 1.3 the receipt hook (74) after them");
+    assert_eq!(Hook::ALL.len(), 75);
     assert_eq!(Hook::ALL[61], Hook::EdgeTable, "the 1.0/1.1 hooks before stay where they are");
     for (position, (hook, id, name, kind)) in pinned.into_iter().enumerate() {
         assert_eq!(hook.wire_id(), id, "{hook:?}");

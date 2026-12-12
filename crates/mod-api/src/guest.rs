@@ -27,12 +27,13 @@ use crate::command::Command;
 use crate::decide::{DecisionSet, DecisionSite};
 use crate::events::{
     BridgeSpanEvent, BudgetRecalculatingEvent, CameraInputEvent, CarInstance, CheatCodeEvent, CitySavedEvent,
-    CliCommandEvent, CommuteTripEvent, ConfirmAnsweredEvent, DayEvent, DecideBytesEvent, DemandEvent, EdgeDensityEvent,
-    EdgeTableEvent, JobDoneEvent, KeyEvent, LocaleEvent, MonthEvent, MouseInputEvent, NetworkRulesEvent, PlaceLotEvent,
-    PuzzlePieceEvent, RegionButtonEvent, RegionConvertedEvent, ScriptCommandEvent, SlopeCellsEvent, SystemAgentEvent,
-    SystemMessageEvent, SystemStepEvent, TerrainChunkEvent, TickEvent, TileSubsetsEvent, TrafficDrawEvent,
-    TrafficFrameEvent, TrafficNetworkEvent, TransportMapPaletteEvent, TripGoalCostEvent, UiActionEvent,
-    VehicleDespawnEvent, VehiclePathEvent, VehicleReleaseEvent, VehicleSpawnEvent, WeatherEvent, WeekEvent,
+    CliCommandEvent, CommandReceiptEvent, CommuteTripEvent, ConfirmAnsweredEvent, DayEvent, DecideBytesEvent,
+    DemandEvent, EdgeDensityEvent, EdgeTableEvent, JobDoneEvent, KeyEvent, LocaleEvent, MonthEvent, MouseInputEvent,
+    NetworkRulesEvent, PlaceLotEvent, PuzzlePieceEvent, RegionButtonEvent, RegionConvertedEvent, ScriptCommandEvent,
+    SlopeCellsEvent, SystemAgentEvent, SystemMessageEvent, SystemStepEvent, TerrainChunkEvent, TickEvent,
+    TileSubsetsEvent, TrafficDrawEvent, TrafficFrameEvent, TrafficNetworkEvent, TransportMapPaletteEvent,
+    TripGoalCostEvent, UiActionEvent, VehicleDespawnEvent, VehiclePathEvent, VehicleReleaseEvent, VehicleSpawnEvent,
+    WeatherEvent, WeekEvent,
 };
 use crate::hooks::{Hook, Hooks};
 use crate::host::{DrawHost, JobHost, SimHost, SimView};
@@ -702,6 +703,7 @@ pub(super) fn dispatch(hook: u32, input: &[u8], out: &mut Vec<u8>) -> bool {
         Hook::TransportMapPalette => {
             gather::<TransportMapPaletteEvent, _>(input, out, |h, view, e| h.transport_map_palette(view, e))
         }
+        Hook::CommandReceipt => notice::<CommandReceiptEvent>(input, |h, host, e| h.command_receipt(host, e)),
         // Native only: the host never calls a guest with it.
         Hook::NetworkTilePair => false,
     }

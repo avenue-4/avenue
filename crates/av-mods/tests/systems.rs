@@ -68,8 +68,24 @@ use avenue_mod_api::{
 };
 
 const ADDER: &str = manifest!("adder", "1.0.0", "");
-const FIRST: &str = manifest!("first", "1.0.0", "[load]\nafter = [\"adder\"]\n");
-const SECOND: &str = manifest!("second", "1.0.0", "[load]\nafter = [\"first\"]\n");
+/// A replacer of the route slot at API 1.3: its grant, its `[[providers]]` row and a load order.
+macro_rules! replacer {
+    ($id:literal, $after:literal) => {
+        concat!(
+            "id = \"",
+            $id,
+            "\"\nname = \"",
+            $id,
+            "\"\nversion = \"1.0.0\"\napi = \"1.3\"\nkind = \"native\"\ncapabilities = [\"replace-traffic-routes\"]\n",
+            "[load]\nafter = [\"",
+            $after,
+            "\"]\n[[providers]]\nname = \"traffic\"\nreplaces = \"traffic.routes@1\"\n[native]\nbuild = \"test\"\n"
+        )
+    };
+}
+
+const FIRST: &str = replacer!("first", "adder");
+const SECOND: &str = replacer!("second", "first");
 const THIRD: &str = manifest!("third", "1.0.0", "[load]\nafter = [\"second\"]\n");
 
 struct Adder;
@@ -96,8 +112,8 @@ struct Replacer<const TARGET: u8>;
 
 impl<const TARGET: u8> Hooks for Replacer<TARGET> {
     fn register(&self, r: &mut dyn Registrar) {
-        let name = if TARGET == 0 { "traffic" } else { "ghost" };
-        r.system(SystemSpec { name, replaces: Some(name) });
+        let (name, slot) = if TARGET == 0 { ("traffic", "traffic.routes@1") } else { ("ghost", "ghost") };
+        r.system(SystemSpec { name, replaces: Some(slot) });
         r.subscribe(Hook::SystemAgent);
     }
     fn system_agent(&self, _host: &mut dyn SimHost, _e: &SystemAgentEvent) -> Option<AgentAnswer> {
@@ -125,7 +141,7 @@ fn bound() -> (tempfile::TempDir, Mods) {
     ];
     let enabled = [("adder", "1.0.0"), ("first", "1.0.0"), ("second", "1.0.0"), ("third", "1.0.0")];
     let mut mods = start(dir.path(), linked, &enabled, Timing::Deterministic);
-    mods.bind_systems(&[BaseSystem { id: SystemId(100), name: "traffic" }]);
+    mods.bind_systems(&[BaseSystem { id: SystemId(100), name: "traffic.routes@1" }]);
     (dir, mods)
 }
 
@@ -141,7 +157,7 @@ fn the_first_replacement_wins_the_second_is_taken_and_an_unknown_name_is_refused
     let first = ModId::new("first").expect("a valid id");
     assert_eq!(
         status(&mods, "second"),
-        ModStatus::Refused(Refused::SystemTaken { name: "traffic".to_owned(), by: first })
+        ModStatus::Refused(Refused::SystemTaken { name: "traffic.routes@1".to_owned(), by: first })
     );
     assert_eq!(status(&mods, "third"), ModStatus::Refused(Refused::UnknownSystem { name: "ghost".to_owned() }));
     assert!(!mods.wants(Hook::TrafficDraw));

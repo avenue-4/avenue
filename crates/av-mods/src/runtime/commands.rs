@@ -3,11 +3,12 @@
 //! queued as an [`Order`] for the game.
 
 use avenue_mod_api::command::{MAX_BATCH_DEPTH, MAX_BATCH_OPS};
-use avenue_mod_api::support;
+use avenue_mod_api::support::{self, Support};
 use avenue_mod_api::world::in_city;
 use avenue_mod_api::{
-    CameraCommand, CellRect, CellXZ, CheatCommand, Command, EconomyCommand, ExportCommand, GroundCommand, Hook,
-    LotCommand, NetworkCommand, RegionCommand, ResourceCommand, StorageCommand, TerrainCommand, UiCommand,
+    CameraCommand, CellRect, CellXZ, CheatCommand, Command, CommandReceiptEvent, EconomyCommand, ExportCommand,
+    GroundCommand, Hook, LotCommand, NetworkCommand, ReceiptReason, RegionCommand, ResourceCommand, StorageCommand,
+    TerrainCommand, UiCommand,
 };
 
 use super::limits::{ATTACHMENT_BYTES, Timing};
@@ -287,6 +288,16 @@ fn batch(
     call.depth -= 1;
 }
 
+/// The most receipts a mod may have waiting for the next step; later ones only reach its log.
+pub(crate) const MAX_PENDING_RECEIPTS: usize = 256;
+
+/// Keeps the receipt of a refused command for delivery after the step, when the mod listens to `CommandReceipt`.
+fn push_receipt(loaded: &mut LoadedMod, receipt: CommandReceiptEvent) {
+    if loaded.registration.subscribed.contains(Hook::CommandReceipt) && loaded.receipts.len() < MAX_PENDING_RECEIPTS {
+        loaded.receipts.push(receipt);
+    }
+}
+
 /// Queues a checked command for the game.
 fn queue(loaded: &LoadedMod, out: &mut Vec<Order>, command: Command) -> Result<(), String> {
     out.push(Order::new(loaded.id.as_str(), command));
@@ -327,11 +338,18 @@ fn route(
             Ok(())
         }
         Command::System { system, command, arguments } => {
-            if loaded.owned_systems.contains(&system) {
-                queue(loaded, out, Command::System { system, command, arguments })
-            } else {
-                Err(format!("the mod does not own system {}", system.0))
+            if !loaded.owned_systems.contains(&system) {
+                push_receipt(loaded, CommandReceiptEvent::refused(system, command, ReceiptReason::NotOwned));
+                return Err(format!("the mod does not own system {}", system.0));
             }
+            let routed = Command::System { system, command, arguments };
+            // The capability matrix says whether anything in this build handles system commands: when nothing does,
+            // the sender hears so in a receipt instead of the command vanishing in the game.
+            if let (_, Support::Rejected(why) | Support::DeclaredOnly(why)) = support::command_support(&routed) {
+                push_receipt(loaded, CommandReceiptEvent::refused(system, command, ReceiptReason::NoHandler));
+                return Err(why.to_owned());
+            }
+            queue(loaded, out, routed)
         }
         Command::Storage(command) => storage(session, loaded, world, command, out),
         Command::Economy(command) => economy(loaded, command, out),

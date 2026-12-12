@@ -5,8 +5,10 @@ use crate::types::{CellRect, CellXZ, Date, Edge, JobId, JobKind, LotConfigId, Sy
 
 mod extension;
 mod palette;
+mod receipt;
 pub use extension::*;
 pub use palette::*;
+pub use receipt::*;
 
 /// One pass of the simulator's tick, run after time passage and agent simulation, when not paused. Several passes
 /// can run in one frame.

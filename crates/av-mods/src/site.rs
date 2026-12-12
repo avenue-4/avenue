@@ -270,6 +270,12 @@ pub fn edge_density(event: impl FnOnce() -> EdgeDensityEvent) -> Option<f32> {
     run(None, Some(Hook::EdgeDensity), |mods, world, _| mods.edge_density(world, &event()))
 }
 
+/// A mod's whole table of one cell (`table[from][to]`, already rounded), if one answers: the first complete table in
+/// load order.
+pub fn edge_table(event: impl FnOnce() -> avenue_mod_api::EdgeTableEvent) -> Option<[[u16; 4]; 4]> {
+    run(None, Some(Hook::EdgeTable), |mods, world, _| mods.edge_table(world, &event()))
+}
+
 /// The traffic network changed.
 pub fn traffic_network(event: impl FnOnce() -> TrafficNetworkEvent) {
     run((), Some(Hook::TrafficNetwork), |mods, world, out| mods.traffic_network(world, &mut event(), out));

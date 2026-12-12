@@ -15,6 +15,8 @@ mod compat_stamp;
 mod dispatch;
 #[path = "dispatch_paths.rs"]
 mod dispatch_paths;
+#[path = "edge_table.rs"]
+mod edge_table;
 #[path = "founders_fund.rs"]
 mod founders_fund;
 #[path = "jobs.rs"]
@@ -55,6 +57,8 @@ mod subscribers;
 mod support;
 #[path = "support_matrix.rs"]
 mod support_matrix;
+#[path = "system_binding.rs"]
+mod system_binding;
 #[path = "systems.rs"]
 mod systems;
 #[path = "transport_map_palette.rs"]

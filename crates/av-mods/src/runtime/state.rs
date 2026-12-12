@@ -53,6 +53,18 @@ pub enum Refused {
     /// the load order is refused.
     #[error("its save-record key {key:#010x} is already taken by {with}")]
     RecordKeyCollision { key: u32, with: ModId },
+    /// One registration names the same system, or claims the same game system, twice.
+    #[error("the system {name} is declared twice")]
+    DuplicateSystem { name: String },
+    /// The numeric id derived for a system the mod adds is already a game system's or another mod's system's.
+    #[error("the system {name}'s id {id:#010x} is already used by {with}")]
+    SystemIdCollision { name: String, id: u32, with: String },
+    /// A replacement of a game system needs its own grant in the manifest's `capabilities`.
+    #[error("replacing {name} needs the capability \"{needed}\"")]
+    MissingSystemGrant { name: String, needed: String },
+    /// The manifest's `[[providers]]` and the module's registered replacements do not match one to one.
+    #[error("the provider {name} for {replaces} is not declared in both the manifest and the module")]
+    ProviderMismatch { name: String, replaces: String },
 }
 
 /// Counters of one mod.

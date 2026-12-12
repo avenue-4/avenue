@@ -18,7 +18,7 @@ use avenue_mod_api::{
     OrdinanceAvailableEvent, OrdinanceChangedEvent, OrdinanceMonthlyEvent, PairAnswer, PlacementConflictEvent,
     PropertyEdit, QueryEvent, QueryLine, ResourceEvent, ZoneChangedEvent,
 };
-use avenue_mod_api::{MAX_MAP_COLOURS, MapColour, TransportMapPaletteEvent};
+use avenue_mod_api::{EdgeTableEvent, MAX_MAP_COLOURS, MapColour, TransportMapPaletteEvent};
 
 use super::batch::BATCH_BYTES;
 use super::host::{DrawHostImpl, SimHostImpl};
@@ -606,7 +606,7 @@ impl Mods {
             }
             // A call can disable the mod or change its systems, so the list is read afresh on every turn.
             let mut slot = 0;
-            while let Some(&system) = loaded.owned_systems.get(slot) {
+            while let Some(&system) = loaded.stepped_systems.get(slot) {
                 slot += 1;
                 if loaded.is_disabled() {
                     break;
@@ -628,7 +628,40 @@ impl Mods {
                 wire.put_back(&mut self.session);
             }
         }
+        self.deliver_receipts(world, out);
         self.refresh_if_dirty();
+    }
+
+    /// The receipts of the commands refused since the last step, each as a `CommandReceipt` call to its sender, in
+    /// load order then in the order the commands were sent. A receipt for a command sent from this hook waits for the
+    /// next step.
+    fn deliver_receipts(&mut self, world: &dyn WorldView, out: &mut Vec<Order>) {
+        for &key in self.site_index.hook(Hook::CommandReceipt) {
+            let Some(loaded) = self.loaded.get_mut(key) else { continue };
+            self.session.counters.visited += 1;
+            if loaded.receipts.is_empty() {
+                continue;
+            }
+            for mut event in std::mem::take(&mut loaded.receipts) {
+                if loaded.is_disabled() || !loaded.registration.subscribed.contains(Hook::CommandReceipt) {
+                    break;
+                }
+                let mut wire = EventWire::take(&mut self.session);
+                let input = wire.input_for(loaded, &event);
+                call_sim(
+                    &mut self.session,
+                    key,
+                    &mut *loaded,
+                    world,
+                    Some(Hook::CommandReceipt),
+                    input,
+                    out,
+                    |hooks, host| hooks.command_receipt(host, &mut event),
+                    |_| (),
+                );
+                wire.put_back(&mut self.session);
+            }
+        }
     }
 }
 
@@ -723,6 +756,7 @@ sites! {
     cancellable vehicle_keep_alive VehicleKeepAlive VehicleReleaseEvent;
     cancellable script_command ScriptCommand ScriptCommandEvent;
     view edge_density EdgeDensity EdgeDensityEvent => f32;
+    view edge_table EdgeTable EdgeTableEvent => [[u16; 4]; 4];
     view trip_goal_cost TripGoalCost TripGoalCostEvent => f32;
     view vehicle_path VehiclePath VehiclePathEvent => u32;
     system system_agent SystemAgent SystemAgentEvent => AgentAnswer;

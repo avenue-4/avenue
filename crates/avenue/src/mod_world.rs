@@ -643,7 +643,7 @@ mod tests {
         use avenue_mod_api::SystemId;
         let command = Command::System { system: SystemId(1), command: 2, arguments: vec![] };
         let refused = CityWorld.apply_command("test-mod", &command).expect_err("refused");
-        assert!(refused.contains("no system is wired"), "{refused}");
+        assert_eq!(refused, avenue_mod_api::support::NO_SYSTEM);
     }
 
     /// Behaviour: every command the support table marks rejected is refused by the city with exactly the table's

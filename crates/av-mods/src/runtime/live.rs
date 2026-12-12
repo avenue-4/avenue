@@ -28,7 +28,7 @@ use super::mods::{BootContext, LoadedMod, Mods, boot, check_declarations, load_v
 use super::registration::DeclaredParts;
 use super::slots::ModKey;
 use super::state::ModStats;
-use super::systems::{System, bind_wanted};
+use super::systems::{System, assign_systems};
 use super::visuals::load_shaders;
 use crate::choices::{ChoiceStore, Choices};
 use crate::discovery::{Available, Source};
@@ -744,15 +744,10 @@ impl Mods {
             .budget
             .check(replacing, loaded.registration.share)
             .map_err(|refused| live_error(id, refused.to_string()))?;
-        let systems = match self.base_systems.clone() {
-            Some(base) => {
-                let taken = self.taken_systems(replacing);
-                let bound = bind_wanted(&loaded.id, ModKey::DANGLING, &loaded.registration.systems, &taken, &base)
-                    .map_err(|refused| live_error(id, refused.to_string()))?;
-                Some(bound)
-            }
-            None => None,
-        };
+        let systems = self
+            .bind_live(&loaded, &manifest, replacing)
+            .transpose()
+            .map_err(|refused| live_error(id, refused.to_string()))?;
         load_values(&mut loaded, self.paths.as_ref(), &mut problems);
         load_shaders(&mut loaded, &manifest, self.paths.as_ref());
         for problem in problems {
@@ -810,7 +805,7 @@ impl Mods {
                 system.owner = key;
             }
             if let Some(loaded) = self.loaded.get_mut(key) {
-                loaded.owned_systems = bound.iter().map(|system| system.id).collect();
+                assign_systems(loaded, &bound);
             }
             self.systems.extend(bound);
         }

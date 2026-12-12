@@ -26,6 +26,11 @@ const ENTRY_EXCEPTIONS: &[(Hook, &[&str], &str)] = &[
     (Hook::JobDone, &["site::tick("], "the runtime raises it for the jobs that are due, from the simulator tick"),
     (Hook::SystemStep, &["site::tick("], "the runtime steps each bound system from the simulator tick"),
     (
+        Hook::CommandReceipt,
+        &["site::tick("],
+        "the runtime delivers refused-command receipts at the end of each simulator tick",
+    ),
+    (
         Hook::SettingsChanged,
         &["mods.edit_setting(", "mods.reset_settings("],
         "the runtime raises it after a settings page edit or reset is saved",

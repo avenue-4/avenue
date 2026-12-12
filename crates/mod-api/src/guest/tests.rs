@@ -358,6 +358,33 @@ fn the_palette_hook_reaches_its_method() {
     assert_eq!(take_seen(), ["transport_map_palette 5"; 3]);
 }
 
+/// A mod that listens to the receipts of its refused commands.
+struct Receiver;
+
+impl Hooks for Receiver {
+    fn register(&self, r: &mut dyn Registrar) {
+        r.subscribe(Hook::CommandReceipt);
+    }
+    fn command_receipt(&self, _host: &mut dyn SimHost, e: &mut crate::events::CommandReceiptEvent) {
+        seen(format!("command_receipt {} {} {:?} {:?}", e.system.0, e.command, e.status(), e.reason()));
+    }
+}
+
+/// Behaviour: a guest subscribes to the receipt hook of API 1.3 by its wire id 74 and the event reaches its method;
+/// a notice has no answer. Why: the host calls a guest only through `mod_call(hook, event)`.
+#[test]
+fn the_receipt_hook_reaches_its_method() {
+    use crate::events::{CommandReceiptEvent, ReceiptReason};
+    register(|| Box::new(Receiver));
+    let subscribed = fake_host::with(|host| std::mem::take(&mut host.subscribed));
+    assert_eq!(subscribed, [74]);
+    let event = CommandReceiptEvent::refused(crate::types::SystemId(9), 2, ReceiptReason::NoHandler);
+    let mut out = Vec::new();
+    assert!(!dispatch(Hook::CommandReceipt.wire_id(), &to_bytes(&event), &mut out));
+    assert!(out.is_empty());
+    assert_eq!(take_seen(), ["command_receipt 9 2 Some(Refused) Some(NoHandler)"]);
+}
+
 /// Behaviour: `Registrar::decide` reaches the host as one `declare` of kind `DECLARE_DECIDE` whose payload is the
 /// set of sites; the `avenue_decide` export answers through the registered instance's `decide`, and a site id the
 /// guest does not know keeps the game's answer.

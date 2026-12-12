@@ -31,6 +31,57 @@ GPL-3.0-or-later work. Avenue includes neither the NAM DLL itself nor the Networ
 property 0x0062e78a names the exemplars they patch) and carries a header naming the files it is ported from. It runs
 only when a mod publishes the `exemplar_patching` rule or opts in, and never in a deterministic run.
 
+## Community fixes based on SimCity 4 community projects
+
+Some community fixes in the engine are based on these SimCity 4 community DLL plugins. They are written in Rust;
+Avenue ships no DLL. Each one stays off unless the Community Fixes mod
+([avenue-4/community-fixes](https://github.com/avenue-4/community-fixes)) turns it on, and that mod's README lists
+the projects too.
+
+| Project | Author | Licence | Fix | Engine sites |
+|---|---|---|---|---|
+| [nam-dll](https://github.com/NAMTeam/nam-dll) | NAM Team | LGPL-3.0 | B0593 (rail tunnels with the level fix; see also the NAM DLL section above) | `crates/av-sim/src/traffic_simulator.rs` |
+| [sc4-lua-extensions](https://github.com/0xC0000054/sc4-lua-extensions) | Null 45 (Nicholas Hayes) | LGPL-3.0 | B0421 (script errors logged again) | `crates/av-lua/src/lua.rs` |
+| [sc4-dbpf-loading](https://github.com/0xC0000054/sc4-dbpf-loading) | Null 45 (Nicholas Hayes) | LGPL-2.1-or-later | B0420 (only plugin files are opened) | `crates/persist/src/resource.rs`, `crates/avenue/src/app/reg.rs` |
+| [sc4-lot-network-scoring-test](https://github.com/0xC0000054/sc4-lot-network-scoring-test) | Null 45 (Nicholas Hayes) | LGPL-3.0 | B0406 (commercial lot network scores) | `crates/av-sim/src/tract_developer.rs` |
+| [sc4-remove-phantom-budget-items](https://github.com/0xC0000054/sc4-remove-phantom-budget-items) | Null 45 (Nicholas Hayes) | MIT, Copyright (c) 2024 Nicholas Hayes | B0411 (phantom budget lines) | `crates/av-sim/src/department_budget.rs` |
+| [submenus-dll](https://github.com/memo33/submenus-dll) | memo33 | LGPL-3.0 | B0579 (missing menu icons) | `crates/av-view/src/view3_d_win.rs` |
+| [sc4-thumbnail-fix-dll](https://github.com/memo33/sc4-thumbnail-fix-dll) | memo33 | LGPL-3.0 | B0407 (region thumbnail rows) | `crates/av-lib/src/utility.rs` |
+| [transparent-texture-fix-dll](https://github.com/memo33/transparent-texture-fix-dll) | memo33 | LGPL-3.0 | B0581 (holes after the underground view) | `crates/av-lib/src/lot_base_texture_occupant.rs` |
+| [SC4-System-Integration-Module](https://github.com/CAMTeam/SC4-System-Integration-Module) | CAM Team | LGPL-2.1 | B0402 (port upgrades), B0410 (funding drift), B0414 (job capacity per wealth) | `crates/av-sim/src/port_developer.rs`, `crates/av-sim/src/department_budget.rs`, `crates/av-sim/src/lot.rs` |
+| [sc4-seaport-demand-cap-fix](https://github.com/CAMTeam/SC4-System-Integration-Module/blob/staging/src/fixes/LICENSE-sc4-seaport-demand-cap-fix.txt) | Null 45 (Nicholas Hayes) | LGPL-2.1 | B0430 (seaport trip factors) | `crates/av-sim/src/demand_simulator.rs` |
+| [nam-dll](https://github.com/NAMTeam/nam-dll), `Rul2Engine.cpp` | NAM Team | LGPL-3.0 | B0415 (the tile conflict rules looked up through a hash index) | `crates/av-networks/src/network_tool.rs` |
+| [SC4Fix](https://github.com/nsgomez/sc4fix), `PuzzlePieceTE.cpp` | Nelson Gomez (simmaster07) | MIT, Copyright (c) 2015 Nelson Gomez (simmaster07) | B0403 (no crash with a puzzle piece over a transit-enabled lot) | `crates/av-networks/src/network_tool.rs` |
+| [sc4-lua-sandbox-dll](https://github.com/memo33/sc4-lua-sandbox-dll) | memo33 | LGPL-3.0 | B0432 (Lua scripts cannot reach files or the system) | `crates/av-lua/src/lua.rs`, `crates/avenue/src/app/init.rs` |
+
+LGPL-2.1, LGPL-2.1-or-later and LGPL-3.0 code may be combined into a GPL-3.0-or-later work. The licence of the two MIT
+projects:
+
+```text
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of
+the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS
+OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+```
+
+## FidelityFX CAS (contrast adaptive sharpening)
+
+- Source: https://github.com/GPUOpen-Effects/FidelityFX-CAS
+- Copyright (c) 2020 Advanced Micro Devices, Inc. All rights reserved.
+- Licence: MIT (the same text as above)
+
+The sharpening in the composite pass (`crates/graphic/src/wgpu_driver/compositor.rs`, turned on by the Visual
+Clarity mod) is based on AMD's CAS filter: the weight `-amp / mix(8, 5, sharpness)`, with `amp` from the local
+minimum and maximum of the cross of four neighbours.
+
 ## Lua 5.0
 
 - Source: https://www.lua.org (`lua-5.0.tar.gz`, the April 2003 release), vendored in `crates/lua50-sys/lua-5.0/`

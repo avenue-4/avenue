@@ -31,14 +31,14 @@ GPL-3.0-or-later work. Avenue includes neither the NAM DLL itself nor the Networ
 property 0x0062e78a names the exemplars they patch) and carries a header naming the files it is ported from. It runs
 only when a mod publishes the `exemplar_patching` rule or opts in, and never in a deterministic run.
 
-## Community fixes that follow other SimCity 4 DLL plugins
+## Community fixes based on SimCity 4 community projects
 
-Several community fixes were first made by the SimCity 4 community as DLL plugins for the original game. Avenue
-reimplements them in Rust; no DLL is included or loaded. Each is off unless the Community Fixes mod
-([avenue-4/community-fixes](https://github.com/avenue-4/community-fixes)) turns it on, and that mod's README credits
-every fix with its original project. The engine sites that carry one of these fixes:
+Some community fixes in the engine are based on these SimCity 4 community DLL plugins. They are written in Rust;
+Avenue ships no DLL. Each one stays off unless the Community Fixes mod
+([avenue-4/community-fixes](https://github.com/avenue-4/community-fixes)) turns it on, and that mod's README lists
+the projects too.
 
-| Project | Author | Licence | Fixes | Engine sites |
+| Project | Author | Licence | Fix | Engine sites |
 |---|---|---|---|---|
 | [nam-dll](https://github.com/NAMTeam/nam-dll) | NAM Team | LGPL-3.0 | B0593 (rail tunnels with the level fix; see also the NAM DLL section above) | `crates/av-sim/src/traffic_simulator.rs` |
 | [sc4-lua-extensions](https://github.com/0xC0000054/sc4-lua-extensions) | Null 45 (Nicholas Hayes) | LGPL-3.0 | B0421 (script errors logged again) | `crates/av-lua/src/lua.rs` |

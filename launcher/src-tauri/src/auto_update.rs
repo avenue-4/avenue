@@ -665,6 +665,13 @@ pub fn first_install_offer(
         .ok_or_else(|| format!("Avenue {} is already installed", current.unwrap_or(m.version.trim())))
 }
 
+/// The engine version a first install compares against: the intact active engine in `root`, or none. Unlike the
+/// update check, it never falls back to the engine version this launcher was built with: with an empty `Engine/`
+/// folder there is no engine, whatever the build says, and every release is newer than nothing.
+pub fn first_install_current(root: &Path) -> Option<String> {
+    updates::version_to_update_from(root, None)
+}
+
 /// Where a first engine install is (`avenue://engine-install`).
 #[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
 #[serde(tag = "phase", rename_all = "camelCase")]

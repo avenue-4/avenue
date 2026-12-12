@@ -1069,8 +1069,11 @@ fn the_first_run_install_fills_an_empty_engine_folder_and_reports_its_progress()
     let zip = engine_zip(&vec![7u8; 300_000]);
     let (host, _) = engine_host(|url| signed_manifest(&sk, "0.0.1", &zip, url, ReleaseGate::default()), &zip);
     let manifest = block_on(updates::fetch_manifest(&format!("{host}/engine/manifest.json"))).unwrap();
-    let current = updates::version_to_update_from(&sb.engine_root, None);
+    // An empty Engine folder has no engine, even when the launcher was built with an engine version (the update
+    // check's fallback): a first install of that same version must not be refused as "already installed".
+    let current = auto_update::first_install_current(&sb.engine_root);
     assert_eq!(current, None);
+    assert!(updates::version_to_update_from(&sb.engine_root, Some("0.0.1".into())).is_some(), "the check's fallback");
     let offer = auto_update::first_install_offer(&manifest, &updates::target(), current.as_deref(), &pk).unwrap();
 
     let mut seen = Vec::new();

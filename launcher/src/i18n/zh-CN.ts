@@ -120,6 +120,8 @@ export const zhCN: Messages = {
   "engine_setup.open_settings": "打开设置",
   "play.updating": "正在更新…",
   "play.updating_percent": "正在更新 {n}%",
+  "play.installing": "正在安装…",
+  "play.installing_percent": "正在安装 {n}%",
   "play.engine_updating": "正在更新引擎…",
   "engine_setup.update_failed_title": "引擎更新失败",
   "engine_setup.update_failed_body": "你可以继续使用当前引擎游戏。请检查网络连接后重试。",

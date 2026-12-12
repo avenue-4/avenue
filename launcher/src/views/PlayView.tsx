@@ -102,7 +102,13 @@ export function PlayView() {
               <>
                 <Button size="lg" variant="brand" onClick={go} disabled={busy || blocked} title={block ? t(BLOCK_TEXT[block]) : t("play.play_title")} className="h-[52px] min-w-[170px] text-[17px]" data-play-state={updating ? engineJob : undefined}>
                   {updating ? (
-                    <span className="tabular-nums">{percentText === null ? t("play.updating") : t("play.updating_percent", { n: percentText })}</span>
+                    <span className="tabular-nums">{engineJob === "install"
+                        ? percentText === null
+                          ? t("play.installing")
+                          : t("play.installing_percent", { n: percentText })
+                        : percentText === null
+                          ? t("play.updating")
+                          : t("play.updating_percent", { n: percentText })}</span>
                   ) : (
                     <>
                       <Play className="fill-current" /> {t("common.play")}
@@ -274,6 +280,14 @@ export function EngineSetupPanel() {
   );
 }
 
+/** Release notes as text: each line cleaned on its own, so the line breaks stay. */
+const noteLines = (notes: string) =>
+  notes
+    .split("\n")
+    .slice(0, 40)
+    .map((l) => safeText(l, 300))
+    .join("\n");
+
 /** "The engine was updated to vX: what changed?", after an update, until the player closes it or plays. */
 export function EngineNoticePanel() {
   const { engineNotice: n, dismissEngineNotice } = useLauncher();
@@ -293,7 +307,7 @@ export function EngineNoticePanel() {
           {t("engine_notice.changes")}
         </summary>
         <p className="mt-2 max-h-40 overflow-auto text-xs leading-relaxed whitespace-pre-line text-ink-2" data-selectable>
-          {n.notes.trim() ? safeText(n.notes, 2000) : t("engine_notice.no_notes")}
+          {n.notes.trim() ? noteLines(n.notes) : t("engine_notice.no_notes")}
         </p>
       </details>
     </div>

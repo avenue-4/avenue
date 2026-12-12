@@ -1360,7 +1360,7 @@ async fn install_engine(app: AppHandle, state: State<'_, AppState>) -> Result<au
     let (url, key) = updates::engine_source()?;
     let root = updates::engine_root().ok_or("no data folder")?;
     let manifest = updates::fetch_manifest(url).await?;
-    let current = updates::version_to_update_from(&root, mods::engine_build(launch::repo_root().as_deref()));
+    let current = auto_update::first_install_current(&root);
     let offer = auto_update::first_install_offer(&manifest, &updates::target(), current.as_deref(), key)?;
     let keep_two = cfg(&state).updates.keep_two_engines;
     let emit = |p: auto_update::EngineInstallProgress| {

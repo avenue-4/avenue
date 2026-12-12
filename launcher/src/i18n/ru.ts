@@ -135,6 +135,8 @@ export const ru: Messages = {
   "engine_setup.open_settings": "Открыть Настройки",
   "play.updating": "Обновление…",
   "play.updating_percent": "Обновление {n}%",
+  "play.installing": "Установка…",
+  "play.installing_percent": "Установка {n}%",
   "play.engine_updating": "Обновление движка…",
   "engine_setup.update_failed_title": "Не удалось обновить движок",
   "engine_setup.update_failed_body": "Можно продолжать играть на текущем движке. Проверьте подключение и попробуйте снова.",

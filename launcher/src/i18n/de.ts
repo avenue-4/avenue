@@ -120,6 +120,8 @@ export const de: Messages = {
   "engine_setup.open_settings": "Einstellungen öffnen",
   "play.updating": "Wird aktualisiert…",
   "play.updating_percent": "Aktualisierung {n} %",
+  "play.installing": "Wird installiert…",
+  "play.installing_percent": "Installation {n} %",
   "play.engine_updating": "Engine wird aktualisiert…",
   "engine_setup.update_failed_title": "Das Engine-Update ist fehlgeschlagen",
   "engine_setup.update_failed_body": "Du kannst mit der aktuellen Engine weiterspielen. Prüfe deine Verbindung und versuche es erneut.",

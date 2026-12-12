@@ -119,6 +119,8 @@ export const en = {
   "engine_setup.open_settings": "Open Settings",
   "play.updating": "Updating…",
   "play.updating_percent": "Updating {n}%",
+  "play.installing": "Installing…",
+  "play.installing_percent": "Installing {n}%",
   "play.engine_updating": "Updating the engine…",
   "engine_setup.update_failed_title": "The engine update failed",
   "engine_setup.update_failed_body": "You can keep playing on the current engine. Check your connection and try again.",

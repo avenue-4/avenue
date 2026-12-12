@@ -120,6 +120,8 @@ export const es: Messages = {
   "engine_setup.open_settings": "Abrir Ajustes",
   "play.updating": "Actualizando…",
   "play.updating_percent": "Actualizando {n}%",
+  "play.installing": "Instalando…",
+  "play.installing_percent": "Instalando {n}%",
   "play.engine_updating": "Actualizando el motor…",
   "engine_setup.update_failed_title": "La actualización del motor falló",
   "engine_setup.update_failed_body": "Puedes seguir jugando con el motor actual. Comprueba tu conexión y vuelve a intentarlo.",

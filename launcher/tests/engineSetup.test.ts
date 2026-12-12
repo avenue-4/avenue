@@ -107,7 +107,8 @@ test("the panel shows the download's progress, and a failure with its error and 
 test("after an update the Play page says what changed", () => {
   const notice = (n: { version: string; notes: string }) =>
     render(h(LauncherCtx.Provider, { value: { engineNotice: n, dismissEngineNotice: () => {} } as unknown as Launcher }, h(EngineNoticePanel, {})));
-  const html = notice({ version: "0.0.3", notes: "Roads under bridges no longer flicker." });
+  const html = notice({ version: "0.0.3", notes: "Faster loading.\nRoads under bridges no longer flicker." });
+  assert.match(html, /Faster loading\.\nRoads under/, "one note per line");
   assert.match(html, /The engine was updated to 0\.0\.3/);
   assert.match(html, /What changed\?/);
   assert.match(html, /Roads under bridges no longer flicker\./);

@@ -120,6 +120,8 @@ export const ptBR: Messages = {
   "engine_setup.open_settings": "Abrir Configurações",
   "play.updating": "Atualizando…",
   "play.updating_percent": "Atualizando {n}%",
+  "play.installing": "Instalando…",
+  "play.installing_percent": "Instalando {n}%",
   "play.engine_updating": "Atualizando o motor…",
   "engine_setup.update_failed_title": "A atualização do motor falhou",
   "engine_setup.update_failed_body": "Você pode continuar jogando com o motor atual. Verifique sua conexão e tente de novo.",

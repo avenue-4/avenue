@@ -57,7 +57,7 @@ avenue mod new "My Mod" --template wasm
 ```
 
 Or copy `examples/mods/template` out of this repository, rename the package in its `Cargo.toml` and depend on the
-published API instead of the path: `avenue-mod-api = "0.0.1"`.
+published API instead of the path: `avenue-mod-api = "0.0.2"`.
 
 ### 2. The manifest (`mod.toml`)
 

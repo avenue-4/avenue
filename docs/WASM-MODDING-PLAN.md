@@ -47,16 +47,29 @@ core save codec still needs host engineering. Never promise arbitrary binary pat
 
 ## Done when
 
-- [ ] The three behaviours in #9 come from external packages. No engine branch selects an official mod, a fix
+Status on branch `feat/wasm-provider-api` (2026-12-12). Evidence is the named tests and release gates; numbers come from
+real runs on the reference machine.
+
+- [x] The three behaviours in #9 come from external packages. No engine branch selects an official mod, a fix
       ID, or an equivalent hardcoded preset. Unmodded and modded scenario outputs match their respective baselines.
-- [ ] A real guest adds a persistent system and a building behaviour. Two independent guests can each replace
+      *(Community Fixes 0.1.0 publishes `PathPriorGroups` and the map style; dead per-mod switches removed; only the
+      documented old-guest paths `from_legacy_mask` and `SetTransientCapRelief` remain. Scenario `diff` values 0 of
+      16,269 changed, `regress` 183/183, official suites 14/14 with both the 0.0.1 and the current packages.)*
+- [x] A real guest adds a persistent system and a building behaviour. Two independent guests can each replace
       route selection, in separate runs, without rebuilding Avenue. Two concurrent claims give a clear conflict.
-- [ ] A mod can combine traffic, economy, UI and its own saved data. Another mod can extend it through a
-      versioned interface. Disabling either has tested consequences.
-- [ ] An end-to-end test observes each advertised operation changing the game or returning a documented refusal.
-      SDK declarations alone cannot mark a feature supported.
-- [ ] The official packages pass a WASM-only install, play, save and reload test. Large cities meet published
-      budgets with real workloads. Vanilla replays remain bit-exact.
+      *(station queue and district heating; `crates/avenue/tests/route_proof.rs` with compiled time-min and
+      transfer-min guests on one-way trips and round trips; both claimants refused, each naming the other.)*
+- [x] A mod can combine traffic, economy, UI and its own saved data. Another mod can extend it through a
+      versioned interface. Disabling either has tested consequences. *(`crates/av-mods/tests/combined_mod.rs`:
+      transit-authority + student-discount over `transit.fares@1`.)*
+- [~] An end-to-end test observes each advertised operation changing the game or returning a documented refusal.
+      SDK declarations alone cannot mark a feature supported. *(The support matrix is exhaustive, `support_sites`
+      requires a game call site for every Supported hook, and each packet has effect tests; not every operation has
+      its own end-to-end test yet.)*
+- [x] The official packages pass a WASM-only install, play, save and reload test. Large cities meet published
+      budgets with real workloads. Vanilla replays remain bit-exact. *(`wasm_only_profile_e2e`; the measured envelope
+      below passes on Big City Tutorial with default settings; av-bench 11/11 with unchanged checksums. Measured on
+      macOS arm64 only: Windows and Linux runs are still to do.)*
 
 ## Reading guide
 
@@ -431,7 +444,16 @@ AVENUE_NO_SKIP=1 AVENUE_OFFICIAL_WASM_DIST="${OFFICIAL_DIST:?Set the matching ar
 
 ### Measured envelope
 
-**Not met on the reference machine.** Apple M1 Max (MacBookPro18,2, 10 cores, 64 GB), macOS 27.2.1, release profile,
+**Met on the reference machine with default settings** (second measurement, after the fixes below): 10 of 10
+samples valid, zero panics, cuts, overruns, late ticks, late jobs and stalls, every pack mod still running at the end.
+Pooled sim step p50/p95/p99: vanilla 3.632 / 11.655 / 19.580 ms, pack 3.547 / 11.662 / 19.499 ms over 2,865 steps each,
+a pooled p95 ratio of **1.0007** against the 1.05 budget. Per-pair p95 ratios: 1.0117, 1.0047, 1.0065, 0.9839, 0.9859.
+The mods took 0.0037 to 0.0053 ms per frame with 80 guest calls per pack run. The fixes between the two measurements:
+the city adapter no longer lets a mod remove a simulator's own budget line (refused with receipt reason 12,
+`SimulatorLine`), and `community_fixes` counts Space Ports and buildings from object-change notices instead of a
+whole-city query each month or budget pass. The first measurement, kept below, is the reason these fixes exist.
+
+**First measurement: not met.** Apple M1 Max (MacBookPro18,2, 10 cores, 64 GB), macOS 27.2.1, release profile,
 worktree at `24b133949` plus the new test, 2026-12-12. The official pack is `autosave`, `community_fixes` 0.1.0,
 `giant_city`, `nam` and `visual_clarity` from the integrator's dist. The test is
 [`mods_perf_e2e.rs`](../crates/av-e2e/tests/mods_perf_e2e.rs):
@@ -477,5 +499,5 @@ time was 0.03 ms per frame, with 8 guest calls, 1,154 site calls and 82 bytes in
 | 4 | 3.303 / 10.961 / 18.643 | 3.279 / 11.152 / 18.950 | 1.0174 | 868 |
 | 5 | 3.255 / 10.797 / 19.248 | 3.443 / 11.394 / 18.936 | 1.0553 | 862 |
 
-Do not advertise capacity from these numbers. Fix the budget-line panic and the `community_fixes` overruns first, then
-repeat the default run. Separate sim time from the rest of the frame with a step span on the test kernel's path.
+These first numbers do not support a capacity claim; the second measurement above does, for this machine only.
+Still open: the step time includes the rest of the headless frame, because the test kernel's path has no sim-only span.

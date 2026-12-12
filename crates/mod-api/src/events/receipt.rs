@@ -5,7 +5,7 @@
 //! mod can react to it in code instead of waiting for an effect that never comes.
 
 use crate::command::Command;
-use crate::support::{LIVE_ONLY, NEEDS_CITY};
+use crate::support::{LIVE_ONLY, NEEDS_CITY, SIMULATOR_LINE};
 use crate::types::SystemId;
 use crate::wire::{Wire, wire_struct};
 
@@ -48,6 +48,9 @@ pub enum ReceiptReason {
     NotProvided = 10,
     /// API 1.3: the ledger transaction's entries do not sum to zero ([`crate::ledger::UNBALANCED`]).
     Unbalanced = 11,
+    /// API 1.3: a `RemoveLineItem` named a line a simulator keeps for itself; only a building-type line can be removed
+    /// ([`crate::support::SIMULATOR_LINE`]). The line stays; asking again is refused again.
+    SimulatorLine = 12,
 }
 
 /// The refusal text the game gives for a founded city ([`ReceiptReason::AlreadyFounded`]).
@@ -90,6 +93,7 @@ impl ReceiptReason {
             9 => Some(ReceiptReason::Quota),
             10 => Some(ReceiptReason::NotProvided),
             11 => Some(ReceiptReason::Unbalanced),
+            12 => Some(ReceiptReason::SimulatorLine),
             _ => None,
         }
     }
@@ -107,6 +111,7 @@ impl ReceiptReason {
             INTERFACE_QUOTA => ReceiptReason::Quota,
             NOT_PROVIDED => ReceiptReason::NotProvided,
             crate::ledger::UNBALANCED => ReceiptReason::Unbalanced,
+            SIMULATOR_LINE => ReceiptReason::SimulatorLine,
             _ => return None,
         })
     }
@@ -218,8 +223,8 @@ mod tests {
         assert_eq!(ReceiptReason::from_u8(0), Some(ReceiptReason::None));
     }
 
-    /// Behaviour: the reasons added for refused commands that are not system commands keep these bytes, 3 to 8, and
-    /// read back; 9 is still unknown. Why: the bytes are frozen once shipped, and an older guest must read a newer
+    /// Behaviour: the reasons added for refused commands that are not system commands keep these bytes, 3 to 12, and
+    /// read back; 13 is still unknown. Why: the bytes are frozen once shipped, and an older guest must read a newer
     /// reason as unknown.
     #[test]
     fn the_command_reasons_are_pinned() {
@@ -233,12 +238,13 @@ mod tests {
             (ReceiptReason::Quota, 9),
             (ReceiptReason::NotProvided, 10),
             (ReceiptReason::Unbalanced, 11),
+            (ReceiptReason::SimulatorLine, 12),
         ];
         for (reason, byte) in reasons {
             assert_eq!(reason as u8, byte, "{reason:?}");
             assert_eq!(ReceiptReason::from_u8(byte), Some(reason));
         }
-        assert_eq!(ReceiptReason::from_u8(12), None);
+        assert_eq!(ReceiptReason::from_u8(13), None);
     }
 
     /// Behaviour: the receipt of a refused autosave request is system 0, op `0x1002` (group 16, variant 2), refused,
@@ -289,6 +295,22 @@ mod tests {
         assert_eq!(ReceiptReason::of_refusal(INTERFACE_QUOTA), Some(ReceiptReason::Quota));
         assert_eq!(ReceiptReason::of_refusal(NOT_PROVIDED), Some(ReceiptReason::NotProvided));
         assert_eq!(ReceiptReason::of_refusal(crate::ledger::UNBALANCED), Some(ReceiptReason::Unbalanced));
+        assert_eq!(ReceiptReason::of_refusal(SIMULATOR_LINE), Some(ReceiptReason::SimulatorLine));
         assert_eq!(ReceiptReason::of_refusal("the bond was refused"), None);
+    }
+
+    /// Behaviour: the receipt of a refused `RemoveLineItem` (economy group 6, variant 7) for a simulator's line is
+    /// system 0, op `0x0607`, refused, reason 12, as these exact bytes. Why: a guest matches the bytes to stop asking
+    /// for that line, so they are frozen once shipped.
+    #[test]
+    fn a_simulator_line_receipt_has_pinned_bytes() {
+        use crate::command::EconomyCommand;
+        let remove = Command::Economy(EconomyCommand::RemoveLineItem { department: 3, item: 1 });
+        let receipt = CommandReceiptEvent::refused_command(&remove, ReceiptReason::SimulatorLine);
+        assert_eq!(to_bytes(&receipt), [0, 0, 0, 0, 0x07, 0x06, 0, 0, 0x01, 0x0c]);
+        assert_eq!(
+            from_bytes::<CommandReceiptEvent>(&to_bytes(&receipt)).map(|r| r.reason()),
+            Ok(Some(ReceiptReason::SimulatorLine))
+        );
     }
 }

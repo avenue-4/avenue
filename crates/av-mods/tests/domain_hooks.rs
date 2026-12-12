@@ -491,3 +491,45 @@ fn a_game_refusal_with_a_known_reason_comes_back_as_a_receipt() {
         assert!(session.mods.log_lines("saver").contains(&logged.as_str()), "{:?}", session.mods.log_lines("saver"));
     }
 }
+
+/// Asks, in a budget pass, to remove a line of the power department, and notes every receipt it gets.
+#[derive(Default)]
+struct Trimmer;
+
+const POWER_LINE: Command = Command::Economy(avenue_mod_api::EconomyCommand::RemoveLineItem { department: 3, item: 1 });
+
+impl Hooks for Trimmer {
+    fn register(&self, r: &mut dyn Registrar) {
+        r.subscribe(Hook::BudgetRecalculating);
+        r.subscribe(Hook::CommandReceipt);
+    }
+    fn budget_recalculating(&self, host: &mut dyn SimHost, _e: &mut BudgetRecalculatingEvent) {
+        host.command(POWER_LINE);
+    }
+    fn command_receipt(&self, _host: &mut dyn SimHost, e: &mut CommandReceiptEvent) {
+        note(format!("receipt {} {:#06x} status {} reason {}", e.system.0, e.command, e.status, e.reason));
+    }
+}
+
+/// Behaviour: a `RemoveLineItem` the game refuses because the line is one a simulator keeps
+/// ([`support::SIMULATOR_LINE`]) comes back to its sender after the next step as a refused receipt: system 0, op
+/// `0x0607` (economy, variant 7), reason byte 12 (`SimulatorLine`). Why: a guest learns which lines it may not
+/// remove from the receipt and stops asking for them, instead of sending the same refused command every budget pass.
+#[test]
+fn a_refused_line_removal_comes_back_as_a_simulator_line_receipt() {
+    let _one = super::site::ONE_AT_A_TIME.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let dir = tempfile::tempdir().expect("a temp folder");
+    let natives = vec![linked("trimmer", "[\"sim-write\"]", entry::<Trimmer>)];
+    let mods = start(dir.path(), natives, &[], Timing::Deterministic);
+    take_journal();
+    let world = Recorder { refuse: Some(support::SIMULATOR_LINE), ..Recorder::default() };
+    site::install(Session { mods, world: Box::new(world) });
+    site::budget_recalculating(|| BudgetRecalculatingEvent { date: Date::default(), department: Some(3) });
+    assert!(take_journal().is_empty(), "the receipt waits for the step");
+    site::tick(tick, f32::INFINITY);
+    let session = site::uninstall().expect("installed");
+    assert_eq!(command_op(&POWER_LINE), 0x0607);
+    assert_eq!(take_journal(), ["receipt 0 0x0607 status 1 reason 12"]);
+    let logged = format!("a command was not carried out: {}", support::SIMULATOR_LINE);
+    assert!(session.mods.log_lines("trimmer").contains(&logged.as_str()), "{:?}", session.mods.log_lines("trimmer"));
+}

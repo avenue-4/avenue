@@ -36,6 +36,9 @@ const CAPABILITIES: &[&str] = &[
     "world_write",
     "resources",
     "export",
+    "rules",
+    "world-edit-bulk",
+    "world_edit_bulk",
 ];
 
 /// What the manifest says, as the report shows it.

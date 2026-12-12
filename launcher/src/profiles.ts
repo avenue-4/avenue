@@ -17,7 +17,7 @@ export const ENHANCED_PRESET: readonly string[] = ["autosave", "community_fixes"
 export function defaultProfiles(): Profile[] {
   return [
     { id: VANILLA_PROFILE, name: "Vanilla 1:1", description: "The original game, no mods. Behaviour identical to SimCity 4 Deluxe.", modsEnabled: false, accent: "slate", uiTheme: CLASSIC_THEME, win32Parity: false, modsProfile: "compatibility" },
-    { id: DEFAULT_PROFILE, name: "Enhanced", description: "Your mod set, shared with the in-game Mods screen.", modsEnabled: true, accent: "amber", uiTheme: DEFAULT_UI_THEME, win32Parity: false, modsProfile: "compatibility" },
+    { id: DEFAULT_PROFILE, name: "Enhanced", description: "Your mod set, shared with the in-game Mods screen.", modsEnabled: true, accent: "amber", uiTheme: CLASSIC_THEME, win32Parity: false, modsProfile: "compatibility" },
     { id: "custom", name: "Custom", description: "A separate mod set with its own choices and settings.", modsEnabled: true, accent: "indigo", uiTheme: CLASSIC_THEME, win32Parity: false, modsProfile: "compatibility" },
   ];
 }

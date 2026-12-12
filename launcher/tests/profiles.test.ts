@@ -66,7 +66,7 @@ test("the preview's launch of the default config is uncapped with VSync off", as
 test("Vanilla and Enhanced start as the backend's defaults", () => {
   const [vanilla, enhanced, custom] = defaultProfiles();
   assert.deepEqual([vanilla.id, vanilla.modsEnabled, vanilla.uiTheme, modPreset(vanilla)], ["vanilla", false, CLASSIC_THEME, []]);
-  assert.deepEqual([enhanced.id, enhanced.modsEnabled, enhanced.uiTheme, modPreset(enhanced)], ["enhanced", true, DEFAULT_UI_THEME, ENHANCED_PRESET]);
+  assert.deepEqual([enhanced.id, enhanced.modsEnabled, enhanced.uiTheme, modPreset(enhanced)], ["enhanced", true, CLASSIC_THEME, ENHANCED_PRESET], "a new config starts on the classic interface");
   assert.deepEqual([custom.modsEnabled, custom.uiTheme, modPreset(custom)], [true, CLASSIC_THEME, []], "only Enhanced gets the preset");
   // The same names as the backend's constants.
   const mods = launcherFile("src-tauri/src/mods.rs");

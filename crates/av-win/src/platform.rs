@@ -621,19 +621,22 @@ mod pacing_tests {
     /// Why: the grid pacing is a live-only optimisation; deterministic runs must follow the original's turn-by-turn pacing.
     #[test]
     fn the_grid_pacing_is_live_only() {
+        // A long period: the wait ends at `due` (10 ms), and only a wake-up two periods late would restart the grid
+        // (`a_stall_resynchronises_without_a_burst`), which a busy machine reached with a 30 ms period.
+        let period = Duration::from_secs(1);
         let deadline_after = |deterministic: bool| {
             let _mode = framework::clock::deterministic_on_this_thread(deterministic);
             let (q, _sender) = WinEventQueue::new();
-            q.wait.set(ms(30));
+            q.wait.set(period);
             let due = Instant::now() + ms(10);
             q.upd_with(Some(due), |s, v| s.deadline = v);
             q.pump_os();
             (due, q.rd(|s| s.deadline).unwrap())
         };
         let (due, next) = deadline_after(false);
-        assert_eq!(next, due + ms(30), "live: on the grid");
+        assert_eq!(next, due + period, "live: on the grid");
         let (due, next) = deadline_after(true);
-        assert!(next > due + ms(30), "deterministic: counted from the end of the wait");
+        assert!(next > due + period, "deterministic: counted from the end of the wait");
     }
 
     /// The real-time policy is accepted for a display period and can be undone.

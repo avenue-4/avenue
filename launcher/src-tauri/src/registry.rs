@@ -615,7 +615,17 @@ pub(crate) fn http_error(url: &str, e: reqwest::Error) -> String {
 
 /// The body, chunk by chunk, refused as soon as it passes `limit` bytes: an endless or lying answer is never
 /// held in memory whole.
-pub(crate) async fn read_bounded(mut resp: reqwest::Response, url: &str, limit: usize) -> Result<Vec<u8>, String> {
+pub(crate) async fn read_bounded(resp: reqwest::Response, url: &str, limit: usize) -> Result<Vec<u8>, String> {
+    read_bounded_with(resp, url, limit, |_| {}).await
+}
+
+/// [`read_bounded`], telling `received` how many bytes have arrived after each chunk.
+pub(crate) async fn read_bounded_with(
+    mut resp: reqwest::Response,
+    url: &str,
+    limit: usize,
+    mut received: impl FnMut(u64),
+) -> Result<Vec<u8>, String> {
     let too_large = || format!("{url}: the answer is larger than {limit} bytes");
     if resp.content_length().is_some_and(|n| n > limit as u64) {
         return Err(too_large());
@@ -626,6 +636,7 @@ pub(crate) async fn read_bounded(mut resp: reqwest::Response, url: &str, limit: 
             return Err(too_large());
         }
         body.extend_from_slice(&chunk);
+        received(body.len() as u64);
     }
     Ok(body)
 }

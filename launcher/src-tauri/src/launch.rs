@@ -1260,7 +1260,7 @@ mod tests {
         cfg.display.max_fps = 60;
         cfg.display.skip_intro = true;
         let (args, env) = command_line(&cfg, &paths(), "enhanced", None).unwrap();
-        assert_eq!(args, ["-f", "-r1920x1080x32", "--ui-theme", "default", "-intro:off"]);
+        assert_eq!(args, ["-f", "-r1920x1080x32", "--ui-theme", "classic", "-intro:off"]);
         assert!(env.contains(&("AVENUE_MODS_SETTINGS".into(), "/s".into())));
         assert!(env.contains(&("AVENUE_MUTE".into(), "1".into())));
         assert!(env.contains(&("AVENUE_MAX_FPS".into(), "60".into())));
@@ -1293,11 +1293,11 @@ mod tests {
         let mut cfg = LauncherConfig::default();
         assert_eq!(cfg.display.resolution, Some(Resolution::Auto));
         let (args, env) = command_line(&cfg, &paths(), "vanilla", None).unwrap();
-        assert_eq!(args, ["-w", "--ui-theme", "classic"], "the engine picks the display's size itself");
+        assert_eq!(args, ["-f", "--ui-theme", "classic"], "the engine picks the display's size itself");
         assert!(!env.iter().any(|(k, _)| k == "AVENUE_CLASSIC_RES"));
         cfg.display.resolution = Some(Resolution::Saved);
         let (args, env) = command_line(&cfg, &paths(), "vanilla", None).unwrap();
-        assert_eq!(args, ["-w", "--ui-theme", "classic"]);
+        assert_eq!(args, ["-f", "--ui-theme", "classic"]);
         assert!(
             env.contains(&("AVENUE_CLASSIC_RES".into(), "1".into())),
             "the engine must not override the saved size"
@@ -1602,7 +1602,7 @@ mod tests {
     }
 
     #[test]
-    fn vanilla_launches_the_classic_ui_and_enhanced_the_default_one() {
+    fn every_profile_of_a_new_config_launches_the_classic_ui() {
         let mut cfg = LauncherConfig::default();
         let theme_of = |cfg: &LauncherConfig, id: &str| {
             let (args, env) = command_line(cfg, &paths(), id, None).unwrap();
@@ -1610,8 +1610,9 @@ mod tests {
             (args[at + 1].clone(), env.iter().find(|(k, _)| k == "AVENUE_HTML_UI_DIR").map(|(_, v)| v.clone()))
         };
         assert_eq!(theme_of(&cfg, "vanilla"), ("classic".into(), None));
-        assert_eq!(theme_of(&cfg, "enhanced"), ("default".into(), None), "Enhanced starts on the default HUD");
-        assert_eq!(theme_of(&cfg, "custom"), ("classic".into(), None), "a theme is opt-in anywhere else");
+        assert_eq!(theme_of(&cfg, "enhanced"), ("classic".into(), None), "Enhanced starts on the classic interface");
+        assert_eq!(theme_of(&cfg, "custom"), ("classic".into(), None), "a theme is opt-in everywhere");
+        cfg.profiles[1].ui_theme = "default".into();
         cfg.profiles[1].ui_theme_dir = Some("/my/theme".into());
         assert_eq!(theme_of(&cfg, "enhanced"), ("default".into(), Some("/my/theme".into())));
         cfg.profiles[1].ui_theme = "classic".into();
@@ -1714,7 +1715,7 @@ mod tests {
             assert!(posix.contains(&format!("AVENUE_GAMEDATA='{game}' ")), "{posix}");
             let ps = format_command(r"C:\Program Files (x86)\Avenue\avenue.exe", &args, &env, true);
             assert!(ps.contains(&format!("$env:AVENUE_GAMEDATA='{game}'; ")), "{ps}");
-            assert!(ps.contains(r"& 'C:\Program Files (x86)\Avenue\avenue.exe' -w"), "{ps}");
+            assert!(ps.contains(r"& 'C:\Program Files (x86)\Avenue\avenue.exe' -f"), "{ps}");
         }
     }
 

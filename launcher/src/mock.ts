@@ -290,11 +290,11 @@ function defaultConfig(): LauncherConfig {
     realUserDir: false,
     activeProfile: "enhanced",
     profiles: defaultProfiles(),
-    display: { windowMode: "windowed", resolution: "auto", width: null, height: null, customResolution: false, vsync: false, maxFps: 0, originalFpsCap: false, mute: false, skipIntro: false, fpsHud: "off" },
+    display: { windowMode: "fullscreen", resolution: "auto", width: null, height: null, customResolution: false, vsync: false, maxFps: 0, originalFpsCap: false, mute: false, skipIntro: false, fpsHud: "off" },
     extraArgs: "",
     extraEnv: [],
     whilePlaying: "keep",
-    updates: { keepTwoEngines: true, autoUpdateMods: false, autoUpdateModsVerifiedOnly: true, autoUpdateEngine: false, autoUpdateLauncher: false, pinnedMods: [] },
+    updates: { keepTwoEngines: true, autoUpdateMods: false, autoUpdateModsVerifiedOnly: true, autoUpdateEngine: true, autoUpdateLauncher: false, pinnedMods: [] },
   };
 }
 
@@ -361,7 +361,9 @@ interface Store {
 const PREVIEW_MOD_UPDATES: { id: string; to: string; addedCapabilities: string[]; verified: boolean; summary: string }[] = [
   { id: "transit_heatmap", to: "0.4.0", addedCapabilities: ["input"], verified: true, summary: "Toggle the heatmap with a key." },
 ];
-const PREVIEW_ENGINE = { version: "0.2.0", notes: "Faster region loading and a new save header.", breakingChanges: ["Cities saved by 0.2.0 do not open in 0.1.x."] };
+/** `api.ts` `EVENTS.engineInstall` (mock.ts cannot import api.ts, which imports it). */
+const EVENTS_ENGINE_INSTALL = "avenue://engine-install";
+const PREVIEW_ENGINE = { version: "0.2.0", notes: "Faster region loading and a new save header.\nRoads under bridges no longer flicker.\nThe budget window opens twice as fast.", breakingChanges: ["Cities saved by 0.2.0 do not open in 0.1.x."] };
 /** The launcher the preview pretends to be (package.json's version), and the one its update server offers. */
 const LAUNCHER_VERSION = "0.0.1";
 const PREVIEW_LAUNCHER = { version: "0.0.2", notes: "Smaller download." };
@@ -428,6 +430,22 @@ const previewScenario = (): NativeScenario => {
   const asked = typeof location === "undefined" ? null : new URLSearchParams(location.search).get("native");
   return NATIVE_SCENARIOS.find((s) => s === asked) ?? "build";
 };
+
+/** The preview's engine at start; `?engine=<scenario>` in the preview's address picks one. `missing`: no engine, the
+ *  first-run install succeeds; `fail`: no engine, the first download answers 404 and Retry succeeds; `unconfigured`:
+ *  no engine and a build that cannot download one. `update`: engine 0.1.0 and a plain 0.2.0 that installs on its
+ *  own at start (then the "what changed" notice); `update-fail`: the same, its first download fails; `breaking`:
+ *  0.2.0 has a breaking change and asks first. `installed` (the default) behaves as `breaking`. */
+export const ENGINE_SCENARIOS = ["installed", "missing", "fail", "unconfigured", "update", "update-fail", "breaking"] as const;
+export type EngineScenario = (typeof ENGINE_SCENARIOS)[number];
+
+const engineScenario = (): EngineScenario => {
+  const asked = typeof location === "undefined" ? null : new URLSearchParams(location.search).get("engine");
+  return ENGINE_SCENARIOS.find((s) => s === asked) ?? "installed";
+};
+
+/** The address the `fail` scenario's first download answers 404 for (a release still in draft). */
+export const PREVIEW_MISSING_ARCHIVE = "https://github.com/avenue-4/avenue/releases/download/v0.0.1/avenue-0.0.1-macos-aarch64.zip";
 
 const PREVIEW_TRIPLE = "aarch64-apple-darwin";
 const PREVIEW_UNITS = ["mod-api v0.2.0", "serde v1.0.228", "serde_json v1.0.145", "the mod itself"];
@@ -569,6 +587,39 @@ export function createMock() {
 
   const emit = (event: string, payload: unknown) => (listeners.get(event) || []).forEach((cb) => cb(payload));
   const nativeBuilt = new Set<string>();
+  // The first-run engine (`install_engine`): not kept in the preview's store, so a reload starts the scenario again.
+  const scenario = engineScenario();
+  let engineThere = !["missing", "fail", "unconfigured"].includes(scenario);
+  // The update scenarios start again from 0.1.0 at every load.
+  if (["update", "update-fail", "breaking"].includes(scenario)) {
+    state.engineVersion = "0.1.0";
+    delete state.previousEngineVersion;
+    delete state.config.updates.skippedEngineVersion;
+    // And without the notice an earlier run of the scenario left (`engineSetup.ts` NOTICE_KEY).
+    try {
+      localStorage.removeItem("avenue-engine-updated");
+    } catch {
+      /* no storage */
+    }
+  }
+  const releaseBreaks = !["update", "update-fail"].includes(scenario);
+  const release = () => ({ ...PREVIEW_ENGINE, breakingChanges: releaseBreaks ? PREVIEW_ENGINE.breakingChanges : [] });
+  /** The download's progress, as `install_engine_offer_reporting` sends it; `fail` throws the draft release's 404. */
+  async function simulateDownload(fail: boolean) {
+    const total = 48_000_000;
+    emit(EVENTS_ENGINE_INSTALL, { phase: "downloading", received: 0, total });
+    if (fail) {
+      await pause(400);
+      throw `${PREVIEW_MISSING_ARCHIVE}: 404 Not Found`;
+    }
+    for (let i = 1; i <= 20; i++) {
+      await pause(150);
+      emit(EVENTS_ENGINE_INSTALL, { phase: "downloading", received: Math.round((total * i) / 20), total });
+    }
+    emit(EVENTS_ENGINE_INSTALL, { phase: "installing" });
+    await pause(800);
+  }
+  let engineAttempts = 0;
   /** A line to the Console: the launcher's own lines at the level given (info by default), the engine's classified
    *  the way `logs::classify` does. */
   const log = (stream: LogLine["stream"], line: string, level?: LogLevel) => {
@@ -719,7 +770,7 @@ export function createMock() {
     ];
     env.push(...displayEnv(d), ...profileEnv(p));
     for (const v of cfg.extraEnv) if (v.key.trim() && !v.key.includes("=")) env.push([v.key.trim(), v.value]);
-    return { binary: cfg.binaryPath || `${REPO}/target/release/avenue`, args, env, auto: d.resolution === "auto" ? { size: auto } : null };
+    return { binary: cfg.binaryPath || (engineThere ? `${REPO}/target/release/avenue` : null), args, env, auto: d.resolution === "auto" ? { size: auto } : null };
   }
 
   // Error reports. Each consent is read "fresh" from localStorage (the preview's config file) and must agree with
@@ -834,6 +885,7 @@ export function createMock() {
     if (game.running) throw "Avenue is already running";
     const p = profile(id);
     const { binary, args, env } = commandLine(p.id);
+    if (!binary) throw "the engine binary was not found: install the engine first";
     const command = [binary, ...args].join(" ");
     log("launcher", `$ ${env.map(([k, v]) => `${k}='${v}'`).join(" ")} ${command}`);
     captured = grantedInstallId("crash") ? [] : null;
@@ -970,7 +1022,7 @@ export function createMock() {
     state.previousEngineVersion = from;
     state.engineVersion = PREVIEW_ENGINE.version;
     persist();
-    return { version: PREVIEW_ENGINE.version, removed: [] };
+    return { version: PREVIEW_ENGINE.version, removed: [], notes: PREVIEW_ENGINE.notes };
   }
 
   function applyMods(ids: string[]): AppliedMod[] {
@@ -989,7 +1041,7 @@ export function createMock() {
   function checkAll(): StartupUpdateSummary {
     const prefs = state.config.updates;
     const s: StartupUpdateSummary = {
-      currentEngineVersion: state.engineVersion ?? "0.1.0",
+      currentEngineVersion: engineThere ? (state.engineVersion ?? "0.1.0") : null,
       engineOffer: null,
       engineNeedsConfirm: false,
       engineBreakingReasons: [],
@@ -1003,12 +1055,16 @@ export function createMock() {
       shouldShowModal: false,
       canRollbackEngine: false,
       previousEngineVersion: null,
+      engineMissing: !engineThere && !state.config.binaryPath,
+      engineAutoInstall: false,
     };
-    if (semverGt(PREVIEW_ENGINE.version, state.engineVersion ?? "0.1.0") && prefs.skippedEngineVersion !== PREVIEW_ENGINE.version) {
-      // The preview release has a breaking change, so it always waits for the player.
-      s.engineOffer = { version: PREVIEW_ENGINE.version, notes: PREVIEW_ENGINE.notes, size: 48_000_000, modApiLine: "1.0", minLauncherVersion: null, breakingChanges: PREVIEW_ENGINE.breakingChanges, requiredCapabilities: [] };
-      s.engineBreakingReasons = PREVIEW_ENGINE.breakingChanges.map((text) => ({ kind: "breakingChange", text }));
-      s.engineNeedsConfirm = true;
+    if (engineThere && semverGt(PREVIEW_ENGINE.version, state.engineVersion ?? "0.1.0") && prefs.skippedEngineVersion !== PREVIEW_ENGINE.version) {
+      // A breaking release waits for the player; a plain one installs on its own when allowed (`defer_engine_install`).
+      const r = release();
+      s.engineOffer = { version: r.version, notes: r.notes, size: 48_000_000, modApiLine: "1.0", minLauncherVersion: null, breakingChanges: r.breakingChanges, requiredCapabilities: [] };
+      s.engineBreakingReasons = r.breakingChanges.map((text) => ({ kind: "breakingChange", text }));
+      s.engineNeedsConfirm = r.breakingChanges.length > 0;
+      s.engineAutoInstall = !s.engineNeedsConfirm && prefs.autoUpdateEngine && !game.running;
     }
     if (semverGt(PREVIEW_LAUNCHER.version, state.launcherVersion ?? LAUNCHER_VERSION) && prefs.skippedLauncherVersion !== PREVIEW_LAUNCHER.version) {
       if (prefs.autoUpdateLauncher && !game.running) {
@@ -1064,8 +1120,8 @@ export function createMock() {
         arch: "aarch64",
         repoRoot: REPO,
         binary: {
-          path: cfg.binaryPath || `${REPO}/target/release/avenue`,
-          source: cfg.binaryPath ? "configured" : "release build",
+          path: cfg.binaryPath || (engineThere ? `${REPO}/target/release/avenue` : null),
+          source: cfg.binaryPath ? "configured" : engineThere ? "release build" : null,
           candidates: [`${REPO}/target/release/avenue`, `${REPO}/target/debug/avenue`],
         },
         gameData: { path: gd, valid, datFiles: valid ? DAT_FILES : [], candidates: [GAME_DATA, "/Applications/SimCity 4 Deluxe Edition.app/Contents/GameData"], fromEnv: false },
@@ -1075,7 +1131,7 @@ export function createMock() {
         regionsDir: cfg.realUserDir ? `${HOME}/Documents/SimCity 4/Regions` : `${DATA}/dev.avenue4.launcher/Documents/SimCity 4/Regions`,
         pluginsDir: cfg.realUserDir ? `${HOME}/Documents/SimCity 4/Plugins` : `${DATA}/dev.avenue4.launcher/Documents/SimCity 4/Plugins`,
         configPath: `${DATA}/dev.avenue4.launcher/avenue-launcher.toml`,
-        engineVersion: "0.1.0",
+        engineVersion: engineThere || cfg.binaryPath ? (state.engineVersion ?? "0.1.0") : null,
         launcherVersion: LAUNCHER_VERSION,
       };
     },
@@ -1210,7 +1266,7 @@ export function createMock() {
     },
     // Updates (`updates.rs`): the preview simulates a signed engine 0.2.0 and launcher 0.0.2.
     updates_info: (): UpdatesInfo => ({
-      engine: { current: state.engineVersion ?? "0.1.0", configured: true },
+      engine: { current: engineThere ? (state.engineVersion ?? "0.1.0") : null, configured: scenario !== "unconfigured" },
       launcher: { current: state.launcherVersion ?? LAUNCHER_VERSION, configured: true },
     }),
     async check_engine_update() {
@@ -1219,8 +1275,23 @@ export function createMock() {
       return { version: PREVIEW_ENGINE.version, notes: PREVIEW_ENGINE.notes, breaking: PREVIEW_ENGINE.breakingChanges.map((text) => ({ kind: "breakingChange", text })), blocked: null };
     },
     async install_engine_update() {
-      await pause(1800);
-      return installEngine();
+      if (game.running) throw "Close the game before updating the engine";
+      await pause(500);
+      engineAttempts += 1;
+      await simulateDownload(scenario === "update-fail" && engineAttempts === 1);
+      return { ...installEngine(), notes: release().notes };
+    },
+    async install_engine() {
+      if (scenario === "unconfigured") throw "updates are not set up in this build";
+      if (engineThere) throw `Avenue ${state.engineVersion ?? "0.1.0"} is already installed`;
+      if (game.running) throw "Close the game before updating the engine";
+      await pause(700);
+      engineAttempts += 1;
+      await simulateDownload(scenario === "fail" && engineAttempts === 1);
+      engineThere = true;
+      state.engineVersion = PREVIEW_ENGINE.version;
+      persist();
+      return { version: PREVIEW_ENGINE.version, removed: [], notes: "" };
     },
     async check_launcher_update() {
       await pause(600);

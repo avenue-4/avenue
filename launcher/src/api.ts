@@ -15,6 +15,8 @@ import type {
   BuildEvent,
   BuildTicket,
   ConsentKind,
+  EngineInstallProgress,
+  EngineInstalled,
   EngineRollback,
   EngineStatus,
   StartupUpdateSummary,
@@ -67,6 +69,8 @@ export const EVENTS = {
   install: "avenue://install",
   reportSent: "avenue://error-report-sent",
   engineRollback: "avenue://engine-rollback",
+  /** `install_engine`'s progress (`auto_update::EngineInstallProgress`). */
+  engineInstall: "avenue://engine-install",
   /** A link opened while the launcher runs (macOS): it is waiting in `take_pending_install_link`. */
   installLink: "avenue://install-link",
   /** `native_build::BUILD_EVENT` and `TOOLCHAIN_EVENT`. */
@@ -401,7 +405,9 @@ export const api = {
   deleteErrorReportData: () => invoke<{ outcome: DeleteOutcome; status: ErrorReportsStatus }>("delete_error_report_data"),
   updatesInfo: () => invoke<UpdatesInfo>("updates_info"),
   checkEngineUpdate: () => invoke<UpdateOffer | null>("check_engine_update"),
-  installEngineUpdate: () => invoke<{ version: string; removed: string[] }>("install_engine_update"),
+  installEngineUpdate: () => invoke<EngineInstalled>("install_engine_update"),
+  /** The first-run install of a launcher with no engine: the newest signed release, progress as `onEngineInstall`. */
+  installEngine: () => invoke<EngineInstalled>("install_engine"),
   checkLauncherUpdate: () => invoke<UpdateOffer | null>("check_launcher_update"),
   installLauncherUpdate: (restart: boolean) => invoke<null>("install_launcher_update", { restart }),
   getUpdatePreferences: () => invoke<UpdateSettings>("get_update_preferences"),
@@ -517,6 +523,7 @@ export const api = {
   onReportSent: (cb: (r: SentReport) => void) => listen<SentReport>(EVENTS.reportSent, cb),
   /** The updated engine failed its first start and the launcher went back to the previous version. */
   onEngineRollback: (cb: (r: EngineRollback) => void) => listen<EngineRollback>(EVENTS.engineRollback, cb),
+  onEngineInstall: (cb: (p: EngineInstallProgress) => void) => listen<EngineInstallProgress>(EVENTS.engineInstall, cb),
   onInstallLink: (cb: () => void) => listen<null>(EVENTS.installLink, () => cb()),
 
   /** A `.citymod` to install, through the native open dialog (`tauri-plugin-dialog`). */

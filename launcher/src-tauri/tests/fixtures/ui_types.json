@@ -12,6 +12,11 @@
     "width": "null",
     "windowMode": "string"
   },
+  "EngineInstallProgress": {
+    "phase": "string",
+    "received": "number",
+    "total": "number"
+  },
   "EngineStatus": {
     "canRollback": "boolean",
     "currentVersion": "null",
@@ -466,8 +471,10 @@
     "autoAppliedMods": [],
     "canRollbackEngine": "boolean",
     "currentEngineVersion": "null",
+    "engineAutoInstall": "boolean",
     "engineBlocked": "null",
     "engineBreakingReasons": [],
+    "engineMissing": "boolean",
     "engineNeedsConfirm": "boolean",
     "engineOffer": "null",
     "failures": [],

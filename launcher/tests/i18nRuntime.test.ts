@@ -51,3 +51,16 @@ test("t() is never called on a plural message", () => {
   }
   assert.deepEqual(misuse, []);
 });
+
+// Behaviour: a count of zero reads as plural in every language ("0 mods ligados", "0 mods on"), one as singular.
+// Why: Portuguese plural rules put 0 in the "one" form, and the Play page said "0 mod ligado".
+test("zero takes the plural form, one the singular, in every language", () => {
+  const pt = makeI18n("pt-BR", () => {});
+  assert.match(pt.tn("play.mods_on", 0, { profile: "Enhanced" }), /0 mods ligados/);
+  assert.match(pt.tn("play.mods_on", 1, { profile: "Enhanced" }), /1 mod ligado$/);
+  assert.match(pt.tn("play.mods_on", 3, { profile: "Enhanced" }), /3 mods ligados/);
+  assert.match(pt.tn("play.enabled", 0), /^0 ligados$/);
+  const en = makeI18n("en", () => {});
+  assert.match(en.tn("play.mods_on", 0, { profile: "Enhanced" }), /0 mods/);
+  assert.match(en.tn("play.mods_on", 1, { profile: "Enhanced" }), /1 mod\b/);
+});

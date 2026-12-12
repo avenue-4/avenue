@@ -258,6 +258,8 @@ impl Sandbox {
             repo: None,
             game_running: false,
             launcher_version: "0.1.0".into(),
+            engine_missing: false,
+            defer_engine_install: false,
         }
     }
 
@@ -290,8 +292,9 @@ impl Drop for Sandbox {
     }
 }
 
+/// Automatic mod updates on, the engine's off (these tests serve no engine anyway).
 fn auto_on() -> Updates {
-    Updates { auto_update_mods: true, ..Updates::default() }
+    Updates { auto_update_mods: true, auto_update_engine: false, ..Updates::default() }
 }
 
 fn run(inputs: &CheckInputs) -> StartupUpdateSummary {
@@ -901,12 +904,13 @@ fn automatic_engine_updates_off_still_offer_the_update_in_the_dialog() {
     preinstall(&sb.engine_root, "0.1.0", b"engine 0.1.0");
     let zip = engine_zip(b"engine 0.2.0");
     let (host, _) = engine_host(|url| signed_manifest(&sk, "0.2.0", &zip, url, ReleaseGate::default()), &zip);
-    let s = run(&engine_inputs(&sb, &host, &pk, Updates::default()));
+    let off = Updates { auto_update_engine: false, ..Updates::default() };
+    let s = run(&engine_inputs(&sb, &host, &pk, off.clone()));
     assert!(s.should_show_modal && !s.engine_needs_confirm);
     assert_eq!(s.engine_offer.as_ref().map(|o| o.version.as_str()), Some("0.2.0"));
     assert_eq!(read_current(&sb.engine_root), "0.1.0");
     // A skipped version is not offered at start.
-    let skipped = Updates { skipped_engine_version: Some("0.2.0".into()), ..Updates::default() };
+    let skipped = Updates { skipped_engine_version: Some("0.2.0".into()), ..off };
     let s = run(&engine_inputs(&sb, &host, &pk, skipped));
     assert!(s.engine_offer.is_none() && !s.should_show_modal);
 }
@@ -1030,4 +1034,127 @@ fn a_downgrade_is_never_offered_or_installed() {
     assert!(err.contains("downgrade"), "{err}");
     assert_eq!(read_current(&sb.engine_root), "0.2.0");
     assert_eq!(std::fs::read(updates::current_binary(&sb.engine_root).unwrap()).unwrap(), b"engine 0.2.0");
+}
+
+// ---- the first-run engine install -----------------------------------------------------------------------------
+
+/// Behaviour: with no engine at all, the startup check neither installs one on its own nor offers one in the
+/// update dialog, even with automatic engine updates on; it only says the engine is missing.
+/// Why: the first-run install owns that download, with its progress and a Retry; a silent second download in the
+/// startup check left the player with an empty Engine folder and nothing but a line in the update dialog.
+#[test]
+fn with_no_engine_the_startup_check_leaves_the_engine_to_the_first_run_install() {
+    let sb = Sandbox::new("engine-missing-check");
+    let (sk, pk) = release_key();
+    let zip = engine_zip(b"engine 0.0.1");
+    let (host, _) = engine_host(|url| signed_manifest(&sk, "0.0.1", &zip, url, ReleaseGate::default()), &zip);
+    let prefs = Updates { auto_update_engine: true, ..Updates::default() };
+    let s = run(&CheckInputs { engine_missing: true, ..engine_inputs(&sb, &host, &pk, prefs) });
+    assert!(s.engine_missing);
+    assert_eq!(s.failures, []);
+    assert_eq!(s.auto_applied_engine, None);
+    assert_eq!(s.engine_offer, None);
+    assert!(!s.should_show_modal);
+    assert_eq!(updates::current_version(&sb.engine_root), None, "nothing was installed");
+}
+
+/// Behaviour: the first-run install takes the newest release into an empty Engine folder whatever the update
+/// preferences say (automatic updates off, that very version skipped), and reports the download from 0 to the
+/// signed size, then the install.
+/// Why: without an engine nothing can be played; the window draws its progress bar from these events.
+#[test]
+fn the_first_run_install_fills_an_empty_engine_folder_and_reports_its_progress() {
+    let sb = Sandbox::new("engine-first-run");
+    let (sk, pk) = release_key();
+    let zip = engine_zip(&vec![7u8; 300_000]);
+    let (host, _) = engine_host(|url| signed_manifest(&sk, "0.0.1", &zip, url, ReleaseGate::default()), &zip);
+    let manifest = block_on(updates::fetch_manifest(&format!("{host}/engine/manifest.json"))).unwrap();
+    // An empty Engine folder has no engine, even when the launcher was built with an engine version (the update
+    // check's fallback): a first install of that same version must not be refused as "already installed".
+    let current = auto_update::first_install_current(&sb.engine_root);
+    assert_eq!(current, None);
+    assert!(updates::version_to_update_from(&sb.engine_root, Some("0.0.1".into())).is_some(), "the check's fallback");
+    let offer = auto_update::first_install_offer(&manifest, &updates::target(), current.as_deref(), &pk).unwrap();
+
+    let mut seen = Vec::new();
+    let lock = avenue_launcher_lib::launch::UpdateLock::default();
+    let done = block_on(auto_update::install_engine_offer_reporting(&sb.engine_root, &offer, &pk, true, &lock, |p| {
+        seen.push(p)
+    }))
+    .unwrap();
+    assert_eq!(done.version, "0.0.1");
+    assert_eq!(updates::current_version(&sb.engine_root).as_deref(), Some("0.0.1"));
+    assert!(updates::current_binary(&sb.engine_root).is_some());
+
+    use auto_update::EngineInstallProgress::{Downloading, Installing};
+    let total = zip.len() as u64;
+    assert_eq!(seen.first(), Some(&Downloading { received: 0, total }));
+    assert_eq!(seen.last(), Some(&Installing));
+    assert_eq!(seen[seen.len() - 2], Downloading { received: total, total });
+    assert!(seen.len() <= 103, "at most one event per percent: {}", seen.len());
+    let received: Vec<u64> =
+        seen.iter().filter_map(|p| if let Downloading { received, .. } = p { Some(*received) } else { None }).collect();
+    assert!(received.windows(2).all(|w| w[0] <= w[1]), "the bar never goes back: {received:?}");
+
+    // Installed now: a second first install has nothing to do, and says so.
+    let current = updates::version_to_update_from(&sb.engine_root, None);
+    let err = auto_update::first_install_offer(&manifest, &updates::target(), current.as_deref(), &pk).unwrap_err();
+    assert!(err.contains("already installed"), "{err}");
+}
+
+/// Behaviour: a release whose archive is not there (a draft release answers 404) fails the first-run install with
+/// the address and the status, and leaves the Engine folder as it was; a release without this machine says so.
+/// Why: the window shows that error next to Retry, and nothing half-installed may be left to launch.
+#[test]
+fn a_missing_archive_fails_the_first_run_install_and_installs_nothing() {
+    let sb = Sandbox::new("engine-first-run-404");
+    let (sk, pk) = release_key();
+    let zip = engine_zip(b"engine 0.0.1");
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    let m = signed_manifest(&sk, "0.0.1", &zip, &format!("{base}/download/avenue-0.0.1.zip"), ReleaseGate::default());
+    serve_on(listener, vec![("/engine/manifest.json".to_owned(), Reply::json(&serde_json::to_value(&m).unwrap()))]);
+
+    let offer = auto_update::first_install_offer(&m, &updates::target(), None, &pk).unwrap();
+    let lock = avenue_launcher_lib::launch::UpdateLock::default();
+    let err = block_on(auto_update::install_engine_offer_reporting(&sb.engine_root, &offer, &pk, true, &lock, |_| {}))
+        .unwrap_err();
+    assert!(err.contains("avenue-0.0.1.zip") && err.contains("404"), "{err}");
+    assert_eq!(updates::current_version(&sb.engine_root), None);
+    assert_eq!(std::fs::read_dir(&sb.engine_root).unwrap().count(), 0, "nothing left in Engine/");
+
+    let elsewhere = EngineManifest { platforms: BTreeMap::new(), ..m };
+    let err = auto_update::first_install_offer(&elsewhere, &updates::target(), None, &pk).unwrap_err();
+    assert!(err.contains("no download for this computer"), "{err}");
+}
+
+/// Behaviour: in the launcher the startup check holds a release that may install on its own and says so
+/// (`engine_auto_install`) instead of installing it, so the window installs it with its progress on the Play key;
+/// a release with a breaking change is never marked to install alone: it waits for the player's yes.
+/// Why: the engine updates on its own by default, visibly, and asks only when the release breaks something.
+#[test]
+fn the_launcher_installs_a_safe_engine_release_itself_and_asks_only_for_a_breaking_one() {
+    let (sk, pk) = release_key();
+    for (name, gate, auto) in [
+        ("safe", ReleaseGate::default(), true),
+        ("breaking", ReleaseGate { breaking_changes: vec!["New save format".into()], ..ReleaseGate::default() }, false),
+    ] {
+        let sb = Sandbox::new(&format!("engine-deferred-{name}"));
+        preinstall(&sb.engine_root, "0.1.0", b"engine 0.1.0");
+        let zip = engine_zip(b"engine 0.2.0");
+        let (host, _) = engine_host(|url| signed_manifest(&sk, "0.2.0", &zip, url, gate.clone()), &zip);
+        let inputs = CheckInputs { defer_engine_install: true, ..engine_inputs(&sb, &host, &pk, Updates::default()) };
+        let lock = avenue_launcher_lib::launch::UpdateLock::default();
+        let (s, state) = block_on(check_all(&inputs, &lock));
+        assert_eq!(s.failures, [], "{name}");
+        assert_eq!(s.engine_auto_install, auto, "{name}");
+        assert_eq!(s.engine_needs_confirm, !auto, "{name}");
+        assert_eq!(s.auto_applied_engine, None, "{name}: nothing installed by the check itself");
+        assert_eq!(s.engine_offer.as_ref().map(|o| o.version.as_str()), Some("0.2.0"), "{name}");
+        assert_eq!(read_current(&sb.engine_root), "0.1.0", "{name}");
+        // The held offer is what the window's install takes; its notes come back for the "what changed" notice.
+        let offer = state.engine_offer.expect("held");
+        let done = block_on(auto_update::install_engine_offer(&sb.engine_root, &offer, &pk, true, &lock)).unwrap();
+        assert_eq!((done.version.as_str(), done.notes.as_str()), ("0.2.0", "Avenue 0.2.0"));
+    }
 }

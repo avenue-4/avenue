@@ -1,0 +1,15 @@
+[mod]
+name = "Automatisches Speichern"
+summary = "Speichert die geöffnete Stadt alle paar Spielmonate."
+
+[settings.interval_months]
+label = "Monate zwischen automatischen Speicherungen"
+description = "Wie viele Spielmonate zwischen zwei Speicherungen vergehen."
+
+[settings.show_toast]
+label = "Beim automatischen Speichern benachrichtigen"
+description = "Zeigt eine kurze Meldung an, wenn die Stadt gespeichert wird."
+
+[strings]
+"toast.saved" = "Stadt automatisch gespeichert"
+"toast.failed" = "Automatisches Speichern fehlgeschlagen"

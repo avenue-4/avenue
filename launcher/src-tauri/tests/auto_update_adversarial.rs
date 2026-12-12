@@ -217,6 +217,8 @@ impl Sandbox {
             repo: None,
             game_running: false,
             launcher_version: updates::LAUNCHER_VERSION.to_owned(),
+            engine_missing: false,
+            defer_engine_install: false,
         }
     }
 
@@ -447,8 +449,9 @@ fn honest_registry(mods: &[(&str, &str, &[u8])]) -> Host {
     )
 }
 
+/// Automatic mod updates on, and only those (the engine's switch, on by default, off).
 fn auto_mods() -> Updates {
-    Updates { auto_update_mods: true, ..Updates::default() }
+    Updates { auto_update_mods: true, auto_update_engine: false, ..Updates::default() }
 }
 
 /// The update of the installed `id` to `version`, as the registry listed it with `sha256`.
@@ -928,7 +931,7 @@ fn engine_channel_off_never_downloads_or_writes() {
     let zip = engine_zip(b"engine 0.2.0");
     let host = engine_host(|url| manifest_at(&sk, "0.2.0", &zip, url, ReleaseGate::default()), Reply::bytes(&zip));
 
-    let s = run(&sb.engine_inputs(&host, &pk, Updates::default()));
+    let s = run(&sb.engine_inputs(&host, &pk, Updates { auto_update_engine: false, ..Updates::default() }));
     assert_eq!(s.failures, []);
     assert_eq!(s.auto_applied_engine, None);
     assert_eq!(s.engine_offer.as_ref().map(|o| o.version.as_str()), Some("0.2.0"), "offered in the dialog");
@@ -972,7 +975,7 @@ fn each_channel_stays_isolated_from_the_others() {
     // Every channel off, the launcher's too: nothing is downloaded, nothing changes, everything waits.
     let (sb, engine, registry) = setup("channels-all-off");
     let before = tree(&sb.root);
-    let off = Updates { auto_update_launcher: false, ..Updates::default() };
+    let off = Updates { auto_update_launcher: false, auto_update_engine: false, ..Updates::default() };
     let s = run(&sb.all_inputs(&engine, &registry, &pk, off));
     assert_eq!((engine.hits(ZIP_PATH), registry.hits(&download_path("roads", "1.1.0"))), (0, 0));
     assert_eq!(tree(&sb.root), before);
@@ -1732,6 +1735,8 @@ fn dont_show_again_hides_engine_version_x_until_a_newer_y_arrives() {
     let config_path = sb.root.join("config").join("avenue-launcher.toml");
     let mut cfg = LauncherConfig::default();
     cfg.updates.skipped_engine_version = Some("0.2.0".into());
+    // Automatic engine updates off: a skipped version is about the dialog (with them on, Y installs on its own).
+    cfg.updates.auto_update_engine = false;
     cfg.save_to(&config_path).unwrap();
     let prefs = LauncherConfig::load_from(&config_path).updates;
     assert_eq!(prefs.skipped_engine_version.as_deref(), Some("0.2.0"), "the choice survives a restart");
@@ -1786,9 +1791,10 @@ fn a_skipped_mod_version_stays_in_the_badge_and_returns_when_newer() {
 #[test]
 fn a_damaged_launcher_config_falls_back_to_safe_defaults() {
     let defaults = Updates::default();
+    // Only signed engine releases without a breaking change install on their own by default (`auto_update.rs`).
     assert!(
-        !defaults.auto_update_engine && !defaults.auto_update_mods && !defaults.auto_update_launcher,
-        "nothing updates on its own unless the player said so"
+        defaults.auto_update_engine && !defaults.auto_update_mods && !defaults.auto_update_launcher,
+        "mods and the launcher update on their own only when the player said so"
     );
     let sb = Sandbox::new("config");
     let fresh = |name: &str| {

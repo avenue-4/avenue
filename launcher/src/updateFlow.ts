@@ -21,7 +21,7 @@ export const plainModUpdate = (m: ModUpdate) => m.reasons.every((r) => r.kind ==
  *  launcher's own release, and the mod updates that ask for nothing new. */
 export function initialPick(summary: StartupUpdateSummary): UpdatePick {
   return {
-    engine: !!summary.engineOffer && !summary.engineBlocked && !summary.engineNeedsConfirm,
+    engine: !!summary.engineOffer && !summary.engineAutoInstall && !summary.engineBlocked && !summary.engineNeedsConfirm,
     launcher: !!summary.launcherOffer,
     mods: new Set(summary.modPlan.needsConfirmation.filter(plainModUpdate).map((m) => m.id)),
   };
@@ -47,10 +47,34 @@ export async function applyPicked(
   return apply(toSelection(pick));
 }
 
-/** How many items of the last check wait for the player: the update pill's count. */
+/** How many items of the last check wait for the player: the update pill's count. An engine release that
+ *  installs on its own does not wait for anyone. */
 export function pendingCount(summary: StartupUpdateSummary | null): number {
-  return summary ? (summary.engineOffer ? 1 : 0) + (summary.launcherOffer ? 1 : 0) + summary.modPlan.needsConfirmation.length : 0;
+  return summary ? (summary.engineOffer && !summary.engineAutoInstall ? 1 : 0) + (summary.launcherOffer ? 1 : 0) + summary.modPlan.needsConfirmation.length : 0;
 }
+
+/** What the startup check asks of the window: install the engine release now (it may install on its own), ask
+ *  first (a breaking release while automatic engine updates are on), and whether the update dialog opens on its
+ *  own: only for a launcher release or mod updates. An engine release otherwise only shows in the pill. A check the
+ *  player asked for (`manual`) opens the dialog for an engine release too. */
+export function startupActions(s: StartupUpdateSummary, autoUpdateEngine: boolean, manual = false): { installEngine: boolean; confirmEngine: boolean; openDialog: boolean } {
+  const installEngine = !!s.engineOffer && s.engineAutoInstall;
+  const confirmEngine = !!s.engineOffer && !installEngine && autoUpdateEngine && s.engineNeedsConfirm && !s.engineBlocked;
+  const others = !!s.launcherOffer || s.modPlan.needsConfirmation.length > 0;
+  const engineWaits = !!s.engineOffer && !installEngine && !confirmEngine;
+  return { installEngine, confirmEngine, openDialog: others || (manual && engineWaits) };
+}
+
+/** The summary once the engine release it offered is installed: nothing of the engine waits any more. */
+export const engineDone = (s: StartupUpdateSummary, version: string): StartupUpdateSummary => ({
+  ...s,
+  engineOffer: null,
+  engineAutoInstall: false,
+  engineNeedsConfirm: false,
+  engineBreakingReasons: [],
+  engineBlocked: null,
+  currentEngineVersion: version,
+});
 
 /** `skip_update_version` as `api.skipUpdateVersion` sends it. */
 export type SkipVersion = (kind: "engine" | "launcher" | "mod", version: string, id?: string) => Promise<UpdateSettings>;
@@ -68,7 +92,7 @@ export async function skipShown(
   let last: UpdateSettings | null = null;
   let error: unknown = null;
   try {
-    if (rest.engineOffer) {
+    if (rest.engineOffer && !rest.engineAutoInstall) {
       last = await skip("engine", rest.engineOffer.version);
       rest = { ...rest, engineOffer: null, engineNeedsConfirm: false, engineBreakingReasons: [], engineBlocked: null };
     }

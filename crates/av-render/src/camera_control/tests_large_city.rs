@@ -565,3 +565,105 @@ fn large_city_scrolls_freely_at_every_zoomed_out_level() {
         }
     }
 }
+
+/// The camera of an open `width` x `depth` city at virtual zoom `level` (below 1 a zoomed-out level, 5 zoom 4 at
+/// magnification 2) and `rotation`, its view target at the city's middle and its scroll bounds built while the view
+/// utilities still hold a city of `stale` (as when the city opens), then the view utilities given the city's real
+/// size, as the renderer does right after. The guard of the real view utilities is answered with the camera.
+fn opened_over_stale_corners(
+    width: f32,
+    depth: f32,
+    stale: [f32; 2],
+    level: i32,
+    rotation: i32,
+) -> (Rc<CameraControlImpl>, Rc<RefCell<::av_scene3d::camera::Camera>>, CornersWorld) {
+    let (cc, cam) = open_city_at_centre(width, depth);
+    if level > 4 {
+        cc.set_zoom_and_rotation(4, rotation);
+        cc.set_zoom(level.to_f32_lossy());
+    } else {
+        cc.set_zoom_and_rotation(level, rotation);
+    }
+    assert_eq!((cc.get_virtual_zoom(), cc.rotation.get()), (level, rotation), "the zoom is set");
+    let stale_world = CornersWorld::enter(stale[0], stale[1], rotation);
+    cc.scroll_bounds_polygon.borrow_mut().clear();
+    cc.view_target_position.set([width / 2.0, 0.0, depth / 2.0]);
+    cc.update_camera_position(1);
+    drop(stale_world);
+    let real = CornersWorld::enter(width, depth, rotation);
+    (cc, cam, real)
+}
+
+/// Behaviour: on an open giant city (1024 x 1024 cells, 640 x 384 and 512 x 512) whose scroll bounds were built while
+/// the view utilities still held the 4096 m they start with, or a previous 64-cell city's size, at every zoom
+/// (the zoomed-out levels, zooms 1 to 5 and the magnified zoom 6) and rotation, a scroll from the city's middle
+/// toward each corner and the middle of each edge reaches it, in particular the near (bottom) corner at the closest
+/// zooms.
+/// Why: the view sets the camera's city size on `CityPostInit` before the renderer gives the view utilities the new
+/// city's size, and the bounds built then are kept until a zoom or a turn. Read from the stale view utilities, they
+/// were the original's largest city (or the previous city): the target sat outside them and could not scroll down
+/// toward the giant city's near edge at all (stuck at the close zoom the city opened on).
+#[test]
+fn giant_city_bounds_reach_every_edge_from_the_first_frame() {
+    let _world = ZoomWorld::enter();
+    for (w, d) in [(16384.0f32, 16384.0f32), (10240.0, 6144.0), (8192.0, 8192.0)] {
+        let lowest = large_city_overview_levels(w, d).wrapping_neg();
+        for stale in [[4096.0f32, 4096.0], [1024.0, 1024.0]] {
+            for level in lowest..=5 {
+                for rotation in 0..4 {
+                    let at = format!("{w} x {d} city, stale {stale:?}, zoom {level}, rotation {rotation}");
+                    let _corners = CornersWorld::enter(w, d, rotation);
+                    let (cc, _cam, _real) = opened_over_stale_corners(w, d, stale, level, rotation);
+                    let middle = target_on_plane(&cc);
+                    let (xs, zs) = ([0.0, w / 2.0, w], [0.0, d / 2.0, d]);
+                    for (x, z) in xs.into_iter().flat_map(|x| zs.map(|z| (x, z))) {
+                        let mut to = Vector2 { x: 0.0, y: 0.0 };
+                        cc.convert_world_point_to_camera_plane_point(&Vector3 { x, y: 0.0, z }, &mut to);
+                        let mut out = Vector2 { x: 0.0, y: 0.0 };
+                        cc.clamp_scroll_to_bounds(&middle, &to, &mut out);
+                        let miss = (out.x - to.x).hypot(out.y - to.y);
+                        assert!(miss < 1.0, "{at}: a scroll to ({x}, {z}) ends {miss} m short, at {out:?}, not {to:?}");
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Behaviour: on an open city of an original size (256 x 256 and 128 x 64 cells) whose scroll bounds were built
+/// while the view utilities held another original size (4096 m, or a 64-cell city's), at every zoom and rotation
+/// the bounds are, to the bit, the ones the view utilities' corners give (the original's). After a giant city (view
+/// utilities still at 16384 m) they are the ones of the open city's own size.
+/// Why: the original builds the bounds from the view utilities' corners, stale or not, and every original city must
+/// keep that; only a size past the original's largest, which the original never has, takes the camera's own size.
+#[test]
+fn original_cities_keep_the_view_utilities_corners() {
+    let _world = ZoomWorld::enter();
+    let polygon_bits = |cc: &CameraControlImpl| -> Vec<[u32; 2]> {
+        cc.scroll_bounds_polygon.borrow().iter().map(|p| [p.x.to_bits(), p.y.to_bits()]).collect()
+    };
+    for (w, d) in [(4096.0f32, 4096.0f32), (2048.0, 1024.0)] {
+        let cases = [
+            ([4096.0f32, 4096.0], [4096.0f32, 4096.0]),
+            ([1024.0, 1024.0], [1024.0, 1024.0]),
+            ([16384.0, 16384.0], [w, d]),
+        ];
+        for (stale, like) in cases {
+            for zoom in 0..=5 {
+                for rotation in 0..4 {
+                    let at = format!("{w} x {d} city, stale {stale:?}, zoom {zoom}, rotation {rotation}");
+                    let _corners = CornersWorld::enter(w, d, rotation);
+                    let (cc, _cam, _real) = opened_over_stale_corners(w, d, stale, zoom, rotation);
+                    let bounds = polygon_bits(&cc);
+                    // The original: the same camera, its bounds read from view utilities of `like`.
+                    cc.shows_open_city.set(false);
+                    let _like = CornersWorld::enter(like[0], like[1], rotation);
+                    cc.scroll_bounds_polygon.borrow_mut().clear();
+                    cc.update_camera_position(1);
+                    assert_eq!(bounds.len(), 6, "{at}");
+                    assert_eq!(bounds, polygon_bits(&cc), "{at}");
+                }
+            }
+        }
+    }
+}

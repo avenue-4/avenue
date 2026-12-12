@@ -39,12 +39,14 @@ fn run(c: &str) -> (bool, String) {
     (r, dst.as_str().to_string())
 }
 
-/// Short inputs: only the five bytes `"` `*` `/` `?` `|` are dropped; `:` `<` `>` `\` and control bytes stay. The destination's old contents are replaced and the result is `true`.
+/// Short inputs: only the five bytes `"` `*` `/` `?` `|` are dropped; `:` `<` `>` `\` and control bytes stay (off Windows, whose names cannot hold them). The destination's old contents are replaced and the result is `true`.
 #[test]
 fn make_file_name_valid_drops_only_the_five_bytes() {
     assert_eq!(run(""), (true, String::new()));
     assert_eq!(run("Plain Name.sc4"), (true, "Plain Name.sc4".into()));
-    assert_eq!(run("a\"b*c/d?e|f:g<h>i\\j\tk\nl"), (true, "abcdef:g<h>i\\j\tk\nl".into()));
+    // On Windows the name is then made valid there too: `:` `<` `>` `\` and control bytes go as well.
+    let kept = if cfg!(windows) { "abcdefghijkl" } else { "abcdef:g<h>i\\j\tk\nl" };
+    assert_eq!(run("a\"b*c/d?e|f:g<h>i\\j\tk\nl"), (true, kept.into()));
     assert_eq!(run("\"*/?|"), (true, String::new()));
     assert_eq!(run(&"?".repeat(30)), (true, String::new()));
     // 22 and 23 bytes with a filtered / multibyte tail
@@ -57,7 +59,9 @@ fn make_file_name_valid_drops_only_the_five_bytes() {
 #[test]
 fn make_file_name_valid_cuts_at_256_bytes_on_a_character_boundary() {
     let lens: Vec<usize> = cases().iter().map(|c| run(c).1.len()).collect();
-    assert_eq!(lens, [0, 14, 18, 0, 0, 256, 256, 256, 255, 254, 255, 253, 254, 256, 255, 22, 23]);
+    // The third case keeps 6 more bytes off Windows (`:` `<` `>` `\` tab newline), which Windows names cannot hold.
+    let third = if cfg!(windows) { 12 } else { 18 };
+    assert_eq!(lens, [0, 14, third, 0, 0, 256, 256, 256, 255, 254, 255, 253, 254, 256, 255, 22, 23]);
     // the cut keeps a prefix of the filtered input
     assert_eq!(run(&"a".repeat(300)).1, "a".repeat(256));
     assert_eq!(run(&"é".repeat(300)).1, "é".repeat(128));

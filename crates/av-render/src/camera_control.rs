@@ -546,11 +546,20 @@ pub trait CameraViewUtilities {
     /// This exists only in Avenue (free camera): `ViewUtilities::set_free_frustum`. No-op by
     /// default.
     fn set_free_frustum(&self, _frustum: Option<FreeFrustum>) {}
+    /// This exists only in Avenue: the city width and depth (metres) the corners are read from; `None` when not
+    /// known (the default).
+    fn city_size(&self) -> Option<[f32; 2]> {
+        None
+    }
 }
 
 impl CameraViewUtilities for RefCell<crate::view_utilities::ViewUtilities> {
     fn get_city_corner_position(&self, corner: i32, out: &mut [f32; 3]) {
         self.borrow().get_city_corner_position(corner, out);
+    }
+    fn city_size(&self) -> Option<[f32; 2]> {
+        let v = self.borrow();
+        Some([v.city_width, v.city_depth])
     }
     fn update_camera_position(&self, cc: &CameraControlImpl) {
         self.borrow_mut().update_camera_position(cc);
@@ -591,6 +600,10 @@ pub(crate) fn view_utilities() -> Option<Rc<dyn CameraViewUtilities>> {
 impl CameraViewUtilities for crate::view_utilities::ViewUtilitiesCell {
     fn get_city_corner_position(&self, corner: i32, out: &mut [f32; 3]) {
         self.borrow().get_city_corner_position(corner, out);
+    }
+    fn city_size(&self) -> Option<[f32; 2]> {
+        let v = self.borrow();
+        Some([v.city_width, v.city_depth])
     }
     fn update_camera_position(&self, cc: &CameraControlImpl) {
         self.borrow_mut().update_camera_position(cc);
@@ -820,10 +833,16 @@ impl CameraControlImpl {
         let vu = view_utilities().expect("SL::spViewUtilities (the original does not test)");
         self.scroll_bounds_polygon.borrow_mut().clear();
         let mut c = [[0f32; 3]; 4];
-        vu.get_city_corner_position(1, &mut c[0]);
-        vu.get_city_corner_position(0, &mut c[1]);
-        vu.get_city_corner_position(2, &mut c[2]);
-        vu.get_city_corner_position(3, &mut c[3]);
+        // This exists only in Avenue: see `own_corner_size`.
+        let own = self.own_corner_size(vu.city_size());
+        for (out, corner) in c.iter_mut().zip([1, 0, 2, 3]) {
+            match own {
+                Some(size) => {
+                    crate::view_utilities::ViewUtilities::city_corner_position(size, self.rotation.get(), corner, out);
+                }
+                None => vu.get_city_corner_position(corner, out),
+            }
+        }
         let mut p = [
             Vector2 { x: 0.0, y: 0.0 },
             Vector2 { x: 0.0, y: 0.0 },
@@ -1295,6 +1314,24 @@ impl CameraControlImpl {
         let diag = w.max(ORIGINAL_MAX_CITY_SIDE).hypot(d.max(ORIGINAL_MAX_CITY_SIDE));
         let clearance = (diag - ORIGINAL_MAX_CITY_SIDE * std::f32::consts::SQRT_2) / cos_pitch;
         if clearance.is_finite() && clearance > 0.0 { clearance } else { 0.0 }
+    }
+
+    /// This exists only in Avenue: the city size the scroll bounds take their corners from instead of the view
+    /// utilities' (whose size is `vu_size`), or `None` to read the view utilities' corners as the original does.
+    ///
+    /// An open city's view sets the camera's size on `CityPostInit` before the renderer gives the view utilities the
+    /// new city's size, so the bounds built then read the size the view utilities still hold: the 4096 m they start
+    /// with, or the previous city's. The bounds are kept until a zoom or a turn, and over a giant city they held the
+    /// view target inside the original's largest city: the view could not scroll on toward the giant city's near
+    /// edge. Whenever either size is past the original's largest, the camera's own size (the open city's) is taken;
+    /// otherwise every number is the original's.
+    fn own_corner_size(&self, vu_size: Option<[f32; 2]>) -> Option<[f32; 2]> {
+        if !self.shows_open_city.get() {
+            return None;
+        }
+        let own = [self.city_width.get(), self.city_depth.get()];
+        let past_original = |s: [f32; 2]| s[0] > ORIGINAL_MAX_CITY_SIDE || s[1] > ORIGINAL_MAX_CITY_SIDE;
+        (past_original(own) || vu_size.is_some_and(past_original)).then_some(own)
     }
 
     /// This exists only in Avenue: stores [`Self::large_city_clearance`] for [`Self::update_camera_position_params`]

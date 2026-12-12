@@ -36,6 +36,8 @@ const CAPABILITY: Record<string, Key> = {
   "world-write": "perm.cap_world_write",
   resources: "perm.cap_resources",
   export: "perm.cap_export",
+  rules: "perm.cap_rules",
+  "world-edit-bulk": "perm.cap_world_edit_bulk",
 };
 
 const BADGE: Record<AccessKind, Key> = { content: "perm.badge_content", wasm: "perm.badge_wasm", ui: "perm.badge_ui", native: "perm.badge_native" };

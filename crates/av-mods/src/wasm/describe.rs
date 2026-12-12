@@ -223,7 +223,13 @@ pub(crate) fn describe_module(
     store.limiter(|sandbox| sandbox);
     // wasmtime refuses fuel on an engine that does not count it: the epoch bounds the call there.
     let metered = store.set_fuel(DESCRIBE_FUEL).is_ok();
-    store.set_epoch_deadline(if metered { NO_DEADLINE } else { DESCRIBE_DEADLINE_TICKS });
+    if metered {
+        store.set_epoch_deadline(NO_DEADLINE);
+    } else {
+        let ends = std::time::Instant::now() + std::time::Duration::from_micros(DESCRIBE_DEADLINE_US);
+        store.epoch_deadline_callback(move |_| Ok(super::engine::wall_clock_guard(Some(ends))));
+        store.set_epoch_deadline(DESCRIBE_DEADLINE_TICKS);
+    }
 
     let answer = (|| {
         let instance = linker.instantiate(&mut store, module)?;

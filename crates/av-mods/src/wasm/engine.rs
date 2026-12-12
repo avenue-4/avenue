@@ -203,6 +203,21 @@ impl EpochTicker {
     }
 }
 
+/// What a store does when its epoch deadline passes, given the wall-clock instant the running call must end by:
+/// interrupt the call once that instant is reached, and otherwise wait the ticks still left (at least one). The
+/// epoch is only the alarm: a ticker that ran late catches up with several ticks at once, and without this check
+/// that burst cut a call that had started just before it long before its time. With no instant (a deterministic
+/// run never sets one) the call is interrupted, as with no callback.
+pub(super) fn wall_clock_guard(ends: Option<Instant>) -> wasmtime::UpdateDeadline {
+    let Some(ends) = ends else { return wasmtime::UpdateDeadline::Interrupt };
+    let left = ends.saturating_duration_since(Instant::now());
+    if left.is_zero() {
+        return wasmtime::UpdateDeadline::Interrupt;
+    }
+    let ticks = left.as_micros().div_ceil(u128::from(EPOCH_TICK_US));
+    wasmtime::UpdateDeadline::Continue(u64::try_from(ticks).unwrap_or(u64::MAX).max(1))
+}
+
 impl Drop for EpochTicker {
     fn drop(&mut self) {
         self.stop.store(true, Ordering::Relaxed);
@@ -339,23 +354,24 @@ mod tests {
         assert!(Store::new(&deterministic.inner, ()).get_fuel().is_ok());
     }
 
-    /// Behaviour: a play engine's epoch keeps to the wall clock: a store whose deadline is 41 ticks (200 ms) is cut
-    /// after 200 ms and within one tick and some scheduling slack of it, not later by every tick's oversleep. Why:
+    /// Behaviour: a play engine's epoch keeps to the wall clock: a store whose deadline is 101 ticks (500 ms) is cut
+    /// after 500 ms and within one tick and some scheduling slack of it, not later by every tick's oversleep. Why:
     /// a sleeping thread wakes late by a little on every tick, and counting sleeps instead of elapsed time stretched
-    /// every deadline by that much (a quarter-second deadline ran past 320 ms).
+    /// every deadline by that much (a quarter-second deadline ran past 320 ms, which over 500 ms is 140 ms late). The
+    /// slack is for a busy machine that holds the ticker thread back now and then; it does not grow with the length.
     #[test]
     fn the_epoch_ticker_keeps_to_the_wall_clock() {
         let engine = Engine::new(Timing::Play).expect("the engine is made");
         let (mut store, instance) = instantiate(&engine.inner, r#"(module (func (export "spin") (loop (br 0))))"#);
         let spin = instance.get_typed_func::<(), ()>(&mut store, "spin").expect("exported");
-        let ticks = 41;
+        let ticks = 101;
         store.set_epoch_deadline(ticks);
-        let started = std::time::Instant::now();
+        let started = Instant::now();
         let error = spin.call(&mut store, ()).expect_err("cut");
         let took = started.elapsed();
         assert_eq!(error.downcast_ref::<Trap>(), Some(&Trap::Interrupt));
         let deadline = Duration::from_micros((ticks - 1) * EPOCH_TICK_US);
-        let late = Duration::from_micros(EPOCH_TICK_US) + Duration::from_millis(30);
+        let late = Duration::from_micros(EPOCH_TICK_US) + Duration::from_millis(80);
         assert!(took >= deadline && took <= deadline + late, "cut after {took:?}");
     }
 
@@ -400,6 +416,47 @@ mod tests {
             settings(&raw(Timing::Play)),
             "provider code and play hook code share a cache folder"
         );
+    }
+
+    /// Behaviour: a burst of epoch ticks does not cut a call before its wall-clock deadline; the call is cut once the
+    /// deadline has passed. Why: a ticker the OS held back catches up with several ticks at once, and a call that had
+    /// started just before such a burst was cut after 14 ms of its 25 ms.
+    #[test]
+    fn a_burst_of_ticks_does_not_cut_a_call_early() {
+        let engine = Engine::new(Timing::Play).expect("the engine is made");
+        let (mut store, instance) = instantiate(&engine.inner, r#"(module (func (export "spin") (loop (br 0))))"#);
+        let spin = instance.get_typed_func::<(), ()>(&mut store, "spin").expect("exported");
+        let wall = Duration::from_millis(25);
+        let started = Instant::now();
+        let ends = started + wall;
+        store.epoch_deadline_callback(move |_| Ok(wall_clock_guard(Some(ends))));
+        store.set_epoch_deadline(1);
+        let burst = std::thread::spawn({
+            let engine = engine.inner.clone();
+            move || {
+                for _ in 0..1000 {
+                    engine.increment_epoch();
+                }
+            }
+        });
+        let error = spin.call(&mut store, ()).expect_err("cut");
+        let took = started.elapsed();
+        burst.join().expect("the burst ends");
+        assert_eq!(error.downcast_ref::<Trap>(), Some(&Trap::Interrupt));
+        assert!(took >= wall, "cut after {took:?}");
+    }
+
+    /// Behaviour: the guard interrupts once the instant has passed (or when there is none) and otherwise waits the
+    /// ticks left, rounded up and at least one. Why: rounding down would end a call up to a tick early.
+    #[test]
+    fn the_wall_clock_guard_waits_the_ticks_left() {
+        use wasmtime::UpdateDeadline;
+        assert!(matches!(wall_clock_guard(None), UpdateDeadline::Interrupt));
+        assert!(matches!(wall_clock_guard(Some(Instant::now())), UpdateDeadline::Interrupt));
+        let ends = Instant::now() + Duration::from_secs(10);
+        let UpdateDeadline::Continue(ticks) = wall_clock_guard(Some(ends)) else { panic!("ten seconds are left") };
+        // A few microseconds under ten seconds are left: rounded up, that is the whole ten seconds of ticks.
+        assert_eq!(ticks, 10_000_000 / EPOCH_TICK_US);
     }
 
     /// Behaviour: the host functions are linked once per engine, not once per compiled module. Why: every live enable

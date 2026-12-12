@@ -11,7 +11,7 @@ capabilities = []
 
 # A native mod: the tag must equal the build of the game it is linked into (avenue CARGO_PKG_VERSION).
 [native]
-build = "0.0.1"
+build = "0.0.3"
 
 # The settings page, readable without running the mod (the launcher and the registry show it). It must match what
 # `register()` declares; the host reports a difference and keeps these.

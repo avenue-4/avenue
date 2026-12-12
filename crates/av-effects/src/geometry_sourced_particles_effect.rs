@@ -1017,29 +1017,7 @@ impl GeometrySourcedParticlesEffect {
         let front = gs.explosion_front;
         if gs.front_at_last_spawn == front {
             gs.explosion_front = base_speed * dt + front;
-            let curve_len = (db.floats_2a0.len() as u64).trunc::<u32>();
-            let last_idx = curve_len.wrapping_sub(1);
-            let force = if last_idx != 0 {
-                let idx_f = f178.to_f32_lossy();
-                let b = ((-0.5f32 + idx_f) + 12_582_912.0f32).to_bits();
-                let hi = b.wrapping_sub(0x4b3f_ffff);
-                let lo = b.wrapping_add(0xb4c0_0000);
-                let fl = if hi.cast_signed().to_f32_lossy() == idx_f { hi } else { lo };
-                let idx_x = (last_idx.to_f32_lossy()) * ((f178 - f64::from(fl.cast_signed())).to_f32_lossy());
-                let b = ((-0.5f32 + idx_x) + 12_582_912.0f32).to_bits();
-                let lo = b.wrapping_sub(0x4b40_0000);
-                let hi = b.wrapping_add(0xb4c0_0001);
-                let lo_idx = if idx_x == hi.cast_signed().to_f32_lossy() { hi } else { lo };
-                let frac = idx_x - lo_idx.to_f32_lossy();
-                let mut force = db.floats_2a0[lo_idx as usize];
-                if frac > 0.0 {
-                    let blend = frac * (db.floats_2a0[lo_idx.wrapping_add(1) as usize] - force);
-                    force += blend;
-                }
-                force
-            } else {
-                db.floats_2a0[0]
-            };
+            let force = curve_force_at(&db.floats_2a0, f178);
             gs.curve_force = force;
         }
         let front_now = gs.explosion_front;
@@ -1556,6 +1534,38 @@ impl ParticlesEffectVirtuals for GeometrySourcedParticlesEffect {
     }
 }
 
+/// The force curve sampled at the fraction of `f178` (the emission accumulator): the curve's entries
+/// spread over [0, 1), linear between two entries. A curve with no entries panics.
+///
+/// The fraction comes from round-to-nearest tricks on f32. An accumulator just below a whole number
+/// rounds to that number in f32, so the fraction can come out a hair below zero and the index -1 (and,
+/// symmetrically, one past the last entry). The index is clamped to the curve: an accumulator of
+/// 2.999999999 panicked here with index 4294967295 while a lot was bulldozed.
+fn curve_force_at(curve: &[f32], f178: f64) -> f32 {
+    let curve_len = (curve.len() as u64).trunc::<u32>();
+    let last_idx = curve_len.wrapping_sub(1);
+    if last_idx == 0 {
+        return curve[0];
+    }
+    let idx_f = f178.to_f32_lossy();
+    let b = ((-0.5f32 + idx_f) + 12_582_912.0f32).to_bits();
+    let hi = b.wrapping_sub(0x4b3f_ffff);
+    let lo = b.wrapping_add(0xb4c0_0000);
+    let fl = if hi.cast_signed().to_f32_lossy() == idx_f { hi } else { lo };
+    let idx_x = (last_idx.to_f32_lossy()) * ((f178 - f64::from(fl.cast_signed())).to_f32_lossy());
+    let b = ((-0.5f32 + idx_x) + 12_582_912.0f32).to_bits();
+    let lo = b.wrapping_sub(0x4b40_0000);
+    let hi = b.wrapping_add(0xb4c0_0001);
+    let lo_idx = if idx_x == hi.cast_signed().to_f32_lossy() { hi } else { lo };
+    let lo_idx = lo_idx.cast_signed().clamp(0, last_idx.cast_signed()).cast_unsigned();
+    let frac = idx_x - lo_idx.to_f32_lossy();
+    let mut force = curve[lo_idx as usize];
+    if frac > 0.0 && lo_idx < last_idx {
+        force += frac * (curve[lo_idx as usize + 1] - force);
+    }
+    force
+}
+
 #[cfg(test)]
 mod tests_render_active_particles;
 
@@ -1564,6 +1574,19 @@ mod state_tests {
     use super::*;
 
     fn assert_send_sync<T: Send + Sync>() {}
+
+    #[test]
+    fn curve_force_never_indexes_outside_the_curve() {
+        let curve = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0];
+        // Just below a whole number: f32 rounds the accumulator up, the fraction is a hair below zero.
+        for f in [2.999_999_999, 3.0 - 1e-12, 0.999_999_99, 41.999_999_9, 3.0, 3.5, 3.999_999, 0.0] {
+            let v = curve_force_at(&curve, f);
+            assert!((1.0..=7.0).contains(&v), "{f}: {v}");
+        }
+        assert_eq!(curve_force_at(&curve, 3.0), 1.0);
+        assert!((curve_force_at(&curve, 3.5) - 4.0).abs() < 1e-4);
+        assert_eq!(curve_force_at(&[9.0], 2.999_999_999), 9.0);
+    }
 
     #[test]
     fn state_record_is_send_and_sync() {

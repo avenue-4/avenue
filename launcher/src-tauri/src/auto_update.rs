@@ -598,6 +598,9 @@ pub struct LauncherUpdateInfo {
 pub struct EngineInstalled {
     pub version: String,
     pub removed: Vec<String>,
+    /// The release's notes (what changed), for the "the engine was updated" notice; empty when it has none.
+    #[serde(default)]
+    pub notes: String,
 }
 
 /// Downloads, checks and installs `offer` into `root`; with `keep_two`, then keeps only the active and the
@@ -610,14 +613,73 @@ pub async fn install_engine_offer(
     keep_two: bool,
     lock: &UpdateLock,
 ) -> Result<EngineInstalled, String> {
+    install_engine_offer_reporting(root, offer, pubkey_hex, keep_two, lock, |_| {}).await
+}
+
+/// [`install_engine_offer`], telling `progress` where the install is: the bytes of the archive received, then the
+/// check and the swap.
+pub async fn install_engine_offer_reporting(
+    root: &Path,
+    offer: &EngineOffer,
+    pubkey_hex: &str,
+    keep_two: bool,
+    lock: &UpdateLock,
+    mut progress: impl FnMut(EngineInstallProgress),
+) -> Result<EngineInstalled, String> {
     if let Some(why) = updates::launcher_requirement(&offer.gate, updates::LAUNCHER_VERSION) {
         return Err(why);
     }
     if lock.game_running() {
         return Err(UpdateKind::Engine.refusal().into());
     }
-    let bytes = updates::download(offer).await?;
+    let total = offer.size;
+    progress(EngineInstallProgress::Downloading { received: 0, total });
+    // One event per percent at most: a chunk is a few kilobytes, and the window only draws a bar.
+    let mut shown = 0u64;
+    let bytes = updates::download_reporting(offer, |received| {
+        let step = (total / 100).max(1);
+        if received / step != shown / step || received == total {
+            shown = received;
+            progress(EngineInstallProgress::Downloading { received, total });
+        }
+    })
+    .await?;
+    progress(EngineInstallProgress::Installing);
     install_downloaded(root, offer, pubkey_hex, keep_two, bytes, lock).await
+}
+
+/// The release a first install puts in, whatever the update preferences say (automatic updates off, a skipped
+/// version): without an engine nothing can be played. `current` is the version an update would start from
+/// ([`updates::version_to_update_from`]), `None` when no intact engine is installed. An error says why there is
+/// nothing to install, in words the window shows next to Retry.
+pub fn first_install_offer(
+    m: &updates::EngineManifest,
+    target: &str,
+    current: Option<&str>,
+    pubkey_hex: &str,
+) -> Result<EngineOffer, String> {
+    if !m.platforms.contains_key(target) {
+        return Err(format!("Avenue {} has no download for this computer ({target})", m.version.trim()));
+    }
+    updates::pick(m, target, current, pubkey_hex)?
+        .ok_or_else(|| format!("Avenue {} is already installed", current.unwrap_or(m.version.trim())))
+}
+
+/// The engine version a first install compares against: the intact active engine in `root`, or none. Unlike the
+/// update check, it never falls back to the engine version this launcher was built with: with an empty `Engine/`
+/// folder there is no engine, whatever the build says, and every release is newer than nothing.
+pub fn first_install_current(root: &Path) -> Option<String> {
+    updates::version_to_update_from(root, None)
+}
+
+/// Where a first engine install is (`avenue://engine-install`).
+#[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
+#[serde(tag = "phase", rename_all = "camelCase")]
+pub enum EngineInstallProgress {
+    /// The archive is downloading: `received` of `total` bytes (`total` is the signed size of the release).
+    Downloading { received: u64, total: u64 },
+    /// The archive is checked against its signature and swapped in.
+    Installing,
 }
 
 /// Checks the downloaded `bytes` against `offer` and swaps them in. The files are claimed from `lock` first, as the
@@ -637,7 +699,7 @@ pub async fn install_downloaded(
         let _turn = turn;
         updates::install(&root, &o, &updates::target(), &key, &bytes)?;
         let removed = if keep_two { updates::prune_inactive(&root) } else { Vec::new() };
-        Ok(EngineInstalled { version: o.version.clone(), removed })
+        Ok(EngineInstalled { version: o.version.clone(), removed, notes: o.notes.clone() })
     })
     .await
     .map_err(|e| e.to_string())?
@@ -665,6 +727,13 @@ pub struct CheckInputs {
     pub repo: Option<PathBuf>,
     pub game_running: bool,
     pub launcher_version: String,
+    /// An engine release that may install on its own is held (in [`CheckState::engine_offer`]) and announced
+    /// with [`StartupUpdateSummary::engine_auto_install`] instead of installed here, so the window installs it
+    /// with its progress on the Play key.
+    pub defer_engine_install: bool,
+    /// No engine program is installed (nor configured, bundled or built): the first-run install owns the engine,
+    /// with its own progress and Retry, so this check leaves it alone.
+    pub engine_missing: bool,
 }
 
 /// What the startup check found and did. The window shows the startup dialog when `should_show_modal` is set.
@@ -688,6 +757,12 @@ pub struct StartupUpdateSummary {
     pub should_show_modal: bool,
     pub can_rollback_engine: bool,
     pub previous_engine_version: Option<String>,
+    /// The engine release in `engine_offer` installs on its own ([`CheckInputs::defer_engine_install`]): the
+    /// window runs `install_engine_update` now, without asking.
+    pub engine_auto_install: bool,
+    /// No engine is installed: the window installs one itself ([`CheckInputs::engine_missing`]), so no engine
+    /// release is offered here.
+    pub engine_missing: bool,
 }
 
 impl StartupUpdateSummary {
@@ -723,13 +798,18 @@ pub struct CheckState {
 /// not be checked or installed is listed in `failures`. An engine installed on its own takes its turn from `lock`,
 /// and mods updated on their own claim the mods folder from it.
 pub async fn check_all(inputs: &CheckInputs, lock: &UpdateLock) -> (StartupUpdateSummary, CheckState) {
-    let mut summary =
-        StartupUpdateSummary { current_engine_version: inputs.current_engine.clone(), ..Default::default() };
+    let mut summary = StartupUpdateSummary {
+        current_engine_version: inputs.current_engine.clone(),
+        engine_missing: inputs.engine_missing,
+        ..Default::default()
+    };
     let mut state = CheckState::default();
     let prefs = &inputs.prefs;
 
-    // The engine.
-    if let (Some((url, key)), Some(root)) = (&inputs.engine_source, &inputs.engine_root) {
+    // The engine (unless none is installed: the first-run install downloads it, with its own progress).
+    if !inputs.engine_missing
+        && let (Some((url, key)), Some(root)) = (&inputs.engine_source, &inputs.engine_root)
+    {
         match updates::fetch_manifest(url).await.and_then(|m| {
             let current = updates::version_to_update_from(root, inputs.current_engine.clone());
             updates::pick(&m, &updates::target(), current.as_deref(), key)
@@ -744,6 +824,12 @@ pub async fn check_all(inputs: &CheckInputs, lock: &UpdateLock) -> (StartupUpdat
                     // Not shown at start, but still held: Settings > Updates offers a skipped version too, and its
                     // Install takes the held offer.
                     EngineDecision::Skipped => state.engine_offer = offer,
+                    EngineDecision::AutoInstall if inputs.defer_engine_install => {
+                        let offer = offer.expect("an offer to install");
+                        summary.engine_auto_install = true;
+                        summary.engine_offer = Some((&offer).into());
+                        state.engine_offer = Some(offer);
+                    }
                     EngineDecision::AutoInstall => {
                         let offer = offer.expect("an offer to install");
                         match install_engine_offer(root, &offer, key, prefs.keep_two_engines, lock).await {
@@ -1106,7 +1192,8 @@ mod tests {
         assert_eq!(engine_decision(None, &gate, &auto, false), EngineDecision::UpToDate);
         assert_eq!(engine_decision(Some(&plain), &gate, &auto, false), EngineDecision::AutoInstall);
         assert_eq!(engine_decision(Some(&plain), &gate, &auto, true), EngineDecision::Ask, "the game is running");
-        assert_eq!(engine_decision(Some(&plain), &gate, &Updates::default(), false), EngineDecision::Ask);
+        let off = Updates { auto_update_engine: false, ..Updates::default() };
+        assert_eq!(engine_decision(Some(&plain), &gate, &off, false), EngineDecision::Ask);
         let skipped = Updates { skipped_engine_version: Some("0.2.0".into()), ..auto.clone() };
         assert_eq!(engine_decision(Some(&plain), &gate, &skipped, false), EngineDecision::Skipped);
 

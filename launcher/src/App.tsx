@@ -10,12 +10,13 @@ import { ErrorBoundary, RenderFailed } from "./components/ErrorBoundary";
 import { ErrorReportsDialog } from "./components/ErrorReports";
 import { LanguagePicker } from "./components/LanguagePicker";
 import { Sidebar, VIEWS } from "./components/Sidebar";
-import { useToast } from "./components/ui";
-import { UpdateModal } from "./components/UpdateModal";
+import { ConfirmDialog, useToast } from "./components/ui";
+import { UpdateModal, engineBreakText } from "./components/UpdateModal";
+import { IDLE_SETUP, engineMissing, loadNotice, onProgress, saveNotice, setupBusy, type EngineJob, type EngineNotice, type EngineSetup } from "./engineSetup";
 import { detectLanguage, matchLanguage, useT, type Lang } from "./i18n";
 import { canLaunchFromShortcut, modalOpen, oneAtATime } from "./launchGuard";
 import { LauncherCtx, type Launcher } from "./state";
-import { pendingCount } from "./updateFlow";
+import { engineDone, pendingCount, startupActions } from "./updateFlow";
 import type {
   ConsentKind,
   Environment,
@@ -63,6 +64,12 @@ export default function App() {
   const [consentDismissed, setConsentDismissed] = useState(false);
   const [updates, setUpdates] = useState<StartupUpdateSummary | null>(null);
   const [updateDialog, setUpdateDialog] = useState(false);
+  const [engineSetup, setEngineSetup] = useState<EngineSetup>(IDLE_SETUP);
+  const [engineJob, setEngineJob] = useState<EngineJob>("install");
+  const [engineNotice, setEngineNotice] = useState<EngineNotice | null>(() => loadNotice());
+  // A breaking engine release, asked about before it installs (automatic engine updates on).
+  const [engineConfirm, setEngineConfirm] = useState<StartupUpdateSummary | null>(null);
+  const engineRun = useRef<(job: EngineJob) => Promise<void>>(async () => {});
   const configRef = useRef<LauncherConfig | null>(null);
   configRef.current = config;
   // The Mods page's profile: follows the active one until the player picks another there.
@@ -71,11 +78,15 @@ export default function App() {
   const modsProfileRef = useRef(modsProfile);
   modsProfileRef.current = modsProfile;
 
-  const refreshEnv = useCallback(async () => {
+  /** Reads the environment again; also returns it (`null` when it could not be read). */
+  const refreshEnv = useCallback(async (): Promise<Environment | null> => {
     try {
-      setEnv(await api.detectEnvironment());
+      const e = await api.detectEnvironment();
+      setEnv(e);
+      return e;
     } catch (e) {
       toast("bad", tr.current.t("app.env_failed"), errText(e));
+      return null;
     }
   }, [toast]);
 
@@ -140,8 +151,9 @@ export default function App() {
     [applyUpdatePrefs, toast],
   );
 
-  // The update check (`check_all_updates`): at start quietly in the background, or when the player asks. What
-  // may install on its own already did (signed, verified, nothing new asked); the rest opens the update dialog.
+  // The update check (`check_all_updates`): at start quietly in the background, or when the player asks. An engine
+  // release that may install on its own installs now, with its progress on the Play key; a breaking one is asked
+  // about first; mods and the launcher open the update dialog, an engine release otherwise only shows in the pill.
   const checkUpdates = useCallback(
     async (manual = false) => {
       const { t, tn } = tr.current;
@@ -162,8 +174,11 @@ export default function App() {
         void refreshMods();
         toast("ok", tn("app.mods_auto_updated", s.autoAppliedMods.length), s.autoAppliedMods.map((m) => `${m.name} ${m.fromVersion} → ${m.toVersion}`).join("\n"));
       }
-      if (s.shouldShowModal) setUpdateDialog(true);
-      else if (manual) {
+      const next = startupActions(s, configRef.current?.updates.autoUpdateEngine ?? true, manual);
+      if (next.installEngine) void engineRun.current("update");
+      if (next.confirmEngine) setEngineConfirm(s);
+      if (next.openDialog) setUpdateDialog(true);
+      else if (manual && !next.installEngine && !next.confirmEngine) {
         if (s.failures.length) toast("warn", t("app.update_check_failed"), s.failures.map((f) => f.error).join("\n"));
         else if (!s.autoAppliedEngine && !s.autoAppliedLauncher && !s.autoAppliedMods.length) toast("ok", t("app.up_to_date"));
       }
@@ -171,6 +186,40 @@ export default function App() {
     },
     [refreshEnv, refreshMods, toast],
   );
+
+  // The engine jobs, with their progress on the Play page: the first install (the bundled engine, else the newest
+  // signed release online) and an update at start. A failure stays on the page with its error and a Retry; Play
+  // waits for either. After an update, the Play page says what changed until the player closes the notice.
+  const runEngine = useMemo(
+    () =>
+      oneAtATime(async (job: EngineJob) => {
+        setEngineJob(job);
+        setEngineSetup({ phase: "checking" });
+        const off = await api.onEngineInstall((p) => setEngineSetup((s) => onProgress(s, p)));
+        try {
+          const done = await (job === "install" ? api.installEngine() : api.installEngineUpdate());
+          await refreshEnv();
+          setEngineSetup(IDLE_SETUP);
+          setUpdates((s) => s && engineDone(s, done.version));
+          if (job === "update") {
+            const notice = { version: done.version, notes: done.notes ?? "" };
+            saveNotice(notice);
+            setEngineNotice(notice);
+          } else toast("ok", tr.current.t("engine_setup.installed", { version: done.version }));
+        } catch (e) {
+          setEngineSetup({ phase: "failed", error: errText(e) });
+        } finally {
+          off();
+        }
+      }),
+    [refreshEnv, toast],
+  );
+  engineRun.current = runEngine;
+  const installEngine = useCallback(() => runEngine(engineJob), [runEngine, engineJob]);
+  const dismissEngineNotice = useCallback(() => {
+    saveNotice(null);
+    setEngineNotice(null);
+  }, []);
 
   // Boot: events first, so no line of an already-running engine is lost.
   useEffect(() => {
@@ -208,7 +257,7 @@ export default function App() {
         if (chosen) setLang(chosen);
         setConfig(cfg);
         setGame(st);
-        await Promise.all([refreshEnv(), refreshMods(), refreshReports()]);
+        const [first] = await Promise.all([refreshEnv(), refreshMods(), refreshReports()]);
         // The website's "Install with launcher" link: Discover asks the player before anything is downloaded.
         const link = await api.takePendingInstallLink().catch((e) => {
           toast("bad", tr.current.t("discover.link_invalid"), errText(e));
@@ -218,7 +267,16 @@ export default function App() {
           setInstallLink(link);
           setView("discover");
         }
-        void checkUpdates();
+        // No engine yet (a fresh install): download it first, then check the rest, so the launcher's own update
+        // does not hold the install turn while the engine waits.
+        if (engineMissing(first)) {
+          const info = await api.updatesInfo().catch(() => null);
+          if (info?.engine.configured) void runEngine("install").finally(() => void checkUpdates());
+          else {
+            setEngineSetup({ phase: "unavailable" });
+            void checkUpdates();
+          }
+        } else void checkUpdates();
       } catch (e) {
         setBootError(errText(e));
       }
@@ -227,7 +285,7 @@ export default function App() {
       cancelled = true;
       off.forEach((f) => f());
     };
-  }, [refreshEnv, refreshMods, refreshReports, toast, setLang, checkUpdates, applyUpdatePrefs]);
+  }, [refreshEnv, refreshMods, refreshReports, toast, setLang, checkUpdates, applyUpdatePrefs, runEngine]);
 
   const updateConfig = useCallback(
     async (mutate: (c: LauncherConfig) => void) => {
@@ -323,14 +381,14 @@ export default function App() {
           search.focus();
           search.select();
         }
-      } else if (e.key === "Enter" && canLaunchFromShortcut({ running: game.running, env, modalOpen: modalOpen() })) {
+      } else if (e.key === "Enter" && canLaunchFromShortcut({ running: game.running, env, modalOpen: modalOpen(), engineBusy: setupBusy(engineSetup) })) {
         e.preventDefault();
         void launch();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [game.running, env, launch]);
+  }, [game.running, env, launch, engineSetup]);
 
   const ctx = useMemo<Launcher | null>(
     () =>
@@ -362,6 +420,11 @@ export default function App() {
         checkUpdates,
         setUpdatePrefs,
         applyUpdatePrefs,
+        engineSetup,
+        engineJob,
+        installEngine,
+        engineNotice,
+        dismissEngineNotice,
       },
     [
       installLink,
@@ -387,6 +450,11 @@ export default function App() {
       checkUpdates,
       setUpdatePrefs,
       applyUpdatePrefs,
+      engineSetup,
+      engineJob,
+      installEngine,
+      engineNotice,
+      dismissEngineNotice,
     ],
   );
 
@@ -431,6 +499,25 @@ export default function App() {
       ) : (
         updateDialog && updates && <UpdateModal summary={updates} onClose={() => setUpdateDialog(false)} onSkipped={setUpdates} />
       )}
+      <ConfirmDialog
+        open={!!engineConfirm?.engineOffer && !consentAsked}
+        title={t("updates.breaking_title", { version: engineConfirm?.engineOffer?.version ?? "" })}
+        body={
+          <>
+            <ul className="list-inside list-disc space-y-1 text-warn">
+              {engineConfirm?.engineBreakingReasons.map((r, i) => (
+                <li key={i}>{engineBreakText(r, i18n)}</li>
+              ))}
+            </ul>
+            {engineConfirm?.engineOffer?.notes && <p className="mt-3 text-xs whitespace-pre-line text-ink-3" data-selectable>{engineConfirm.engineOffer.notes}</p>}
+          </>
+        }
+        confirm={t("updates.breaking_confirm")}
+        caution
+        wide
+        onClose={() => setEngineConfirm(null)}
+        onConfirm={() => void runEngine("update")}
+      />
       <div className="fixed right-4 bottom-3 z-50 flex flex-col items-end gap-2">
         {pendingUpdates > 0 && (
           <button

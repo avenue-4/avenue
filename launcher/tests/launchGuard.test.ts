@@ -82,6 +82,7 @@ test("the shortcut does not launch what the Play button would not", () => {
   assert.equal(canLaunchFromShortcut({ running: false, env: READY, modalOpen: true }), false, "a dialog is open");
   assert.equal(playBlocked(READY), false);
   assert.equal(playBlocked({ ...READY, gameData: { valid: false } }), true);
-  assert.match(launcherFile("src/App.tsx"), /canLaunchFromShortcut\(\{ running: game\.running, env, modalOpen: modalOpen\(\) \}\)/);
-  assert.match(launcherFile("src/views/PlayView.tsx"), /const blocked = playBlocked\(env\);/);
+  assert.equal(canLaunchFromShortcut({ running: false, env: READY, modalOpen: false, engineBusy: true }), false, "the engine is updating");
+  assert.match(launcherFile("src/App.tsx"), /canLaunchFromShortcut\(\{ running: game\.running, env, modalOpen: modalOpen\(\), engineBusy: setupBusy\(engineSetup\) \}\)/);
+  assert.match(launcherFile("src/views/PlayView.tsx"), /const blocked = playBlocked\(env\) \|\| setupBusy\(engineSetup\);/);
 });

@@ -1,0 +1,15 @@
+[mod]
+name = "Visual Clarity (Sharpen & Anisotropic Filtering)"
+summary = "Optional modern clarity enhancements: Contrast-Adaptive Sharpening (CAS) and anisotropic texture filtering (up to 16x). Off by default so vanilla Avenue matches the original game's look."
+
+[settings.cas_sharpen]
+label = "Contrast-Adaptive Sharpening"
+description = "Sharpens the final image."
+
+[settings.cas_strength]
+label = "Sharpening strength (%)"
+description = "How strongly the image is sharpened."
+
+[settings.anisotropy]
+label = "Anisotropic filtering"
+description = "Keeps textures seen at a steep angle sharp. Snapped to 1, 2, 4, 8 or 16."

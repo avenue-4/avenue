@@ -273,10 +273,9 @@ fn vs_shadow(v: VsIn) -> VsOut {
 
 @fragment
 fn fs_shadow(in: VsOut) {
+    // Every texture read comes before the one discard, in uniform control flow: an early discard ahead of an
+    // implicit-derivative sample removes the device on older WARP builds (Windows Server 2022).
     let di = in.draw;
-    if (in.fog_c < 0.0) {
-        discard;
-    }
     var prim = in.color;
     if (draws[di].flags.z != 0u) {
         prim = in.flat_color;
@@ -290,10 +289,10 @@ fn fs_shadow(in: VsOut) {
     if (draws[di].units[1].cfg.x != 0u) {
         c = apply_unit(di, 1u, t1, prim, c);
     }
-    if (draws[di].alpha.y != 0.0 && !alpha_pass(di, c.a)) {
-        if (u32(draws[di].alpha.w) != 9u || !avenue_crown_covers(di, in.tc0.xy / in.tc0.w, prim.a)) {
-            discard;
-        }
+    let crown = avenue_crown_covers(di, in.tc0.xy / in.tc0.w, prim.a);
+    let cut = draws[di].alpha.y != 0.0 && !alpha_pass(di, c.a) && (u32(draws[di].alpha.w) != 9u || !crown);
+    if (in.fog_c < 0.0 || cut) {
+        discard;
     }
 }
 

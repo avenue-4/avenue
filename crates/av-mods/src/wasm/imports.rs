@@ -67,6 +67,8 @@ pub(crate) struct State {
     /// The lines the guest logged under a read-only view lend, which has no log of its own: the caller hands them
     /// to the host it lent the view from once the call returns ([`State::take_view_log`]).
     view_log: Vec<String>,
+    /// The wall-clock instant the call in progress must end by, in play; `None` in a deterministic run.
+    pub(super) call_ends: Option<std::time::Instant>,
 }
 
 impl State {
@@ -85,6 +87,7 @@ impl State {
             metered,
             memory: None,
             view_log: Vec::new(),
+            call_ends: None,
         }
     }
 

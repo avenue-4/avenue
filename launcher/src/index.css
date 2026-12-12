@@ -212,6 +212,29 @@
     --hl: rgb(255 255 255 / 0.45);
     color: var(--color-brand-ink);
   }
+  /* A key that is busy with a job: its face fills left to right with the progress (`--fill`, 0% to 100%), over a
+     dimmed face; the label stays on top. Without a known progress (`data-indeterminate`) the whole face shows a
+     soft, even fill. Busy is not disabled-looking: the key keeps its full colour while the job runs. */
+  .key-fill:disabled {
+    opacity: 1;
+    cursor: progress;
+  }
+  .key-fill > .key-face {
+    background-color: color-mix(in srgb, var(--face) 38%, #2a1d18);
+    background-image: linear-gradient(var(--face), var(--face));
+    background-repeat: no-repeat;
+    background-size: var(--fill, 0%) 100%;
+    transition: background-size 240ms ease-out;
+  }
+  .key-fill[data-indeterminate] > .key-face {
+    background-image: linear-gradient(color-mix(in srgb, var(--face) 62%, #2a1d18), color-mix(in srgb, var(--face) 62%, #2a1d18));
+    background-size: 100% 100%;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .key-fill > .key-face {
+      transition: none;
+    }
+  }
   /* A warm red face on a lit dark-red base (a near-black base vanishes on the dark page, like a neutral key's). */
   .key-danger {
     --face: #47201b;

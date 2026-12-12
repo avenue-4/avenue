@@ -129,7 +129,9 @@ export function makeI18n(lang: Lang, setLang: (l: Lang) => void): I18n {
   };
   const tn = (key: Key, n: number, vars?: Vars) => {
     const raw = lookup(lang, key);
-    const text = typeof raw === "string" ? raw : (raw[plural.select(n) as keyof Plural] ?? raw.other);
+    // Portuguese (CLDR) counts 0 as "one" ("0 mod ligado"); players read zero as plural ("0 mods ligados").
+    const form = plural.select(n) === "one" && n === 0 ? "other" : (plural.select(n) as keyof Plural);
+    const text = typeof raw === "string" ? raw : (raw[form] ?? raw.other);
     return withMod(fill(text, { n, ...vars }, fmt));
   };
   return {

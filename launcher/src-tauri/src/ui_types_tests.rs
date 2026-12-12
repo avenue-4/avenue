@@ -8,7 +8,7 @@ use std::path::PathBuf;
 use serde::Serialize;
 use serde_json::{Map, Value};
 
-use crate::auto_update::{ModUpdatePlan, StartupUpdateSummary};
+use crate::auto_update::{EngineInstallProgress, ModUpdatePlan, StartupUpdateSummary};
 use crate::config::{EnvVar, LauncherConfig};
 use crate::deep_link::InstallLink;
 use crate::launch::{GameState, LogLine};
@@ -153,6 +153,7 @@ fn ui_types() -> Value {
     put("EngineStatus", value(EngineStatus::default()));
     put("ModUpdatePlan", value(ModUpdatePlan::default()));
     put("StartupUpdateSummary", value(StartupUpdateSummary::default()));
+    put("EngineInstallProgress", value(EngineInstallProgress::Downloading { received: 1, total: 2 }));
     Value::Object(out)
 }
 

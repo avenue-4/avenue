@@ -1,0 +1,37 @@
+# Visual clarity: modern sharpening and texture filtering the original game never had. With the mod off the game
+# looks like the original. The mod hands the renderer its settings as render hints.
+id = "visual_clarity"
+name = "Visual Clarity (Sharpen & Anisotropic Filtering)"
+version = "0.0.1"
+authors = ["Avenue"]
+description = "Optional modern clarity enhancements: Contrast-Adaptive Sharpening (CAS) and anisotropic texture filtering (up to 16x). Off by default so vanilla Avenue matches the original game's look."
+api = "1.1"
+kind = "wasm"
+# `render-hints` for the sharpening strength and the texture filtering level it hands the renderer.
+capabilities = ["render-hints"]
+
+# Pixels only: a deterministic run (replays, scenarios) is the same without it, so it is left out there.
+[runtime]
+deterministic = "skip"
+
+[settings.cas_sharpen]
+kind = "bool"
+default = true
+label = "Contrast-Adaptive Sharpening"
+description = "Sharpens the final image."
+
+[settings.cas_strength]
+kind = "int"
+default = 35
+min = 0
+max = 100
+label = "Sharpening strength (%)"
+description = "How strongly the image is sharpened."
+
+[settings.anisotropy]
+kind = "int"
+default = 8
+min = 1
+max = 16
+label = "Anisotropic filtering"
+description = "Keeps textures seen at a steep angle sharp. Snapped to 1, 2, 4, 8 or 16."

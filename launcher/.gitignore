@@ -4,3 +4,5 @@ dist/
 *.tsbuildinfo
 .DS_Store
 test-build/
+src-tauri/sidecar/
+src-tauri/bundled/

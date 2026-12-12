@@ -61,6 +61,10 @@ fn default_back_end_emits_tracing_events() {
     let cap = capture::Capture::default();
     let events = cap.0.clone();
     tracing::subscriber::with_default(cap, || {
+        // The other tests of this binary log through the same callsites on their own threads, with no subscriber. A
+        // callsite first reached there while this subscriber was being registered can cache "nobody listens" and drop
+        // this thread's event too; computing every callsite's interest again with this subscriber live rules that out.
+        tracing::callsite::rebuild_interest_cache();
         let svc = LogService::new();
         svc.init_service();
         svc.set_output_level(None, None, svc.log_level_from_string(Some("all")));

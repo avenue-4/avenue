@@ -1,0 +1,46 @@
+name: Technical task
+description: A concrete piece of engineering work on the game, the launcher or the tooling.
+labels: ["roadmap", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues here are for technical work: something to build, fix or change in this repository.
+        Ideas and suggestions go to the [suggestions forum on Discord](https://discord.gg/hfYQ4svH6Y); questions and help go to the support forum there.
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What should be true when this is done?
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: The crates, files or systems involved, and what is out of scope.
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: How we check it is finished (tests, scenarios, behaviour).
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Creators
+        - Mods
+        - Platform
+        - Online
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Links, references, related issues.

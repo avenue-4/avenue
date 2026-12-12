@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         Thanks for reporting. One bug per issue, please, and search the [open issues](https://github.com/avenue-4/avenue/issues) first.
-        A problem with one specific mod goes to that mod's own page; a security problem goes to security@avenue4.dev (see SECURITY.md).
+        A problem with one specific mod goes to that mod's own page; questions and help go to the [support forum on Discord](https://discord.gg/hfYQ4svH6Y); a security problem goes to security@avenue4.dev (see SECURITY.md).
   - type: dropdown
     id: where
     attributes:

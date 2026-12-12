@@ -1,24 +1,31 @@
-# The "New issue" chooser. Every issue starts from a form (bug.yml, idea.yml, mod.yml); no blank issues.
+# The "New issue" chooser. Issues are for technical work only (bug.yml, task.yml); no blank issues.
+# Suggestions and support live on Discord.
 #
 # Labels, and how an issue moves on the public roadmap (avenue4.dev/roadmap, read by avenue-site's app/roadmap.py):
 #
-#   roadmap            the issue is on the roadmap board (ideas get it from idea.yml)
+#   roadmap            the issue is on the roadmap board (tasks get it from task.yml)
 #   needs-triage       not reviewed yet: kept OFF the board until a maintainer removes it
 #   status:todo        column "To do / A fazer" (also: an open roadmap issue with no status label)
 #   status:doing       column "In progress / Fazendo"
 #   status:validating  column "Validating / Validando" (built; being tested or reviewed)
 #   (closed as completed)   column "Done / Concluído" for 90 days; closed as not planned or duplicate: off the board
-#   area:creators | area:mods | area:platform | area:online   the card's category (without one, the idea form's
-#                      Category answer is used)
-#   bug                a defect (bug.yml, mod.yml)
+#   area:creators | area:mods | area:platform | area:online   the card's category (without one, the task form's
+#                      Area answer is used)
+#   bug                a defect (bug.yml)
 blank_issues_enabled: false
 contact_links:
+  - name: Suggestions and ideas
+    url: https://discord.com/channels/1577481267321241690/1577482561255374898
+    about: Suggest features and vote on ideas in the suggestions forum on Discord (join at https://discord.gg/hfYQ4svH6Y).
+  - name: Support and questions
+    url: https://discord.com/channels/1577481267321241690/1577482524546834432
+    about: Installing, playing and making mods. Ask in the support forum on Discord (join at https://discord.gg/hfYQ4svH6Y).
   - name: Problem with one specific mod
     url: https://mods.avenue4.dev
-    about: Report it to the mod's author. Open the mod's page on Avenue Mods and use its Issues link (the mod's own repository).
-  - name: Questions and help
+    about: Report it to the mod's author. Open the mod's page on Avenue Mods and use its Issues link.
+  - name: Documentation
     url: https://avenue4.dev/docs
-    about: Installing, playing, making and publishing mods. Start with the docs.
+    about: Installing, playing, making and publishing mods.
   - name: Security vulnerability
     url: https://github.com/avenue-4/avenue/security/policy
     about: Do not open a public issue. Email security@avenue4.dev as SECURITY.md explains.

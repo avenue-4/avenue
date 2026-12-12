@@ -2,7 +2,7 @@
 name = "av-derive"
 version = "0.1.0"
 edition = "2024"
-description = "Proc macros of the port's plumbing: #[fakeable] (test fakes of the game's COM interfaces)"
+description = "Proc macros of the engine's plumbing: #[fakeable] (test fakes of the game's interface traits)"
 license.workspace = true
 repository.workspace = true
 

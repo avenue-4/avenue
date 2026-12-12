@@ -1,4 +1,4 @@
-//! `Disasters`: port of the original game module (sc4plan --prepare).
+//! `Disasters`: port of the original game module.
 pub mod disaster_earthquake;
 pub mod disaster_effect;
 pub mod disaster_layer;

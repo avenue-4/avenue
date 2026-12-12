@@ -1,5 +1,5 @@
 //! av_terrain: the terrain of `SimCity` 4, covering the terrain itself, its 3D view, surface water, the overlay manager, volcano lava, water ripples and waves, the selection view, the vertex-buffer extension, the triangle grid iterator, the slot array and the two terrain dialogs.
-//! Carved out of `avenue` (docs/ARCHITECTURE-TARGET.md §1.2 and §11.4): it reaches the rest of the game only through `av_api` (interfaces, the context, the message catalog), and `avenue` installs its classes.
+//! Carved out of `avenue`: it reaches the rest of the game only through `av_api` (interfaces, the context, the message catalog), and `avenue` installs its classes.
 
 /// B0425: the adaptive diagonal split of the drawn terrain cells (port-only, render only).
 pub mod cell_diagonal;

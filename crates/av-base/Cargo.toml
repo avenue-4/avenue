@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 # One integration-test binary (tests/it.rs) instead of one per file: each binary links the whole crate.
 autotests = false
-description = "GZFrame/Gonzo - cGZFramework (service registry, tick/idle, app lifecycle) and cGZApp"
+description = "The application framework: service registry, tick and idle loop, and the app lifecycle"
 license.workspace = true
 repository.workspace = true
 

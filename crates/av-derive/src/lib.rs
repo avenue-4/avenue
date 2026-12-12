@@ -1,4 +1,4 @@
-//! Proc macros of the port's plumbing (.tasks/drafts/macros-design.md). Nothing here is game
+//! Proc macros of the port's plumbing. Nothing here is game
 //! behaviour: `#[fakeable]` only adds test fakes next to an interface trait.
 
 use proc_macro::TokenStream;

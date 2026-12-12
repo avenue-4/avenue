@@ -21,18 +21,18 @@ May be modern, as long as the observable result is the same:
 - threads for non-simulation work, and for simulation work under the rule in "Multithreading";
 - Rust idioms: ownership through `Rc`, traits and enums instead of hand-written vtables or manual refcounts.
 
-Memory-safety bugs of the original (buffer overflows and the like) are fixed and commented.
+Memory-safety bugs (buffer overflows and the like) are fixed and commented, without changing the game's results.
 
 Hash containers use `framework::collections::{HashMap, HashSet}` (fixed SipHash keys), never std's `RandomState`
 ones: a per-process hasher changes iteration order from run to run and would break determinism.
 
 ## Determinism
 
-`framework::clock::deterministic()` selects a bit-exact mode used by the test kernel and the differential suites.
+`framework::clock::deterministic()` selects a bit-exact mode used by the test kernel and the scenario suites.
 Anything that only improves live performance (caches, proxy zoom, prewarming, decoupled frame pacing) is gated on
-`!framework::clock::deterministic()`, so the simulation is identical with or without it. Floating point that the
-original takes from libm goes through `framework::x86_libm`; sorting, hashing and shuffling that affect results use
-the libc++-compatible implementations in `framework::libcxx`.
+`!framework::clock::deterministic()`, so the simulation is identical with or without it. Math functions whose results feed the simulation go through
+`framework::x86_libm`, so every platform computes the same bits; sorting, hashing and shuffling that affect results
+use the fixed implementations in `framework::libcxx`, never the platform's.
 
 ## Crates
 
@@ -41,8 +41,10 @@ the libc++-compatible implementations in `framework::libcxx`.
 | Framework | `framework` (strings, RNG, variant, time, objects and roles, libc++ helpers), `persist` (DBPF), `av-base` (app lifecycle), `av-image` (images, FSH), `graphic` (buffers, drawing, fonts, wgpu driver), `av-win` (UI, HTML), `script` + `lua50-sys` (embedded Lua 5.0), `av-sndcodec` (audio), `sound`, `net` |
 | Game base | `av-api` (traits of the game's interfaces, ids, value types, the services table `ctx()`, the message catalog, `av_api::prelude`); `av-iface` is its re-export shim |
 | Game | `av-scene3d`, `av-lib`, `av-res`, `av-core`, `av-sim`, `av-city`, `av-region`, `av-terrain`, `av-networks`, `av-automata`, `av-effects`, `av-audio`, `av-disasters`, `av-advisors`, `av-view`, `av-render`, `av-ui`, `av-lua`, `avenue` (application, boot and the executable) |
-| Mods | `mod-api` (the mods' API), `av-mods` (host: discovery, order, settings, runtime, site layer), `mods` (list of linked code mods); code mods under `mods/` (see "Mods") |
-| Testing and tooling | `av-test` (test kernel and Lua scenario runner), `av-testkit`, `av-e2e` (end-to-end suites), `av-derive` (proc macros), `buildinfo`, `tools` |
+| Shared, OS-free | `av-pure` (casts, fixed-hasher maps, geometry helpers shared with wasm mods), `dbpf-core` (DBPF archives and RefPack, published as `avenue-dbpf`) |
+| HTML UI | `avenue-ui` (the moddable UI layer: state, themes, templates), `avenue-ui-blitz` (its Blitz backend), `avenue-ui-preview` (a HUD preview tool) |
+| Mods | `mod-api` (the mods' API, published as `avenue-mod-api`), `av-mods` (host: discovery, order, settings, wasm and native runtimes, site layer), `avenue-scan` (static verifier of mod packages) |
+| Testing and tooling | `av-test` (test kernel and Lua scenario runner), `av-testkit`, `av-e2e` (end-to-end suites), `av-qa` (QA server, docs/QA.md), `av-bench` (micro-benchmarks), `av-derive` (proc macros), `buildinfo`, `tools` (log service and debug displays) |
 
 ## Design decisions
 
@@ -52,8 +54,8 @@ the libc++-compatible implementations in `framework::libcxx`.
    thread. Parallel work runs on data only (grids, copies); the game thread applies results and dispatches.
 3. **Global services** are typed slots reached through `ctx()` / `av-api`; no crate keeps a private copy of a
    global.
-4. **Injection hooks** (`set_*` taking `Option<Rc<dyn ...>>`) are wired to the real object in
-   `crates/avenue/src/app/inject/`. An unwired hook panics when the game reaches it.
+4. **Injection hooks** (`set_*` taking `Option<Rc<dyn ...>>`) are wired to the real object by `avenue`
+   at boot. An unwired hook panics when the game reaches it.
 5. **Typed messages.** Each message id has one typed message (`MessageId`: `const ID`, `type Data`), so sender and
    receiver agree at compile time; a slot that carries one of several known types is a closed enum.
    ```rust
@@ -102,7 +104,7 @@ holding weak references to the live objects published for that type. `publish_ro
 `role_of` finds it again from any handle to the same object by identity. Slots never keep an object alive and are
 allocated in a deterministic order.
 
-**Reference counts.** The `Rc` is the count. A few classes keep a real count because the original's behaviour
+**Reference counts.** The `Rc` is the count. A few classes keep a real count because the game's behaviour
 depends on it (for instance a last release that runs a shutdown); they are listed in `framework::refcount` and
 reached through `refcount::{add_ref, release, get}`.
 
@@ -110,21 +112,6 @@ reached through `refcount::{add_ref, release, get}`.
 and DBPF boundary: the codecs, the resource manager's by-key lookups, the save's serializable factories and the
 Lua bridges. `InterfaceId` / `interface_id!` ties an interface to its number for those boundaries; everywhere else
 code uses types.
-
-## Types in signatures
-
-| C++ | Rust |
-|---|---|
-| `cIFoo*` (in) | `Option<&Rc<dyn IFoo>>` |
-| out `cIFoo**` | returned `Option<Rc<dyn IFoo>>` |
-| `cIFoo&` | `&dyn IFoo` |
-| `cIGZString const&` / `&` | `&RZString` / `&mut RZString` |
-| `float*` used as a vector of N | `&mut [f32; N]` |
-| out `T*` that may be null | returned `Option<T>` or tuple |
-| `std::vector<T>&` / `std::list<T>&` | `&mut Vec<T>` |
-| `std::set/map` keyed by pointer | `BTreeSet/BTreeMap<ByAddress<..>>` (`framework::libcxx`) |
-| `std::unordered_*` | `framework::libcxx::UnorderedSet/Map` (libc++ bucket order, where order is observable) |
-| C enum | `#[repr(transparent)] struct X(pub u32)` with a `pub const` per value |
 
 ## Code standard
 
@@ -152,12 +139,14 @@ events dispatched by the game thread. `AVENUE_THREADS=1` forces sequential mode.
 ## Platform choices
 
 - wgpu instead of DX7/OpenGL; winit instead of SDL; cpal for audio output; crates for PNG/JPEG/MP3.
-- No launcher and no Steam authentication. The intro movies play first as in the original (only the last is
-  skippable by a key or click). Off with `-intro:off` or `AVENUE_NO_INTRO=1`, and in automated runs
-  (`AVENUE_BACKGROUND` or `AVENUE_SECONDS` set; `AVENUE_INTRO=1` forces it). Resolution and window mode come from
+- The game's own launcher and Steam authentication are not used (Avenue has its own launcher in `launcher/`). The
+  intro movies play first as in the original (only the last is skippable by a key or click). Off with `-intro:off`
+  or `AVENUE_NO_INTRO=1`, and in automated runs (`AVENUE_BACKGROUND` or `AVENUE_SECONDS` set; `AVENUE_INTRO=1`
+  forces it). Resolution and window mode come from
   the game's own command line (`-w`, `-f`, `-CustomResolution:`) and its preferences.
-- User folder: a copy of `~/Documents/SimCity 4` in `~/Library/Application Support/sc4port/Documents`
-  (`AVENUE_DOCUMENTS=` overrides). The game never writes to the real saves unless run with `--real-user-dir`.
+- User folder: a copy of `Documents/SimCity 4` in Avenue's data folder (`sc4port/Documents` under
+  `~/Library/Application Support` on macOS, `%APPDATA%` on Windows, `$XDG_DATA_HOME` on Linux; `AVENUE_DOCUMENTS=`
+  overrides). The game never writes to the real saves unless run with `--real-user-dir`.
 - The frame stays on the GPU: the wgpu driver renders the 3D, the GUI is drawn by `av-win` in software into a UI
   layer (the 3D view's area is a hole), its changed tiles are uploaded, and the window's presenter composites the UI
   over the 3D (`avenue::platform::frame`, `graphic::wgpu_driver::compositor`). The 3D is rasterized at the window's
@@ -179,14 +168,14 @@ operations of the original moves. docs/MODDING.md is the guide for authors.
   events, the hosts (`SimView`, `SimHost`, `DrawHost`, `JobHost`), `Command`, `Registrar`, attachments, the wire
   encoding and `export!(T)`. A host is valid for one call only. A mod queues `Command`s; the site applies them in
   queue order after the hook returns, so a mod never mutates the simulation.
-- `crates/av-mods`: the host. Discovery (linked mods and `.citymod` packages), manifest, load order, choices,
+- `crates/av-mods`: the host. Discovery (`.citymod` packages and linked mods), manifest, load order, choices,
   settings schema/values/page, the `Mods` runtime (load, `wants(hook)`, per-hook dispatch, per-hook budgets and the
-  overrun policy, jobs, in-memory attachments, stats, log), the Mods-screen model and the wasmtime runtime.
-- `crates/mods`: the generated list of the linked code mods (its build script reads its dependencies and emits
-  `Vec<av_mods::Linked>`). The official code mods are Rust crates under `mods/<name>/` (`autosave`,
-  `community_fixes`, `giant_city`, `nam`, `visual_clarity`) with `avenue_mod_api::export!`; they are compiled into the game.
-  The examples for mod authors (`examples/mods/template`, `examples/mods/monthly_report`) build with the workspace
-  and are not linked.
+  overrun policy, jobs, in-memory attachments, stats, log), the Mods-screen model, the wasmtime runtime and the
+  loader of native mods (C-ABI libraries the launcher builds from source on the player's machine).
+- No mod is compiled into the engine. The official mods (autosave, community-fixes, visual-clarity, giant-city) are
+  wasm mods with their own repositories under [github.com/avenue-4](https://github.com/avenue-4), installed from the
+  registry. The examples for mod authors (`examples/mods/template`, `examples/mods/monthly_report`) build and test
+  with the workspace and are not loaded by the game.
 
 **The site layer** (`av_mods::site`). The loaded runtime lives in a thread-local `Session { mods, world, apply }`
 (`world: Box<dyn WorldView>` for reads, `apply: FnMut(WorldCommand)` for writes) behind `static ACTIVE: AtomicBool`.
@@ -210,9 +199,10 @@ mods, per user), `<id>.toml` (each mod's settings) and the unpacked content of l
 Automated runs never read the user's folders: the test kernel (`av_test::Kernel::boot`, through
 `avenue::mod_boot::isolate`), the game binary in an automated run (`AVENUE_BACKGROUND` or `AVENUE_AUTOMATED`) and
 every other automated run use empty folders of their own unless the caller named others, so every mod is off
-there and the kernel, the bank, the crawler and the gate run the original game.
+there and the test kernel, the scenario runs and the UI crawler run the unmodded game.
 
-**Where each hook attaches.** All sites are on the game thread.
+**Where the simulation and traffic hooks attach.** All sites are on the game thread. The full list of hooks is the
+`Hook` enum in `mod-api`.
 
 | Hook | Port site |
 |---|---|
@@ -229,10 +219,9 @@ there and the kernel, the bank, the crawler and the gate run the original game.
 | edge_density | `av-sim` `traffic_simulator.rs` `get_traffic_edge_density` |
 | settings_changed, job_done, system_step | inside `av-mods` (`edit_setting`, `Mods::tick`) |
 
-day_ready, place_lot, script_command, system_agent and system_message have no site yet ; with
-no subscriber nothing runs.
+With no subscriber, a hook's site runs nothing.
 
-**The Mods screen** (a av-win dialog, `av_ui::mods_screen`, model in `av_mods::screen`): opened by a "Mods"
+**The Mods screen** (an av-win dialog, `av_ui::mods_screen`, model in `av_mods::screen`): opened by a "Mods"
 button beside Credits on the Play Options dialog in the region
 and the city, only when at least one mod was discovered; with none the dialog is the original's. It is drawn from
 a generated UI script by the game's UI script service, so it uses the original's controls. One row per mod: on/off,

@@ -1,7 +1,7 @@
-# av-terrain: behaviours of the original and their tests
+# av-terrain: behaviours and their tests
 
-Inventory read from the original (tools/sc4ref.py src/dis, the binary's data), not from the port.
-Each row: what the behaviour changes, the original's address, and the test (file::name) or why
+Inventory of the reference behaviour, not of the port.
+Each row: what the behaviour changes and the test (file::name) or why
 it is not testable yet. Tests run through `av-testkit` only, on the shipped data (Dat::Game).
 Files: `H` behaviour_heights.rs, `S` behaviour_save.rs, `B` behaviour_brushes.rs,
 `W` behaviour_water.rs, `L` behaviour_lifecycle.rs, `F` contract_faces.rs, `M` contract_messages.rs.
@@ -103,7 +103,7 @@ Files: `H` behaviour_heights.rs, `S` behaviour_save.rs, `B` behaviour_brushes.rs
 | Behaviour | Test |
 |---|---|
 | cSTETerrainView3D the interface lookup | F::terrain_view_answers_its_faces_and_its_own_clsid |
-| cSTETerrainView3D Init, Draw*, LevelCell, DoMessage | not testable yet (renderer, GL driver, texture binding factory; the golden images of tools/sc4golden.py cover the drawing) |
+| cSTETerrainView3D Init, Draw*, LevelCell, DoMessage | not testable yet (renderer, GL driver, texture binding factory; the golden image scenarios cover the drawing) |
 | cSTEOverlayManager Add/RemoveOverlay, DrawOverlays, decals, shadows | not testable yet (texture bindings and the draw context) |
 | cSTEChangeTerrainUI::DoDialog | not testable yet (av-win dialog resources) |
 | cSTEEdgeReconcileInformMismatch dialog | not testable yet (av-win dialog resources) |

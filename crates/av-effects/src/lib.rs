@@ -1,4 +1,4 @@
-//! `Effects`: port of the original game module (sc4plan --prepare).
+//! `Effects`: port of the original game module.
 pub mod attractor_effect;
 pub mod brush_effect;
 pub mod camera_effect;

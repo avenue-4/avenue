@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 # One integration-test binary (tests/it.rs) instead of one per file: each binary links the whole crate.
 autotests = false
-description = "GZFrame Graphic - GZBuffer, draw contexts, SimGL driver (wgpu backend), fonts"
+description = "Graphics: pixel buffers, draw contexts, the driver interface with its wgpu backend, and fonts"
 license.workspace = true
 repository.workspace = true
 

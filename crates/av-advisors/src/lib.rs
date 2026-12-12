@@ -1,4 +1,4 @@
-//! `Advisors`: port of the original game module (sc4plan --prepare).
+//! `Advisors`: port of the original game module.
 
 /// The three `MySim` tools (`ChangeHouse`, `ChangeJob`, `MoveIn`) provide their own `Object` and input-control faces. They override the same slots (Init, Shutdown, `ShouldStack`, `OnKeyDown`, `OnMouseDownL`, `OnMouseMove`, `OnMouseExit`), which dispatch to each tool's own methods. All other slots fall through to the shared base view-input control (`base`).
 /// The interface lookup and the reference count are inherited from that base. `FinalRelease` calls the virtual Shutdown, which resolves to the tool's override.

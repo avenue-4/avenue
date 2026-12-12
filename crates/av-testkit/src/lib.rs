@@ -1,4 +1,4 @@
-//! The phase-1 test facade (docs/ARCHITECTURE-TARGET.md section 9, docs/CONTRACT-TESTS.md).
+//! The phase-1 test facade.
 //!
 //! A test written against this crate names only: the facade ([`World`], [`Msg`], [`Sent`],
 //! [`Dat`], [`original!`]), the interfaces and value types of [`api`], the original's IDs as

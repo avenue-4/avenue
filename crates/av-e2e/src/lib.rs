@@ -3,8 +3,8 @@
 //! A `#[test]` boots the REAL game in-process, headless (the `av_test` kernel: null GPU, virtual
 //! clock, no window), and plays it like a player: window events go through the platform input
 //! path (winit translation -> av_win hit test -> menus, catalogs, view input controls). The test
-//! then asserts with Rust. The Lua scenarios (`scenarios/`) stay the differential runs against
-//! the original; this crate is the separate Rust system. See README.md.
+//! then asserts with Rust. The Lua scenarios (`scenarios/`) are the other test system; this
+//! crate is the Rust one. See README.md.
 //!
 //! ```ignore
 //! av_e2e::e2e_test!(fn pause_and_run(g) {

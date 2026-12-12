@@ -1,6 +1,6 @@
-# av-res: behaviours of the original
+# av-res: behaviours of the game
 
-What the SC4Res classes do in the game, read from the original (`tools/sc4ref.py src/dis/addr`),
+What the SC4Res classes do in the game,
 and the test that pins it. Files: `E` behaviour_exemplar.rs, `C` behaviour_command_parser.rs (both
 facade tests over SimCity_1.dat or the original's fixture lines), `O` an existing
 fixture-compared test (`tests/oracle_*.rs`, runs without the original). "Not testable yet"

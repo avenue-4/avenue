@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 # One integration-test binary (tests/it.rs) instead of one per file: each binary links the whole crate.
 autotests = false
-description = "GZFrame/Tools - GZLog (group/level log service on top of tracing) and GZTools (realtime debug display, debug overlay logic, window spy logic)"
+description = "The log service (on top of tracing) and the debug displays"
 license.workspace = true
 repository.workspace = true
 

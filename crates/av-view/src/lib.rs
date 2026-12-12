@@ -2,7 +2,7 @@
 //! View3DWin, the ViewInputControl* tools (city scroll, city situations, demolish,
 //! dispatch, flora, game of life, label, level terrain, place lot, query, sign/label demolish,
 //! sign, terrain scrubber, toll booth, zone), the lot configuration editor and the network lot
-//! editor. Carved out of `avenue` (docs/ARCHITECTURE-TARGET.md §1.2, §11.1 S3): the module paths
+//! editor. Carved out of `avenue`: the module paths
 //! are the ones it had there, and `avenue` re-exports them.
 //!
 //! The calls it made into the app (`sl`, the dialog services, the key accelerator loader, the

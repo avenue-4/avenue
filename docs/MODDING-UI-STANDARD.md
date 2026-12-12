@@ -100,8 +100,8 @@ With no choice made the game draws the native classic UI (`ui_bridge::theme_of(N
 opt-in, in this order of strength: `--ui-theme <name>`, then `AVENUE_HTML_UI=<name>`, then an enabled mod with
 `capabilities = ["ui"]` and a `[ui] theme`. An explicit `classic` (or an empty value) beats a mod. Disabling the mod
 brings the classic UI back, and a build without the `blitz-ui` feature, or a deterministic run that did not ask for the
-HUD, keeps the classic UI. The installable default HUD is `mods/avenue_console`: `kind = "content"`,
-`capabilities = ["ui"]`, `[ui] theme = "default"`, no code. `console` is accepted everywhere as another name
+HUD, keeps the classic UI. A mod that turns the default HUD on needs no code: `kind = "content"`,
+`capabilities = ["ui"]`, `[ui] theme = "default"`. `console` is accepted everywhere as another name
 for `default`.
 
 ### The `[ui]` section of `mod.toml`

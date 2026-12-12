@@ -2,7 +2,7 @@
 name = "lua50-sys"
 version = "0.1.0"
 edition = "2024"
-description = "Lua 5.0 (original 2003 C sources, vendored) built like SimCity 4 Mac: -O3 -fno-inline, 16-byte LUA_USERSTATE"
+description = "Lua 5.0 (the original 2003 C sources, vendored), built with the settings the game's scripts expect"
 license.workspace = true
 repository.workspace = true
 links = "lua50"

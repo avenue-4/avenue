@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 # One integration-test binary (tests/it.rs) instead of one per file: each binary links the whole crate.
 autotests = false
-description = "GZPersist - resource management, DBPF files, serialization"
+description = "Resource management, DBPF files and serialization"
 license.workspace = true
 repository.workspace = true
 

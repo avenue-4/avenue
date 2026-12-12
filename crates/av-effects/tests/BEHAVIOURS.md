@@ -1,6 +1,6 @@
-# av-effects: behaviours of the original
+# av-effects: behaviours of the game
 
-What the effects classes do in the game, read from the original (`tools/sc4ref.py src/dis`), and
+What the effects classes do in the game, and
 the test that pins it. Files: `M` behaviour_manager.rs, `P` behaviour_parser.rs, `R`
 behaviour_resource.rs, `L` behaviour_lifecycle.rs, `C` behaviour_components.rs. "Not testable yet" says what the facade (av-testkit) lacks.
 

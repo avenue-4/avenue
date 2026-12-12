@@ -2,12 +2,14 @@
 
 A desktop launcher for the engine (`avenue`): pick the SimCity 4 Deluxe data, the profile, the mods and their
 settings, and the display flags, browse and install audited mods from the Avenue registry, then launch and watch
-the output. Tauri v2: a Rust backend in `src-tauri/`, and a React + TypeScript + Vite + Tailwind CSS +
-`lucide-react` frontend in `src/`, managed with `pnpm`.
+the output. Tauri v2: a Rust backend in `src-tauri/`, and a Preact + TypeScript + Vite + Tailwind CSS frontend in
+`src/`, managed with `pnpm`. The shared design system (`@avenue/ui`) is installed from the public website repository
+([alessandro-amos/avenue-web](https://github.com/alessandro-amos/avenue-web), `packages/ui`).
 
 ## Setup
 
-Node and pnpm from Homebrew (put `/opt/homebrew/bin` first if another `node` shadows it):
+Node.js and pnpm, and for the desktop app the Rust toolchain and the
+[Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) of your system:
 
 ```sh
 cd launcher
@@ -21,15 +23,12 @@ pnpm dev            # http://localhost:1420
 ```
 
 Outside Tauri, `src/api.ts` answers every launcher command from `src/mock.ts` with preview data. Toggles, the
-settings drawer, profiles, search and a simulated launch with streamed logs all work, and their state is kept in
+settings dialog, profiles, search and a simulated launch with streamed logs all work, and their state is kept in
 `localStorage` (Settings → "Reset preview data").
 
-The Discover page talks to the real registry when it runs. The registry sends no CORS headers, so the browser
-reaches it through the Vite proxy `/__registry` → `AVENUE_REGISTRY_URL` (default `http://127.0.0.1:8000`):
-
-```sh
-cd website && uv run uvicorn app.main:app --reload     # in another terminal
-```
+The Discover page talks to a real registry when one runs. The registry sends no CORS headers, so the browser
+reaches it through the Vite proxy `/__registry` → `AVENUE_REGISTRY_URL` (default `http://127.0.0.1:8000`, a local
+registry; the registry server is not part of this repository).
 
 Installs from the live registry download the real package and check its SHA-256 in the browser
 (`crypto.subtle`), then record it in the mock. When the registry is not running, Discover falls back to a preview
@@ -67,7 +66,7 @@ cargo test --manifest-path launcher/src-tauri/Cargo.toml -p avenue-launcher -- -
 
 ## The mod registry
 
-`src-tauri/src/registry.rs` is the client of `website/` (`app/views/*`, the Django registry API):
+`src-tauri/src/registry.rs` is the client of the registry's HTTP API:
 
 | Command | Registry call | What it does |
 |---|---|---|
@@ -149,7 +148,7 @@ write and request needs a `GrantedConsent` token that only a fresh read of the c
 engine's output is kept for a report only when the consent was granted at launch; turning reports off deletes the
 unsent queue first. A launcher built with `AVENUE_ERROR_REPORTS=off` never sends.
 
-A report is posted to `{registryUrl}/api/v1/error-reports` (`website/app/error_reports.py`) with a 5-second
+A report is posted to `{registryUrl}/api/v1/error-reports` with a 5-second
 timeout. One that fails waits in a queue of at most 20 for the next start. The fields: launcher and engine
 versions, OS and arch, the kind (engine crash or non-zero exit, engine panic, launcher error), exit code or
 signal, the panic message and the last 200 lines of engine output with the home folder replaced by `~` and the
@@ -168,7 +167,7 @@ launcher/
     types.ts            the JSON shapes of the Rust structs
     state.ts            shared state context and formatters
     index.css           Tailwind v4 theme (design tokens)
-    components/         Sidebar, ModSettingsDrawer, AvenueLogo, ui (raised keys, dropdown, filter rail, switches, toasts, ...)
+    components/         Sidebar, ModSettingsModal, ModPage, AvenueLogo, ui (raised keys, dropdown, filter rail, switches, toasts, ...)
     views/              Play, Mods, Discover, DataProfiles, Settings, Console
   src-tauri/
     src/lib.rs          #[tauri::command]s

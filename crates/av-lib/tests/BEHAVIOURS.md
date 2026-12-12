@@ -1,6 +1,6 @@
-# av-lib: behaviours of the original
+# av-lib: behaviours of the game
 
-What each SC4Lib class does in the game, read from the original (`tools/sc4ref.py src/dis`), and the
+What each SC4Lib class does in the game, and the
 test that pins it. Files: `O` behaviour_occupant.rs, `F` behaviour_occupant_filters.rs.
 "Not testable yet" says what the facade (av-testkit) or the port lacks. The frozen fixture tests of the
 crate (oracle_*.rs and the `tests_*` modules in src/, frozen) cover several rows bit-exactly; they

@@ -1,6 +1,6 @@
-# av-scene3d: behaviours of the original
+# av-scene3d: behaviours of the game
 
-What the S3DLib classes do in the game, read from the original (`tools/sc4ref.py src/dis/addr`),
+What the S3DLib classes do in the game,
 and the test that pins it. Files: `M` behaviour_model.rs, `T` behaviour_texture.rs (facade tests
 over the game's .dat files), `G` tests/geometry.rs (pure tests on models built in memory), `F`
 tests/typed_faces.rs, `U` a unit test in src. "Not testable yet" says what the facade (av-testkit)

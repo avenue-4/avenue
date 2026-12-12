@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 # One integration-test binary (tests/it.rs) instead of one per file: each binary links the whole crate.
 autotests = false
-description = "GZFrame GZWin - window tree, window manager and control library (cGZWin, cGZWinMgrBase, cGZWinCtrlMgr, controls)"
+description = "The window tree, window manager and control library of the classic UI"
 license.workspace = true
 repository.workspace = true
 

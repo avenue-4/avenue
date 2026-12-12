@@ -3,8 +3,8 @@
 //! dispatch manager and the dispatch vehicle view, demolition, ObliterateCity, the traffic
 //! network map, TwentyFourHourClock, the city detail manager, BuildingOccupant, the feature
 //! manager, the game data registry, the cheat code manager, the missing plugin dialog and data
-//! reporter, the fire occupant and the tutorial registry. Carved out of `avenue`
-//! (docs/ARCHITECTURE-TARGET.md §1.2, §11.1 S3): the module paths are the ones it had there, and
+//! reporter, the fire occupant and the tutorial registry. Carved out of `avenue`:
+//! the module paths are the ones it had there, and
 //! `avenue` re-exports them.
 //!
 //! The calls it made into the app (`sl`, the av_image factory) go through the static-class slot

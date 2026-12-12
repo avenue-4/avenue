@@ -1,4 +1,4 @@
-//! `Res`: port of the original game module (sc4plan --prepare).
+//! `Res`: port of the original game module.
 pub mod classes;
 pub mod color_sequence_entry_view;
 pub mod edit_value_dialog;

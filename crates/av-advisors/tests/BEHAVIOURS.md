@@ -1,7 +1,7 @@
-# av-advisors: behaviours of the original
+# av-advisors: behaviours of the game
 
-What the advisors, the advice, the advisor system, MySim and the tutorial do in the game, read from the
-original (`tools/sc4ref.py src/dis`), and the test that pins it. Files: `F` behaviour_finance.rs, `S`
+What the advisors, the advice, the advisor system, MySim and the tutorial do in the game,
+and the test that pins it. Files: `F` behaviour_finance.rs, `S`
 behaviour_safety.rs, `A` behaviour_advice.rs, `Y` behaviour_system.rs, `C` behaviour_city_advisors.rs,
 `B` behaviour_advisor_base.rs, `V` behaviour_advisor_advices.rs (an advisor loaded with advices
 through its real Read). "Not testable yet" says what the facade (av-testkit) lacks.

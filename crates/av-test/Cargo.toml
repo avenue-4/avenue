@@ -2,7 +2,7 @@
 name = "av-test"
 version = "0.1.0"
 edition = "2024"
-description = "Headless test kernel: boots the production SC4App once, enters cities through the game's own commands; runs the Lua scenarios (scenarios/) through the game's script server"
+description = "Headless test kernel: boots the game once, enters cities through the game's own commands, and runs the Lua scenarios (scenarios/)"
 license.workspace = true
 repository.workspace = true
 

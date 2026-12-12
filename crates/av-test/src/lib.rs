@@ -1,4 +1,4 @@
-//! Headless test kernel (design: .tasks/drafts/test-kernel-design.md, sections 2-3).
+//! Headless test kernel.
 //!
 //! One boot of the PRODUCTION wiring (`Framework::s_init` with `Application`, as
 //! `crates/avenue/src/bin/avenue/main.rs` does); the only fakes are the platform edges: the

@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 # One integration-test binary (tests/it.rs) instead of one per file: each binary links the whole crate.
 autotests = false
-description = "GZFrame/Rizzo engine framework - COM, messaging, strings, registry"
+description = "The engine framework: objects and interfaces, messaging, strings, the registry and platform helpers"
 license.workspace = true
 repository.workspace = true
 

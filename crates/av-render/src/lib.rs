@@ -2,7 +2,7 @@
 //! Render3D, `ViewUtilities`, CameraControlImpl, LightingManager, ModelMaker (with its
 //! utilities and background loader), ModelSort, RenderProperties, the glyph texture
 //! manager, the animation coordinator and tick manager, ConfigRuleManager and the rule parser.
-//! Carved out of `avenue` (docs/ARCHITECTURE-TARGET.md §1.2, §11.1 S3): the module paths are the
+//! Carved out of `avenue`: the module paths are the
 //! ones it had there, and `avenue` re-exports them.
 //!
 //! The calls it made into the app (`sl`, CmdLine) go through the static-class slot

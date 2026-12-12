@@ -1,5 +1,5 @@
 [package]
-# Rename: the crate name is how the game's mod list (crates/mods/Cargo.toml) names the mod.
+# Rename it to your mod's crate name.
 name = "mod_template"
 version = "0.1.0"
 edition = "2024"

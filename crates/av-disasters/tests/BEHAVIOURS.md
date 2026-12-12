@@ -1,6 +1,6 @@
-# av-disasters: behaviours of the original
+# av-disasters: behaviours of the game
 
-What each disaster class does in the game, read from the original (`tools/sc4ref.py src/dis`), and
+What each disaster class does in the game, and
 the test that pins it. Files: `L` behaviour_layer.rs, `F` behaviour_fire.rs, `M` behaviour_managers.rs,
 `TV` behaviour_toxic_volcano.rs, `E` behaviour_earthquake.rs, `C` contract.rs, `CM` contract_messages.rs. "Not testable yet"
 says what the facade (av-testkit) lacks.
@@ -31,7 +31,7 @@ says what the facade (av-testkit) lacks.
 | Random AttemptDisasterStart of fire, earthquake, toxic, riot, effect answers 0, makes nothing | M `random_starts_create_nothing` |
 | Instance list: an instance once, removal true once | C `earthquake_manager_lists_an_instance_once` |
 | Active instance count = instances in phase 1 | M `active_instances_are_those_in_phase_1` |
-| Add/remove deferred to temp lists while processing (+0x40) | not testable yet: +0x40 is set by no reachable path (no caller sets it in the binary's managers) |
+| Add/remove deferred to temp lists while processing | not testable yet: no reachable path turns the deferral on |
 | One earthquake / one volcano at a time | M `earthquakes_and_volcanoes_run_one_at_a_time` |
 | Riots capped at snRiotMaxInstances (3) active | M `riots_are_capped_at_three` |
 | Riot tuning (0xcadb6b3e max instances, 0x2adb6b6d max leaders) from exemplar 0x4a38206d | not testable yet: no exemplar resource factory in the facade |

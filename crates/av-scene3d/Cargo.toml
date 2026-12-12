@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 # One integration-test binary (tests/it.rs) instead of one per file: each binary links the whole crate.
 autotests = false
-description = "SC4000/S3DLib - S3D models, FSH texture resources, texture binding pool, materials, camera, mesh helpers"
+description = "S3D models, FSH texture resources, the texture binding pool, materials, camera and mesh helpers"
 license.workspace = true
 repository.workspace = true
 

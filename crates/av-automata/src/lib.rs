@@ -1,4 +1,4 @@
-//! `Automata`: port of the original game module (sc4plan --prepare).
+//! `Automata`: port of the original game module.
 #[macro_use]
 mod plain_state;
 pub mod active_fire_occupant_filter;

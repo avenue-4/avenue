@@ -1,5 +1,5 @@
 //! The `SimCity` 4 application crate: start-up, the core app object and its system services, resources, INI and preferences, messages and idle handling, the COM directors, the main window app, and the UI and library pieces needed before a city exists.
-//! It began as the skeleton of the boot plan, with types and signatures first and bodies filled in card by card, one card per group of files. What remains is what `tools/sc4done.py` reports.
+//! It began as the skeleton of the boot plan, with types and signatures first and bodies filled in card by card, one card per group of files.
 //! Rules every card follows:
 //! - each function records the reference behaviour it implements;
 //! - cross-card calls go through the signatures defined here, and a card does not edit another card's files (ask the orchestrator instead);

@@ -1,4 +1,4 @@
-//! `Sim`: port of the original game module (sc4plan --prepare).
+//! `Sim`: port of the original game module.
 #[macro_use]
 mod plain_state;
 pub mod airport_developer;

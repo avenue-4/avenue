@@ -1,11 +1,11 @@
-# av-networks: behaviours of the original
+# av-networks: behaviours of the game
 
-What the network classes do in the game, read from the original (`tools/sc4ref.py src/dis`), and
+What the network classes do in the game, and
 the test that pins it. Files: `T` src/network_tool_behaviour_tests.rs (the facade's World with
 the game's resources and fakes by interface; the network manager by its constructor until
 cISC4NetworkManager has its `Interface` in av-api), `O` behaviour_occupant.rs, `F`
 contract_network_flag_message.rs; `suite` is the Lua suite case of scenarios/gen/networks.lua
-(its expectations are the original's own run, scenarios/evidence/original-stage1/networks.*).
+(its expectations are the reference behaviour).
 "Not testable yet" says what the facade (av-testkit) lacks.
 
 Groups: 1 = the network tool and placement (PlaceNetwork, the draggers, costs, the tool's

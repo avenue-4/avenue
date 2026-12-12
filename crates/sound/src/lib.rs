@@ -5,9 +5,8 @@
 //! (Snd / Snd3D / SndSysMac), whose `AVAudioPlayer` playback is
 //! replaced by a cpal mixer that keeps `AVAudioPlayer`'s semantics.
 //!
-//! Engine logic follows the original code (and the binary where the
-//! original listing is ambiguous); see `docs/reference/sound.md` for the map and
-//! each module's header for the details checked against the binary.
+//! Engine logic follows the reference behaviour; each module's header
+//! has the details.
 
 #![forbid(unsafe_code)]
 

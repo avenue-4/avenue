@@ -1,5 +1,5 @@
 //! av_region: the nation, the region and the regional city of `SimCity` 4, and the region-view thumbnail reader.
-//! Carved out of avenue (docs/ARCHITECTURE-TARGET.md §1.2, §11.1 S3); the module paths are the ones it had there (`region::{nation, region, regional_city, thumbnail}`, `nation`), and avenue re-exports them.
+//! Carved out of avenue; the module paths are the ones it had there (`region::{nation, region, regional_city, thumbnail}`, `nation`), and avenue re-exports them.
 //! Calls into the app's `sl` module go through the static-class slot `ctx().app_statics()` ([`app_statics`]); `rz` and `iface` moved to `av_api`.
 
 pub mod app_statics;

@@ -2,7 +2,7 @@
 name = "av-sndcodec"
 version = "0.1.0"
 edition = "2024"
-description = "EA SND library (GZFrame/Package/EASnd) and the Mac DirectSound shim, ported 1:1 over a flat little-endian address space"
+description = "The game's sound codec and mixer library and its audio-output shim"
 license.workspace = true
 repository.workspace = true
 

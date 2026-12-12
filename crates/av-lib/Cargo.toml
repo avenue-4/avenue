@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 # One integration-test binary (tests/it.rs) instead of one per file: each binary links the whole crate.
 autotests = false
-description = "SC4Lib - base game types, geometry, load/save, occupants"
+description = "Base game types: geometry, load and save, and occupants"
 license.workspace = true
 repository.workspace = true
 

@@ -1,4 +1,4 @@
-//! UI: port of the original game module (sc4plan --prepare).
+//! UI: port of the original game module.
 pub mod budget_ui_expense_win_proc;
 pub mod budget_ui_income_win_proc;
 pub mod budget_ui_win_proc;

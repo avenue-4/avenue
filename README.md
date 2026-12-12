@@ -26,22 +26,24 @@ runtime and the Blitz HTML/CSS UI engine).
 ## Quick start
 
 You need your own copy of SimCity 4 Deluxe and a Rust toolchain (`rustup` picks the version pinned in
-`rust-toolchain.toml`).
+`rust-toolchain.toml`). On Linux, also install the system libraries for audio, input and windowing (on Debian and
+Ubuntu: `pkg-config libasound2-dev libudev-dev libx11-dev libxkbcommon-dev libwayland-dev`).
 
 ```sh
 git clone https://github.com/avenue-4/avenue
 cd avenue
-cargo run --release --bin avenue --features blitz-ui     # the game with the HTML HUD available
-cargo run --release --bin avenue -- --vanilla            # the original game, mods off
+cargo run --release                      # the game (the HTML HUD is built in and off until a theme is chosen)
+cargo run --release -- --vanilla         # the original game, mods off
 ```
 
-Avenue finds a Steam install on macOS and Windows. For any other install, set `AVENUE_GAMEDATA` to the folder that
-holds `SimCity_1.dat`.
+Avenue looks for the game in the default Steam install on macOS and Linux (including the Steam Flatpak), and on
+Windows in every Steam library and the default GOG, EA App / Origin and retail folders. For any other install, set
+`AVENUE_GAMEDATA` to the folder that holds `SimCity_1.dat`.
 
 On first run Avenue copies your regions into its own data folder and plays the copy, so your saves in
 `Documents/SimCity 4` stay as they are. Pass `--real-user-dir` to play the real ones.
 
-The launcher in `launcher/` (Tauri) manages profiles, mods and updates:
+The launcher in `launcher/` (Tauri) manages profiles, mods and updates. It needs Node.js and `pnpm`:
 
 ```sh
 cd launcher && pnpm install && pnpm tauri dev
@@ -89,8 +91,9 @@ of the workspace and build and test with it. The game does not load them by defa
 | [`ui_examples`](examples/mods/ui_examples) | A WASM mod with its own key, panel, menu, toasts and theme parts. |
 | [`save_stamp_demo`](examples/mods/save_stamp_demo) | A content mod that declares it breaks original saves, to try the save stamp. |
 
-The modding guide, including how to publish a mod, lives at [docs.avenue4.dev](https://docs.avenue4.dev). The
-modding CLI is not part of this repository.
+The modding guide, including how to publish a mod, lives at [docs.avenue4.dev](https://docs.avenue4.dev);
+[`docs/MODDING.md`](docs/MODDING.md) covers the engine side. Mods are built, packed and published with the `avenue`
+creator CLI, which lives in its own repository: [avenue-4/avenue-cli](https://github.com/avenue-4/avenue-cli).
 
 ## Repository layout
 
@@ -98,13 +101,14 @@ modding CLI is not part of this repository.
 |---|---|
 | [`crates/`](crates) | The engine: simulation, rendering, audio, UI, saves, the mod runtime and the `avenue` binary. |
 | [`examples/mods/`](examples/mods) | Example mods for mod authors. |
-| [`launcher/`](launcher) | The desktop launcher (Tauri and React). |
+| [`launcher/`](launcher) | The desktop launcher (Tauri and Preact). |
 | [`docs/`](docs) | Architecture and modding references. |
+| [`scenarios/`](scenarios) | Lua gameplay scenarios run by the headless test kernel. |
 
 ## Legal and credits
 
-Avenue is an independent engine rewrite and is not affiliated with or endorsed by Electronic Arts or Maxis.
-Requires your own copy of SimCity 4 Deluxe. This repository ships no game files.
+Avenue is an independent reimplementation of SimCity 4 Deluxe and is not affiliated with or endorsed by Electronic
+Arts or Maxis. It requires your own copy of SimCity 4 Deluxe. This repository ships no game files.
 
 Avenue is licensed under GPL-3.0-or-later ([`LICENSE`](LICENSE)). The website and the mod registry are not part of
 this repository. Code, libraries and fonts from other projects, with their authors and licences, are listed in

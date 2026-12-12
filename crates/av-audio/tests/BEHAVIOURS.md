@@ -1,6 +1,6 @@
-# av-audio: behaviours of the original
+# av-audio: behaviours of the game
 
-What each SC4Audio class does in the game, read from the original (`tools/sc4ref.py src/dis`), and the
+What each SC4Audio class does in the game, and the
 test that pins it. Files: `F` behaviour_filters.rs, `FI` behaviour_fire.rs, `S` behaviour_scape.rs, `A`
 behaviour_ambience.rs, `D` behaviour_director.rs, `SM` behaviour_sound_manager.rs.
 "Not testable yet" says what the facade (av-testkit) or the port lacks. The unit tests in src/ are

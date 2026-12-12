@@ -28,8 +28,8 @@ impl Hooks for MyMod {
 avenue_mod_api::export!(MyMod);
 ```
 
-Commit your `Cargo.lock`: the registry builds a mod with `cargo build --locked`. While the crate is on `0.0.x`, a
-caret requirement such as `"0.0.1"` matches that exact version only, so a mod moves to a new release by editing its
+Commit your `Cargo.lock`: `avenue mod publish` builds the mod on your machine with `cargo build --locked` and
+uploads it with its source. While the crate is on `0.0.x`, a caret requirement such as `"0.0.1"` matches that exact version only, so a mod moves to a new release by editing its
 `Cargo.toml`.
 
 The official mods are complete examples, each with its own repository and tests:
@@ -39,8 +39,9 @@ The official mods are complete examples, each with its own repository and tests:
 - [visual-clarity](https://github.com/avenue-4/visual-clarity)
 - [giant-city](https://github.com/avenue-4/giant-city)
 
-The guides at [avenue4.dev/docs](https://avenue4.dev/docs) cover the manifest, the hooks, settings, save data and
-publishing a mod.
+The guides at [docs.avenue4.dev](https://docs.avenue4.dev) cover the manifest, the hooks, settings, save data and
+publishing a mod; the [`avenue` CLI](https://github.com/avenue-4/avenue-cli) scaffolds, builds, packs and
+publishes one.
 
 ## Versions
 

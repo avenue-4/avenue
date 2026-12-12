@@ -3,8 +3,8 @@
 Rust end-to-end tests of the game, like Flutter's `integration_test`: a `#[test]` boots the
 **real game in-process, headless** (the `av-test` kernel: null GPU, virtual clock, no window) and
 plays it as a player does. Input goes through the platform path (winit events -> av-win hit test ->
-menus, catalogs, view input controls); assertions are Rust. The Lua scenarios (`scenarios/`) stay
-the differential runs against the original; this crate is the separate Rust system.
+menus, catalogs, view input controls); assertions are Rust. The Lua scenarios (`scenarios/`) are
+the other test system; this crate is the Rust one.
 
 ## Run
 
@@ -71,7 +71,7 @@ template is staged under its tile's own file name and opened by a later process 
 first activates another region, since LoadRegion does nothing for the active one and
 only the region's Init runs LoadCities).
 
-**Fixtures made by the original.** `g.load_city_fixture(region, src, file_name, city)` copies a
+**Fixtures saved by the original game.** `g.load_city_fixture(region, src, file_name, city)` copies a
 city file of `scenarios/fixtures/` into the temp user dir under the tile's own file name and opens
 it; `tests/big_city.rs` loads `E2E-Big-City-10y.sc4` (the original's 10-year city) and checks it
 reads back as the original saved it, runs, and survives a save and reload.
@@ -110,5 +110,5 @@ the test cannot act until it ends: schedule its input with the click (`tap_then`
 `drag_cells_then`, `input::Script`). A dialog nothing ends fails through the kernel's modal
 watchdog with the window tree.
 
-**Citing the original.** A test that asserts a behaviour names the original's function and
-address with `original!` (repo rule), as the contract tests do.
+**Citing the behaviour.** A test that asserts a behaviour of the game names it with `original!`, as
+the contract tests do.

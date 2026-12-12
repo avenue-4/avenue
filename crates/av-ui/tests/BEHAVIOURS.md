@@ -1,9 +1,8 @@
-# av-ui: behaviours of the original
+# av-ui: behaviours of the game
 
-What each SC4UI class does in the game, read from the original (`tools/sc4ref.py src/dis`), and the
+What each SC4UI class does in the game, and the
 test that pins it. Files: `S` behaviour_simulator.rs, `C` contract_simulator_service.rs, `B`
-behaviour_budget.rs; `scenario` is a Lua case of scenarios/ui run on both binaries
-(`tools/sc4 suite`). "Not testable yet" says what the facade (av-testkit) or the port lacks. The
+behaviour_budget.rs; `scenario` is a Lua case of scenarios/ui. "Not testable yet" says what the facade (av-testkit) or the port lacks. The
 frozen fixture tests (oracle_*.rs, the `oracle_tests` modules in src/) cover several rows
 bit-exactly; they are named where they are the only cover.
 
@@ -25,7 +24,7 @@ bit-exactly; they are named where they are the only cover.
 | Cheats "FPS" and "SimDate" (the latter only with debug functionality) | not testable yet: the facade has no cheat code manager |
 | GetAnimationTimeDilation by pause / speed / driving mode, from the tunables exemplar 0x6534284a/0xe7e2c2db/0xe9590e52 | not testable yet: needs a vehicle manager fake and the exemplar's dilation property |
 | The main panel's speed buttons run the clock after a pause | scenario `ui.speed_buttons` (B0282) |
-| In a tutorial city the pause and speed buttons are disabled (the task's button list leaves them out) and a click on them does nothing, in both binaries | scenario `ui.speed_buttons_tutorial` (B0282) |
+| In a tutorial city the pause and speed buttons are disabled (the task's button list leaves them out) and a click on them does nothing, as in the original game | scenario `ui.speed_buttons_tutorial` (B0282) |
 
 ## Budget windows (cSC4BudgetUIWinProc, cSC4SubBudgetWindow)
 

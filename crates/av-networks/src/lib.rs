@@ -1,4 +1,4 @@
-//! `Networks`: port of the original game module (sc4plan --prepare).
+//! `Networks`: port of the original game module.
 /// Host-registered seams of the network tools (far abutment, RUL2, slopes, puzzle pieces, network changes).
 pub mod extension_hooks;
 /// Recording test fakes (`FakeIFoo`): this crate's tests and, with the `fakes` feature, the tests of

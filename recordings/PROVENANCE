@@ -1,7 +1,6 @@
-# What made the recordings. `binary` is the sha256 of the game's executable, `recorder` the tool,
-# and each `batch` line one recording session: its UTC date and the cases it stored.
-# Keyless entries under recordings/scenarios/ (key.toml `imported = true`) come from
-# scenarios/evidence/original-* and predate the keys.
+# What made the recordings. `binary` is the sha256 of the SimCity 4 Deluxe executable the scenarios ran in,
+# `recorder` the recording harness, and each `batch` line one recording session: its UTC date and the cases it stored.
+# Keyless entries under recordings/scenarios/ (key.toml `imported = true`) are older recordings that predate the keys.
 binary 0d7a18ffee1d2abbdc5f58d364a7ef515b093fb7f85fa09840f8f022a8874224
 recorder sc4record 0.1
 batch 2026-12-08 diff.bulldoze_and_rezone_redevelopment diff.civic_funding_strike_and_recovery diff.multi_network_bridge_and_tunnel_commute diff.neighbor_deal_water_power_and_garbage diff.ordinance_and_tax_budget_cycle

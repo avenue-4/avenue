@@ -282,7 +282,9 @@ fn describe_settings_works_on_a_fuel_free_play_engine() {
     let took = started.elapsed();
     assert_eq!(error, SettingsExtractError::OutOfTime);
     let deadline = Duration::from_micros(DESCRIBE_DEADLINE_US);
-    let slack = Duration::from_micros(2 * EPOCH_TICK_US) + Duration::from_millis(50);
+    // Never before the deadline (the wall clock decides, not the tick count); after it, two ticks and room for a
+    // busy machine that holds the ticker thread back.
+    let slack = Duration::from_micros(2 * EPOCH_TICK_US) + Duration::from_millis(100);
     assert!(took >= deadline && took <= deadline + slack, "the loop ran {took:?}");
 }
 

@@ -82,17 +82,21 @@ png_format_buffer(png_structp png_ptr, png_charp buffer, png_const_charp message
    if (message == NULL)
       buffer[iout] = 0;
    else {
+      int i = 0;
       buffer[iout++] = ':';
       buffer[iout++] = ' ';
-      png_memcpy(buffer+iout, message, 64);
-      buffer[iout+63] = 0;
+      while (i < 63 && message[i] != 0) {
+         buffer[iout+i] = message[i];
+         i++;
+      }
+      buffer[iout+i] = 0;
    }
 }
 
 void
 png_chunk_error(png_structp png_ptr, png_const_charp message)
 {
-   char msg[16+64];
+   char msg[18+64];
    png_format_buffer(png_ptr, msg, message);
    png_error(png_ptr, msg);
 }
@@ -100,7 +104,7 @@ png_chunk_error(png_structp png_ptr, png_const_charp message)
 void
 png_chunk_warning(png_structp png_ptr, png_const_charp message)
 {
-   char msg[16+64];
+   char msg[18+64];
    png_format_buffer(png_ptr, msg, message);
    png_warning(png_ptr, msg);
 }

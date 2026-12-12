@@ -1395,6 +1395,25 @@ fn png_probe() {
     assert_eq!(png::is(&[]), 0);
 }
 
+/// A chunk whose name is four invalid bytes (each printed as `[XX]` in libpng's error message) and a valid PNG whose
+/// first chunk has such a name are refused, not decoded, and the process lives: the message once ran two bytes past
+/// its stack buffer, which MSVC's stack check turned into a crash of the whole process.
+#[test]
+fn png_chunk_with_an_invalid_name_is_refused() {
+    let mut out = Vec::new();
+    assert!(png::write(&mut out, &info32(3, 2, 8), &bgra(6, true, 31), 12));
+    // The first chunk (IHDR) starts after the signature: its length, then its name.
+    let mut bad = out.clone();
+    bad[12..16].copy_from_slice(&[0x03, 0x89, 0xF1, 0x10]);
+    let mut huge = bad.clone();
+    huge[8..12].copy_from_slice(&[0x75, 0x9C, 0x03, 0x7F]);
+    for bytes in [&bad, &huge] {
+        assert_eq!(Reader::open_stream(3, bytes, StreamKind::File).frame_count(), 0);
+        assert!(png::decode(bytes).is_none());
+    }
+    assert!(png::decode(&out).is_some(), "the unchanged file still decodes");
+}
+
 /// PNG round trips: 32-bit B, G, R, A and 8-bit palettes come back exactly.
 #[test]
 fn png_round_trips() {

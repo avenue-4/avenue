@@ -620,6 +620,10 @@ fn one_thread_fills_allocate_nothing() {
     let t = terrain(v.trunc::<u32>(), v.trunc::<u32>(), 1024);
     add_seam(&t);
     let _deterministic = framework::clock::deterministic_on_this_thread(true);
+    // The colour fills ask the published rules whether the seam apron is on. The process makes that snapshot once, at
+    // its first read (at boot in the game, long before a terrain is drawn); read it here so that one-time setup is
+    // not counted against the fill when this test happens to be the first reader of its process.
+    framework::extension::rules::with_current(|_| ());
     for colours in [VertexColours::Haze, VertexColours::Diffuse] {
         let n = allocations_during(|| TerrainRenderTerrain::fill_vertex_colours(&t, colours, &rect, &mut pts));
         assert_eq!(n, 0, "deterministic {colours:?} fill of a whole region");

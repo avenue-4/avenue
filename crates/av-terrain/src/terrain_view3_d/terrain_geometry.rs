@@ -7,11 +7,11 @@
 //! enters a scope, so its code path and its numbers are the same as without one.
 
 use std::cell::Cell;
-use std::sync::{Mutex, PoisonError};
+use std::sync::PoisonError;
 
 use super::{
     BorderPoint, CellQuad, EDGE_MAP_WIDTH, FrustumCols, K_MEAN_CITY_EDGE_LAYER_HEIGHTS, LevelCellInfo, POINTS,
-    TEX_SPAN_INFO_DIRTY, TTextureSpanInfo, VIEW_STATICS, ViewPoint, WATER_POINTS, WaterBoxPoint,
+    TEX_SPAN_INFO_DIRTY, TTextureSpanInfo, VIEW_STATICS, ViewPoint, ViewVec, WATER_POINTS, WaterBoxPoint,
 };
 
 /// The size of a terrain, as the view lays out its vertex arrays.
@@ -278,7 +278,7 @@ impl Drop for TerrainGeometryScope<'_> {
 }
 
 /// Locks one of the module's static vectors, recovering it when a panic poisoned the lock.
-fn lock<T>(m: &'static Mutex<Vec<T>>) -> std::sync::MutexGuard<'static, Vec<T>> {
+fn lock<T>(m: &'static ViewVec<T>) -> std::sync::MutexGuard<'static, Vec<T>> {
     m.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
@@ -304,7 +304,7 @@ fn exchange(parked: &mut TerrainGeometry) {
 /// After the geometry structs were swapped, `incoming` holds the vector of the geometry being installed and
 /// `outgoing` the empty placeholder of the one leaving. Moves the incoming vector into the static and the static's
 /// vector into the outgoing geometry, leaving the placeholder in the installed one.
-fn exchange_vec<T>(m: &'static Mutex<Vec<T>>, incoming: &mut Vec<T>, outgoing: &mut Vec<T>) {
+fn exchange_vec<T>(m: &'static ViewVec<T>, incoming: &mut Vec<T>, outgoing: &mut Vec<T>) {
     std::mem::swap(incoming, outgoing);
     std::mem::swap(&mut *lock(m), outgoing);
 }

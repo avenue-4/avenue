@@ -201,8 +201,11 @@ fn state_four_without_a_curve_goes_to_state_six() {
 }
 
 /// Behaviour: when no tract has land and zone, state 3 runs a second pass that counts every tract with land. Why: with a count of 0 and `includeUnzoned` clear, the original restarts the iterator, zeroes the sums and the histogram, sets the flag and stays in state 3.
+/// Like the state 4 test, the pass runs on a frozen virtual clock so the 1000 ms budget does not run out on a
+/// nanosecond real clock before the walk reaches the end of the rectangle.
 #[test]
 fn state_three_with_no_counted_tract_starts_the_unzoned_pass() {
+    let _clock = crate::tests_limit_timer_clock::LimitTimerClock::install();
     let s = sim();
     s.altitude_histogram.borrow_mut().extend([4, 5, 6]);
     s.put_sum(9);

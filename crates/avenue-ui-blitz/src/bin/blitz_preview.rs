@@ -1,8 +1,8 @@
 //! Renders the HUD of a theme to PNG files without the game: no game data, no window, no GPU.
 //!
 //! ```text
-//! cargo run -p avenue-ui-blitz --bin ui-preview -- --scene all --out shots/
-//! cargo run -p avenue-ui-blitz --bin ui-preview -- --scene tray-terraform --watch crates/avenue-ui/assets/themes/console --serve
+//! cargo run -p avenue-ui-blitz --bin blitz-preview -- --scene all --out shots/
+//! cargo run -p avenue-ui-blitz --bin blitz-preview -- --scene tray-terraform --watch crates/avenue-ui/assets/themes/console --serve
 //! ```
 //!
 //! Every scene is the Console's sample state (the one its tests use) put in a given moment of play: a new city before
@@ -27,7 +27,7 @@ use avenue_ui::state::{BuildItem, ModSettingControl, ModSettingsEntry, SettingCh
 use avenue_ui::{Rect, Size, ThemeSet, UiInput, UiLayer, UiSession, UiStateSnapshot};
 use avenue_ui_blitz::BlitzBackend;
 
-const USAGE: &str = "usage: ui-preview \
+const USAGE: &str = "usage: blitz-preview \
                      [--scene god-new|mayor|tray-terraform|tray-daynight|vertical|region|region-giant-idle|region-giant|\
                      options-display|options-audio|options-game|options-mods|options-mods-tint|options-mods-typing|all] \
                      [--width 1440] [--height 900] [--scale 1] [--out <dir>] [--theme <dir>] [--watch <theme dir>] \
@@ -324,7 +324,7 @@ fn session(name: &str, options: &Options) -> UiSession<BlitzBackend> {
     session.set_state(&state);
     for click in clicks {
         if session.click(click).is_none() {
-            eprintln!("ui-preview: {name}: nothing matches {click}");
+            eprintln!("blitz-preview: {name}: nothing matches {click}");
         }
     }
     for c in typed.chars() {
@@ -350,7 +350,7 @@ fn render(name: &str, options: &Options) -> Vec<u8> {
         session.tick(1.0 / 30.0);
     }
     for error in session.errors() {
-        eprintln!("ui-preview: {name}: {error:?}");
+        eprintln!("blitz-preview: {name}: {error:?}");
     }
     let mut hud = UiLayer::default();
     session.paint(&mut hud);
@@ -431,7 +431,7 @@ fn draw_all(options: &Options) -> Result<BTreeMap<&'static str, Vec<u8>>, String
         if let Some(out) = &options.out {
             let path = out.join(format!("{name}.png"));
             std::fs::write(&path, &png).map_err(|e| format!("{}: {e}", path.display()))?;
-            eprintln!("ui-preview: {}", path.display());
+            eprintln!("blitz-preview: {}", path.display());
         }
         shots.insert(*name, png);
     }
@@ -541,13 +541,13 @@ fn answer(mut stream: TcpStream, shots: &Mutex<Shots>) -> std::io::Result<()> {
 fn serve(port: u16, shots: Arc<Mutex<Shots>>) -> Result<std::net::SocketAddr, String> {
     let listener = TcpListener::bind(("127.0.0.1", port)).map_err(|e| format!("127.0.0.1:{port}: {e}"))?;
     let addr = listener.local_addr().map_err(|e| format!("127.0.0.1:{port}: {e}"))?;
-    eprintln!("ui-preview: http://{addr}");
+    eprintln!("blitz-preview: http://{addr}");
     std::thread::spawn(move || {
         for stream in listener.incoming().flatten() {
             let shots = Arc::clone(&shots);
             std::thread::spawn(move || {
                 if let Err(e) = answer(stream, &shots) {
-                    eprintln!("ui-preview: {e}");
+                    eprintln!("blitz-preview: {e}");
                 }
             });
         }
@@ -571,7 +571,7 @@ fn run(options: &Options) -> Result<(), String> {
         serve(port, Arc::clone(&shots))?;
     }
     let dir = options.theme.clone().unwrap_or_default();
-    eprintln!("ui-preview: watching {} (Ctrl+C to stop)", dir.display());
+    eprintln!("blitz-preview: watching {} (Ctrl+C to stop)", dir.display());
     let mut stamp = theme_stamp(&dir);
     loop {
         std::thread::sleep(Duration::from_millis(300));
@@ -582,7 +582,7 @@ fn run(options: &Options) -> Result<(), String> {
         stamp = now;
         match draw_all(options) {
             Ok(pngs) => publish(pngs),
-            Err(e) => eprintln!("ui-preview: {e}"),
+            Err(e) => eprintln!("blitz-preview: {e}"),
         }
     }
 }

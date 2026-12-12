@@ -1126,9 +1126,20 @@ impl Renderer {
         Some((target, self.device.clone(), self.queue.clone()))
     }
 
+    /// The instance a renderer without a window asks for: wgpu's defaults without debug labels (`WGPU_DEBUG=1` puts
+    /// them back). Labels only help a GPU capture of a window. With them, debug builds name every object through the
+    /// Vulkan loader's debug-utils entry points, and on Linux the loader crashed there (SIGSEGV in `libvulkan.so.1`)
+    /// while several headless renderers ran at once, as the tests do on lavapipe.
+    #[must_use]
+    pub fn headless_instance_descriptor() -> wgpu::InstanceDescriptor {
+        let mut descriptor = wgpu::InstanceDescriptor::new_without_display_handle();
+        descriptor.flags.remove(wgpu::InstanceFlags::DEBUG);
+        descriptor.with_env()
+    }
+
     /// A renderer with an offscreen back buffer of `width`×`height`.
     pub fn new_headless(width: u32, height: u32) -> Option<Self> {
-        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle_from_env());
+        let instance = wgpu::Instance::new(Self::headless_instance_descriptor());
         let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions::default())).ok()?;
         let (device, queue) = Self::request_device(&adapter)?;
         Some(Self::build(instance, adapter, device, queue, None, None, width, height))

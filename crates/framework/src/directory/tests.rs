@@ -3,7 +3,8 @@ use std::fs;
 
 #[test]
 fn test_does_directory_exist() {
-    assert!(DirectoryListing::does_directory_exist("/tmp"));
+    let temp = std::env::temp_dir();
+    assert!(DirectoryListing::does_directory_exist(temp.to_str().expect("a UTF-8 temporary folder")));
     assert!(!DirectoryListing::does_directory_exist("/nonexistent_dir_xyz"));
 }
 

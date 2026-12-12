@@ -19,7 +19,7 @@ fn middle(session: &mut avenue_ui::UiSession<avenue_ui_blitz::BlitzBackend>, sel
 }
 
 /// The HUD is drawn on a transparent picture: the dock is opaque, everything else lets the city through, and
-/// the minimap is a hole in the dock. Saved to /tmp for a look.
+/// the minimap is a hole in the dock. Saved to the temporary folder for a look.
 #[test]
 fn the_hud_is_drawn_over_a_transparent_background() {
     let mut session = hud();
@@ -36,9 +36,9 @@ fn the_hud_is_drawn_over_a_transparent_background() {
     assert!(minimap[0].rect.width > 200.0 && minimap[0].rect.height > 100.0);
 
     let over_city = common::over(&layer, [70, 110, 80]);
-    common::save_png("/tmp/blitz_hud.png", WIDTH, HEIGHT, &over_city);
-    common::save_png("/tmp/blitz_hud_transparent.png", WIDTH, HEIGHT, &layer.pixels);
-    common::save_zoom("/tmp/blitz_hud_left.png", WIDTH, &over_city, [0, 505, 430, 215], 3);
+    common::save_png("blitz_hud.png", WIDTH, HEIGHT, &over_city);
+    common::save_png("blitz_hud_transparent.png", WIDTH, HEIGHT, &layer.pixels);
+    common::save_zoom("blitz_hud_left.png", WIDTH, &over_city, [0, 505, 430, 215], 3);
 }
 
 /// Where the HUD draws nothing, every kind of input belongs to the city: clicks, the wheel, and the trackpad
@@ -270,7 +270,7 @@ fn themes_and_mod_fragments_through_the_engine() {
     assert_eq!(themes.errors, Vec::new());
     let mut session = session(themes, WIDTH, HEIGHT, 1.0);
     let layer = paint(&mut session);
-    common::save_png("/tmp/blitz_hud_noite.png", WIDTH, HEIGHT, &common::over(&layer, [70, 110, 80]));
+    common::save_png("blitz_hud_noite.png", WIDTH, HEIGHT, &common::over(&layer, [70, 110, 80]));
     assert_eq!(
         pixel(&layer, WIDTH / 2 + 200, HEIGHT - 4),
         [0x16, 0x1c, 0x24, 255],
@@ -304,20 +304,25 @@ fn themes_and_mod_fragments_through_the_engine() {
 }
 
 /// A template that nests deeper than the tree limit is cut off by the renderer and the document builder alike:
-/// painting it must come back, not overflow the stack.
+/// painting it must come back, not overflow the stack. It runs on a thread with the game thread's stack (64 MiB, see
+/// `avenue` main), where the game paints: a tree at the limit is laid out and painted recursively, and a debug build
+/// on Windows needs more than a test thread's 2 MiB for that.
 #[test]
 fn a_very_deep_tree_is_cut_off_instead_of_overflowing_the_stack() {
     use avenue_ui::template::Template;
     use avenue_ui::theme::ThemeLayer;
 
-    let nest = format!("{}<av-include template=\"deep\"/>{}", "<div>".repeat(100), "</div>".repeat(100));
-    let mut layer = ThemeLayer { id: "deep".into(), ..ThemeLayer::default() };
-    layer.templates.insert("hud".into(), Template::parse("<av-include template=\"deep\"/>").unwrap());
-    layer.templates.insert("deep".into(), Template::parse(&nest).unwrap());
-    let mut themes = ThemeSet::default();
-    themes.layers.push(layer);
-    let mut session = session(themes, 320, 200, 1.0);
-    let painted = paint(&mut session);
-    assert_eq!((painted.width, painted.height), (320, 200));
-    assert!(!session.errors().is_empty(), "the cut is reported");
+    let on_game_stack = std::thread::Builder::new().stack_size(64 << 20).spawn(|| {
+        let nest = format!("{}<av-include template=\"deep\"/>{}", "<div>".repeat(100), "</div>".repeat(100));
+        let mut layer = ThemeLayer { id: "deep".into(), ..ThemeLayer::default() };
+        layer.templates.insert("hud".into(), Template::parse("<av-include template=\"deep\"/>").unwrap());
+        layer.templates.insert("deep".into(), Template::parse(&nest).unwrap());
+        let mut themes = ThemeSet::default();
+        themes.layers.push(layer);
+        let mut session = session(themes, 320, 200, 1.0);
+        let painted = paint(&mut session);
+        assert_eq!((painted.width, painted.height), (320, 200));
+        assert!(!session.errors().is_empty(), "the cut is reported");
+    });
+    on_game_stack.expect("the thread starts").join().expect("the deep tree paints");
 }

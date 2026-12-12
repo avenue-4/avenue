@@ -86,14 +86,13 @@ pub const BRIDGE_SYNTHETIC_HEIGHTS: &str = "step heights are 0/1 water flags, no
 pub const NO_DECISION_SITE: &str = "the game never asks this decision yet";
 /// Why a system command is refused in a city. The sender also gets a `CommandReceipt` (hook 74) with the reason.
 pub const NO_SYSTEM: &str = "unsupported: no system handles commands in the city yet";
-/// Why a replacement of a game system is accepted but has no effect yet.
-pub const NO_SYSTEM_BOUNDARY: &str =
-    "a replacement claim is accepted and recorded, but no game algorithm consults its owner yet";
 
 /// The game's systems a mod may take over, by `<slot>@<major>`, with how far the game honours a replacement. A
 /// replacement needs the capability `replace-<slot with dots as dashes>`.
 pub const SYSTEM_CATALOGUE: [(&str, Support); 2] = [
-    ("traffic.routes@1", Support::Partial(NO_SYSTEM_BOUNDARY)),
+    // The trip pass binds the route port the game offers at city open and asks the owner for every authoritative
+    // request (av-sim `route_seam`, avenue `mod_boot::city_ready`).
+    ("traffic.routes@1", Support::Supported),
     // The demand simulator's tax and economy modifier update asks the owner (av-sim
     // `update_tax_and_economy_modifiers`).
     ("economy.demand@1", Support::Supported),
@@ -225,7 +224,6 @@ pub const fn hook_support(hook: Hook) -> Support {
 pub const NO_PROVIDER_SUBSCRIPTION: &str =
     "the provider hook is not subscribable; it reaches only the provider instance bound to a slot";
 /// Why a provider operation is limited: the schema is reserved, but the host does not run provider instances yet.
-pub const NO_PROVIDER_RUNTIME: &str = "the provider schema is reserved, but the host runs no provider instance yet";
 
 /// What the game does with each provider operation, by its `provider.<slot>@<major>.<op>` row of the support matrix:
 /// the operations of `traffic.routes@1`, then the one of `economy.demand@1`. Every request operation is listed, in tag
@@ -242,7 +240,8 @@ pub const fn provider_support(op: ProviderOp) -> (&'static str, Support) {
         // Answered through the light slot call on the owner's main instance (av-mods `slot_call`).
         ProviderOp::DemandModifiers => return ("provider.economy.demand@1.modifiers", Support::Supported),
     };
-    (row, Support::Partial(NO_PROVIDER_RUNTIME))
+    // The host session (av-mods `provider::session`) sends every route operation to the owner's provider instance.
+    (row, Support::Supported)
 }
 
 /// What the game does with a mod's answer at decision site `site`.
@@ -595,13 +594,10 @@ mod tests {
     /// the demand simulator's tax and economy modifier update asks its owner (av-sim `tests_demand_slot`). Why: a
     /// mod's author must not read a recorded claim as a working replacement, nor a working one as a mere claim.
     #[test]
-    fn the_route_slot_is_partial_and_the_demand_slot_is_supported() {
+    fn both_replaceable_slots_are_supported() {
         let slots: Vec<(&str, Support)> = SYSTEM_CATALOGUE.to_vec();
-        assert_eq!(
-            slots,
-            [("traffic.routes@1", Support::Partial(NO_SYSTEM_BOUNDARY)), ("economy.demand@1", Support::Supported)]
-        );
-        assert!(SYSTEM_CATALOGUE[0].1.runs() && SYSTEM_CATALOGUE[0].1.why().is_some());
+        assert_eq!(slots, [("traffic.routes@1", Support::Supported), ("economy.demand@1", Support::Supported)]);
+        assert!(SYSTEM_CATALOGUE.iter().all(|(_, support)| support.runs() && support.why().is_none()));
     }
 
     /// Behaviour: every provider request operation has its `provider.<slot>@<major>.<op>` row (the route slot's, then
@@ -610,7 +606,7 @@ mod tests {
     /// provider hook itself is declared only, since no mod may subscribe to it. Why: an author must not read a
     /// reserved schema as a running provider.
     #[test]
-    fn the_route_provider_rows_are_partial_and_the_demand_row_is_supported() {
+    fn every_provider_row_is_supported() {
         let rows: Vec<&str> = ProviderOp::ALL.iter().map(|op| provider_support(*op).0).collect();
         let publish = "provider.traffic.routes@1.publish";
         assert_eq!(
@@ -628,11 +624,7 @@ mod tests {
             ]
         );
         for op in ProviderOp::ALL {
-            let want = match op {
-                ProviderOp::DemandModifiers => Support::Supported,
-                _ => Support::Partial(NO_PROVIDER_RUNTIME),
-            };
-            assert_eq!(provider_support(*op).1, want, "{op:?}");
+            assert_eq!(provider_support(*op).1, Support::Supported, "{op:?}");
         }
         assert_eq!(hook_support(Hook::Provider), Support::DeclaredOnly(NO_PROVIDER_SUBSCRIPTION));
         assert_eq!(hook_support(Hook::RouteCommitted), Support::Supported);

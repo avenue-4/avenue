@@ -219,7 +219,7 @@ pub trait Hooks: Send + Sync {
     fn region_button_pressed(&self, _host: &mut dyn SimHost, _e: &mut RegionButtonEvent) {}
     /// The player answered one of the questions the mod showed.
     fn confirm_answered(&self, _host: &mut dyn SimHost, _e: &mut ConfirmAnsweredEvent) {}
-    /// `avenue mod run <id> [args…]`: the answer is the exit code; `None` means the mod has no command line.
+    /// `avenue --mod-run <id> [args…]`: the answer is the exit code; `None` means the mod has no command line.
     fn cli_command(&self, _host: &mut dyn SimHost, _e: &CliCommandEvent) -> Option<i32> {
         None
     }

@@ -53,4 +53,5 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       # One build of every target (warnings are errors), then the run reuses it.
       - run: cargo test --workspace --all-targets --no-run
-      - run: cargo test --workspace
+      # Every suite runs even when one fails, so one red crate does not hide another.
+      - run: cargo test --workspace --no-fail-fast

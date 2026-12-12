@@ -413,7 +413,37 @@ fn totals() -> ([u64; 5], u64, u64) {
     .unwrap_or_default()
 }
 
+/// The process's peak resident memory in bytes: the peak working set.
+#[cfg(windows)]
+fn peak_rss() -> u64 {
+    /// `PROCESS_MEMORY_COUNTERS`; the `usize` fields make it the right size on 32/64-bit and arm64.
+    #[repr(C)]
+    struct ProcessMemoryCounters {
+        cb: u32,
+        page_fault_count: u32,
+        peak_working_set_size: usize,
+        working_set_size: usize,
+        quota_peak_paged_pool_usage: usize,
+        quota_paged_pool_usage: usize,
+        quota_peak_non_paged_pool_usage: usize,
+        quota_non_paged_pool_usage: usize,
+        pagefile_usage: usize,
+        peak_pagefile_usage: usize,
+    }
+    unsafe extern "system" {
+        fn GetCurrentProcess() -> isize;
+        fn K32GetProcessMemoryInfo(process: isize, counters: *mut ProcessMemoryCounters, cb: u32) -> i32;
+    }
+    // SAFETY: the struct is plain integers, valid when all-zero.
+    let mut c: ProcessMemoryCounters = unsafe { std::mem::zeroed() };
+    c.cb = u32::try_from(std::mem::size_of::<ProcessMemoryCounters>()).unwrap_or(0);
+    // SAFETY: the pseudo-handle is always valid and `c` is a correctly sized, writable struct.
+    let ok = unsafe { K32GetProcessMemoryInfo(GetCurrentProcess(), &raw mut c, c.cb) };
+    if ok != 0 { c.peak_working_set_size as u64 } else { 0 }
+}
+
 /// The process's peak resident memory in bytes.
+#[cfg(unix)]
 fn peak_rss() -> u64 {
     // SAFETY: all zeroes is a valid value of this plain C struct.
     let mut usage: libc::rusage = unsafe { std::mem::zeroed() };

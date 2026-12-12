@@ -23,18 +23,73 @@ pub struct ViewPoint {
     pub scale_y: u32,
 }
 
+/// One of the vectors of the installed terrain geometry. Like the rest of that geometry ([`with_view_statics`]) it is
+/// kept per thread: the geometry's sizes say how long the vectors are, so a vector shared by every thread could be
+/// resized by one thread's terrain while another indexed it with the sizes of its own. The game builds and draws its
+/// terrain on one thread, where this changes nothing; tests run many terrains at once on their own threads.
+///
+/// [`ViewVec::lock`] hands out a guard that outlives any borrow (the draw code keeps it across calls), so each
+/// thread's vector sits behind a small lock leaked on first use; its contents are freed when the thread ends.
+pub struct ViewVec<T: 'static> {
+    local: &'static std::thread::LocalKey<ThreadVec<T>>,
+}
+
+/// One thread's vector of a [`ViewVec`].
+pub struct ThreadVec<T: 'static>(&'static Mutex<Vec<T>>);
+
+impl<T> ThreadVec<T> {
+    fn new() -> ThreadVec<T> {
+        ThreadVec(Box::leak(Box::new(Mutex::new(Vec::new()))))
+    }
+}
+
+impl<T> Drop for ThreadVec<T> {
+    fn drop(&mut self) {
+        drop(std::mem::take(&mut *self.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner)));
+    }
+}
+
+impl<T> ViewVec<T> {
+    fn mutex(&self) -> &'static Mutex<Vec<T>> {
+        self.local.with(|v| v.0)
+    }
+
+    /// Locks this thread's vector.
+    ///
+    /// # Errors
+    /// When a panic poisoned the lock, as [`Mutex::lock`].
+    pub fn lock(&self) -> std::sync::LockResult<std::sync::MutexGuard<'static, Vec<T>>> {
+        self.mutex().lock()
+    }
+
+    /// Locks this thread's vector if nobody holds it.
+    ///
+    /// # Errors
+    /// When the lock is held or poisoned, as [`Mutex::try_lock`].
+    pub fn try_lock(&self) -> std::sync::TryLockResult<std::sync::MutexGuard<'static, Vec<T>>> {
+        self.mutex().try_lock()
+    }
+}
+
+thread_local! {
+    static THREAD_POINTS: ThreadVec<ViewPoint> = ThreadVec::new();
+    static THREAD_WATER_POINTS: ThreadVec<ViewPoint> = ThreadVec::new();
+    static THREAD_TEX_SPAN_INFO_DIRTY: ThreadVec<bool> = ThreadVec::new();
+    static THREAD_K_MEAN_CITY_EDGE_LAYER_HEIGHTS: ThreadVec<f32> = ThreadVec::new();
+}
+
 /// The terrain vertices.
-pub static POINTS: Mutex<Vec<ViewPoint>> = Mutex::new(Vec::new());
+pub static POINTS: ViewVec<ViewPoint> = ViewVec { local: &THREAD_POINTS };
 /// The water vertices.
-pub static WATER_POINTS: Mutex<Vec<ViewPoint>> = Mutex::new(Vec::new());
+pub static WATER_POINTS: ViewVec<ViewPoint> = ViewVec { local: &THREAD_WATER_POINTS };
 /// The random number generator (`Random`).
 pub static RAND_GEN: Mutex<Option<Random>> = Mutex::new(None);
 /// Dirty flags for the texture span info, one per entry.
-pub static TEX_SPAN_INFO_DIRTY: Mutex<Vec<bool>> = Mutex::new(Vec::new());
+pub static TEX_SPAN_INFO_DIRTY: ViewVec<bool> = ViewVec { local: &THREAD_TEX_SPAN_INFO_DIRTY };
 /// Packed render state, 8 bytes, zeroed.
 pub static PACKED_RENDER_STATE: Mutex<[u32; 2]> = Mutex::new([0; 2]);
 /// Mean heights of the city-edge layers.
-pub static K_MEAN_CITY_EDGE_LAYER_HEIGHTS: Mutex<Vec<f32>> = Mutex::new(Vec::new());
+pub static K_MEAN_CITY_EDGE_LAYER_HEIGHTS: ViewVec<f32> = ViewVec { local: &THREAD_K_MEAN_CITY_EDGE_LAYER_HEIGHTS };
 
 /// Access to sRandGen, in the order of the original's calls (sequential). Unlike the original game,
 /// if nobody ran the initializer, the first use seeds with the clock.
@@ -400,7 +455,7 @@ fn water_row_columns(view: bool, r: usize) -> Option<(i32, i32)> {
     })
 }
 
-fn lock_points(m: &'static Mutex<Vec<ViewPoint>>) -> std::sync::MutexGuard<'static, Vec<ViewPoint>> {
+fn lock_points(m: &'static ViewVec<ViewPoint>) -> std::sync::MutexGuard<'static, Vec<ViewPoint>> {
     m.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 

@@ -5,7 +5,6 @@
 
 use std::cell::RefCell;
 use std::rc::Rc;
-use std::sync::Mutex;
 
 use crate::terrain_view3_d::ViewPoint;
 
@@ -44,7 +43,7 @@ framework::interface_id!(dyn VertexBufferExtension = IID_VERTEX_BUFFER_EXTENSION
 /// `Bytes` is a buffer owned here (the lava's vertices, which are not kept as 32 B records).
 pub enum VertexData {
     Bytes(Rc<[u8]>),
-    Points(&'static Mutex<Vec<ViewPoint>>),
+    Points(&'static crate::terrain_view3_d::ViewVec<ViewPoint>),
 }
 
 impl Default for VertexData {

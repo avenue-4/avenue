@@ -19,10 +19,6 @@ contact_links:
   - name: Questions and help
     url: https://avenue4.dev/docs
     about: Installing, playing, making and publishing mods. Start with the docs.
-  # TODO: add the Discord support forum once it has a public invite link:
-  # - name: Support on Discord
-  #   url: https://discord.gg/<invite>
-  #   about: Ask the community and the team in the support forum.
   - name: Security vulnerability
     url: https://github.com/avenue-4/avenue/security/policy
     about: Do not open a public issue. Email security@avenue4.dev as SECURITY.md explains.

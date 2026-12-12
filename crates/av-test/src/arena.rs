@@ -101,7 +101,6 @@ fn on_game_thread() -> bool {
 /// The arena's virtual memory calls. Unix: anonymous mmap; Windows: `VirtualAlloc` (below).
 #[cfg(unix)]
 mod vm {
-    use framework::cast::*;
     /// An anonymous private read/write mapping of `size` bytes (`hint` is only a hint).
     pub fn map(hint: usize, size: usize) -> Option<usize> {
         map_with(hint, size, libc::PROT_READ | libc::PROT_WRITE)
@@ -137,6 +136,7 @@ mod vm {
     fn page_fd(index: usize) -> libc::c_int {
         #[cfg(target_os = "macos")]
         {
+            use framework::cast::*;
             // VM_MEMORY_APPLICATION_SPECIFIC_1 of <mach/vm_statistics.h> (libc's is deprecated);
             // VM_MAKE_TAG(tag) is tag << 24.
             const APPLICATION_SPECIFIC_1: libc::c_int = 240;

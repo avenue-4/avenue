@@ -106,6 +106,8 @@ mod landfill_takes_garbage;
 mod lot_configuration_after_load;
 #[path = "mayor_rating_services.rs"]
 mod mayor_rating_services;
+#[path = "mods_perf_e2e.rs"]
+mod mods_perf_e2e;
 #[path = "mysim_and_vehicles_under_demolition.rs"]
 mod mysim_and_vehicles_under_demolition;
 #[path = "network_tool_cancel_states.rs"]

@@ -428,3 +428,54 @@ AVENUE_NO_SKIP=1 AVENUE_OFFICIAL_WASM_DIST="${OFFICIAL_DIST:?Set the matching ar
 - For every migration run unmodded golden scenarios, modded baselines and replay checks across macOS, Windows
   and Linux. Mutate the policy or bypass dispatch to prove the tests fail. Keep the fast path free of event
   construction, snapshot copying and extra RNG draws when no subscriber needs them.
+
+### Measured envelope
+
+**Not met on the reference machine.** Apple M1 Max (MacBookPro18,2, 10 cores, 64 GB), macOS 27.2.1, release profile,
+worktree at `24b133949` plus the new test, 2026-12-12. The official pack is `autosave`, `community_fixes` 0.1.0,
+`giant_city`, `nam` and `visual_clarity` from the integrator's dist. The test is
+[`mods_perf_e2e.rs`](../crates/av-e2e/tests/mods_perf_e2e.rs):
+
+```sh
+AVENUE_OFFICIAL_WASM_DIST=<dist> AVENUE_NO_SKIP=1 SC4E2E_SLOTS=1 \
+  cargo test --release -p av-e2e --test it mods_perf_e2e -- --nocapture
+```
+
+It loads Big City Tutorial from `GameData/Regions/Timbuktu` (4.7 MB, population 22,789) into a temporary user dir.
+It runs five interleaved vanilla and pack trials, each in a fresh process with isolated mods folders. The game boots
+deterministic, so each run reloads its mod host in play timing. Each run plays 10 warm-up days and then 90 measured
+days at the fastest speed with drawing off. A sim step is timed from the start of one step to the start of the next on
+the game thread. The headless test kernel runs one step per frame, so that time also includes the rest of the frame.
+The live `sim-slice` span is not on this path. The gate requires valid samples, zero cuts and a pooled pack p95 at most
+5% above vanilla.
+
+**Default settings fail every pack run.** In all five trials the game panics during warm-up in the power simulator
+(`line item null`). The cause is the default-on fix `b0411_phantom_budget_items`, which removes an empty budget line
+the power simulator still reads. `community_fixes` alone reproduces the panic, and turning off that one setting stops
+it. The vanilla side measured 3.256 / 10.868 / 18.711 ms pooled sim step p50/p95/p99 over 2,865 steps.
+
+| Trial | Vanilla step p50/p95/p99 ms | Pack |
+| ---: | --- | --- |
+| 1 | 3.248 / 10.814 / 19.208 | game panic in warm-up |
+| 2 | 3.280 / 10.933 / 18.585 | game panic in warm-up |
+| 3 | 3.286 / 11.282 / 18.711 | game panic in warm-up |
+| 4 | 3.227 / 10.790 / 18.836 | game panic in warm-up |
+| 5 | 3.219 / 10.810 / 19.145 | game panic in warm-up |
+
+**A diagnostic run without that fix is still invalid.** It set `b0411_phantom_budget_items = false` through
+`AVENUE_PERF_MOD_SETTINGS`. `community_fixes` recorded 3 overruns and ended every run `Throttled(2)`, with zero cuts.
+The timings below are reported but do not pass the gate. Pooled pack figures were 3.296 / 11.162 / 18.840 ms against
+vanilla's 3.279 / 10.888 / 18.643 ms, or +2.52% at p95. Pooled frame p95 was 9.683 against 9.345 ms. The mods' own
+time was 0.03 ms per frame, with 8 guest calls, 1,154 site calls and 82 bytes in. Peak RSS rose from 782 to about
+865 MB. Cold mod startup, including compilation, took 346–385 ms. No step took longer than 50 ms.
+
+| Trial | Vanilla step p50/p95/p99 ms | Pack step p50/p95/p99 ms | p95 ratio | Pack peak RSS MB |
+| ---: | --- | --- | ---: | ---: |
+| 1 | 3.297 / 10.888 / 19.495 | 3.275 / 10.969 / 19.066 | 1.0074 | 865 |
+| 2 | 3.244 / 10.925 / 18.367 | 3.268 / 11.210 / 18.273 | 1.0261 | 865 |
+| 3 | 3.291 / 10.920 / 18.819 | 3.248 / 11.132 / 18.570 | 1.0194 | 863 |
+| 4 | 3.303 / 10.961 / 18.643 | 3.279 / 11.152 / 18.950 | 1.0174 | 868 |
+| 5 | 3.255 / 10.797 / 19.248 | 3.443 / 11.394 / 18.936 | 1.0553 | 862 |
+
+Do not advertise capacity from these numbers. Fix the budget-line panic and the `community_fixes` overruns first, then
+repeat the default run. Separate sim time from the rest of the frame with a step span on the test kernel's path.

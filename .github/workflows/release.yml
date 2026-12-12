@@ -136,6 +136,9 @@ jobs:
           codesign --verify --deep --strict -vv "$b"/macos/*.app
           # The engine and the mods are in the bundle.
           test -x "$(ls -d "$b"/macos/*.app)/Contents/MacOS/avenue"
+          # The engine runs mods' WebAssembly as machine code: under the hardened runtime it needs the JIT
+          # entitlements (src-tauri/Entitlements.plist), or macOS kills it when the first mod loads.
+          codesign -d --entitlements - --xml "$(ls -d "$b"/macos/*.app)/Contents/MacOS/avenue" | grep -q "allow-unsigned-executable-memory"
           test -f "$(ls -d "$b"/macos/*.app)/Contents/Resources/bundled/engine.json"
           ls "$(ls -d "$b"/macos/*.app)/Contents/Resources/bundled/mods/"*.citymod
           dmg=$(ls "$b"/dmg/*.dmg | head -1)

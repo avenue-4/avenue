@@ -55,3 +55,22 @@ jobs:
       - run: cargo test --workspace --all-targets --no-run
       # Every suite runs even when one fails, so one red crate does not hide another.
       - run: cargo test --workspace --no-fail-fast
+
+  # TEMPORARY diagnosis of the graphic failures on Windows; removed before merge.
+  diag-graphic-windows:
+    runs-on: windows-2022
+    env:
+      AV_DIAG: "1"
+      RUST_BACKTRACE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup show active-toolchain || rustup toolchain install
+      - uses: mozilla-actions/sccache-action@v0.0.11
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test -p graphic --test it --no-run
+      - name: parallel, no capture
+        continue-on-error: true
+        run: cargo test -p graphic --test it -- --nocapture mod_shaders static_scene driver_batching
+      - name: one thread, no capture
+        continue-on-error: true
+        run: cargo test -p graphic --test it -- --nocapture --test-threads=1

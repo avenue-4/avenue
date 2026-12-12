@@ -1141,7 +1141,13 @@ impl Renderer {
     pub fn new_headless(width: u32, height: u32) -> Option<Self> {
         let instance = wgpu::Instance::new(Self::headless_instance_descriptor());
         let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions::default())).ok()?;
-        let (device, queue) = Self::request_device(&adapter)?;
+        if std::env::var_os("AV_DIAG").is_some() {
+            eprintln!("AV_DIAG adapter {:?}", adapter.get_info());
+        }
+        let Some((device, queue)) = Self::request_device(&adapter) else {
+            eprintln!("AV_DIAG request_device failed");
+            return None;
+        };
         Some(Self::build(instance, adapter, device, queue, None, None, width, height))
     }
 

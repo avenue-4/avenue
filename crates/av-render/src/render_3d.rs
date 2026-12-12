@@ -3544,6 +3544,13 @@ impl Render3D {
         (r[0] <= r[2] && r[1] <= r[3] && small).then_some(r)
     }
 
+    /// Only in Avenue: whether slot state `st`'s scene predates city edits that cannot be drawn over
+    /// its replay ([`Self::port_draw_edit_overlay`]): unknown, or spread too wide, as the growth
+    /// of a running city is. A replay of it would hide them.
+    fn port_edits_hidden(&self, st: &PortStaticSlotState) -> bool {
+        st.edit_dirty && self.port_edit_overlay_world_region(&st.edits).is_none()
+    }
+
     /// Only in Avenue: right after a replay of a scene captured before a city edit, draws the
     /// city as it is now inside the region of the recorded edit boxes ([`PortStaticSlotState::edits`]) on top
     /// of the replay, in the same frame. Without it a road just placed vanishes on every pan, zoom
@@ -6590,6 +6597,14 @@ impl Render3D {
                 && port_region_contains_eps(&st.region, &needed, PORT_STATIC_REGION_EPSILON)
                 && drv.has_retained_static_scene_slot(key)
         }) {
+            if st.swap_pending && !refresh && self.port_edits_hidden(&st) {
+                // A zoom's first frames on a scene hiding city edits draw the city as it is from
+                // the grid, never captured from it; the settled view refreshes the scene.
+                self.st.borrow_mut().port_edit_replayed = Some(key);
+                self.port_probe_static_draw(key, true, "edits-hidden");
+                self.port_draw_static_from_grid(dc);
+                return;
+            }
             let mut replay = !refresh
                 && port_static_replay_allowed(
                     st.minor_dirty,
@@ -6607,7 +6622,17 @@ impl Render3D {
                             return;
                         }
                     }
-                    PortSplitStep::Building => replay = true,
+                    PortSplitStep::Building => {
+                        // The single scene hiding city edits would hide them until the split is
+                        // done: the city is drawn as it is instead, for a few still draws.
+                        if self.port_static_slot(key).is_some_and(|st| self.port_edits_hidden(&st)) {
+                            self.st.borrow_mut().port_edit_replayed = Some(key);
+                            self.port_probe_static_draw(key, true, "split-building");
+                            self.port_draw_static_from_grid(dc);
+                            return;
+                        }
+                        replay = true;
+                    }
                     PortSplitStep::Declined => {}
                 }
             }
@@ -6900,6 +6925,11 @@ impl Render3D {
                     }
                 }
             }
+        }
+        if self.port_edits_hidden(&st) && (st.swap_pending || !camera_moving) {
+            // Stale parts would hide city edits until captured again: drawn from the grid, on a
+            // zoom's first frames and on a still view, while the camera moves they are replayed.
+            from_grid |= st.parts_dirty;
         }
         let replays = port_part_replays(key, &layout, st.parts_empty | from_grid, view, proj);
         let answers = drv.replay_static_scene_slots(&replays);

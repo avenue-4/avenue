@@ -1681,8 +1681,11 @@ fn zoom_to_resident_two(r: &Render3D, drv: &TestDriver) {
     let dc = r.dc();
     r.port_begin_zoom_swap(2, 0);
     r.do_view_zoom_change3(1, 0, 2, 0);
+    let hidden = r.port_static_slot(classic(2, 0)).is_some_and(|st| r.port_edits_hidden(&st));
     r.port_draw_static(&*dc);
-    assert_eq!(*drv.replayed.borrow(), vec![classic(2, 0)], "the zoom's first frame replays its scene");
+    // Unless it hides city edits no overlay can show: the city is then drawn from the grid.
+    let want = if hidden { vec![] } else { vec![classic(2, 0)] };
+    assert_eq!(*drv.replayed.borrow(), want, "the zoom's first frame replays its scene");
     assert!(drv.captured.borrow().is_empty(), "no capture on the zoom frame");
     r.full_view_update.set(false);
     r.backing_store_valid.set(true);
@@ -2015,6 +2018,151 @@ fn zooming_out_after_a_long_street_draws_every_edit_over_the_replay() {
     r.port_static_slots.borrow_mut().get_mut(&z2).unwrap().edits.push(Some([1900.0, 0.0, 500.0, 1910.0, 10.0, 510.0]));
     r.port_draw_static(&*dc);
     assert!(r.st.rd(|s| s.port_edit_overlay_region).is_none(), "1.5 km apart: no overlay");
+    set_port_static_scene_driver(None);
+}
+
+/// Behaviour: while the far zoom's scene from before a city edit is split into parts to refresh it
+/// (a few parts per still draw), the view is drawn from the city as it is (the grid) instead of
+/// replaying that stale scene, when the edits are spread too wide to be drawn over it. Edits that
+/// fit in an overlay keep the replay with the overlay drawn over it.
+/// Why: in a running city the growth everywhere spreads the edits over the whole map, so after
+/// zooming out a street just drawn stayed missing (the old meadow) until the split was done, a
+/// second or two later, and came back all at once.
+#[test]
+fn an_edited_scene_being_split_is_drawn_from_the_grid_not_replayed() {
+    framework::clock::set_deterministic(false);
+    let (r, drv) = renderer_with_two_resident_zooms();
+    project_one_pixel_per_unit(&r);
+    let z2 = classic(2, 0);
+    zoom_to_resident_two(&r, &drv);
+    let layout = PortTileLayout::new([0.0, 0.0, 2048.0, 2048.0], PORT_TILE_MAX).unwrap();
+    let edit_far_apart = |r: &Render3D| {
+        let mut slots = r.port_static_slots.borrow_mut();
+        let st = slots.get_mut(&z2).unwrap();
+        (st.edit_dirty, st.minor_dirty) = (true, true);
+        st.edits = PortEditBoxes::default();
+        st.edits.push(Some([100.0, 0.0, 100.0, 110.0, 10.0, 110.0]));
+        st.edits.push(Some([1900.0, 0.0, 1900.0, 1910.0, 10.0, 1910.0]));
+        // A split under way: one part built, the next step not due yet.
+        (st.tiles, st.parts_unbuilt) = (Some(layout), layout.all_mask() & !1);
+        st.last_minor_capture = Some(std::time::Instant::now());
+    };
+    edit_far_apart(&r);
+    let dc = r.dc();
+    forget_calls(&drv);
+    r.st.borrow_mut().port_edit_refresh = Some(z2);
+    r.port_draw_static(&*dc);
+    assert!(drv.replayed.borrow().is_empty(), "the stale scene is not replayed: {:?}", drv.replayed.borrow());
+    assert!(r.st.rd(|s| s.port_edit_overlay_region).is_none());
+    assert_eq!(slot(&r, z2).parts_unbuilt, layout.all_mask() & !1, "the split goes on");
+
+    // Edits close together: replayed, with the overlay drawn over it.
+    edit_far_apart(&r);
+    r.port_static_slots.borrow_mut().get_mut(&z2).unwrap().edits = PortEditBoxes::default();
+    r.port_static_slots.borrow_mut().get_mut(&z2).unwrap().edits.push(Some([100.0, 0.0, 100.0, 110.0, 10.0, 110.0]));
+    forget_calls(&drv);
+    r.st.borrow_mut().port_edit_refresh = Some(z2);
+    r.port_draw_static(&*dc);
+    assert_eq!(*drv.replayed.borrow(), vec![z2]);
+    assert!(r.st.rd(|s| s.port_edit_overlay_region).is_some());
+
+    // A split of a scene that is not edited (the swap's own models) replays it as it builds.
+    edit_far_apart(&r);
+    {
+        let mut slots = r.port_static_slots.borrow_mut();
+        let st = slots.get_mut(&z2).unwrap();
+        (st.edit_dirty, st.edits) = (false, PortEditBoxes::default());
+    }
+    forget_calls(&drv);
+    r.st.borrow_mut().port_edit_refresh = Some(z2);
+    r.port_draw_static(&*dc);
+    assert_eq!(*drv.replayed.borrow(), vec![z2], "not edited: replayed");
+    set_port_static_scene_driver(None);
+}
+
+/// Edits far apart (no overlay can show them) on slot `key`: one near each corner of the city.
+fn edit_far_apart(r: &Render3D, key: u64) {
+    let mut slots = r.port_static_slots.borrow_mut();
+    let st = slots.get_mut(&key).unwrap();
+    (st.edit_dirty, st.minor_dirty) = (true, true);
+    st.edits = PortEditBoxes::default();
+    st.edits.push(Some([100.0, 0.0, 100.0, 110.0, 10.0, 110.0]));
+    st.edits.push(Some([1900.0, 0.0, 1900.0, 1910.0, 10.0, 1910.0]));
+}
+
+/// Behaviour: zooming to a resident scene that predates city edits too spread out to draw over it
+/// draws the zoom's first frame from the grid instead of replaying it, without capturing the
+/// half-swapped grid; once the swap has ended the settled view refreshes the scene. Edits close
+/// together keep the instant replay with their overlay.
+/// Why: a street drawn at a close zoom vanished at the far zooms (the old meadow was replayed)
+/// for the whole background swap and the refresh after it, a second or more, in a running city
+/// whose growth spreads the edits everywhere.
+#[test]
+fn zooming_to_a_scene_hiding_spread_edits_draws_the_grid() {
+    framework::clock::set_deterministic(false);
+    let (r, drv) = renderer_with_two_resident_zooms();
+    project_one_pixel_per_unit(&r);
+    let z2 = classic(2, 0);
+    edit_far_apart(&r, z2);
+    zoom_to_resident_two(&r, &drv);
+    assert!(drv.replayed.borrow().is_empty(), "not replayed: {:?}", drv.replayed.borrow());
+    let st = slot(&r, z2);
+    assert!(st.edit_dirty && !st.dirty, "still the resident scene, to refresh once settled");
+    assert!(r.port_refresh_replayed_edit(), "the settled view refreshes it");
+
+    // Past the swap, a camera move replays the scene until the view settles.
+    forget_calls(&drv);
+    r.st.borrow_mut().port_last_static_camera = Some(([0.0; 16], [0.0; 16]));
+    r.port_draw_static(&*r.dc());
+    assert_eq!(*drv.replayed.borrow(), vec![z2], "moving after the swap: replayed");
+
+    // Close together: replayed with the overlay.
+    let (r, drv) = renderer_with_two_resident_zooms();
+    project_one_pixel_per_unit(&r);
+    edit_far_apart(&r, z2);
+    r.port_static_slots.borrow_mut().get_mut(&z2).unwrap().edits = PortEditBoxes::default();
+    r.port_static_slots.borrow_mut().get_mut(&z2).unwrap().edits.push(Some([100.0, 0.0, 100.0, 110.0, 10.0, 110.0]));
+    zoom_to_resident_two(&r, &drv);
+    assert_eq!(*drv.replayed.borrow(), vec![z2]);
+    assert!(r.st.rd(|s| s.port_edit_overlay_region).is_some());
+    set_port_static_scene_driver(None);
+}
+
+/// Behaviour: a split scene's stale parts hiding city edits too spread out to draw over them are
+/// drawn from the grid on a zoom's first frames and on a still view; while the camera moves
+/// they are replayed.
+/// Why: as for a single scene, the edits stayed missing until every stale part was captured
+/// again, a few parts at a time.
+#[test]
+fn stale_parts_hiding_spread_edits_are_drawn_from_the_grid() {
+    framework::clock::set_deterministic(false);
+    let (r, drv, layout) = renderer_with_split_scene();
+    let key = classic(1, 0);
+    let dc = r.dc();
+    let parts = part_keys(key, &layout);
+    let stale = |r: &Render3D| {
+        edit_far_apart(r, key);
+        let mut slots = r.port_static_slots.borrow_mut();
+        let st = slots.get_mut(&key).unwrap();
+        st.parts_dirty = 1 << 1;
+        st.swap_pending = true;
+    };
+    stale(&r);
+    r.port_draw_static(&*dc);
+    let replayed = drv.batches.borrow().concat();
+    assert!(!replayed.contains(&parts[1]), "the stale part is drawn from the grid");
+    assert!(replayed.contains(&parts[2]), "the others are replayed");
+
+    // Moving, no swap: replayed as it is.
+    stale(&r);
+    r.port_static_slots.borrow_mut().get_mut(&key).unwrap().swap_pending = false;
+    r.port_static_slots.borrow_mut().get_mut(&key).unwrap().last_minor_capture = Some(std::time::Instant::now());
+    forget_calls(&drv);
+    r.st.borrow_mut().port_last_static_camera = None;
+    r.port_draw_static(&*dc);
+    r.st.borrow_mut().port_last_static_camera = Some(([0.0; 16], [0.0; 16]));
+    r.port_draw_static(&*dc);
+    assert!(drv.batches.borrow().last().unwrap().contains(&parts[1]), "moving: replayed");
     set_port_static_scene_driver(None);
 }
 

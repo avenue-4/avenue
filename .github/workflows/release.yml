@@ -86,7 +86,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: rustup toolchain install stable --profile minimal && rustup target add ${{ matrix.target }} --toolchain stable
+      # The repository's pinned toolchain (rust-toolchain.toml) builds the launcher too.
+      - run: rustup show active-toolchain || rustup toolchain install
+      - run: rustup target add ${{ matrix.target }}
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: launcher/src-tauri

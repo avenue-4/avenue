@@ -50,7 +50,7 @@
       "infoPlist": "Info.plist",
       "dmg": {
         "background": "icons/dmg-dark.tiff",
-        "windowSize": { "width": 660, "height": 400 },
+        "windowSize": { "width": 660, "height": 500 },
         "appPosition": { "x": 180, "y": 192 },
         "applicationFolderPosition": { "x": 480, "y": 192 }
       }

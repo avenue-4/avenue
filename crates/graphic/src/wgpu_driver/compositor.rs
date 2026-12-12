@@ -131,16 +131,30 @@ fn remap(buffer: &wgpu::Buffer, state: Arc<AtomicU8>) {
 }
 
 /// The pool's buffer to stage `total` bytes in: a mapped one large enough, or a new one (counted
-/// in `stats.staging_allocs`). Failed buffers and mapped ones too small are dropped first, so
+/// in `stats.staging_allocs`). Failed buffers and mapped ones too small are dropped on the way, so
 /// the pool holds at most the buffers in flight plus one.
 fn take_staging(pool: &mut Vec<StagingBuf>, device: &wgpu::Device, total: u64, stats: &mut Stats) -> StagingBuf {
-    pool.retain(|b| match b.state() {
-        STAGING_FAILED => false,
-        STAGING_READY => b.size >= total,
-        _ => true,
-    });
-    if let Some(i) = pool.iter().position(|b| b.state() == STAGING_READY) {
-        return pool.swap_remove(i);
+    take_staging_by(pool, device, total, stats, StagingBuf::state)
+}
+
+/// [`take_staging`] with the state read through `state`. Each buffer's state is read once: the
+/// `map_async` callback flips a buffer from pending to ready on whichever thread polls the device,
+/// so a buffer seen pending by a size check and ready by a later pick could be a small one handed
+/// out for a larger upload (`slice(..total)` then panics: "slice offset 0 size N is out of range").
+fn take_staging_by(
+    pool: &mut Vec<StagingBuf>,
+    device: &wgpu::Device,
+    total: u64,
+    stats: &mut Stats,
+    state: impl Fn(&StagingBuf) -> u8,
+) -> StagingBuf {
+    let mut i = 0;
+    while i < pool.len() {
+        match state(&pool[i]) {
+            STAGING_READY if pool[i].size >= total => return pool.swap_remove(i),
+            STAGING_READY | STAGING_FAILED => drop(pool.swap_remove(i)),
+            _ => i += 1,
+        }
     }
     let size = total.max(STAGING_MIN).next_power_of_two();
     stats.staging_allocs += 1;
@@ -1107,6 +1121,35 @@ mod tests {
     fn paint(r: &mut super::super::render::Renderer, color: [f32; 4]) {
         use super::super::mac_device::RenderSink;
         RenderSink::clear(r, &super::super::gl_state::GlState::new(2, 2), Some(color), None);
+    }
+
+    /// Behaviour: a staging buffer smaller than the upload is never handed out, even when its mapping lands (its
+    /// `map_async` callback, run by whichever thread polls the device) between two looks at its state.
+    /// Why: the pool was filtered by size and then searched for a ready buffer, reading each state twice; a small
+    /// buffer still pending at the filter and ready at the search was taken for a full-window upload, and
+    /// `slice(..total)` panicked ("slice offset 0 size 5206016 is out of range for buffer of size 1048576").
+    #[test]
+    fn a_staging_buffer_that_becomes_ready_mid_pick_is_still_sized() {
+        let Some(g) = SharedGpu::headless() else { return };
+        let mut stats = Stats::default();
+        let small = take_staging(&mut Vec::new(), &g.device, 1, &mut stats);
+        assert_eq!(small.size, STAGING_MIN);
+        small.buffer.unmap();
+        small.state.store(STAGING_PENDING, Ordering::Release);
+        let mut pool = vec![small];
+        // The callback lands right after the first read: pending, then ready on every later read.
+        let reads = std::cell::Cell::new(0u32);
+        let state = |b: &StagingBuf| {
+            reads.set(reads.get() + 1);
+            if reads.get() == 1 { b.state() } else { STAGING_READY }
+        };
+        let total = 5_206_016;
+        let got = take_staging_by(&mut pool, &g.device, total, &mut stats, state);
+        assert!(got.size >= total, "a {}-byte buffer for a {total}-byte upload", got.size);
+        assert_eq!(stats.staging_allocs, 2, "the small buffer is not reused for the large upload");
+        assert_eq!(pool.len(), 1, "the in-flight buffer stays in the pool");
+        // Its mapped range covers the whole upload.
+        drop(got.buffer.slice(..total).get_mapped_range_mut());
     }
 
     /// The window's frame is one command buffer and one queue submission: `render_with` encodes the composite and

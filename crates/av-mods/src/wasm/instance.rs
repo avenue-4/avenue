@@ -5,14 +5,20 @@ use avenue_mod_api::abi::{
     INBOX_BYTES, revision, unpack,
 };
 use avenue_mod_api::{ApiLine, Hook};
+use std::time::{Duration, Instant};
+
 use wasmtime::{Instance, InstancePre, Memory, Store, Trap, TypedFunc};
 
+use super::engine::wall_clock_guard;
 use super::imports::{Queued, State};
 use super::lend::{self, Lend};
 use crate::error::WasmError;
 use crate::manifest::SERVED;
 use crate::names::{EXPORT_ALLOC, EXPORT_API, EXPORT_CALL, EXPORT_FREE, EXPORT_JOB, EXPORT_MEMORY, EXPORT_REGISTER};
-use crate::runtime::limits::{ANSWER_BYTES, CALL_FUEL, EPOCH_DEADLINE_TICKS, JOB_DEADLINE_TICKS, JOB_FUEL, Timing};
+use crate::runtime::limits::{
+    ANSWER_BYTES, CALL_DEADLINE_US, CALL_FUEL, EPOCH_DEADLINE_TICKS, JOB_DEADLINE_TICKS, JOB_DEADLINE_US, JOB_FUEL,
+    Timing,
+};
 use crate::runtime::registration::Registration;
 use avenue_mod_api::JobKind;
 
@@ -39,18 +45,44 @@ impl Module {
         super::describe::describe_module(&self.engine, self.pre.module())
     }
 
-    fn deadline(&self) -> u64 {
+    /// The hang guard of one call: none in a deterministic run, where only fuel may end it.
+    fn deadline(&self) -> Deadline {
         match self.timing {
-            Timing::Play => EPOCH_DEADLINE_TICKS,
-            Timing::Deterministic => NO_DEADLINE,
+            Timing::Play => Deadline::Play { ticks: EPOCH_DEADLINE_TICKS, wall_us: u64::from(CALL_DEADLINE_US) },
+            Timing::Deterministic => Deadline::None,
         }
     }
 
-    /// The epoch deadline of a job: none in a deterministic run, where only fuel may end it.
-    fn job_deadline(&self) -> u64 {
+    /// The hang guard of a job: none in a deterministic run, where only fuel may end it.
+    fn job_deadline(&self) -> Deadline {
         match self.timing {
-            Timing::Play => JOB_DEADLINE_TICKS,
-            Timing::Deterministic => NO_DEADLINE,
+            Timing::Play => Deadline::Play { ticks: JOB_DEADLINE_TICKS, wall_us: JOB_DEADLINE_US },
+            Timing::Deterministic => Deadline::None,
+        }
+    }
+}
+
+/// How long the next call into a store may run.
+#[derive(Clone, Copy)]
+enum Deadline {
+    /// Deterministic timing: the epoch never fires.
+    None,
+    /// Play: the epoch alarm goes off after `ticks`, and the call is cut once `wall_us` have passed since it began.
+    Play { ticks: u64, wall_us: u64 },
+}
+
+impl Deadline {
+    /// Starts the clock of the next call into `store`.
+    fn arm(self, store: &mut Store<State>) {
+        match self {
+            Deadline::None => {
+                store.set_epoch_deadline(NO_DEADLINE);
+                store.data_mut().call_ends = None;
+            }
+            Deadline::Play { ticks, wall_us } => {
+                store.set_epoch_deadline(ticks);
+                store.data_mut().call_ends = Some(Instant::now() + Duration::from_micros(wall_us));
+            }
         }
     }
 }
@@ -129,7 +161,8 @@ fn open(module: &Module, fuel: u64) -> Result<(Store<State>, Exports), WasmError
     if metered {
         store.set_fuel(fuel).map_err(start_error)?;
     }
-    store.set_epoch_deadline(module.deadline());
+    store.epoch_deadline_callback(|store| Ok(wall_clock_guard(store.data().call_ends)));
+    module.deadline().arm(&mut store);
     let instance = module.pre.instantiate(&mut store).map_err(start_error)?;
     let exports = find_exports(&instance, &mut store)?;
     store.data_mut().memory = Some(exports.memory);
@@ -284,7 +317,7 @@ impl WasmInstance {
             if store.data().metered {
                 store.set_fuel(CALL_FUEL)?;
             }
-            store.set_epoch_deadline(deadline);
+            deadline.arm(store);
             let length = u32::try_from(batch.len())?;
             let (Some(call2), Some((inbox, capacity))) = (&exports.call2, exports.inbox) else {
                 return Err(wasmtime::Error::msg("the guest does not take batched notices"));
@@ -362,7 +395,7 @@ impl WasmInstance {
     fn run<R>(
         store: &mut Store<State>,
         exports: &Exports,
-        deadline: u64,
+        deadline: Deadline,
         fuel: u64,
         hook: Hook,
         event: &[u8],
@@ -371,7 +404,7 @@ impl WasmInstance {
         if store.data().metered {
             store.set_fuel(fuel)?;
         }
-        store.set_epoch_deadline(deadline);
+        deadline.arm(store);
         let length = u32::try_from(event.len())?;
         if let (Some(call2), Some((inbox, capacity))) = (&exports.call2, exports.inbox)
             && exports.abi == ABI_V2
@@ -407,7 +440,7 @@ impl WasmInstance {
             if metered {
                 store.set_fuel(CALL_FUEL)?;
             }
-            store.set_epoch_deadline(self.module.deadline());
+            self.module.deadline().arm(store);
             decide.call(&mut *store, (site, args[0], args[1], args[2], args[3], current))
         };
         let result = run(store);
@@ -444,7 +477,7 @@ pub(super) fn run_job_with_fuel(module: &Module, kind: JobKind, input: &[u8], fu
     let job = || -> wasmtime::Result<Vec<u8>> {
         let (mut store, exports) =
             open(module, fuel).map_err(|open_error| wasmtime::Error::msg(open_error.to_string()))?;
-        store.set_epoch_deadline(module.job_deadline());
+        module.job_deadline().arm(&mut store);
         call_register(&mut store, &exports)?;
         store.data_mut().registration = Registration::default();
         let length = u32::try_from(input.len())?;

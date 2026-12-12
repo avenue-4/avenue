@@ -62,6 +62,8 @@ pub(crate) struct State {
     pub(super) metered: bool,
     /// The guest's memory, kept once the instance is made so an import does not look it up by name.
     pub(super) memory: Option<Memory>,
+    /// The wall-clock instant the call in progress must end by, in play; `None` in a deterministic run.
+    pub(super) call_ends: Option<std::time::Instant>,
 }
 
 impl State {
@@ -78,6 +80,7 @@ impl State {
             lend: Slot::empty(),
             metered,
             memory: None,
+            call_ends: None,
         }
     }
 

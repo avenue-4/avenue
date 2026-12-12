@@ -102,8 +102,9 @@ fn in_play_the_epoch_cuts_an_endless_loop() {
     assert!(started.elapsed() >= std::time::Duration::from_micros(u64::from(CALL_DEADLINE_US)));
 }
 
-/// In play the epoch is the only per-call limit: an endless loop with the normal budget is cut by the epoch, after
-/// the deadline and within two ticks and some scheduling slack of it.
+/// In play the epoch is the only per-call limit: an endless loop with the normal budget is cut by the epoch, never
+/// before the deadline (a burst of late ticks once cut it after 14 ms of 25) and within two ticks and some
+/// scheduling slack of it (a busy machine may hold the ticker thread back).
 #[test]
 fn in_play_an_endless_loop_is_cut_by_the_epoch() {
     let engine = Engine::new(Timing::Play).expect("the engine is made");
@@ -116,7 +117,7 @@ fn in_play_an_endless_loop_is_cut_by_the_epoch() {
     assert_eq!(cut.fuel_used, 0);
     let deadline = u64::from(CALL_DEADLINE_US);
     assert!(elapsed >= std::time::Duration::from_micros(deadline), "{elapsed:?}");
-    assert!(elapsed <= std::time::Duration::from_micros(deadline + 2 * EPOCH_TICK_US + 50_000), "{elapsed:?}");
+    assert!(elapsed <= std::time::Duration::from_micros(deadline + 2 * EPOCH_TICK_US + 100_000), "{elapsed:?}");
 }
 
 #[test]

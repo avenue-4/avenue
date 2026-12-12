@@ -818,13 +818,10 @@ fn terrain_redisplay_is_dropped_during_a_resident_zoom_swap() {
     framework::clock::set_deterministic(false);
 }
 
-/// Behaviour: a day/night lighting step (`port_lighting_full_view_update`, which forces a full redraw) redraws the
-/// view and makes every resident slot stale: with a driver and a lit static view as changed (never replayed),
-/// without a driver, with lighting off, or in deterministic runs as `ForceFullRedraw` does.
-/// Why: a step also rebuilds the terrain's day and night factors, which a relit replay cannot reproduce: a zoom-1
-/// scene replayed after the sun moved differed from the live draw over most of the city.
+/// Behaviour: a day/night lighting step (`port_lighting_full_view_update`, which forces a full redraw) still redraws the view. In live play with a driver and a lit static view, it keeps every resident slot clean. Without a driver, with lighting off, or in deterministic runs, it marks every slot stale as `ForceFullRedraw` does.
+/// Why: the step changes only the global light, which replays apply on the GPU. Wiping every zoom's scene each few visual minutes made the next zoom capture again.
 #[test]
-fn a_lighting_step_makes_every_resident_slot_stale() {
+fn a_lighting_step_keeps_every_resident_slot() {
     framework::clock::set_deterministic(false);
     let r = Render3D::new();
     let (a, b) = (classic(1, 0), classic(4, 2));
@@ -834,7 +831,7 @@ fn a_lighting_step_makes_every_resident_slot_stale() {
         }
         r.full_view_update.set(false);
     };
-    let stale = |r: &Render3D| [a, b].map(|k| slot(r, k).dirty || slot(r, k).edit_dirty);
+    let stale = |r: &Render3D| [a, b].map(|k| slot(r, k).dirty);
     let lm = crate::lighting_manager::LightingManager::new();
     *r.lighting_manager.borrow_mut() = Some(lm as Rc<dyn LightingManagerInterface>);
     r.st.borrow_mut().lighting_enabled = true;
@@ -848,7 +845,7 @@ fn a_lighting_step_makes_every_resident_slot_stale() {
     capture_all();
     r.port_lighting_full_view_update();
     assert!(r.full_view_update.get(), "the view is still redrawn");
-    assert_eq!(stale(&r), [true, true], "every resident slot changed");
+    assert_eq!(stale(&r), [false, false], "every resident slot kept");
 
     r.st.borrow_mut().lighting_enabled = false;
     capture_all();
@@ -864,17 +861,18 @@ fn a_lighting_step_makes_every_resident_slot_stale() {
     set_port_static_scene_driver(None);
 }
 
-/// Behaviour: in live play with a driver and a lit static view, every lighting step, the one where
-/// `is_night()` flips (nightfall or dawn) included, marks every slot stale, in Classic, Free and
-/// Orthographic. A single
+/// Behaviour: in live play with a driver and a lit static view, a lighting step that keeps the
+/// day/night state keeps every resident slot clean, while a step where `is_night()` flips
+/// (nightfall or dawn) marks every slot stale once, in Classic, Free and Orthographic. A single
 /// scene is captured again whole, a slot whose zoom swap is pending included (it is captured once
 /// the swap ends); a split scene has every part marked stale and is refreshed by parts. This
-/// includes the first nightfall right after a daytime capture.
+/// includes the first nightfall right after a daytime capture. A closed city forgets the day/night
+/// state its scenes were lit with.
 /// Why: at the flip the terrain rebuilds its night lighting and water colour tables, the model
 /// maker drops its caches, and night props, streetlights and bridges toggle. In the Day/Night cycle
 /// no `MSG_NIGHT_CHANGE_DONE` follows, so the relit replays kept showing the daytime city.
 #[test]
-fn every_lighting_step_marks_every_resident_slot_stale() {
+fn a_day_night_flip_marks_every_resident_slot_stale() {
     framework::clock::set_deterministic(false);
     let layout = PortTileLayout::new([0.0, 0.0, 4096.0, 4096.0], 9).expect("a split");
     for mode in [CameraMode::Classic, CameraMode::Free, CameraMode::Orthographic] {
@@ -909,6 +907,7 @@ fn every_lighting_step_marks_every_resident_slot_stale() {
         let set_night = |night: bool| lm.st.borrow_mut().night = night;
 
         r.port_draw_static(&*r.dc());
+        assert_eq!(r.st.rd(|s| s.port_last_static_night), Some(false), "{mode:?}: seeded by the first draw");
         capture_all();
         set_night(true);
         r.port_lighting_full_view_update();
@@ -918,7 +917,7 @@ fn every_lighting_step_marks_every_resident_slot_stale() {
 
         capture_all();
         r.port_lighting_full_view_update();
-        assert_eq!(stale(&r), ([true; 3], Some(true)), "{mode:?}: a night step");
+        assert_eq!(stale(&r), ([false; 3], Some(false)), "{mode:?}: a night step: relit replays");
 
         set_night(false);
         capture_all();
@@ -927,7 +926,14 @@ fn every_lighting_step_marks_every_resident_slot_stale() {
 
         capture_all();
         r.port_lighting_full_view_update();
-        assert_eq!(stale(&r), ([true; 3], Some(true)), "{mode:?}: a day step");
+        assert_eq!(stale(&r), ([false; 3], Some(false)), "{mode:?}: a day step: relit replays");
+
+        r.port_static_forget_all();
+        set_night(true);
+        r.port_draw_static(&*r.dc());
+        capture_all();
+        r.port_lighting_full_view_update();
+        assert_eq!(stale(&r), ([false; 3], Some(false)), "{mode:?}: a reopened city captured at night: no flip");
         set_port_static_scene_driver(None);
     }
 }
@@ -1926,6 +1932,7 @@ fn nightfall_never_replays_the_daytime_scene() {
     let lm = crate::lighting_manager::LightingManager::new();
     *r.lighting_manager.borrow_mut() = Some(lm.clone() as Rc<dyn LightingManagerInterface>);
     r.st.borrow_mut().lighting_enabled = true;
+    r.st.borrow_mut().port_last_static_night = Some(false);
     let small = classic(4, 2);
     r.port_static_slots.borrow_mut().insert(small, PortStaticSlotState::captured([0.0, 0.0, 100.0, 100.0], true));
     lm.st.borrow_mut().night = true;

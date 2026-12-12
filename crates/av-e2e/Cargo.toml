@@ -59,5 +59,10 @@ required-features = ["blitz-ui"]
 name = "track2_bug_shields"
 path = "tests/track2_bug_shields.rs"
 
+# The city view with the retained scenes against the live draw, pixel by pixel, on the real GPU.
+[[test]]
+name = "retained_scene_parity"
+path = "tests/retained_scene_parity.rs"
+
 [lints]
 workspace = true

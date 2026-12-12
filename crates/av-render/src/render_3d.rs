@@ -2061,6 +2061,10 @@ pub struct RenderState {
     /// Exists only in Avenue: the (view, projection) of the last `port_draw_static`, to tell a
     /// moving camera.
     pub port_last_static_camera: Option<([f32; 16], [f32; 16])>,
+    /// Exists only in Avenue, for live play: whether it was night (`is_night()`) when the retained
+    /// static scenes were last captured or relit; None before the first static draw of a city.
+    /// [`Render3D::port_lighting_full_view_update`] marks every slot stale when it flips.
+    pub port_last_static_night: Option<bool>,
     /// Exists only in Avenue, for live play: the slot whose last static draw was drawn from the grid
     /// because its scene predates a city change ([`PortStaticSlotState::edit_dirty`]) and could not
     /// be captured then (a zoom swap pending, a split under way): the settled view has it captured
@@ -2203,6 +2207,7 @@ impl Default for RenderState {
             port_pushed_camera_states: None,
             port_zoom_model_swap: None,
             port_last_static_camera: None,
+            port_last_static_night: None,
             port_edit_replayed: None,
             port_edit_refresh: None,
             port_swap_stats: PortSwapStats::default(),
@@ -3714,6 +3719,7 @@ impl Render3D {
         self.port_static_slots.borrow_mut().clear();
         self.st.borrow_mut().port_swap_queued.clear();
         self.st.borrow_mut().port_proxy_swap = None;
+        self.st.borrow_mut().port_last_static_night = None;
         if let Some(d) = port_static_scene_driver_any() {
             d.invalidate_static_scene();
         }
@@ -3776,30 +3782,34 @@ impl Render3D {
     }
 
     /// A day/night lighting change triggers a full redraw (reason 10) when `SetTimeOfDay` reports a change.
-    /// In live play with retained scenes and a lit static view, every step makes every resident scene changed
-    /// ([`Self::port_mark_static_lighting_step`]): besides the global light, a step rebuilds the terrain's day and
-    /// night factors (message 0xc9da96ea), which a relit replay ([`PortStaticSceneDriver::set_static_scene_light`])
-    /// cannot reproduce, and the step where `is_night()` flips (nightfall or dawn) also rebuilds the night lighting and
-    /// water colour tables, drops the model maker's caches and toggles night props, streetlights and bridges. As in
-    /// the original game, the next frame shows the city lit as it is now. Deterministic runs and other cases use a
-    /// plain full redraw.
+    /// In live play with retained scenes and a lit static view, an intermediate dusk or dawn step alters no geometry, only the global light that lit static draws multiply, so resident scenes stay valid: their replays relight to it ([`PortStaticSceneDriver::set_static_scene_light`]).
+    /// The redraw still happens (full view update, backing store invalid) but replays the active zoom in a few milliseconds instead of capturing it again, and no other zoom's scene is marked stale.
+    /// The step where `is_night()` flips (nightfall or dawn) marks every slot stale once: the terrain rebuilds its night lighting and water colour tables, the model maker drops its caches, and night props, streetlights and bridges toggle.
+    /// A scene that refreshes by parts has every part marked stale instead of being captured whole in one draw ([`Self::port_mark_static_night_flip`]).
+    /// Known divergence in live play: the terrain tables rebuilt on message 0xc9da96ea by an intermediate step reach a resident scene only on its next capture.
+    /// Deterministic runs and other cases use a plain full redraw.
     pub fn port_lighting_full_view_update(&self) {
+        let night = self.lighting_manager.borrow().as_ref().map(|lm| lm.is_night());
+        let prev = self.st.wr(|s| std::mem::replace(&mut s.port_last_static_night, night));
+        let night_flipped = matches!((prev, night), (Some(a), Some(b)) if a != b);
         let relight = !framework::clock::deterministic()
             && port_static_scene_driver().is_some()
             && self.port_static_light().is_some();
         if relight {
             self.port_camera_full_view_update(|| self.do_full_view_update(10));
-            self.port_mark_static_lighting_step();
+            if night_flipped {
+                self.port_mark_static_night_flip();
+            }
         } else {
             self.do_full_view_update(10);
         }
     }
 
-    /// Exists only in Avenue (live play): a lighting step makes every resident scene stale (see
+    /// Exists only in Avenue (live play): nightfall or dawn makes every resident scene stale once (see
     /// [`Self::port_for_changed_slots`]). A scene that refreshes by parts ([`Self::port_slot_tileable`]) is marked
     /// changed with every part changed ([`PortStaticSlotState::parts_changed`]): its next draw captures every part
-    /// again, never replaying one lit for another time of day. Any other scene is captured again whole.
-    fn port_mark_static_lighting_step(&self) {
+    /// again, never replaying one lit for the other time of day. Any other scene is captured again whole.
+    fn port_mark_static_night_flip(&self) {
         self.port_for_changed_slots(|key, st| {
             if self.port_slot_tileable(key, st) {
                 // Lit differently: never replayed again, every part captured again.
@@ -6469,6 +6479,12 @@ impl Render3D {
         };
         // The global light a capture is lit with and a replay relights to.
         drv.set_static_scene_light(self.port_static_light());
+        // The day/night state the scenes are lit with, seeded by the city's first retained draw so
+        // that its first nightfall or dawn counts as a flip.
+        if self.st.rd(|s| s.port_last_static_night).is_none() {
+            let night = self.lighting_manager.borrow().as_ref().map(|lm| lm.is_night());
+            self.st.borrow_mut().port_last_static_night = night;
+        }
         // The other cities of the region, drawn before the city's own scene.
         self.port_replay_region_tiles(dc, &*drv, &cell, &view, &proj);
         // The city's scenes stop where nothing is seen.

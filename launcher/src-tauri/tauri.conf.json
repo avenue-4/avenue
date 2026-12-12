@@ -63,7 +63,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDNGQkE0MDY5ODZCNUVBQ0QKUldUTjZyV0dhVUM2UDUxTGNCdWNNU1oxYkx3V3pHWGFKc0lPaUVCRnk4ekJJNDVCUHVaSXBmcjAK",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDRGQjA2REZEMTA2NEM4RjgKUldUNHlHUVEvVzJ3VHpwN3pTWGFzVkE3cTRsakpuSzc5NkpKYSswU28zN1JZbWl5UGxWaVBuakgK",
       "endpoints": []
     }
   }

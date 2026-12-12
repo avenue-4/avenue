@@ -1,0 +1,131 @@
+# Release builds: the engine (`avenue`, one zip per platform with the binary at its root) and the launcher
+# installers (.dmg for Apple Silicon and Intel, .msi and .exe for Windows). Nothing here is signed: the release keys
+# never leave the maintainers' machines. The job publishes a draft GitHub Release; a maintainer signs the engine
+# zips and the launcher's updater bundles offline, uploads the signatures and the site's manifests point at the
+# release's files.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v0.0.1)"
+        required: true
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+  # Where a release build fetches its mods and updates (launcher/src-tauri/build.rs refuses anything not https).
+  AVENUE_REGISTRY_URL: https://mods.avenue4.dev
+  AVENUE_ENGINE_MANIFEST_URL: https://avenue4.dev/api/v1/engine/manifest.json
+  AVENUE_LAUNCHER_UPDATE_URL: https://avenue4.dev/api/v1/launcher/updater.json?target={{target}}&arch={{arch}}&current_version={{current_version}}
+  # The engine release key's public half (Ed25519, hex); the private half signs the zips offline.
+  AVENUE_ENGINE_PUBKEY: 180c3882b4dd9b254c8c69f0b685346456e3c33843bc1e60ef520a9823662df8
+
+jobs:
+  engine:
+    name: engine (${{ matrix.platform }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: macos-aarch64, os: macos-14, target: aarch64-apple-darwin, exe: avenue }
+          - { platform: macos-x86_64, os: macos-14, target: x86_64-apple-darwin, exe: avenue }
+          - { platform: windows-x86_64, os: windows-latest, target: x86_64-pc-windows-msvc, exe: avenue.exe }
+          - { platform: linux-x86_64, os: ubuntu-22.04, target: x86_64-unknown-linux-gnu, exe: avenue }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Linux system libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libasound2-dev libudev-dev libx11-dev libxkbcommon-dev libwayland-dev
+      - run: rustup show active-toolchain || rustup toolchain install
+      - run: rustup target add ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: release-${{ matrix.target }}
+      - run: cargo build --release --locked -p avenue --target ${{ matrix.target }}
+      - name: Pack the engine zip
+        shell: bash
+        run: |
+          version=$(cargo metadata --no-deps --format-version 1 | python3 -c 'import json,sys; print(next(p["version"] for p in json.load(sys.stdin)["packages"] if p["name"]=="avenue"))')
+          mkdir -p out && cp "target/${{ matrix.target }}/release/${{ matrix.exe }}" out/
+          cd out
+          name="avenue-${version}-${{ matrix.platform }}.zip"
+          if [ "$RUNNER_OS" = "Windows" ]; then 7z a -tzip "../$name" "${{ matrix.exe }}" >/dev/null; else zip -9 "../$name" "${{ matrix.exe }}"; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: engine-${{ matrix.platform }}
+          path: avenue-*.zip
+          if-no-files-found: error
+
+  launcher:
+    name: launcher (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macos-aarch64, os: macos-14, target: aarch64-apple-darwin, bundles: "app,dmg" }
+          - { name: macos-x86_64, os: macos-14, target: x86_64-apple-darwin, bundles: "app,dmg" }
+          - { name: windows-x86_64, os: windows-latest, target: x86_64-pc-windows-msvc, bundles: "msi,nsis" }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: launcher
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: rustup toolchain install stable --profile minimal && rustup target add ${{ matrix.target }} --toolchain stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: launcher/src-tauri
+          key: launcher-${{ matrix.target }}
+      - run: pnpm install --frozen-lockfile
+      # Unsigned: the updater bundles are signed offline, so the build makes none of its own.
+      - run: pnpm tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }} --config '{"bundle":{"createUpdaterArtifacts":false}}'
+      - name: Collect the installers
+        shell: bash
+        run: |
+          mkdir -p ../dist-release
+          b="src-tauri/target/${{ matrix.target }}/release/bundle"
+          find "$b" -maxdepth 2 \( -name '*.dmg' -o -name '*.msi' -o -name '*-setup.exe' \) -exec cp {} ../dist-release/ \;
+          # The macOS updater bundle is the .app as a tar.gz (signed offline).
+          if [ -d "$b/macos" ]; then
+            app=$(ls -d "$b"/macos/*.app | head -1)
+            tar -C "$(dirname "$app")" -czf "../dist-release/$(basename "$app" .app)_${{ matrix.name }}.app.tar.gz" "$(basename "$app")"
+          fi
+          ls -la ../dist-release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: launcher-${{ matrix.name }}
+          path: dist-release/*
+          if-no-files-found: error
+
+  release:
+    name: draft release
+    needs: [engine, launcher]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Checksums
+        run: cd artifacts && sha256sum * > SHA256SUMS && cat SHA256SUMS
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.tag || github.ref_name }}
+          name: Avenue ${{ github.event.inputs.tag || github.ref_name }}
+          draft: true
+          files: artifacts/*

@@ -64,7 +64,7 @@ pub const LAUNCHER_UPDATE_URL: Option<&str> = option_env!("AVENUE_LAUNCHER_UPDAT
 /// unset, the launcher checks its updates with [`RELEASE_UPDATER_PUBKEY`].
 pub const UPDATER_PUBKEY: Option<&str> = option_env!("AVENUE_UPDATER_PUBKEY");
 /// The minisign public key of the Avenue 4 launcher releases, also `plugins.updater.pubkey` in `tauri.conf.json`.
-pub const RELEASE_UPDATER_PUBKEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDNGQkE0MDY5ODZCNUVBQ0QKUldUTjZyV0dhVUM2UDUxTGNCdWNNU1oxYkx3V3pHWGFKc0lPaUVCRnk4ekJJNDVCUHVaSXBmcjAK";
+pub const RELEASE_UPDATER_PUBKEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDRGQjA2REZEMTA2NEM4RjgKUldUNHlHUVEvVzJ3VHpwN3pTWGFzVkE3cTRsakpuSzc5NkpKYSswU28zN1JZbWl5UGxWaVBuakgK";
 
 pub const MANIFEST_FORMAT: u32 = 1;
 /// `Engine/` in the data folder.
@@ -1804,8 +1804,8 @@ mod tests {
         assert_eq!(conf["plugins"]["updater"]["pubkey"], RELEASE_UPDATER_PUBKEY);
         assert_eq!(
             RELEASE_UPDATER_PUBKEY,
-            "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDNGQkE0MDY5ODZCNUVBQ0QKUldUTjZyV0dhVUM2UDUxTGNCdW\
-             NNU1oxYkx3V3pHWGFKc0lPaUVCRnk4ekJJNDVCUHVaSXBmcjAK"
+            "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDRGQjA2REZEMTA2NEM4RjgKUldUNHlHUVEvVzJ3VHpwN3pTWGFzVk\
+             E3cTRsakpuSzc5NkpKYSswU28zN1JZbWl5UGxWaVBuakgK"
         );
         assert!(plist.contains("<string>dev.avenue4.launcher.install-link</string>"), "{plist}");
         assert!(include_str!("../../index.html").contains("<title>Avenue 4 Launcher</title>"));
@@ -1818,7 +1818,7 @@ mod tests {
         }
     }
 
-    /// Behaviour: the release updater key is a minisign Ed25519 public key (key id `3FBA406986B5EACD`) whose
+    /// Behaviour: the release updater key is a minisign Ed25519 public key (key id `4FB06DFD1064C8F8`) whose
     /// 32 key bytes are a valid Ed25519 point, and it is the key the updater checks bundles with unless the build
     /// sets its own.
     /// Why: a key that does not decode makes every launcher update fail its signature check.
@@ -1826,12 +1826,12 @@ mod tests {
     fn the_release_updater_key_is_a_minisign_ed25519_public_key() {
         let text = String::from_utf8(base64_decode(RELEASE_UPDATER_PUBKEY)).unwrap();
         let mut lines = text.lines();
-        assert_eq!(lines.next(), Some("untrusted comment: minisign public key: 3FBA406986B5EACD"));
+        assert_eq!(lines.next(), Some("untrusted comment: minisign public key: 4FB06DFD1064C8F8"));
         let key = base64_decode(lines.next().unwrap());
         assert_eq!(lines.next(), None);
         assert_eq!(key.len(), 42);
         assert_eq!(&key[..2], b"Ed");
-        assert_eq!(format!("{:016X}", u64::from_le_bytes(key[2..10].try_into().unwrap())), "3FBA406986B5EACD");
+        assert_eq!(format!("{:016X}", u64::from_le_bytes(key[2..10].try_into().unwrap())), "4FB06DFD1064C8F8");
         assert!(VerifyingKey::from_bytes(&key[10..].try_into().unwrap()).is_ok());
         match UPDATER_PUBKEY.map(str::trim).filter(|k| !k.is_empty()) {
             Some(build_key) => assert_eq!(updater_pubkey(), build_key),

@@ -15,38 +15,42 @@ use crate::extension::test_support;
 use crate::path_finder::PathFinderTrafficSim;
 
 /// The checked mask of community fix B0409: the road types plus train, freight train, light rail and monorail.
-const B0409_MASK: u64 = 0x16 | 1 << 3 | 1 << 5 | 1 << 7 | 1 << 8;
+pub(super) const B0409_MASK: u64 = 0x16 | 1 << 3 | 1 << 5 | 1 << 7 | 1 << 8;
 /// Cells per side of the test city.
-const SIDE: i32 = 8;
+pub(super) const SIDE: i32 = 8;
 
 fn row(travel_type: u8, group: u8, rebuild_source: bool) -> PriorGroupRow {
     PriorGroupRow { travel_type, group, rebuild_source }
 }
 
 /// The legacy grouping written out as a table.
-fn legacy_table() -> Vec<PriorGroupRow> {
+pub(super) fn legacy_table() -> Vec<PriorGroupRow> {
     vec![row(3, 0, true), row(5, 0, false), row(7, 1, true), row(8, 2, true)]
 }
 
 /// An alternate grouping: monorail shares light rail's words, which light rail rebuilds.
-fn alternate_table() -> Vec<PriorGroupRow> {
+pub(super) fn alternate_table() -> Vec<PriorGroupRow> {
     vec![row(7, 0, true), row(8, 0, false)]
 }
 
-fn rules(mask: u64, table: Option<Vec<PriorGroupRow>>) -> RuleSet {
+pub(super) fn rules(mask: u64, table: Option<Vec<PriorGroupRow>>) -> RuleSet {
     RuleSet { path_prior_check_travel_types: mask, path_prior_groups: table, ..RuleSet::default() }
 }
 
 /// An 8 x 8 city with its cell records, rail words and transit switch grid, the policy taken from the rules in
 /// force on this thread.
-struct City {
-    sim: Rc<TrafficSimulator>,
+pub(super) struct City {
+    pub(super) sim: Rc<TrafficSimulator>,
     _mode: ThreadDeterministic,
     _world: World,
 }
 
 fn city() -> City {
-    let world = World::builder().city(FakeCity::new().with_size(128.0, 128.0).rc()).build();
+    city_in(World::builder().city(FakeCity::new().with_size(128.0, 128.0).rc()).build())
+}
+
+/// [`city`] over the services of `world`.
+pub(super) fn city_in(world: World) -> City {
     let mode = deterministic_on_this_thread(false);
     let sim = TrafficSimulator::new();
     let last = SIDE - 1;
@@ -64,7 +68,7 @@ fn city() -> City {
 }
 
 /// The rail words of group `group` at `(x, z)`.
-fn words(sim: &TrafficSimulator, x: i32, z: i32, group: usize) -> [u16; 4] {
+pub(super) fn words(sim: &TrafficSimulator, x: i32, z: i32, group: usize) -> [u16; 4] {
     sim.rail_prior_bits.borrow().as_ref().expect("rail words")[sim.cell_idx(x, z).wrap::<usize>()][group]
 }
 
@@ -278,4 +282,164 @@ fn changing_only_guest_policy_changes_the_policy_the_searches_read() {
         assert_eq!(c.sim.prior_policy(), *policy, "the records take the policy in force");
         assert_eq!(gather::gather_tables(&c.sim).rules.prior, *policy, "and the gathered batch carries it");
     }
+}
+
+/// Monorail, its travel type and its transit network.
+pub(super) const MONORAIL: usize = 8;
+const MONORAIL_NETWORK: i32 = 5;
+/// The cell beside which the searches end (they stop on its West neighbour).
+const END: (i32, i32) = (7, 2);
+
+/// The monorail tracks of the route fixture as `(x, z, entry edge, exit edge)` (edges W 0, N 1, E 2, S 3): a
+/// straight line along row 2 entered from the West map edge, detour A over row 1 from (2,2) back to (4,2), and
+/// detour B over row 3 from (4,2) back to (6,2).
+const MONORAIL_TRACKS: &[(i32, i32, i32, i32)] = &[
+    (0, 2, 0, 2),
+    (1, 2, 0, 2),
+    (2, 2, 0, 2),
+    (3, 2, 0, 2),
+    (4, 2, 0, 2),
+    (5, 2, 0, 2),
+    (6, 2, 0, 2),
+    (7, 2, 0, 2),
+    // Detour A.
+    (2, 2, 0, 1),
+    (2, 1, 3, 2),
+    (3, 1, 0, 2),
+    (4, 1, 0, 3),
+    (4, 2, 1, 2),
+    // Detour B.
+    (4, 2, 0, 3),
+    (4, 2, 1, 3),
+    (4, 3, 1, 2),
+    (5, 3, 0, 2),
+    (6, 3, 0, 1),
+    (6, 2, 3, 2),
+];
+
+/// The route fixture: the monorail tracks of [`MONORAIL_TRACKS`], laid through the connection writer under the
+/// policy in force, then the previous-connection words a connection rebuild left at two junctions: group 0 has no
+/// continuation out of (3,2), group 2 none out of (5,2). Every other word allows every turn.
+fn monorail_city() -> City {
+    let c = city();
+    THREAD_STATE.with(|tls| tls.inverse_maximum_speed.borrow_mut()[MONORAIL][0] = 2.0);
+    *c.sim.initial_costs_ee0.borrow_mut() = [0.5; 9];
+    *c.sim.travel_mode_costs.borrow_mut() = [1.0; 9];
+    *c.sim.travel_type_flags_e95.borrow_mut() = [true; 9];
+    c.sim.put_value_ea8(1);
+    c.sim.put_value_f60(1.0);
+    let mut laid = std::collections::BTreeSet::new();
+    for &(x, z, from, to) in MONORAIL_TRACKS {
+        if laid.insert((x, z)) {
+            let info = c.sim.add_network_info(MONORAIL_NETWORK, x, z);
+            let mut n = info.borrow_mut();
+            (n.network_type, n.capacity_inverse, n.damage_penalty) = (0, 1.0, 1.0);
+        }
+        c.sim.full_set_path_node_connection(x, z, from, to, MONORAIL.wrap::<i32>());
+    }
+    {
+        let mut rail = c.sim.rail_prior_bits.borrow_mut();
+        let rail = rail.as_mut().expect("rail words");
+        rail[c.sim.cell_idx(3, 2).wrap::<usize>()][0] = [0; 4];
+        rail[c.sim.cell_idx(5, 2).wrap::<usize>()][2] = [0; 4];
+    }
+    c
+}
+
+/// A monorail search from the West map edge on row 2 to [`END`] in `s`: the result and the cells of the route.
+pub(super) fn monorail_search<W: crate::path_finder::PathWorld>(
+    mut s: crate::path_finder::PathFinderState<W>,
+) -> (i32, Vec<(u16, u16)>) {
+    s.init_tables(SIDE, SIDE);
+    s.travel_types = 1 << MONORAIL;
+    s.travel_types_2 = 1 << MONORAIL;
+    s.trip_destination_filter = av_iface::PathFinder_TripDestinationFilter(3);
+    s.start_rect = GridRect { x1: -1, y1: 2, x2: -1, y2: 2 };
+    s.end_rect = GridRect { x1: END.0, y1: END.1, x2: END.0, y2: END.1 };
+    s.max_trip_length = 1000.0;
+    s.traffic_density = 1;
+    s.route = Some(std::collections::VecDeque::new());
+    let result = s.find_path();
+    let route = s.route.as_ref().expect("a route").iter().map(|d| (d.x, d.z)).collect();
+    (result, route)
+}
+
+/// The monorail search over the live simulator, as the main thread runs it.
+pub(super) fn monorail_route(c: &City) -> (i32, Vec<(u16, u16)>) {
+    let sim: Rc<dyn PathFinderTrafficSim> = c.sim.clone();
+    let mut s = crate::path_finder::PathFinderState::new();
+    s.world.set_sim(Rc::downgrade(&sim));
+    monorail_search(s)
+}
+
+/// The monorail search over a batch gathered from the simulator, as the trip worker runs it.
+fn worker_monorail_route(c: &City) -> (i32, Vec<(u16, u16)>) {
+    let sim = &*c.sim;
+    let mut cursor = gather::GatherACursor { phase: Some(TripPhase::Full), ..gather::GatherACursor::default() };
+    let mut pending = gather::PendingBatch {
+        epoch: sim.world_epoch(),
+        prior_rev: sim.prior_policy_rev(),
+        ..gather::PendingBatch::default()
+    };
+    let batch = loop {
+        if let Some(batch) = gather::gather_a_slice(sim, &mut cursor, &mut pending, &mut || false) {
+            break batch;
+        }
+    };
+    assert_eq!(batch.mirror.tables.rules.prior, sim.prior_policy(), "the batch carries the policy in force");
+    monorail_search(crate::path_finder::PathFinderState::with_world(snapshot::SnapshotWorld::new(batch)))
+}
+
+/// Behaviour: over the same tracks and the same previous-connection words, the policy alone picks the monorail's
+/// route: the original policy does not check monorail, so it runs straight along row 2; the legacy mapping reads
+/// group 2, blocked out of (5,2), so it leaves the line at (4,2) for detour B; the alternate table `{7: 0 (source),
+/// 8: 0}` reads group 0, blocked out of (3,2), so it takes detour A and rejoins the line at (4,2).
+/// Why: the package's group table must change where trips go, not only which words are written.
+#[test]
+fn an_alternate_grouping_changes_the_monorail_route() {
+    let straight: Vec<(u16, u16)> = (0..=6).map(|x| (x, 2)).collect();
+    let detour_b = vec![(0, 2), (1, 2), (2, 2), (3, 2), (4, 2), (4, 3), (5, 3), (6, 3), (6, 2)];
+    let detour_a = vec![(0, 2), (1, 2), (2, 2), (2, 1), (3, 1), (4, 1), (4, 2), (5, 2), (6, 2)];
+    let cases = [
+        (RuleSet::default(), PriorPolicy::ORIGINAL, straight),
+        (rules(B0409_MASK, None), PriorPolicy::from_legacy_mask(B0409_MASK), detour_b.clone()),
+        (rules(B0409_MASK, Some(legacy_table())), PriorPolicy::from_legacy_mask(B0409_MASK), detour_b),
+        (
+            rules(B0409_MASK, Some(alternate_table())),
+            PriorPolicy::from_table(B0409_MASK, &alternate_table()).expect("valid"),
+            detour_a,
+        ),
+    ];
+    for (rule_set, policy, expected) in cases {
+        let _rules = test_support::rules(rule_set);
+        let c = monorail_city();
+        assert_eq!(c.sim.prior_policy(), policy);
+        assert_eq!(monorail_route(&c), (1, expected), "{policy:?}");
+    }
+}
+
+/// Behaviour: under each policy (original, legacy mapping, the table equal to it, the alternate table) the trip
+/// worker's search over a gathered batch takes the same monorail route as the main thread's search over the live
+/// simulator, and the routes of the three distinct policies differ.
+/// Why: the worker must read the policy and the words the batch was gathered under, so moving a pass to the worker
+/// never changes where a trip goes, whatever the package's table says.
+#[test]
+fn the_worker_routes_each_policy_as_the_main_thread_does() {
+    let tables = [
+        RuleSet::default(),
+        rules(B0409_MASK, None),
+        rules(B0409_MASK, Some(legacy_table())),
+        rules(B0409_MASK, Some(alternate_table())),
+    ];
+    let mut routes = Vec::new();
+    for rule_set in tables {
+        let _rules = test_support::rules(rule_set);
+        let c = monorail_city();
+        let inline = monorail_route(&c);
+        assert_eq!(inline.0, 1, "{:?}", c.sim.prior_policy());
+        assert_eq!(worker_monorail_route(&c), inline, "{:?}", c.sim.prior_policy());
+        routes.push(inline);
+    }
+    assert_eq!(routes[1], routes[2], "the legacy table routes as the old mask alone");
+    assert!(routes[0] != routes[1] && routes[1] != routes[3] && routes[0] != routes[3], "{routes:?}");
 }

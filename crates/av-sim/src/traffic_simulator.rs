@@ -7308,6 +7308,8 @@ use trip_engine::{TripScalars, TripWorld as _};
 #[cfg(test)]
 mod tests_prior_groups;
 #[cfg(test)]
+mod tests_prior_tunnel;
+#[cfg(test)]
 mod tests_trip_worker;
 
 use apply::{ApplyCursor, ApplyMode};

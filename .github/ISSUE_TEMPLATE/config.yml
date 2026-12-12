@@ -1,0 +1,28 @@
+# The "New issue" chooser. Every issue starts from a form (bug.yml, idea.yml, mod.yml); no blank issues.
+#
+# Labels, and how an issue moves on the public roadmap (avenue4.dev/roadmap, read by avenue-site's app/roadmap.py):
+#
+#   roadmap            the issue is on the roadmap board (ideas get it from idea.yml)
+#   needs-triage       not reviewed yet: kept OFF the board until a maintainer removes it
+#   status:todo        column "To do / A fazer" (also: an open roadmap issue with no status label)
+#   status:doing       column "In progress / Fazendo"
+#   status:validating  column "Validating / Validando" (built; being tested or reviewed)
+#   (closed as completed)   column "Done / Concluído" for 90 days; closed as not planned or duplicate: off the board
+#   area:creators | area:mods | area:platform | area:online   the card's category (without one, the idea form's
+#                      Category answer is used)
+#   bug                a defect (bug.yml, mod.yml)
+blank_issues_enabled: false
+contact_links:
+  - name: Problem with one specific mod
+    url: https://mods.avenue4.dev
+    about: Report it to the mod's author. Open the mod's page on Avenue Mods and use its Issues link (the mod's own repository).
+  - name: Questions and help
+    url: https://avenue4.dev/docs
+    about: Installing, playing, making and publishing mods. Start with the docs.
+  # TODO: add the Discord support forum once it has a public invite link:
+  # - name: Support on Discord
+  #   url: https://discord.gg/<invite>
+  #   about: Ask the community and the team in the support forum.
+  - name: Security vulnerability
+    url: https://github.com/avenue-4/avenue/security/policy
+    about: Do not open a public issue. Email security@avenue4.dev as SECURITY.md explains.

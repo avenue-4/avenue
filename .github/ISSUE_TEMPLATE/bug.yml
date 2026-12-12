@@ -1,0 +1,80 @@
+name: Bug report
+description: Something in the game or the launcher does not work as it should.
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. One bug per issue, please, and search the [open issues](https://github.com/avenue-4/avenue/issues) first.
+        A problem with one specific mod goes to that mod's own page; a security problem goes to security@avenue4.dev (see SECURITY.md).
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options:
+        - Game
+        - Launcher
+        - Both / not sure
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Avenue version
+      description: The version the launcher shows.
+      placeholder: "0.9.3"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - macOS (Apple silicon)
+        - macOS (Intel)
+        - Windows x64
+        - Windows ARM64
+        - Linux x86_64
+        - Linux ARM64
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: os-version
+    attributes:
+      label: OS version and GPU
+      placeholder: "macOS 15.2, M2 / Windows 11 24H2, RTX 3060"
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the region ...
+        2. Click ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead
+      description: Screenshots or a short video help.
+    validations:
+      required: true
+  - type: textarea
+    id: mods
+    attributes:
+      label: Mods installed
+      description: Their names and versions, or "none". Does it still happen with every mod turned off?
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: The relevant part of the launcher or game log (paste it, or attach the file).
+      render: text

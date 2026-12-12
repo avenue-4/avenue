@@ -1,0 +1,48 @@
+name: Mod support issue
+description: A problem with how Avenue loads, runs or installs mods (not with one specific mod).
+labels: ["bug", "area:mods", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **A bug in one specific mod?** Report it to its author: open the mod's page on [Avenue Mods](https://mods.avenue4.dev) and use its Issues link (the mod's own repository).
+        Use this form only when Avenue itself gets mods wrong: installing, updating, load order, the mod API, the WASM runtime, or the registry.
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Scope
+      options:
+        - label: This is about Avenue's mod support, not a bug inside one mod. It still happens with another mod, or the mod's author pointed me here.
+          required: true
+  - type: input
+    id: mods
+    attributes:
+      label: Mod(s) involved
+      description: Name and version, or their mods.avenue4.dev links.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Avenue version and OS
+      placeholder: "0.9.3, macOS 15.2 (Apple silicon)"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Expected and what happened instead
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: The relevant part of the launcher or game log.
+      render: text

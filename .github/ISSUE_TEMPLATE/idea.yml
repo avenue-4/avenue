@@ -1,0 +1,41 @@
+# The roadmap's "Suggest an idea" button (avenue4.dev/roadmap) opens this form. The issue gets `roadmap` and
+# `needs-triage`; it shows on the board once a maintainer removes `needs-triage` (and adds `area:*` and `status:*`
+# if needed). See config.yml for every label.
+name: Feature / roadmap idea
+description: Suggest something for Avenue's roadmap.
+labels: ["roadmap", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One idea per issue. Search the [roadmap](https://avenue4.dev/roadmap) and the [open issues](https://github.com/avenue-4/avenue/issues?q=is%3Aissue+label%3Aroadmap) first; if it is already there, add a 👍 to it instead.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What is hard, slow or impossible today? Who runs into it?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: What should Avenue do? Keep it short; details can come in the comments.
+    validations:
+      required: true
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      options:
+        - Creators / Criadores
+        - Mods
+        - Platform / Plataforma
+        - Online
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives and workarounds
+      description: Anything you tried, or another way to get there.

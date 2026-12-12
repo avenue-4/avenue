@@ -192,11 +192,17 @@ pub enum Capability {
     /// API 1.3: taking over the game's route system (`traffic.routes`); granted apart from `traffic`, which only
     /// observes.
     ReplaceTrafficRoutes,
+    /// API 1.3: adjusting the published costs of the route slot before a search (`Hook::RouteCostTransform`); granted
+    /// apart from `traffic`, since pricing changes which routes win.
+    TransformTrafficCosts,
+    /// API 1.3: taking over the game's tax and economy modifiers of demand (`economy.demand`); granted apart from
+    /// `sim-read` and `sim-write`.
+    ReplaceEconomyDemand,
 }
 
 impl Capability {
     /// Every capability, in display order.
-    pub const ALL: [Capability; 22] = [
+    pub const ALL: [Capability; 24] = [
         Capability::Funds,
         Capability::Traffic,
         Capability::RenderHints,
@@ -219,6 +225,8 @@ impl Capability {
         Capability::Rules,
         Capability::WorldEditBulk,
         Capability::ReplaceTrafficRoutes,
+        Capability::TransformTrafficCosts,
+        Capability::ReplaceEconomyDemand,
     ];
 
     /// The grant a replacement of the game system `slot` (`<slot>` or `<slot>@<major>`) needs: the capability named
@@ -261,6 +269,8 @@ impl Capability {
             Capability::Rules => "rules",
             Capability::WorldEditBulk => "world-edit-bulk",
             Capability::ReplaceTrafficRoutes => "replace-traffic-routes",
+            Capability::TransformTrafficCosts => "transform-traffic-costs",
+            Capability::ReplaceEconomyDemand => "replace-economy-demand",
         }
     }
 }
@@ -2375,6 +2385,50 @@ mod tests {
         assert_eq!(Capability::replacement_grant("traffic.routes"), Some(Capability::ReplaceTrafficRoutes));
         assert_eq!(Capability::replacement_grant("traffic@1"), None, "no grant exists for another slot");
         assert!(wasm_1_3("").expect("no providers").providers.is_empty());
+    }
+
+    /// Behaviour: a provider of `economy.demand@1` parses with its grant `replace-economy-demand`, which is the slot's
+    /// replacement grant; `sim-read` and `sim-write` do not grant it, and it grants neither of them nor the route slot.
+    /// Why: replacing the demand model changes the city's growth, so it is opted into apart from reading or writing
+    /// the simulation.
+    #[test]
+    fn the_demand_slot_grant_parses_apart_from_sim_access() {
+        let housing = wasm_1_3(
+            "capabilities = [\"replace-economy-demand\"]\n[[providers]]\nname = \"housing\"\nreplaces = \
+             \"economy.demand@1\"\n",
+        )
+        .expect("a demand provider with its grant parses");
+        assert_eq!(
+            housing.providers,
+            [Provider { name: "housing".to_owned(), replaces: "economy.demand@1".to_owned() }]
+        );
+        assert!(housing.allows(Capability::ReplaceEconomyDemand));
+        assert!(!housing.allows(Capability::SimRead) && !housing.allows(Capability::SimWrite));
+        assert!(!housing.allows(Capability::ReplaceTrafficRoutes));
+        assert_eq!(Capability::replacement_grant("economy.demand@1"), Some(Capability::ReplaceEconomyDemand));
+        let sim = wasm_1_3("capabilities = [\"sim-read\", \"sim-write\"]\n").expect("sim access parses");
+        assert!(!sim.allows(Capability::ReplaceEconomyDemand));
+        let ungranted = wasm_1_3(
+            "capabilities = [\"sim-write\"]\n[[providers]]\nname = \"housing\"\nreplaces = \"economy.demand@1\"\n",
+        );
+        assert!(ungranted.is_err(), "a demand provider without its grant is refused: {ungranted:?}");
+        assert_eq!(Capability::ALL.len(), 24);
+    }
+
+    /// Behaviour: `transform-traffic-costs` parses as its own grant, apart from `traffic` in both directions, and is
+    /// never the replacement grant of a slot.
+    /// Why: a cost transform changes which routes win, so it must not ride on passive traffic observation, and it
+    /// grants no slot.
+    #[test]
+    fn the_cost_transform_grant_is_apart_from_traffic() {
+        let pricing = wasm_1_3("capabilities = [\"transform-traffic-costs\"]\n").expect("the grant parses");
+        assert!(pricing.allows(Capability::TransformTrafficCosts) && !pricing.allows(Capability::Traffic));
+        let observer = wasm_1_3("capabilities = [\"traffic\"]\n").expect("traffic parses");
+        assert!(observer.allows(Capability::Traffic) && !observer.allows(Capability::TransformTrafficCosts));
+        assert_eq!(Capability::TransformTrafficCosts.name(), "transform-traffic-costs");
+        assert_eq!(Capability::replacement_grant("traffic.costs@1"), None);
+        assert!(Capability::ALL.contains(&Capability::TransformTrafficCosts));
+        assert!(!Capability::DECLARATIVE.contains(&Capability::TransformTrafficCosts));
     }
 
     /// Behaviour: a provider without its slot's grant, with `deterministic = "skip"`, with a malformed slot, twice

@@ -35,15 +35,17 @@ use crate::events::{
     TripGoalCostEvent, UiActionEvent, VehicleDespawnEvent, VehiclePathEvent, VehicleReleaseEvent, VehicleSpawnEvent,
     WeatherEvent, WeekEvent,
 };
+use crate::events::{ChangeKind, ObjectChangeEvent, ObjectKind, object_events};
+use crate::events::{RouteCommittedEvent, RouteCostTransformEvent};
 use crate::hooks::{Hook, Hooks};
 use crate::host::{DrawHost, JobHost, SimHost, SimView};
 use crate::parts::{BuildingPart, LotPart, NetworkPart, VehiclePart};
 use crate::query::{Query, QueryReply};
-use crate::registrar::{Registrar, SettingKind, SettingSpec, SettingValue, SystemSpec};
+use crate::registrar::{ObjectHandlerSpec, Registrar, SettingKind, SettingSpec, SettingValue, SystemSpec};
 use crate::sim::{GridData, GridMap};
 use crate::types::{
-    BuildingTypeId, CellRect, CellXZ, Date, Flow, JobId, JobKind, LotConfigId, Money, NetworkType, VehicleType,
-    ZoneType,
+    BuildingTypeId, CellRect, CellXZ, Date, Flow, JobId, JobKind, LotConfigId, Money, NetworkType, VehicleId,
+    VehicleType, ZoneType,
 };
 use crate::version::API;
 use crate::wire::{Wire, from_bytes, to_bytes};
@@ -56,12 +58,29 @@ use crate::world_events::{
 
 thread_local! {
     static INSTANCE: RefCell<Option<Box<dyn Hooks>>> = const { RefCell::new(None) };
+    /// The Parts the instance attached, by table index: what the SDK's object handlers route to.
+    static PARTS: RefCell<Vec<GuestPart>> = const { RefCell::new(Vec::new()) };
+}
+
+/// The top bit of the handler id the SDK declares for an attached Part: the rest is the Part's index in `PARTS`.
+/// An author's handler id never has it.
+pub const PART_HANDLER_BIT: u32 = 0x8000_0000;
+
+/// A Part a guest attached, kept in the guest: Parts are objects and cannot cross the boundary, so the SDK declares
+/// an object handler for each and calls the Part when the handler's records come in.
+enum GuestPart {
+    Lot(Box<dyn LotPart>),
+    Building(Box<dyn BuildingPart>),
+    Network(Box<dyn NetworkPart>),
+    Vehicle(Box<dyn VehiclePart>),
 }
 
 pub mod abi_v2;
 
 #[cfg(not(target_arch = "wasm32"))]
 mod fake_host;
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod object_tests;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod tests;
 
@@ -134,6 +153,12 @@ const DECLARE_IMMEDIATE: u32 = 4;
 /// API 1.1: the decision sites the mod answers ([`Registrar::decide`]); the payload is their [`DecisionSet`]. Each
 /// call declares every site declared so far, so the host keeps the last one.
 const DECLARE_DECIDE: u32 = 5;
+/// API 1.3: the provider the module implements for a slot; the payload is its
+/// [`ProviderDecl`](crate::provider::schema::ProviderDecl). The loader checks it against the manifest's
+/// `[[providers]]` and the module's registered replacement.
+const DECLARE_PROVIDER: u32 = 6;
+/// API 1.3: an object handler ([`Registrar::object_handler`]); the payload is its [`ObjectHandlerSpec`].
+const DECLARE_OBJECT_HANDLER: u32 = 7;
 
 /// The length of `bytes` as the host takes it.
 fn length_of(bytes: &[u8]) -> u32 {
@@ -143,6 +168,11 @@ fn length_of(bytes: &[u8]) -> u32 {
 fn host_declare_bytes(what: u32, bytes: &[u8]) {
     // SAFETY: the host reads `length` bytes at `pointer`, which `bytes` owns for the whole call.
     unsafe { host_declare(what, bytes.as_ptr(), length_of(bytes)) }
+}
+
+/// Declares the provider the module implements (declaration kind 6), during registration.
+pub fn declare_provider(decl: &crate::provider::schema::ProviderDecl) {
+    host_declare_bytes(DECLARE_PROVIDER, &to_bytes(decl));
 }
 
 /// What `Hooks::register` declares to: forwards to the `subscribe`, `share` and `declare` imports.
@@ -220,12 +250,67 @@ impl Registrar for GuestRegistrar {
         host_declare_bytes(DECLARE_DECIDE, &to_bytes(&self.decisions));
     }
 
-    // Parts are native objects the game calls directly; they cannot cross the wasm boundary, so a wasm mod's
-    // declaration of one is dropped (the host has no declaration for it either).
-    fn lot_part(&mut self, _lot: LotConfigId, _part: Box<dyn LotPart>) {}
-    fn building_part(&mut self, _building: BuildingTypeId, _part: Box<dyn BuildingPart>) {}
-    fn network_part(&mut self, _network: NetworkType, _part: Box<dyn NetworkPart>) {}
-    fn vehicle_part(&mut self, _vehicle: VehicleType, _part: Box<dyn VehiclePart>) {}
+    fn object_handler(&mut self, spec: ObjectHandlerSpec) {
+        host_declare_bytes(DECLARE_OBJECT_HANDLER, &to_bytes(&spec));
+    }
+
+    // A Part stays in the guest; the host gets an object handler for its kind and type, and its records come back
+    // to the Part through `object_changed`.
+    fn lot_part(&mut self, lot: LotConfigId, part: Box<dyn LotPart>) {
+        self.part(ObjectKind::Lot, lot.0, object_events::CREATED | object_events::REMOVED, GuestPart::Lot(part));
+    }
+
+    fn building_part(&mut self, building: BuildingTypeId, part: Box<dyn BuildingPart>) {
+        let events = object_events::CREATED | object_events::REMOVED;
+        self.part(ObjectKind::Building, building.0, events, GuestPart::Building(part));
+    }
+
+    fn network_part(&mut self, network: NetworkType, part: Box<dyn NetworkPart>) {
+        let events = object_events::CREATED | object_events::UPDATED | object_events::REMOVED;
+        self.part(ObjectKind::Network, network.0, events, GuestPart::Network(part));
+    }
+
+    fn vehicle_part(&mut self, vehicle: VehicleType, part: Box<dyn VehiclePart>) {
+        let events = object_events::CREATED | object_events::REMOVED;
+        self.part(ObjectKind::Vehicle, vehicle.0, events, GuestPart::Vehicle(part));
+    }
+}
+
+impl GuestRegistrar {
+    /// Keeps `part` in the guest's table and declares the handler that routes `kind` objects of `type_id` to it.
+    fn part(&mut self, kind: ObjectKind, type_id: u32, events: u8, part: GuestPart) {
+        let index = PARTS.with(|parts| {
+            let mut parts = parts.borrow_mut();
+            parts.push(part);
+            parts.len() - 1
+        });
+        let handler = PART_HANDLER_BIT | u32::try_from(index).unwrap_or(u32::MAX >> 1);
+        self.object_handler(ObjectHandlerSpec { handler, kind, type_filter: Some(type_id), events });
+    }
+}
+
+/// One object record: an SDK handler's goes to its Part's method (created, removed, or any change of a network
+/// piece), any other to [`Hooks::object_changed`]. A record for a Part index the guest does not have is dropped.
+pub fn object_changed(hooks: &dyn Hooks, host: &mut dyn SimHost, e: &mut ObjectChangeEvent) {
+    if e.handler & PART_HANDLER_BIT == 0 {
+        hooks.object_changed(host, e);
+        return;
+    }
+    let index = (e.handler & !PART_HANDLER_BIT) as usize;
+    PARTS.with(|parts| {
+        let parts = parts.borrow();
+        let Some(part) = parts.get(index) else { return };
+        match (part, e.change_kind()) {
+            (GuestPart::Lot(part), Some(ChangeKind::Created)) => part.placed(host, e.live),
+            (GuestPart::Lot(part), Some(ChangeKind::Removed)) => part.removed(host, e.live),
+            (GuestPart::Building(part), Some(ChangeKind::Created)) => part.built(host, e.live),
+            (GuestPart::Building(part), Some(ChangeKind::Removed)) => part.demolished(host, e.live),
+            (GuestPart::Network(part), Some(_)) => part.changed(host, e.cell),
+            (GuestPart::Vehicle(part), Some(ChangeKind::Created)) => part.spawned(host, VehicleId(e.live.raw())),
+            (GuestPart::Vehicle(part), Some(ChangeKind::Removed)) => part.despawned(host, VehicleId(e.live.raw())),
+            _ => {}
+        }
+    });
 }
 
 /// Asks the host one question: `view` takes the argument and says how long the answer is, `view_read` copies it.
@@ -455,6 +540,7 @@ pub fn free(pointer: u32, length: u32) {
 /// `mod_register`: makes the mod's instance and lets it declare.
 pub fn register(make: fn() -> Box<dyn Hooks>) {
     let hooks = make();
+    PARTS.with(|parts| parts.borrow_mut().clear());
     hooks.register(&mut GuestRegistrar::default());
     INSTANCE.with(|i| *i.borrow_mut() = Some(hooks));
 }
@@ -704,7 +790,14 @@ pub(super) fn dispatch(hook: u32, input: &[u8], out: &mut Vec<u8>) -> bool {
             gather::<TransportMapPaletteEvent, _>(input, out, |h, view, e| h.transport_map_palette(view, e))
         }
         Hook::CommandReceipt => notice::<CommandReceiptEvent>(input, |h, host, e| h.command_receipt(host, e)),
-        // Native only: the host never calls a guest with it.
+        Hook::ObjectChanged => notice::<ObjectChangeEvent>(input, |h, host, e| object_changed(h, host, e)),
+        // The provider envelope goes to the guest's provider instance, never to `Hooks`.
+        Hook::Provider => crate::provider::guest::dispatch(input, out),
+        Hook::RouteCostTransform => {
+            gather::<RouteCostTransformEvent, _>(input, out, |h, view, e| h.route_cost_transform(view, e))
+        }
+        Hook::RouteCommitted => notice::<RouteCommittedEvent>(input, |h, host, e| h.route_committed(host, e)),
+        // `NetworkTilePair` is native only: the host never calls a guest with it.
         Hook::NetworkTilePair => false,
     }
 }

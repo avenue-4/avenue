@@ -774,6 +774,10 @@ pub(super) fn press_would_enter(screen: &WinRegionScreen, x: i32, y: i32) -> boo
 }
 
 fn act(screen: &Rc<WinRegionScreen>, action: RegionAction, id: &str) -> bool {
+    if is_for_a_mod(action) {
+        act_for_mods(action, id);
+        return true;
+    }
     let Some(view) = screen.region_view.borrow().clone() else { return true };
     let builtin = open_theme_is_builtin();
     if is_destructive(action) && super::compat::refuse_while_copying() {
@@ -833,9 +837,37 @@ fn act(screen: &Rc<WinRegionScreen>, action: RegionAction, id: &str) -> bool {
         RegionAction::RestoreBackup => RESTORE.with_borrow_mut(Restore::ask),
         RegionAction::RestoreBackupCancel => RESTORE.with_borrow_mut(Restore::cancel),
         RegionAction::RestoreBackupConfirm => RESTORE.with_borrow_mut(|restore| restore.confirm(id)),
+        RegionAction::ModButton | RegionAction::ModConfirmYes | RegionAction::ModConfirmNo => {}
     }
     hide_signposts(screen);
     true
+}
+
+/// The actions on what a mod placed on the region view: its buttons and the answers to its question.
+fn is_for_a_mod(action: RegionAction) -> bool {
+    matches!(action, RegionAction::ModButton | RegionAction::ModConfirmYes | RegionAction::ModConfirmNo)
+}
+
+/// Hands a mod action to the one mod that owns its target, `id` being `<owner>/<button or question id>`: a press
+/// goes to the button's mod as `RegionButtonPressed`, an answer to the question's mod as `ConfirmAnswered` (the
+/// question is gone from then on). The mod's own work (a job) changes the region, never this call. False, logged with
+/// the reason, when the owner has no such enabled button or waiting question, is off, or the id names no owner.
+fn act_for_mods(action: RegionAction, id: &str) -> bool {
+    let Some((owner, target)) = id.split_once('/') else {
+        crate::log_line!("avenue: html ui: region.act({action:?}) refused: {id:?} names no mod (`<owner>/<id>`)");
+        return false;
+    };
+    let (reached, what) = match action {
+        RegionAction::ModButton => (av_mods::site::region_button_pressed(owner, target), "button"),
+        RegionAction::ModConfirmYes | RegionAction::ModConfirmNo => {
+            (av_mods::site::confirm_answered(owner, target, action == RegionAction::ModConfirmYes), "question")
+        }
+        _ => return false,
+    };
+    if !reached {
+        crate::log_line!("avenue: html ui: region.act({action:?}) refused: {owner} has no {what} {target}");
+    }
+    reached
 }
 
 /// Picks a city's tile as a click on it does: it becomes the map's selection, then the classic click on a selected
@@ -1133,6 +1165,67 @@ mod tests {
         assert_eq!((task.id.as_str(), task.owner.as_str(), task.done, task.total), ("job", "a_mod", 3, 9));
         fill_mod_slots(&[], &[], &[], &mut region);
         assert!(region.region_mod_buttons.is_empty() && region.mod_confirm.is_none() && region.mod_progress.is_empty());
+    }
+
+    /// Behaviour: a press of a mod's region button reaches its owner once, as `RegionButtonPressed` with the
+    /// button's own id; the same button id under another owner, an unknown owner and an id with no owner reach
+    /// nobody. Why: a region button belongs to one mod (contract: owner-scoped UI), and its press must not be heard
+    /// by the others.
+    #[test]
+    fn a_mod_button_press_reaches_its_owner_once() {
+        use crate::mod_cli::test_mod;
+        let _turn = crate::mod_boot::decide_turn();
+        let dir = tempfile::tempdir().expect("a temp folder");
+        test_mod::install(dir.path());
+        av_mods::site::region_opened();
+        // `b` registered the same button; switched off, its button reaches nobody.
+        av_mods::site::with_mods(|mods| mods.disable_live("b").expect("b is switched off"));
+        let pressed = act_for_mods(RegionAction::ModButton, "a/go");
+        let refused = [
+            act_for_mods(RegionAction::ModButton, "b/go"),
+            act_for_mods(RegionAction::ModButton, "deaf/go"),
+            act_for_mods(RegionAction::ModButton, "a/stop"),
+            act_for_mods(RegionAction::ModButton, "nobody/go"),
+            act_for_mods(RegionAction::ModButton, "go"),
+        ];
+        let (a, deaf) = (test_mod::lines("a"), test_mod::lines("deaf"));
+        av_mods::site::uninstall();
+        assert!(pressed, "{a:?}");
+        assert_eq!(refused, [false; 5]);
+        assert_eq!(a, ["region opened", "pressed go"]);
+        assert!(deaf.is_empty(), "{deaf:?}");
+    }
+
+    /// Behaviour: the player's answer reaches the mod that asked, with yes or no, and the question leaves the HUD's
+    /// slot; answering it again reaches nobody. Why: a question is answered once (a second yes must not start a
+    /// second conversion).
+    #[test]
+    fn a_confirm_answer_clears_the_question() {
+        use crate::mod_cli::test_mod;
+        let _turn = crate::mod_boot::decide_turn();
+        let dir = tempfile::tempdir().expect("a temp folder");
+        test_mod::install(dir.path());
+        av_mods::site::region_opened();
+        assert!(act_for_mods(RegionAction::ModButton, "a/go"));
+        let slot = || {
+            let mut region = RegionState::default();
+            av_mods::site::with_mods(|mods| {
+                let ui = mods.ui_state();
+                fill_mod_slots(ui.region_buttons(), ui.pending_confirms(), ui.region_progress(), &mut region);
+            });
+            region.mod_confirm.map(|q| format!("{}/{}", q.owner, q.id))
+        };
+        let asked = slot();
+        let wrong_owner = act_for_mods(RegionAction::ModConfirmYes, "b/sure");
+        let answered = act_for_mods(RegionAction::ModConfirmYes, "a/sure");
+        let after = slot();
+        let again = act_for_mods(RegionAction::ModConfirmNo, "a/sure");
+        let a = test_mod::lines("a");
+        av_mods::site::uninstall();
+        assert_eq!(asked.as_deref(), Some("a/sure"));
+        assert!(!wrong_owner && answered && !again);
+        assert_eq!(after, None, "the answered question leaves the slot");
+        assert_eq!(a, ["region opened", "pressed go", "answered sure true"]);
     }
 
     /// A theme loaded from a folder cannot delete a region, whatever id it declares; the built-in theme and a missing

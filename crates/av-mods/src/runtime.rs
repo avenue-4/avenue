@@ -32,6 +32,8 @@ pub(crate) mod live;
 #[cfg(test)]
 mod live_tests;
 pub(crate) mod mods;
+pub(crate) mod object_ids;
+pub(crate) mod objects;
 pub(crate) mod parts;
 pub(crate) mod registration;
 pub(crate) mod render;
@@ -57,6 +59,9 @@ pub use limits::{
     CUT_WINDOW_TICKS, DECLARATION_BYTES, EPOCH_DEADLINE_TICKS, EPOCH_TICK_US, JOB_FUEL, JOB_INPUT_BYTES, JOBS_PER_MOD,
     Job, LARGE_COMMAND_BYTES, LOG_LINE_BYTES, LOG_LINES, MEMORY_LIMIT, SHARE_CAP, STEP_DOWN_CLEAN_STEPS, Spawn,
     TABLE_ELEMENTS_LIMIT, Timing, run_inline,
+};
+pub use limits::{
+    JOB_BOUNDS, JobBounds, REGION_JOB_BOUNDS, REGION_JOB_INPUT_BYTES, REGION_JOB_OUTPUT_BYTES, REGION_JOB_STORE_BYTES,
 };
 pub use live::{ModControl, ModControlTx, ToggleMode};
 pub use mods::{LoadOptions, Mods, UNWIRED_HOOKS, is_wired};

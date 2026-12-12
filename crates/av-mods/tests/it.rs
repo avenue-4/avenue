@@ -15,6 +15,8 @@ mod compat_stamp;
 mod dispatch;
 #[path = "dispatch_paths.rs"]
 mod dispatch_paths;
+#[path = "domain_hooks.rs"]
+mod domain_hooks;
 #[path = "edge_table.rs"]
 mod edge_table;
 #[path = "founders_fund.rs"]
@@ -35,12 +37,20 @@ mod manifest_rules;
 mod native_abi;
 #[path = "no_mod.rs"]
 mod no_mod;
+#[path = "object_handlers.rs"]
+mod object_handlers;
 #[path = "package.rs"]
 mod package;
 #[path = "parts.rs"]
 mod parts;
 #[path = "pins.rs"]
 mod pins;
+#[path = "provider_instance.rs"]
+mod provider_instance;
+#[path = "route_hooks.rs"]
+mod route_hooks;
+#[path = "route_port.rs"]
+mod route_port;
 #[path = "screen.rs"]
 mod screen;
 #[path = "settings_schema.rs"]
@@ -59,6 +69,8 @@ mod support;
 mod support_matrix;
 #[path = "system_binding.rs"]
 mod system_binding;
+#[path = "system_cascade.rs"]
+mod system_cascade;
 #[path = "systems.rs"]
 mod systems;
 #[path = "transport_map_palette.rs"]
@@ -73,6 +85,8 @@ mod visuals;
 mod wasm_guide;
 #[path = "wasm_mods.rs"]
 mod wasm_mods;
+#[path = "wasm_only_profile.rs"]
+mod wasm_only_profile;
 #[path = "wasm_real_guest.rs"]
 mod wasm_real_guest;
 #[path = "world_build.rs"]

@@ -2,23 +2,26 @@
 //! when an object of that kind changes; with no Part attached each is an empty loop.
 
 use avenue_mod_api::{
-    BuildingPart, BuildingTypeId, CellXZ, LotConfigId, LotPart, NetworkPart, NetworkType, ObjRef, VehicleId,
-    VehiclePart, VehicleType,
+    BuildingPart, BuildingTypeId, CellXZ, LotConfigId, LotPart, NetworkPart, NetworkType, ObjRef, ObjectKind,
+    VehicleId, VehiclePart, VehicleType,
 };
 
 use super::call_sim;
 use super::mods::Mods;
+use super::objects::ObjectState;
 use super::registration::DeclaredParts;
 use super::slots::ModKey;
 use crate::world::{Order, WorldView};
 
-/// The Parts of every mod, by kind of object, each with the key of its mod.
+/// The Parts of every mod, by kind of object, each with the key of its mod; and the identities of the objects the
+/// Parts and the mods' object handlers are told about ([`ObjectState`], `runtime/objects.rs`).
 #[derive(Default)]
 pub(crate) struct Parts {
     lots: Vec<(LotConfigId, ModKey, Box<dyn LotPart>)>,
     buildings: Vec<(BuildingTypeId, ModKey, Box<dyn BuildingPart>)>,
     networks: Vec<(NetworkType, ModKey, Box<dyn NetworkPart>)>,
     vehicles: Vec<(VehicleType, ModKey, Box<dyn VehiclePart>)>,
+    pub(crate) objects: ObjectState,
 }
 
 impl Parts {
@@ -38,6 +41,16 @@ impl Parts {
 
     pub fn is_empty(&self) -> bool {
         self.lots.is_empty() && self.buildings.is_empty() && self.networks.is_empty() && self.vehicles.is_empty()
+    }
+
+    /// Whether a Part is attached to objects of `kind`.
+    pub fn has_kind(&self, kind: ObjectKind) -> bool {
+        match kind {
+            ObjectKind::Lot => !self.lots.is_empty(),
+            ObjectKind::Building => !self.buildings.is_empty(),
+            ObjectKind::Network => !self.networks.is_empty(),
+            ObjectKind::Vehicle => !self.vehicles.is_empty(),
+        }
     }
 
     /// How many Parts `owner` holds, across kinds.

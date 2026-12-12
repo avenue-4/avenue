@@ -141,6 +141,12 @@ words!(
         RestoreBackupConfirm = "restoreBackupConfirm",
         /// Closes the backups dialog without restoring.
         RestoreBackupCancel = "restoreBackupCancel",
+        /// Presses a button a mod placed on the region view; the id is `<owner>/<button id>`.
+        ModButton = "modButton",
+        /// Answers yes to the question a mod asks; the id is `<owner>/<question id>`.
+        ModConfirmYes = "modConfirmYes",
+        /// Answers no to the question a mod asks; the id is `<owner>/<question id>`.
+        ModConfirmNo = "modConfirmNo",
     }
 );
 
@@ -780,7 +786,7 @@ mod tests {
         check(RegionAction::ALL, RegionAction::name, "region.act", 0);
         check(MySimAction::ALL, MySimAction::name, "mysim.act", 0);
         assert_eq!(GameCommand::ALL.len(), 11);
-        assert_eq!(RegionAction::ALL.len(), 20);
+        assert_eq!(RegionAction::ALL.len(), 23);
         for action in CompatAction::ALL {
             assert_eq!(UiCall::parse("compat.act", &[json!(action.name())]), Ok(UiCall::CompatAct(*action)));
         }
@@ -790,6 +796,24 @@ mod tests {
         }
         let refused = UiCall::parse("budget.loan", &[json!("propose"), json!("x")]).unwrap_err();
         assert_eq!(refused.to_string(), "budget.loan: unknown LoanAction \"propose\"");
+    }
+
+    /// The mods' region actions name their target as `<owner>/<id>`: a button press and both answers to a question
+    /// parse from the template's words and print back as the same arguments.
+    #[test]
+    fn mod_region_actions_parse_and_print() {
+        for (word, action) in [
+            ("modButton", RegionAction::ModButton),
+            ("modConfirmYes", RegionAction::ModConfirmYes),
+            ("modConfirmNo", RegionAction::ModConfirmNo),
+        ] {
+            let call = UiCall::parse("region.act", &[json!(word), json!("giant_city/mega")]);
+            assert_eq!(call, Ok(UiCall::RegionAct { action, id: "giant_city/mega".into() }), "{word}");
+            let call = call.unwrap();
+            assert_eq!(call.args(), [json!(word), json!("giant_city/mega")], "{word}");
+            let attribute = UiAction::Call(call.clone());
+            assert_eq!(UiAction::decode(&attribute.encode()), Some(attribute), "{word}");
+        }
     }
 
     /// A number written where a name goes (`map.dataView(3)`, a numeric tool id) is the name's text.

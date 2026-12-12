@@ -833,6 +833,8 @@ impl Mods {
             );
             self.refresh_if_dirty();
         }
+        // A mod with object handlers learns the objects already standing, as after a city opened.
+        self.objects_restored_live(world, key, out);
         for other in repinned.into_iter().filter(|other| *other != key) {
             if self.loaded.get(other).is_some_and(LoadedMod::is_active) {
                 self.notify_settings_changed(world, other, out);

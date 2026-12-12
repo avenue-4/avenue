@@ -106,10 +106,12 @@ pub struct Guard {
 }
 
 impl Guard {
-    /// Publishes the setup's rule and registers its provider; refuses when a provider is registered already.
+    /// Publishes the setup's rule and registers its provider. The provider the game registered at boot (it
+    /// answers nothing without mods, and the kernel runs none) is taken out for the capture and not put back: the
+    /// slot is the setup's alone, so "no provider" really is none.
     pub fn apply(setup: &Setup) -> Result<Guard, String> {
         if extension_hooks::map_palette_hooked() {
-            return Err("a palette provider is registered already".into());
+            extension_hooks::unregister_map_palette_hook();
         }
         let previous = (*rules::current()).clone();
         let published = RuleSet { transport_map_extra_networks: setup.mask(), ..previous.clone() };

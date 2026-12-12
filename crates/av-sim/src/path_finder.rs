@@ -547,7 +547,7 @@ fn congestion_to_inverse_speed(x: f32) -> f32 {
 /// The step cost of a network record: the inverse maximum speed of travel type `t` on the record's kind,
 /// times the congestion curve of `traffic * congestion_scale` when congestion slows that type down, plus
 /// the record's extra step cost. `trace` writes the inputs to the search trace.
-fn network_step_cost<W: PathWorld>(
+pub(crate) fn network_step_cost<W: PathWorld>(
     world: &W,
     trace: bool,
     t: usize,

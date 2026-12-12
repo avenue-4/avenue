@@ -2,7 +2,8 @@
      The keys are the city's keycaps, icons only: their names are tooltips. Names and Borders are toggles, sunk in
      while on; Region opens a menu (the chevron in its corner).
      City tags and the card's spot are positions the game reports; the grid and the picked tile's tint are the map's own. Mods add parts to the top strip,
-     after the region's readouts (slot `region-top`). While the Giant City mod runs, the strip offers to convert the region into one mega city
+     after the region's readouts (slot `region-top`), and the buttons the running mods place on the region view
+     (`region.regionModButtons`, greyed out while the mod says they cannot be used) with the progress of their tasks. While the Giant City mod runs, the strip offers to convert the region into one mega city
      (a dialog that backs it up once first); a converted region shows a badge by its name instead. While the region has a backup, the strip
      offers to restore one (a dialog that lists them). -->
 <div class="cx-region-view">
@@ -29,6 +30,9 @@
     <button class="gbtn restore-backup" data-key="restore-backup" av-if="region.hasBackups"
             title="Put the region back as one of its backups holds it; the region as it is now is kept as a new backup"
             on:click="call('region.act', 'restoreBackup')"><av-icon name="c-region-open" size="20"/><span>Restore Backup</span></button>
+    <button av-for="b in region.regionModButtons" class="gbtn mod-button" data-mod-button="{{ b.owner + '/' + b.id }}"
+            disabled="{{ !b.enabled }}" on:click="call('region.act', 'modButton', b.owner + '/' + b.id)"><span>{{ b.label }}</span></button>
+    <span av-for="p in region.modProgress" av-if="p.done < p.total" class="mod-progress well" data-mod-task="{{ p.owner + '/' + p.id }}">Working… {{ p.done }}/{{ p.total }}</span>
     <av-slot name="region-top"/>
     <span class="grow"></span>
     <div class="radio well" av-if="radio.station"><av-icon name="note" size="15" color="var(--lamp)"/><b>{{ radio.station }}</b><span>{{ radio.track }}</span></div>

@@ -2,7 +2,9 @@
      abandoning a city) it asks in its own dialogs, after these. The mega city question is the game's state
      (`region.largeConfirmOpen`): it stays up while the backup and the conversion run, and says why one failed. So is
      the list of backups to restore (`region.restoreOpen`); a backup picked there is restored only once a second
-     question is answered (`local.win == 'restore-confirm'`), as the game's own Restore Backup asks twice. -->
+     question is answered (`local.win == 'restore-confirm'`), as the game's own Restore Backup asks twice. The
+     question a running mod asks (`region.modConfirm`, the oldest one) stays up until it is answered; the answer goes
+     to that mod only. -->
 <div class="scrim" av-if="local.win == 'delete'">
   <av-cx-dialog name="delete" title="Delete {{ region.name }}?" sub="{{ region.tiles }}">
     <p>The region and every city in it are removed from your disk. This cannot be undone.</p>
@@ -64,5 +66,13 @@
     <av-fill slot="foot"><button class="btn" on:click="set('win', null); call('region.act', 'restoreBackupCancel')">Cancel</button>
       <button class="btn primary" data-key="restore-confirm"
               on:click="call('region.act', 'restoreBackupConfirm', local.restorePick); set('win', null)">Restore</button></av-fill>
+  </av-cx-dialog>
+</div>
+<div class="scrim" av-if="region.modConfirm">
+  <av-cx-dialog name="mod-confirm" title="Please confirm" sub="{{ region.modConfirm.owner }}">
+    <p>{{ region.modConfirm.text }}</p>
+    <av-fill slot="foot"><button class="btn" on:click="call('region.act', 'modConfirmNo', region.modConfirm.owner + '/' + region.modConfirm.id)">No</button>
+      <button class="btn primary" data-key="mod-confirm-yes"
+              on:click="call('region.act', 'modConfirmYes', region.modConfirm.owner + '/' + region.modConfirm.id)">Yes</button></av-fill>
   </av-cx-dialog>
 </div>

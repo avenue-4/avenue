@@ -219,7 +219,9 @@ fn effect(capability: Capability) -> (Option<Command>, &'static [Hook]) {
         | Capability::Export
         | Capability::Rules
         | Capability::WorldEditBulk
-        | Capability::ReplaceTrafficRoutes => (None, &[]),
+        | Capability::ReplaceTrafficRoutes
+        | Capability::TransformTrafficCosts
+        | Capability::ReplaceEconomyDemand => (None, &[]),
     }
 }
 

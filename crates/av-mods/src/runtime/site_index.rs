@@ -6,7 +6,8 @@
 //! (its slot reused under a new generation) is never reached.
 //!
 //! Membership is what a dispatch could call: a running or throttled load (throttling stays a per-call beat test)
-//! with code, that subscribes to the hook or declared the site, and runs on the current screen for a scoped hook.
+//! with code, that subscribes to the hook or declared the site, and runs on the current screen for a scoped hook. A
+//! hook no mod may subscribe to (the provider envelope) is never listed.
 
 use avenue_mod_api::{DecisionSite, Hook, Scope};
 
@@ -43,7 +44,8 @@ impl SiteIndex {
             }
             let on_screen = load.scopes.contains(&scope);
             for hook in Hook::ALL {
-                if load.registration.subscribed.contains(hook) && (on_screen || !hook.is_scoped()) {
+                let listed = hook.is_subscribable() && load.registration.subscribed.contains(hook);
+                if listed && (on_screen || !hook.is_scoped()) {
                     by_hook[hook.wire_id() as usize].push(key);
                 }
             }
@@ -125,6 +127,19 @@ mod tests {
         assert_eq!(index.hook(Hook::TransportMapPalette), [key]);
         assert!(index.hook(Hook::Month).is_empty());
         assert!(index.hook(Hook::Decide).is_empty());
+    }
+
+    /// Behaviour: the provider hook is never listed, even for a load whose subscription set holds it, while the
+    /// load's other hooks are. Why: provider traffic goes only to the instance bound to a slot; a subscriber walk
+    /// must never offer it to a mod.
+    #[test]
+    fn the_provider_hook_is_never_indexed() {
+        let (mut slots, mut order) = (SlotVec::default(), Vec::new());
+        let key =
+            put(&mut slots, &mut order, load("router", &[Hook::Provider, Hook::RouteCommitted], RunState::Running));
+        let index = SiteIndex::build(&order, &slots, Scope::City);
+        assert!(index.hook(Hook::Provider).is_empty());
+        assert_eq!(index.hook(Hook::RouteCommitted), [key]);
     }
 
     /// Behaviour: a throttled mod stays listed (its beat is tested per call), a switched-off one is left out, and the

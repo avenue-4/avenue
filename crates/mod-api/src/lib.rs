@@ -20,7 +20,9 @@ pub mod guest;
 pub mod hooks;
 pub mod host;
 pub mod parts;
+pub mod provider;
 pub mod query;
+pub mod region_job;
 pub mod registrar;
 pub mod render;
 pub mod rules;
@@ -57,7 +59,7 @@ pub use query::{
     Developer, GRID_PAGE_CELLS, OccupantKind, OccupantKinds, PropertyEdit, PropertyValue, Query, QueryReply, SimGrid,
     grid_pages,
 };
-pub use registrar::{Registrar, SettingKind, SettingSpec, SettingValue, SystemSpec};
+pub use registrar::{ObjectHandlerSpec, Registrar, SettingKind, SettingSpec, SettingValue, SystemSpec};
 pub use render::{RenderHint, RenderHintKind};
 pub use rules::{Rule, RuleCommand, RuleKind, RuleSet};
 pub use settings::{DESCRIBE_SETTINGS_EXPORT, LocalizedText, SettingDef, SettingOption, SettingSchema, SettingType};

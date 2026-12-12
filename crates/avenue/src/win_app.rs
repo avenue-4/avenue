@@ -73,6 +73,8 @@ pub struct WinApp {
     pub frame_count: Cell<i32>,
     /// Set to 0 by the ctor.
     pub object_208: Cell<u32>,
+    /// This exists only in Avenue: the current screen is the region screen, whose opening the mods heard.
+    region_screen_up: Cell<bool>,
 }
 
 impl WinApp {
@@ -94,6 +96,7 @@ impl WinApp {
             frame_times: std::array::from_fn(|_| Cell::new(1_000_000)),
             frame_count: Cell::new(0),
             object_208: Cell::new(0),
+            region_screen_up: Cell::new(false),
         });
         *me.self_ref.borrow_mut() = Rc::downgrade(&me);
         me
@@ -142,11 +145,18 @@ impl WinApp {
             return false;
         }
         let s: WinRef = av_ui::win_region_screen::WinRegionScreen::new();
-        self.install_screen(&s);
+        self.install_region_screen(&s);
+        true
+    }
+    /// Makes `s` the current screen as the region screen: the game is ready to hear music, and the mods hear that the
+    /// region opened.
+    fn install_region_screen(&self, s: &WinRef) {
+        self.install_screen(s);
         set_ready_to_hear_music(true);
         sound::radio::itunes::set_ready_to_hear_music(true);
         // The region station switch comes only from the radio-station message (data 1) that the region screen posts while it initialises; the audio event handler listens to it. Switching here too would reshuffle the station's cycle a second time.
-        true
+        self.region_screen_up.set(true);
+        av_mods::site::region_opened();
     }
     /// Creates the city view and makes it the current screen: it is added as a child, shown and given focus.
     /// Returns false if a screen already exists.
@@ -165,6 +175,10 @@ impl WinApp {
         #[cfg(feature = "blitz-ui")]
         crate::ui_bridge::screen_closing();
         let Some(s) = self.current_screen.borrow().clone() else { return false };
+        // The mods hear that the region screen closes while it is still up.
+        if self.region_screen_up.replace(false) {
+            av_mods::site::region_closed();
+        }
         self.child_delete(&s);
         *self.current_screen.borrow_mut() = None;
         *self.view3d.borrow_mut() = None;
@@ -276,6 +290,9 @@ impl WinInterface for WinApp {
         self.frame_count.set(self.frame_count.get() + 1);
         self.frame_rate.set(1_000_000.0f32 / self.frame_timer.get_elapsed_time().to_f32_lossy());
         self.frame_timer.restart();
+        // This exists only in Avenue, for mods: the region jobs' turn (pack, publish, and on the region screen the
+        // delivery no tick does). Returns at once with no mod loaded.
+        crate::region_job::pump_frame();
         if !mac_preferences_get_boolean(K_SHOW_FPS, false) {
             return true;
         }

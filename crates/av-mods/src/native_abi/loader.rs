@@ -1,6 +1,7 @@
 //! Opens a native library the launcher built and checks it before any of its mod code runs.
 //!
 //! The steps, in order:
+//! 0. a native library never loads under a mods profile that refuses native code (`wasm-only`, [`crate::profile`]);
 //! 1. a native library never loads in deterministic timing (scenario and benchmark runs stay bit-exact);
 //! 2. the index entry is checked again right before loading: well formed, this native ABI, this target, an API
 //!    line the engine serves, a plain file (not a link) whose SHA-256 is the recorded one;
@@ -14,8 +15,9 @@ use libloading::{Library, Symbol};
 
 use super::index::{EntryProblem, IndexEntry, NATIVE_ABI, check_entry};
 use super::instance::{AbiFn, AllocFn, ApiFn, CallFn, DylibMod, Exports, FreeFn, RegisterFn};
-use crate::manifest::SERVED;
+use crate::manifest::{ModKind, SERVED};
 use crate::names::{EXPORT_ALLOC, EXPORT_API, EXPORT_CALL, EXPORT_FREE, EXPORT_REGISTER};
+use crate::profile::{ModsProfile, current_profile};
 use crate::runtime::Timing;
 
 /// The export that answers the native ABI a library speaks.
@@ -26,6 +28,8 @@ pub const EXPORT_NATIVE_ABI: &str = "avenue_native_abi";
 pub enum LoadError {
     #[error("native mods are not loaded in deterministic runs")]
     Deterministic,
+    #[error("native mods are not loaded under the {} mods profile", .0.name())]
+    Profile(ModsProfile),
     #[error("the index entry is refused: {0}")]
     Entry(#[from] EntryProblem),
     #[error("the library does not open: {0}")]
@@ -85,6 +89,10 @@ unsafe fn export<T: Copy>(library: &Library, name: &'static str) -> Result<T, Lo
 /// A native mod is ordinary machine code with the game's rights: the caller loads only builds the player chose
 /// to trust (the launcher builds them from signed source and lists their hashes in the index).
 pub unsafe fn load(entry: &IndexEntry, timing: Timing) -> Result<DylibMod, LoadError> {
+    let profile = current_profile();
+    if !profile.admits(ModKind::Native) {
+        return Err(LoadError::Profile(profile));
+    }
     if timing == Timing::Deterministic {
         return Err(LoadError::Deterministic);
     }

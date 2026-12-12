@@ -15,6 +15,7 @@
 //! asked for during its call and could not be done there: lot zoning ([`lots`]) and autosave ([`save`]). The rule
 //! values the mods set ([`rules`]) are merged and published for the engine once per frame, outside every mod call.
 
+pub(crate) mod bridge;
 mod build;
 mod bulk;
 mod catalog;
@@ -27,6 +28,7 @@ pub mod input;
 mod lots;
 pub(crate) mod map_palette;
 mod networks;
+pub(crate) mod objects;
 mod query;
 pub mod rules;
 mod save;
@@ -300,10 +302,11 @@ impl WorldView for CityWorld {
         u32::try_from(zone).ok().map(ZoneType)
     }
 
-    /// No object has an id that survives a save and a load: a lot's or occupant's creation serial is a counter of
-    /// this run, given anew on every load, and the saves keep none. So attachments on objects stay in memory.
-    fn saved_id(&self, _object: ObjRef) -> Option<u64> {
-        None
+    /// The host's saved id of a lot or the building on it (`av_mods::site_objects`): given while an object mod
+    /// listens, kept in the save's `avenue.object_ids` record and matched to the lots again after a load. A
+    /// creation serial is a counter of this run, so it is never the id.
+    fn saved_id(&self, object: ObjRef) -> Option<u64> {
+        av_mods::site_objects::saved_object_id(object)
     }
 
     /// The region screen is up whenever no city is open.
@@ -626,12 +629,14 @@ mod tests {
         assert_eq!(apply(Command::Economy(EconomyCommand::RemoveLineItem { department: 1, item: 2 })), Ok(()));
         let relief =
             EconomyCommand::SetTransientCapRelief { building_type: avenue_mod_api::BuildingTypeId(1), amount: 1.0 };
-        assert!(apply(Command::Economy(relief)).is_err());
-        assert!(apply(Command::Economy(EconomyCommand::SetYearToDate { line: 1, values: vec![] })).is_err());
+        // With no city open (the region view) the city's own commands are refused with the table's reason.
+        let no_city = Err(avenue_mod_api::support::NEEDS_CITY.to_owned());
+        assert_eq!(apply(Command::Economy(relief)), no_city);
+        assert_eq!(apply(Command::Economy(EconomyCommand::SetYearToDate { line: 1, values: vec![] })), no_city);
         assert_eq!(apply(Command::WorldEdit(WorldEditCommand::BeginBulk)), Ok(()));
         assert_eq!(apply(Command::WorldEdit(WorldEditCommand::EndBulk)), Ok(()));
         let found = WorldEditCommand::FoundCity { name: "Town".to_owned(), funds: Money(1), date: Date::default() };
-        assert!(apply(Command::WorldEdit(found)).is_err());
+        assert_eq!(apply(Command::WorldEdit(found)), no_city);
         assert!(apply(Command::Job(JobCommand::Progress { done: 1, total: 2 })).is_err());
         deferred_requests();
     }
@@ -653,22 +658,11 @@ mod tests {
         use avenue_mod_api::support::{Support, command_support};
         use avenue_mod_api::{
             JobCommand, RegionCommand, ResourceCommand, SystemId, TerrainCommand, Tgi, ToolCommand, ToolRef,
-            WorldEditCommand,
         };
         let tgi = Tgi { type_id: 1, group_id: 2, instance_id: 3 };
         let rect = avenue_mod_api::CellRect { x0: 0, z0: 0, x1: 1, z1: 1 };
         let samples = [
             Command::System { system: SystemId(1), command: 2, arguments: vec![] },
-            Command::Economy(EconomyCommand::SetTransientCapRelief {
-                building_type: avenue_mod_api::BuildingTypeId(1),
-                amount: 1.0,
-            }),
-            Command::Economy(EconomyCommand::SetYearToDate { line: 1, values: vec![] }),
-            Command::WorldEdit(WorldEditCommand::FoundCity {
-                name: "T".to_owned(),
-                funds: Money(1),
-                date: Date::default(),
-            }),
             Command::Tool(ToolCommand::Arm(ToolRef::Prop { prop: tgi })),
             Command::Terrain(TerrainCommand::Smooth { rect, strength: 0.5 }),
             Command::Region(RegionCommand::RefreshThumbnail),

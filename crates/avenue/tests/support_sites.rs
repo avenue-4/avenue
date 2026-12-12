@@ -36,6 +36,11 @@ const ENTRY_EXCEPTIONS: &[(Hook, &[&str], &str)] = &[
         "the runtime raises it after a settings page edit or reset is saved",
     ),
     (
+        Hook::ObjectChanged,
+        &["site_objects::object_changed("],
+        "the game's object sites live in `av_mods::site_objects`, apart from the hook sites of `av_mods::site`",
+    ),
+    (
         Hook::Disabling,
         &["site::frame("],
         "the runtime raises it when a live disable or reload request from the mod folder watcher is applied, in \
@@ -53,7 +58,8 @@ fn needles(hook: Hook) -> Vec<String> {
 }
 
 fn crates_dir() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).parent().expect("crates/").to_path_buf()
+    // cargo test runs from the package directory, so its parent is `crates/`.
+    PathBuf::from("..")
 }
 
 /// A test file or folder by its name: `tests`, `tests_*`, `*_tests`, `*_tests.rs`, `tests.rs`, `test_support*`.

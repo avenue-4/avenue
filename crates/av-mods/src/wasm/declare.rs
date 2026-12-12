@@ -1,8 +1,10 @@
 //! Decoding of what a guest declares while it registers.
 
-use avenue_mod_api::{DecisionSet, Hook, JobKind, Wire};
+use avenue_mod_api::provider::schema::{COLUMNS_V1, PROVIDER_CONTRACT, ProviderDecl};
+use avenue_mod_api::registrar::ObjectHandlerSpec;
+use avenue_mod_api::{DecisionSet, Hook, JobKind, Wire, object_events};
 
-use crate::runtime::limits::{DECLARATION_BYTES, MAX_DECLARATIONS_PER_KIND};
+use crate::runtime::limits::{DECLARATION_BYTES, MAX_DECLARATIONS_PER_KIND, MEMORY_LIMIT};
 use crate::runtime::registration::Registration;
 use crate::settings::{Field, FieldKind};
 
@@ -17,6 +19,10 @@ pub(super) enum Declaration {
     Immediate,
     /// The decision sites the mod answers: a `DecisionSet`, every site declared so far.
     Decide,
+    /// API 1.3: the provider the module implements for one of its replacements: a `ProviderDecl`.
+    Provider,
+    /// API 1.3: an object handler: an `ObjectHandlerSpec`.
+    ObjectHandler,
 }
 
 impl Declaration {
@@ -28,6 +34,8 @@ impl Declaration {
             3 => Some(Declaration::System),
             4 => Some(Declaration::Immediate),
             5 => Some(Declaration::Decide),
+            6 => Some(Declaration::Provider),
+            7 => Some(Declaration::ObjectHandler),
             _ => None,
         }
     }
@@ -50,6 +58,8 @@ pub(super) fn declare(registration: &mut Registration, what: u32, payload: &[u8]
         Declaration::Setting => registration.settings.len(),
         Declaration::JobKind => registration.job_kinds.len(),
         Declaration::System => registration.systems.len(),
+        Declaration::Provider => registration.providers.len(),
+        Declaration::ObjectHandler => registration.object_handlers.len(),
         // Sets, not lists: a repeat adds nothing, so there is nothing to cap.
         Declaration::Immediate | Declaration::Decide => 0,
     };
@@ -73,8 +83,54 @@ pub(super) fn declare(registration: &mut Registration, what: u32, payload: &[u8]
             registration.immediate.insert(hook);
         }
         Declaration::Decide => registration.decisions = read::<DecisionSet>(&mut input)?,
+        Declaration::Provider => {
+            let decl = read::<ProviderDecl>(&mut input)?;
+            if !input.is_empty() {
+                return Err("a declaration has bytes left over".to_owned());
+            }
+            check_provider(registration, &decl)?;
+            registration.providers.push(decl);
+        }
+        Declaration::ObjectHandler => {
+            let spec = read::<ObjectHandlerSpec>(&mut input)?;
+            if !input.is_empty() {
+                return Err("a declaration has bytes left over".to_owned());
+            }
+            if spec.events == 0 || spec.events & !object_events::ALL != 0 {
+                return Err(format!("the object handler {} selects changes {:#04x}", spec.handler, spec.events));
+            }
+            registration.add_object_handler(spec);
+        }
     }
     if input.is_empty() { Ok(()) } else { Err("a declaration has bytes left over".to_owned()) }
+}
+
+/// Refuses a provider declaration outside the contract this host speaks, or one not tied to a replacement the same
+/// registration declared before it. The registered replacement is bound one to one with the manifest's
+/// `[[providers]]`, so the declaration is checked against the manifest through it.
+fn check_provider(registration: &Registration, decl: &ProviderDecl) -> Result<(), String> {
+    let target = format!("{}@{}", decl.slot, decl.major);
+    if decl.contract != PROVIDER_CONTRACT {
+        return Err(format!(
+            "the provider for {target} speaks contract {}, this game speaks {PROVIDER_CONTRACT}",
+            decl.contract
+        ));
+    }
+    if decl.columns == 0 || decl.columns & !COLUMNS_V1 != 0 {
+        return Err(format!("the provider for {target} reads columns {:#x}, outside {COLUMNS_V1:#x}", decl.columns));
+    }
+    let needed = u64::from(decl.workspace_bytes);
+    let available = u64::try_from(MEMORY_LIMIT).unwrap_or(u64::MAX);
+    if needed > available {
+        return Err(format!("the provider for {target} needs {needed} workspace bytes, the store has {available}"));
+    }
+    if !registration.systems.iter().any(|(_, replaces)| replaces.as_deref() == Some(target.as_str())) {
+        return Err(format!("the provider for {target} names no system this module registered as replacing it"));
+    }
+    if registration.providers.iter().any(|seen| seen.slot == decl.slot && seen.major == decl.major) {
+        return Err(format!("the provider for {target} is declared twice"));
+    }
+    Ok(())
 }
 
 fn read<T: Wire>(input: &mut &[u8]) -> Result<T, String> {
@@ -216,6 +272,112 @@ mod tests {
         assert_eq!(registration.decisions, both);
         assert!(declare(&mut registration, 5, &(1u64 << 40).to_le_bytes()).is_err());
         assert_eq!(registration.decisions, both, "a refused set changes nothing");
+    }
+
+    fn router_decl() -> avenue_mod_api::provider::schema::ProviderDecl {
+        avenue_mod_api::provider::schema::ProviderDecl {
+            slot: "traffic.routes".to_owned(),
+            major: 1,
+            contract: 1,
+            workspace_bytes: 4 << 20,
+            columns: 0b1111,
+        }
+    }
+
+    /// A registration that already declared the system `metro_router` replacing `traffic.routes@1`.
+    fn claiming_routes() -> Registration {
+        let mut registration = Registration::default();
+        let mut system = Vec::new();
+        "metro_router".to_owned().encode(&mut system);
+        "traffic.routes@1".to_owned().encode(&mut system);
+        assert_eq!(declare(&mut registration, 3, &system), Ok(()));
+        registration
+    }
+
+    /// Behaviour: declaration 6 stores the module's provider when it names the slot and major of a replacement the
+    /// same registration declared, speaks contract 1, reads only the v1 columns and asks a workspace within the store;
+    /// a second provider for the slot is refused.
+    /// Why: the loader binds the registered replacement one to one with the manifest's `[[providers]]`, so a
+    /// declaration tied to that replacement is checked against the manifest at binding; a declaration for a slot
+    /// the module never claimed would let a name alone claim a slot.
+    #[test]
+    fn a_provider_declaration_is_tied_to_a_registered_replacement() {
+        let decl = router_decl();
+        let mut registration = claiming_routes();
+        assert_eq!(declare(&mut registration, 6, &avenue_mod_api::wire::to_bytes(&decl)), Ok(()));
+        assert_eq!(registration.providers, std::slice::from_ref(&decl));
+        let again = declare(&mut registration, 6, &avenue_mod_api::wire::to_bytes(&decl));
+        assert!(again.as_ref().is_err_and(|why| why.contains("twice")), "{again:?}");
+        assert_eq!(registration.providers.len(), 1);
+
+        let unclaimed = declare(&mut Registration::default(), 6, &avenue_mod_api::wire::to_bytes(&decl));
+        assert!(unclaimed.as_ref().is_err_and(|why| why.contains("traffic.routes@1")), "{unclaimed:?}");
+        let other_major = avenue_mod_api::provider::schema::ProviderDecl { major: 2, ..decl.clone() };
+        assert!(declare(&mut claiming_routes(), 6, &avenue_mod_api::wire::to_bytes(&other_major)).is_err());
+    }
+
+    /// Behaviour: a provider declaration with another contract, no columns or columns past v1, a workspace over the
+    /// store limit, a slot name over its cap, or bytes left over is refused, and nothing is stored.
+    #[test]
+    fn a_provider_declaration_outside_the_contract_is_refused() {
+        use avenue_mod_api::provider::schema::ProviderDecl;
+        let decl = router_decl();
+        let over_store = u32::try_from(crate::runtime::limits::MEMORY_LIMIT + 1).expect("fits");
+        let refused = [
+            ProviderDecl { contract: 2, ..decl.clone() },
+            ProviderDecl { columns: 0, ..decl.clone() },
+            ProviderDecl { columns: 0b1_0000, ..decl.clone() },
+            ProviderDecl { workspace_bytes: over_store, ..decl.clone() },
+            ProviderDecl { slot: "x".repeat(65), ..decl.clone() },
+        ];
+        for bad in refused {
+            let mut registration = claiming_routes();
+            assert!(declare(&mut registration, 6, &avenue_mod_api::wire::to_bytes(&bad)).is_err(), "{bad:?}");
+            assert!(registration.providers.is_empty(), "{bad:?}");
+        }
+        let mut trailing = avenue_mod_api::wire::to_bytes(&decl);
+        trailing.push(0);
+        let mut registration = claiming_routes();
+        assert!(declare(&mut registration, 6, &trailing).is_err());
+        assert!(registration.providers.is_empty());
+        let why = declare(&mut claiming_routes(), 6, &avenue_mod_api::wire::to_bytes(&refused_workspace(&decl)));
+        assert!(why.as_ref().is_err_and(|why| why.contains("67108865") && why.contains("67108864")), "{why:?}");
+    }
+
+    fn refused_workspace(
+        decl: &avenue_mod_api::provider::schema::ProviderDecl,
+    ) -> avenue_mod_api::provider::schema::ProviderDecl {
+        let workspace_bytes = u32::try_from(crate::runtime::limits::MEMORY_LIMIT + 1).expect("fits");
+        avenue_mod_api::provider::schema::ProviderDecl { workspace_bytes, ..decl.clone() }
+    }
+
+    /// Behaviour: declaration 7, as the SDK encodes it, stores the object handler and subscribes the mod to
+    /// `ObjectChanged`; a byte left over, a kind no kind has, and a mask with no change or a bit past the four are
+    /// refused and store nothing.
+    /// Why: the host delivers object records only to the handlers it decoded, so a misread filter would deliver the
+    /// wrong objects.
+    #[test]
+    fn object_handler_declaration_round_trips() {
+        use avenue_mod_api::ObjectKind;
+        let spec = ObjectHandlerSpec { handler: 7, kind: ObjectKind::Lot, type_filter: Some(0x1234), events: 0b0101 };
+        let mut registration = Registration::default();
+        assert_eq!(declare(&mut registration, 7, &avenue_mod_api::wire::to_bytes(&spec)), Ok(()));
+        assert_eq!(registration.object_handlers, [spec]);
+        assert!(registration.subscribed.contains(Hook::ObjectChanged));
+        let mut trailing = avenue_mod_api::wire::to_bytes(&spec);
+        trailing.push(0);
+        let bad_kind = [7, 0, 0, 0, 9, 0, 1];
+        let no_change = ObjectHandlerSpec { events: 0, ..spec };
+        let past = ObjectHandlerSpec { events: 0b1_0001, ..spec };
+        for payload in [trailing, bad_kind.to_vec(), to_bytes(&no_change), to_bytes(&past)] {
+            let mut registration = Registration::default();
+            assert!(declare(&mut registration, 7, &payload).is_err(), "{payload:?}");
+            assert!(registration.object_handlers.is_empty() && !registration.subscribed.contains(Hook::ObjectChanged));
+        }
+    }
+
+    fn to_bytes(spec: &ObjectHandlerSpec) -> Vec<u8> {
+        avenue_mod_api::wire::to_bytes(spec)
     }
 
     #[test]

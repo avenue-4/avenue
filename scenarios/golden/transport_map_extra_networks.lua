@@ -10,8 +10,9 @@
 -- The vanilla and legacy captures use only what existed before the palette seam, so the same values come out of
 -- the code before it (see the done file of packet 1B evidence).
 -- Arguments: those of the prelude, and
---   vanilla:<hash>  the recorded golden of the vanilla map (16 hex digits); it must match
---   legacy:<hash>   the recorded golden of the legacy dirt-road map
+--   vanilla:<hash>  overrides the recorded golden of the vanilla map (16 hex digits)
+--   legacy:<hash>   overrides the recorded golden of the legacy dirt-road map
+-- Goldens recorded 2026-12 on the current code (small Timbuktu tile, street/road/rail/highway + dirt road).
 
 local P = arg and arg.prelude
 if not P then
@@ -22,8 +23,8 @@ end
 dofile(P)
 use("play")
 
-local DIRT, POWER = 11, 5
-local DIRT_MASK, BOTH_MASK = 2048, 2048 + 32
+local DIRT, POWER = 11, 7   -- POWER: the second extra network, a subway
+local DIRT_MASK, BOTH_MASK = 2048, 2048 + 128
 local RED, GREEN = 4294901760, 4278255360        -- 0xffff0000, 0xff00ff00 (ARGB)
 local RED_RGBA, GREEN_RGBA = "ff0000ff", "00ff00ff"
 
@@ -55,7 +56,7 @@ main(function()
     if not core then return end
 
     step_net("DirtRoad", 12, 22, 52, 22, "dirt")
-    step_net("PowerLine", 12, 27, 52, 27, "power")
+    step_net("Subway", 12, 27, 52, 27, "power")
     frames(10)
 
     -- Vanilla: the extra networks in the city change nothing while the rule draws none, with or without a seam.
@@ -65,7 +66,7 @@ main(function()
     expect(vanilla.hash == core.hash, "an undrawn extra network changed the vanilla map")
     expect(seam.hash == vanilla.hash, "a registered provider changed the vanilla map")
     expect_eq(seam.calls, 0, "the provider was asked with no extra network")
-    local want = argval("vanilla", nil)
+    local want = argval("vanilla", "f002474e0026ad59")
     if want then expect_eq(vanilla.hash, want, "the vanilla map is not the recorded golden") end
 
     -- Legacy: the dirt road, no provider.
@@ -73,7 +74,7 @@ main(function()
     if not legacy then return end
     expect(legacy.hash ~= vanilla.hash, "the dirt road is not drawn with no provider")
     expect_eq(legacy.calls, 0, "no provider, yet a call")
-    local want_legacy = argval("legacy", nil)
+    local want_legacy = argval("legacy", "8d4b182878dffa51")
     if want_legacy then expect_eq(legacy.hash, want_legacy, "the legacy map is not the recorded golden") end
 
     -- Styled: two extra networks in two colours through the seam.

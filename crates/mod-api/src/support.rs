@@ -14,6 +14,7 @@ use crate::command::{
 };
 use crate::decide::DecisionSite;
 use crate::hooks::Hook;
+use crate::provider::schema::ProviderOp;
 use crate::query::Query;
 use crate::rules::{RuleCommand, RuleKind};
 
@@ -79,6 +80,8 @@ impl fmt::Display for OpId {
 pub const NO_CALL_SITE: &str = "the game has no call site for it yet";
 /// Why a hook of API 1.1 never runs.
 pub const NO_DISPATCH: &str = "the runtime does not dispatch it yet";
+/// Why `BridgeFarAbutment` is partial: the span's step heights are not measured.
+pub const BRIDGE_SYNTHETIC_HEIGHTS: &str = "step heights are 0/1 water flags, not metres";
 /// Why a decision site the game never asks is not consulted.
 pub const NO_DECISION_SITE: &str = "the game never asks this decision yet";
 /// Why a system command is refused in a city. The sender also gets a `CommandReceipt` (hook 74) with the reason.
@@ -89,13 +92,12 @@ pub const NO_SYSTEM_BOUNDARY: &str =
 
 /// The game's systems a mod may take over, by `<slot>@<major>`, with how far the game honours a replacement. A
 /// replacement needs the capability `replace-<slot with dots as dashes>`.
-pub const SYSTEM_CATALOGUE: [(&str, Support); 1] = [("traffic.routes@1", Support::Partial(NO_SYSTEM_BOUNDARY))];
-/// Why the game cannot raise a building type's demand cap for a mod.
-pub const NO_CAP_RELIEF: &str = "unsupported: the game has no transient demand cap relief yet";
-/// Why the game cannot set a budget line's year to date.
-pub const NO_YEAR_TO_DATE: &str = "unsupported: a budget line's year to date cannot be set yet";
-/// Why a mod cannot found a city.
-pub const NO_FOUND_CITY: &str = "unsupported: a mod cannot found a city yet";
+pub const SYSTEM_CATALOGUE: [(&str, Support); 2] = [
+    ("traffic.routes@1", Support::Partial(NO_SYSTEM_BOUNDARY)),
+    ("economy.demand@1", Support::Partial(NO_SYSTEM_BOUNDARY)),
+];
+/// Why a command that acts on the open city is refused where none is open (the region view, the main menu).
+pub const NEEDS_CITY: &str = "needs an open city";
 /// Why the prop tool cannot be armed.
 pub const NO_PROP_TOOL: &str = "unsupported: the game has no prop tool";
 /// Why a terrain brush or smoothing is refused.
@@ -108,11 +110,18 @@ pub const NO_RESOURCES: &str = "unsupported: resources cannot be changed by a ru
 pub const NO_CITY_JOB: &str = "unsupported: no long job runs in the city";
 /// Why a command of live play is refused in a deterministic run.
 pub const LIVE_ONLY: &str = "refused: live play only; a deterministic run does not carry it out";
+/// Why a mod's region button or question is only partly supported.
+pub const HTML_REGION_HUD_ONLY: &str =
+    "shown and answered on the HTML region HUD only; the classic region screen does not show it";
 /// Why a query is answered `Unsupported`.
 pub const NO_ANSWER: &str = "the game cannot answer this query yet";
 
 /// Carried out in live play only.
 const PLAY_ONLY: Support = Support::Mode { play: true, deterministic: false, region: false, why: LIVE_ONLY };
+/// Carried out in live play, in the city view and in the region view; refused in a deterministic run.
+const REGION_PLAY: Support = Support::Mode { play: true, deterministic: false, region: true, why: LIVE_ONLY };
+/// Carried out on the open city, in live play and in deterministic runs; refused in the region view.
+const CITY_ONLY: Support = Support::Mode { play: true, deterministic: true, region: false, why: NEEDS_CITY };
 
 /// What the game does with a subscription to `hook`.
 #[must_use]
@@ -150,7 +159,11 @@ pub const fn hook_support(hook: Hook) -> Support {
         | Hook::OrdinanceMonthly
         | Hook::OrdinanceAvailable
         | Hook::OrdinanceChanged
-        | Hook::EdgeTable => Supported,
+        | Hook::EdgeTable
+        | Hook::CitySaved
+        | Hook::CityReady
+        | Hook::BudgetRecalculating => Supported,
+        Hook::BridgeFarAbutment => Partial(BRIDGE_SYNTHETIC_HEIGHTS),
         // Once per step for each system the mod adds; a replacement it owns is never stepped (by design).
         Hook::SystemStep | Hook::CommandReceipt => Supported,
         Hook::Enabled => Partial("orders queued while enabling, other than render hints, are not applied at boot"),
@@ -164,7 +177,6 @@ pub const fn hook_support(hook: Hook) -> Support {
         | Hook::NetworkChanged
         | Hook::DisasterStarted
         | Hook::BudgetClosed
-        | Hook::RegionOpened
         | Hook::QueryOpened
         | Hook::QueryLines
         | Hook::BuildMenuItems
@@ -172,29 +184,58 @@ pub const fn hook_support(hook: Hook) -> Support {
         | Hook::ExemplarLoaded
         | Hook::ResourceOverride
         | Hook::PlacementConflict
-        | Hook::RegionClosed
         | Hook::NetworkTilePair
         | Hook::BuildingPlaced => DeclaredOnly(NO_CALL_SITE),
+        // The region screen's lifecycle, the region HUD's mod buttons and questions, and `avenue --mod-run`.
+        Hook::RegionOpened
+        | Hook::RegionClosed
+        | Hook::RegionButtonPressed
+        | Hook::ConfirmAnswered
+        | Hook::CliCommand => Supported,
+        // The game's lot, building, network and vehicle sites (`av_mods::site_objects`).
+        Hook::ObjectChanged => Supported,
         Hook::WeekReady
-        | Hook::CitySaved
-        | Hook::CityReady
         | Hook::RegionConverted
         | Hook::WeatherChanged
         | Hook::DemandUpdated
         | Hook::LocaleChanged
-        | Hook::BudgetRecalculating
         | Hook::TerrainCellDiagonals
-        | Hook::BridgeFarAbutment
         | Hook::NetworkRulesLoaded
         | Hook::AdjustTileSubsets
         | Hook::NetworkSlopeConstraints
         | Hook::PuzzlePiecePlacement
-        | Hook::RegionButtonPressed
-        | Hook::ConfirmAnswered
-        | Hook::CliCommand
         | Hook::Decide => DeclaredOnly(NO_DISPATCH),
+        // Asked on the game thread when a bound route provider's next inputs revision is published (av-sim
+        // `route_seam::RoutePass::new`); the runtime dispatches the committed-route notice, but the trip pass does not
+        // emit it yet.
+        Hook::RouteCostTransform => Supported,
+        Hook::RouteCommitted => DeclaredOnly(NO_CALL_SITE),
         Hook::TransportMapPalette => Supported,
+        Hook::Provider => DeclaredOnly(NO_PROVIDER_SUBSCRIPTION),
     }
+}
+
+/// Why a subscription to the provider hook never runs: the hook carries provider traffic only.
+pub const NO_PROVIDER_SUBSCRIPTION: &str =
+    "the provider hook is not subscribable; it reaches only the provider instance bound to a slot";
+/// Why a provider operation is limited: the schema is reserved, but the host does not run provider instances yet.
+pub const NO_PROVIDER_RUNTIME: &str = "the provider schema is reserved, but the host runs no provider instance yet";
+
+/// What the game does with each provider operation, by its `provider.<slot>@<major>.<op>` row of the support matrix:
+/// the operations of `traffic.routes@1`, then the one of `economy.demand@1`. Every request operation is listed, in tag
+/// order.
+#[must_use]
+pub const fn provider_support(op: ProviderOp) -> (&'static str, Support) {
+    let row = match op {
+        ProviderOp::Open => "provider.traffic.routes@1.open",
+        ProviderOp::Begin | ProviderOp::Page | ProviderOp::Seal => "provider.traffic.routes@1.publish",
+        ProviderOp::Solve => "provider.traffic.routes@1.solve",
+        ProviderOp::Continue => "provider.traffic.routes@1.continue",
+        ProviderOp::Cancel => "provider.traffic.routes@1.cancel",
+        ProviderOp::Close => "provider.traffic.routes@1.close",
+        ProviderOp::DemandModifiers => "provider.economy.demand@1.modifiers",
+    };
+    (row, Support::Partial(NO_PROVIDER_RUNTIME))
 }
 
 /// What the game does with a mod's answer at decision site `site`.
@@ -336,8 +377,8 @@ pub fn command_support(command: &Command) -> (&'static str, Support) {
             EconomyCommand::IssueBond { .. } => ("Economy::IssueBond", Supported),
             EconomyCommand::SetLineItemFullExpenses { .. } => ("Economy::SetLineItemFullExpenses", Supported),
             EconomyCommand::RemoveLineItem { .. } => ("Economy::RemoveLineItem", Supported),
-            EconomyCommand::SetTransientCapRelief { .. } => ("Economy::SetTransientCapRelief", Rejected(NO_CAP_RELIEF)),
-            EconomyCommand::SetYearToDate { .. } => ("Economy::SetYearToDate", Rejected(NO_YEAR_TO_DATE)),
+            EconomyCommand::SetTransientCapRelief { .. } => ("Economy::SetTransientCapRelief", CITY_ONLY),
+            EconomyCommand::SetYearToDate { .. } => ("Economy::SetYearToDate", CITY_ONLY),
         },
         Command::Camera(camera) => match camera {
             CameraCommand::SetMode(_) => ("Camera::SetMode", Supported),
@@ -350,29 +391,26 @@ pub fn command_support(command: &Command) -> (&'static str, Support) {
             CameraCommand::SetCursorCapture(_) => ("Camera::SetCursorCapture", Supported),
             CameraCommand::SetRenderHint(_) => ("Camera::SetRenderHint", Supported),
         },
-        Command::Ui(ui) => {
-            let unanswered = Partial("shown on the region screen, but the player's answer does not reach the mod yet");
-            match ui {
-                UiCommand::RegisterPanel(_) => ("Ui::RegisterPanel", Supported),
-                UiCommand::RegisterHud(_) => ("Ui::RegisterHud", Supported),
-                UiCommand::RegisterToolbarButton(_) => ("Ui::RegisterToolbarButton", Supported),
-                UiCommand::RegisterKeybinding(_) => ("Ui::RegisterKeybinding", Supported),
-                UiCommand::SetPanelOpen { .. } => ("Ui::SetPanelOpen", Supported),
-                UiCommand::SetValue { .. } => ("Ui::SetValue", Supported),
-                UiCommand::ShowToast { .. } => ("Ui::ShowToast", Supported),
-                UiCommand::SetSetting { .. } => ("Ui::SetSetting", Supported),
-                UiCommand::SetWidgets { .. } => ("Ui::SetWidgets", Supported),
-                UiCommand::UpdateWidget { .. } => ("Ui::UpdateWidget", Supported),
-                UiCommand::ClearWidgets { .. } => ("Ui::ClearWidgets", Supported),
-                UiCommand::RegisterKeyConfig { .. } => (
-                    "Ui::RegisterKeyConfig",
-                    DeclaredOnly("key configurations are kept but not handed to the game's input yet"),
-                ),
-                UiCommand::RegisterRegionButton { .. } => ("Ui::RegisterRegionButton", unanswered),
-                UiCommand::ShowConfirm { .. } => ("Ui::ShowConfirm", unanswered),
-                UiCommand::SetRegionProgress { .. } => ("Ui::SetRegionProgress", Supported),
-            }
-        }
+        Command::Ui(ui) => match ui {
+            UiCommand::RegisterPanel(_) => ("Ui::RegisterPanel", Supported),
+            UiCommand::RegisterHud(_) => ("Ui::RegisterHud", Supported),
+            UiCommand::RegisterToolbarButton(_) => ("Ui::RegisterToolbarButton", Supported),
+            UiCommand::RegisterKeybinding(_) => ("Ui::RegisterKeybinding", Supported),
+            UiCommand::SetPanelOpen { .. } => ("Ui::SetPanelOpen", Supported),
+            UiCommand::SetValue { .. } => ("Ui::SetValue", Supported),
+            UiCommand::ShowToast { .. } => ("Ui::ShowToast", Supported),
+            UiCommand::SetSetting { .. } => ("Ui::SetSetting", Supported),
+            UiCommand::SetWidgets { .. } => ("Ui::SetWidgets", Supported),
+            UiCommand::UpdateWidget { .. } => ("Ui::UpdateWidget", Supported),
+            UiCommand::ClearWidgets { .. } => ("Ui::ClearWidgets", Supported),
+            UiCommand::RegisterKeyConfig { .. } => (
+                "Ui::RegisterKeyConfig",
+                DeclaredOnly("key configurations are kept but not handed to the game's input yet"),
+            ),
+            UiCommand::RegisterRegionButton { .. } => ("Ui::RegisterRegionButton", Partial(HTML_REGION_HUD_ONLY)),
+            UiCommand::ShowConfirm { .. } => ("Ui::ShowConfirm", Partial(HTML_REGION_HUD_ONLY)),
+            UiCommand::SetRegionProgress { .. } => ("Ui::SetRegionProgress", Supported),
+        },
         Command::Env(env) => match env {
             EnvCommand::SetSimSpeed(_) => ("Env::SetSimSpeed", PLAY_ONLY),
             EnvCommand::SetPaused(_) => ("Env::SetPaused", PLAY_ONLY),
@@ -400,6 +438,7 @@ pub fn command_support(command: &Command) -> (&'static str, Support) {
         Command::Region(region) => match region {
             RegionCommand::OpenCity { .. } => ("Region::OpenCity", PLAY_ONLY),
             RegionCommand::RefreshThumbnail => ("Region::RefreshThumbnail", Rejected(NO_THUMBNAIL)),
+            RegionCommand::SpawnRegionJob { .. } => ("Region::SpawnRegionJob", REGION_PLAY),
         },
         Command::Resources(resources) => match resources {
             ResourceCommand::PatchExemplar { .. } => ("Resources::PatchExemplar", Rejected(NO_RESOURCES)),
@@ -429,7 +468,7 @@ pub fn command_support(command: &Command) -> (&'static str, Support) {
         Command::WorldEdit(edit) => match edit {
             WorldEditCommand::BeginBulk => ("WorldEdit::BeginBulk", Supported),
             WorldEditCommand::EndBulk => ("WorldEdit::EndBulk", Supported),
-            WorldEditCommand::FoundCity { .. } => ("WorldEdit::FoundCity", Rejected(NO_FOUND_CITY)),
+            WorldEditCommand::FoundCity { .. } => ("WorldEdit::FoundCity", CITY_ONLY),
         },
         Command::Job(job) => match job {
             JobCommand::Progress { .. } => ("Job::Progress", Rejected(NO_CITY_JOB)),
@@ -467,7 +506,6 @@ mod tests {
             Hook::NetworkChanged,
             Hook::DisasterStarted,
             Hook::BudgetClosed,
-            Hook::RegionOpened,
             Hook::QueryOpened,
             Hook::QueryLines,
             Hook::BuildMenuItems,
@@ -475,30 +513,55 @@ mod tests {
             Hook::ExemplarLoaded,
             Hook::ResourceOverride,
             Hook::PlacementConflict,
-            Hook::RegionClosed,
             Hook::NetworkTilePair,
             Hook::BuildingPlaced,
             Hook::WeekReady,
-            Hook::CitySaved,
-            Hook::CityReady,
             Hook::RegionConverted,
             Hook::WeatherChanged,
             Hook::DemandUpdated,
             Hook::LocaleChanged,
-            Hook::BudgetRecalculating,
             Hook::TerrainCellDiagonals,
-            Hook::BridgeFarAbutment,
             Hook::NetworkRulesLoaded,
             Hook::AdjustTileSubsets,
             Hook::NetworkSlopeConstraints,
             Hook::PuzzlePiecePlacement,
-            Hook::RegionButtonPressed,
-            Hook::ConfirmAnswered,
-            Hook::CliCommand,
             Hook::Decide,
+            Hook::Provider,
+            Hook::RouteCommitted,
         ];
         assert_eq!(never, expected);
         assert!(hook_support(Hook::DayReady).runs(), "DayReady is raised by the simulator every day");
+    }
+
+    /// Behaviour: the city's domain hooks run now that the game calls them: city ready and saved and the budget pass
+    /// fully, the bridge's far abutment partly, with the reason naming its synthetic heights. Why: each row turns
+    /// supported with its game call site (`avenue/tests/support_sites.rs`), and a partial one must say what is missing.
+    #[test]
+    fn the_city_domain_hooks_run_from_their_call_sites() {
+        for hook in [Hook::CitySaved, Hook::CityReady, Hook::BudgetRecalculating] {
+            assert_eq!(hook_support(hook), Support::Supported, "{}", hook.name());
+        }
+        assert_eq!(hook_support(Hook::BridgeFarAbutment), Support::Partial(BRIDGE_SYNTHETIC_HEIGHTS));
+        assert!(hook_support(Hook::BridgeFarAbutment).runs());
+    }
+
+    /// Behaviour: the region screen's domain hooks run now that the game calls them: the region opening and closing
+    /// (the screen's lifecycle), the region button and the question's answer (the region HUD) and the command line
+    /// (`avenue --mod-run`). The region button and the question are shown and answered on the HTML region HUD only,
+    /// and the reason says so. Why: each row turns supported with its game call site (`avenue/tests/support_sites.rs`),
+    /// and a partial one must say what is missing.
+    #[test]
+    fn the_region_domain_hooks_run_from_their_call_sites() {
+        for hook in
+            [Hook::RegionButtonPressed, Hook::ConfirmAnswered, Hook::CliCommand, Hook::RegionOpened, Hook::RegionClosed]
+        {
+            assert_eq!(hook_support(hook), Support::Supported, "{}", hook.name());
+        }
+        let button = UiCommand::RegisterRegionButton { id: "go".into(), label: "Go".into(), enabled: true };
+        let confirm = UiCommand::ShowConfirm { id: "sure".into(), text: "Sure?".into() };
+        for command in [button, confirm] {
+            assert_eq!(command_support(&Command::Ui(command)).1, Support::Partial(HTML_REGION_HUD_ONLY));
+        }
     }
 
     /// Behaviour: every hook, site and rule kind is listed once, in id order, and only the two sites the game never
@@ -516,16 +579,62 @@ mod tests {
         assert!(RuleKind::ALL.into_iter().all(|kind| rule_support(kind) == Support::Supported));
     }
 
-    /// Behaviour: the system catalogue starts with the route slot, and a replacement of it is reported partial: the
-    /// claim is recorded but no algorithm runs it yet. Why: a mod's author must not read a recorded claim as a
-    /// working replacement.
+    /// Behaviour: the system catalogue holds the route slot then the demand slot, and a replacement of either is
+    /// reported partial: the claim is recorded but no algorithm runs it yet. Why: a mod's author must not read a
+    /// recorded claim as a working replacement.
     #[test]
     fn the_route_slot_is_catalogued_as_partial() {
-        assert_eq!(SYSTEM_CATALOGUE.len(), 1);
-        let (slot, support) = SYSTEM_CATALOGUE[0];
-        assert_eq!(slot, "traffic.routes@1");
-        assert_eq!(support, Support::Partial(NO_SYSTEM_BOUNDARY));
-        assert!(support.runs() && support.why().is_some());
+        assert_eq!(SYSTEM_CATALOGUE.len(), 2);
+        let slots: Vec<&str> = SYSTEM_CATALOGUE.iter().map(|(slot, _)| *slot).collect();
+        assert_eq!(slots, ["traffic.routes@1", "economy.demand@1"]);
+        for (_slot, support) in SYSTEM_CATALOGUE {
+            assert_eq!(support, Support::Partial(NO_SYSTEM_BOUNDARY));
+            assert!(support.runs() && support.why().is_some());
+        }
+    }
+
+    /// Behaviour: every provider request operation has its `provider.<slot>@<major>.<op>` row (the route slot's, then
+    /// the demand slot's `modifiers`), all partial with the same reason, and `Begin`, `Page` and `Seal` share the
+    /// publish row; the provider hook itself is declared only,
+    /// since no mod may subscribe to it. Why: an author must not read a reserved schema as a running provider.
+    #[test]
+    fn the_provider_rows_are_partial_until_the_host_runs_providers() {
+        let rows: Vec<&str> = ProviderOp::ALL.iter().map(|op| provider_support(*op).0).collect();
+        let publish = "provider.traffic.routes@1.publish";
+        assert_eq!(
+            rows,
+            [
+                "provider.traffic.routes@1.open",
+                publish,
+                publish,
+                publish,
+                "provider.traffic.routes@1.solve",
+                "provider.traffic.routes@1.continue",
+                "provider.traffic.routes@1.cancel",
+                "provider.traffic.routes@1.close",
+                "provider.economy.demand@1.modifiers",
+            ]
+        );
+        for op in ProviderOp::ALL {
+            assert_eq!(provider_support(*op).1, Support::Partial(NO_PROVIDER_RUNTIME), "{op:?}");
+        }
+        assert_eq!(hook_support(Hook::Provider), Support::DeclaredOnly(NO_PROVIDER_SUBSCRIPTION));
+        assert_eq!(hook_support(Hook::RouteCommitted), Support::DeclaredOnly(NO_CALL_SITE));
+        assert_eq!(hook_support(Hook::RouteCostTransform), Support::Supported);
+    }
+
+    /// Behaviour: a region job runs in live play, in the city view and in the region view (its files are the host's to
+    /// write, not the open city's), and is refused in a deterministic run with the live-only reason.
+    #[test]
+    fn a_region_job_runs_in_live_play_and_the_region_view() {
+        let spawn = RegionCommand::SpawnRegionJob {
+            kind: crate::types::JobKind(1),
+            source: "a".to_owned(),
+            out: "b".to_owned(),
+            payload: vec![],
+        };
+        let live = Support::Mode { play: true, deterministic: false, region: true, why: LIVE_ONLY };
+        assert_eq!(command_support(&Command::Region(spawn)), ("Region::SpawnRegionJob", live));
     }
 
     /// Behaviour: the commands the city cannot carry out name the reason the host answers with, and the commands of
@@ -541,6 +650,15 @@ mod tests {
         assert_eq!(thumbnail.1.why(), Some(NO_THUMBNAIL));
         assert!(!thumbnail.1.runs() && paused.1.runs());
         assert!(hook_support(Hook::CommandReceipt).runs(), "the refusal comes back as a receipt");
+        let city = Support::Mode { play: true, deterministic: true, region: false, why: NEEDS_CITY };
+        let date = crate::types::Date::default();
+        let found = WorldEditCommand::FoundCity { name: "Mega".to_owned(), funds: crate::types::Money(1), date };
+        assert_eq!(command_support(&Command::WorldEdit(found)), ("WorldEdit::FoundCity", city));
+        let ytd = EconomyCommand::SetYearToDate { line: 1, values: vec![] };
+        assert_eq!(command_support(&Command::Economy(ytd)), ("Economy::SetYearToDate", city));
+        let relief =
+            EconomyCommand::SetTransientCapRelief { building_type: crate::types::BuildingTypeId(1), amount: 1.0 };
+        assert_eq!(command_support(&Command::Economy(relief)), ("Economy::SetTransientCapRelief", city));
         let (name, text) = query_support(&Query::Text { key: "k".to_owned() });
         assert_eq!((name, text), ("Text", Support::Rejected(NO_ANSWER)));
     }

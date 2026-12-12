@@ -12,7 +12,9 @@ use super::lend::{self, Lend};
 use crate::error::WasmError;
 use crate::manifest::SERVED;
 use crate::names::{EXPORT_ALLOC, EXPORT_API, EXPORT_CALL, EXPORT_FREE, EXPORT_JOB, EXPORT_MEMORY, EXPORT_REGISTER};
-use crate::runtime::limits::{ANSWER_BYTES, CALL_FUEL, EPOCH_DEADLINE_TICKS, JOB_DEADLINE_TICKS, JOB_FUEL, Timing};
+use crate::runtime::limits::{
+    ANSWER_BYTES, CALL_FUEL, EPOCH_DEADLINE_TICKS, JOB_DEADLINE_TICKS, JOB_FUEL, JobBounds, Timing,
+};
 use crate::runtime::registration::Registration;
 use avenue_mod_api::JobKind;
 
@@ -439,11 +441,37 @@ pub(crate) fn run_job(module: &Module, kind: JobKind, input: &[u8]) -> Result<Ve
     run_job_with_fuel(module, kind, input, JOB_FUEL)
 }
 
+/// [`run_job`] under `bounds`: its store may hold `bounds.store_bytes` and `job_output` may take
+/// `bounds.output_bytes` (a region job's bounds; a plain job runs under [`run_job`]'s).
+/// A failure names its root cause (a refused output says the cap it passed).
+pub(crate) fn run_job_within(
+    module: &Module,
+    kind: JobKind,
+    input: &[u8],
+    bounds: JobBounds,
+) -> Result<Vec<u8>, String> {
+    run_bounded(module, kind, input, JOB_FUEL, Some(bounds))
+}
+
 /// [`run_job`] with another fuel budget (the tests give the wall clock room to end it first).
 pub(super) fn run_job_with_fuel(module: &Module, kind: JobKind, input: &[u8], fuel: u64) -> Result<Vec<u8>, String> {
+    run_bounded(module, kind, input, fuel, None)
+}
+
+/// [`run_job_with_fuel`], under `bounds` when given.
+fn run_bounded(
+    module: &Module,
+    kind: JobKind,
+    input: &[u8],
+    fuel: u64,
+    bounds: Option<JobBounds>,
+) -> Result<Vec<u8>, String> {
     let job = || -> wasmtime::Result<Vec<u8>> {
         let (mut store, exports) =
             open(module, fuel).map_err(|open_error| wasmtime::Error::msg(open_error.to_string()))?;
+        if let Some(bounds) = bounds {
+            store.data_mut().bound_job(bounds.store_bytes, bounds.output_bytes);
+        }
         store.set_epoch_deadline(module.job_deadline());
         call_register(&mut store, &exports)?;
         store.data_mut().registration = Registration::default();
@@ -456,6 +484,7 @@ pub(super) fn run_job_with_fuel(module: &Module, kind: JobKind, input: &[u8], fu
     job().map_err(|error| match cause_of(&error) {
         CutCause::Fuel => "the job ran out of fuel".to_owned(),
         CutCause::Epoch => "the job ran out of time".to_owned(),
+        CutCause::Trap(_) if bounds.is_some() => format!("{error}: {}", error.root_cause()),
         CutCause::Trap(_) => error.to_string(),
     })
 }

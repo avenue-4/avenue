@@ -170,10 +170,11 @@ truth across any experiment. Do not add a second mandatory format, network trans
 
 Proposed manifest fragment for an authoritative route owner, to be added with parser and CLI support
 in the same change. The existing parser rejects unknown fields. The profile grants the new replacement
-capability separately from passive traffic observation.
+capability separately from passive traffic observation. An ordered cost transform (`RouteCostTransform`)
+needs its own capability, `transform-traffic-costs`, which grants that stage only and claims no slot.
 
 ```toml
-api = "1.2"
+api = "1.3"
 kind = "wasm"
 capabilities = ["traffic", "replace-traffic-routes"]
 
@@ -489,3 +490,35 @@ context if the recorded provider or execution configuration is unavailable.
   report the package, slot, graph and input revisions, source order, request ID and first differing field.
   A warm restart, cache discard, save/load and fresh activation from identical inputs must agree.
 
+
+### Regional jobs
+
+A region job reads one region folder and writes another. The guest never touches a file: the host does every
+file operation. The types live in [region_job.rs](../crates/mod-api/src/region_job.rs); the runtime side is in
+[jobs.rs](../crates/av-mods/src/runtime/jobs.rs) and the game side in
+[region_job.rs](../crates/avenue/src/region_job.rs).
+
+- **Command.** The guest queues `RegionCommand::SpawnRegionJob { kind, source, out, payload }` (Region group,
+  tag 2). `kind` must be a declared job kind. `source` and `out` are bare folder names inside the regions folder.
+  An empty `out` is refused: the host never derives a name. The payload holds at most 32 KiB. The command runs in
+  live play only, in the city view and on the region screen. A deterministic run drops it.
+- **Snapshot.** The host packs a `RegionJobInput { payload, snapshot }`. `snapshot.files` holds every plain file of
+  `source`, sorted by `/` path; a link is refused. `snapshot.cities` gives each city save (`.sc4`) the host could
+  read whole, with its surface network cells: `(x, z, network, edges)` for plain pieces, prebuilt pieces and
+  bridges. `x` and `z` are the cell the engine says the piece occupies, `network` is the game's network type, and
+  `edges` has bit 0 west, 1 north, 2 east and 3 south. A piece gives one cell per network type it carries.
+  Tunnels, pipes and subways are not included. A file that is not a game save, or holds a piece the reader cannot
+  follow, gets no entry. An entry with no cells means the city has no surface network.
+- **Output.** The job hands back a `RegionJobOutput`: `Published { report, files }` or `Failed { message }`.
+- **Validation.** Before writing, the host checks every file: a relative path, no `.` or `..`, no backslash, colon
+  or NUL, no duplicate, no file that is also another file's folder, at most 4,096 files.
+- **Staging and backup.** The files are written to a fresh folder under `RegionBackups/.staging`. An existing
+  `out` is copied to `RegionBackups/<out>-<stamp>` and moved aside, then the staged folder is renamed into place. If
+  that rename fails, the old folder is moved back. Then the guest gets `JobDone` with `Published { report, files:
+  [] }`, or `Failed` with the job's message or the host's refusal. On the region screen it arrives within the frame
+  pump; in the city view, at the next tick.
+- **Limits.** Region jobs have bounds of their own (`REGION_JOB_BOUNDS` in
+  [limits.rs](../crates/av-mods/src/runtime/limits.rs)): input up to 96 MiB, output up to 96 MiB, and a store of up
+  to 256 MiB. A region over the input bound is refused by name from its files' sizes, before any file is copied. When a
+  wasm guest's output is over its bound, the job fails and the error names the cap. Plain jobs keep their own bounds: 1 MiB input, 16 MiB
+  output (1 MiB through a wasm guest's `job_output`) and a 64 MiB store. A mod may have up to 64 jobs queued.

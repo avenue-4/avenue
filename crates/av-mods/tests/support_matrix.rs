@@ -12,14 +12,14 @@ use crate::support::{entry, load, native};
 
 /// The capabilities every hook of the API needs between them.
 const HOOK_CAPABILITIES: &str = "[\"traffic\", \"camera\", \"input\", \"sim-read\", \"sim-write\", \"ui\", \
-                                 \"resources\", \"world-write\", \"networks\"]";
+                                 \"resources\", \"world-write\", \"networks\", \"transform-traffic-costs\"]";
 
 #[derive(Default)]
 struct Ready;
 impl Hooks for Ready {
     fn register(&self, r: &mut dyn Registrar) {
         r.subscribe(Hook::Month);
-        r.subscribe(Hook::CityReady);
+        r.subscribe(Hook::WeekReady);
     }
 }
 
@@ -52,16 +52,16 @@ fn warning_id(warning: &ModWarning) -> Option<&str> {
     }
 }
 
-/// Behaviour: a subscription to `CityReady`, which the runtime does not dispatch, is kept and warned about at load;
+/// Behaviour: a subscription to `WeekReady`, which the runtime does not dispatch, is kept and warned about at load;
 /// `Month`, which runs, is not. Why: an author must hear that the hook their mod relies on never fires.
 #[test]
-fn city_ready_subscription_warns_until_wired() {
+fn an_unwired_subscription_warns_at_load() {
     let dir = tempfile::tempdir().expect("a temp folder");
     let linked = av_mods::Linked { locales: &[], manifest: native("ready", "[]", ""), entry: entry::<Ready> };
     let mods = load(dir.path(), vec![linked], &["ready"], Timing::Play);
     let id = ModId::new("ready").expect("a valid id");
-    assert_eq!(warnings_of(&mods, "ready"), [ModWarning::UnwiredHook { id, hook: Hook::CityReady }]);
-    assert!(mods.wants(Hook::CityReady), "the subscription stands");
+    assert_eq!(warnings_of(&mods, "ready"), [ModWarning::UnwiredHook { id, hook: Hook::WeekReady }]);
+    assert!(mods.wants(Hook::WeekReady), "the subscription stands");
 }
 
 /// Behaviour: `DayReady` counts as wired; the simulator raises it every day.
@@ -91,10 +91,10 @@ fn declared_only_hooks_warn_at_load() {
     let never: Vec<Hook> = Hook::ALL.into_iter().filter(|hook| !hook_support(*hook).runs()).collect();
     assert_eq!(warned, never);
     assert_eq!(av_mods::UNWIRED_HOOKS.to_vec(), never);
-    for hook in [Hook::CityReady, Hook::CitySaved, Hook::BridgeFarAbutment, Hook::Decide, Hook::PlaceLot] {
+    for hook in [Hook::WeekReady, Hook::Decide, Hook::PlaceLot] {
         assert!(warned.contains(&hook), "{}", hook.name());
     }
-    for hook in [Hook::DayReady, Hook::Month, Hook::Tick, Hook::CityOpened] {
+    for hook in [Hook::DayReady, Hook::Month, Hook::Tick, Hook::CityOpened, Hook::CityReady, Hook::CitySaved] {
         assert!(!warned.contains(&hook), "{}", hook.name());
     }
 }
@@ -129,7 +129,8 @@ fn runtime_sources() -> Vec<String> {
         }
     }
     let mut files = Vec::new();
-    walk(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src"), &mut files);
+    // cargo test runs from the package directory, so a relative path names this crate's sources.
+    walk(Path::new("src"), &mut files);
     files
         .into_iter()
         .filter(|path| !path.file_name().and_then(|name| name.to_str()).is_some_and(|name| name.ends_with("tests.rs")))

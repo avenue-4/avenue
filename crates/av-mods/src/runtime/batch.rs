@@ -35,7 +35,8 @@ pub(crate) const fn delivery(hook: Hook) -> Delivery {
         | Hook::LotDemolished
         | Hook::ZoneChanged
         | Hook::NetworkChanged
-        | Hook::BuildingPlaced => Delivery::Batched,
+        | Hook::BuildingPlaced
+        | Hook::ObjectChanged => Delivery::Batched,
         Hook::TrafficNetwork => Delivery::Latest,
         _ => Delivery::Immediate,
     }

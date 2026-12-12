@@ -13,6 +13,8 @@ use av_iface::{
     AuraSimulator_TransientAuraEffect, CityInterface, Demolition_PrivilegeType, GridRect, Vector3,
     View3DWin_ViewInputControlStackOperation as StackOperation, View3DWinInterface, ViewInputControlInterface,
 };
+use av_sim::budget_simulator::BudgetSimulator;
+use av_sim::demand_simulator::DemandSimulator;
 use av_view::view_input_control_demolish::ViewInputControlDemolish;
 use av_view::view_input_control_place_lot::ViewInputControlPlaceLot;
 use av_view::view_input_control_query::ViewInputControlQuery;
@@ -22,13 +24,13 @@ use av_view::view3_d_win::{
 use avenue_mod_api::query::MAX_ITEMS;
 use avenue_mod_api::support;
 use avenue_mod_api::{
-    CellRect, CellXZ, CheatCommand, Command, EconomyCommand, EnvCommand, LotCommand, NetworkCommand, ObjRef,
-    OccupantKind, OccupantKinds, QueryReply, RegionCommand, StorageCommand, TerrainCommand, Tgi, ToolCommand, ToolRef,
-    WorldEditCommand,
+    BuildingTypeId, CellRect, CellXZ, CheatCommand, Command, Date, EconomyCommand, EnvCommand, LotCommand, Money,
+    NetworkCommand, ObjRef, OccupantKind, OccupantKinds, QueryReply, RegionCommand, StorageCommand, TerrainCommand,
+    Tgi, ToolCommand, ToolRef, WorldEditCommand,
 };
 use framework::EngineString;
 use framework::cast::{FloatCast, ToFloat};
-use framework::date::JulianDate;
+use framework::date::{DateInterface, JulianDate};
 use framework::object::RoleLookup;
 
 use super::catalog::{self, CELL_METRES};
@@ -72,8 +74,6 @@ fn is_live_only(command: &Command) -> bool {
 /// support table's (`avenue_mod_api::support`), so what a mod is told and what the table says are one.
 fn supported(command: &Command) -> Result<(), &'static str> {
     match command {
-        Command::Economy(EconomyCommand::SetTransientCapRelief { .. }) => Err(support::NO_CAP_RELIEF),
-        Command::Economy(EconomyCommand::SetYearToDate { .. }) => Err(support::NO_YEAR_TO_DATE),
         Command::Env(_) | Command::Cheat(_) | Command::Economy(_) | Command::Lots(_) | Command::Network(_) => Ok(()),
         Command::Storage(StorageCommand::RequestAutoSave) => Ok(()),
         Command::Tool(ToolCommand::Arm(ToolRef::Prop { .. })) => Err(support::NO_PROP_TOOL),
@@ -86,7 +86,7 @@ fn supported(command: &Command) -> Result<(), &'static str> {
         Command::Rules(_) => Ok(()),
         // A bracket's markers: [`drain`] carries the commands between them out with the game's rebuilds deferred.
         Command::WorldEdit(WorldEditCommand::BeginBulk | WorldEditCommand::EndBulk) => Ok(()),
-        Command::WorldEdit(WorldEditCommand::FoundCity { .. }) => Err(support::NO_FOUND_CITY),
+        Command::WorldEdit(WorldEditCommand::FoundCity { .. }) => Ok(()),
         Command::Job(_) => Err(support::NO_CITY_JOB),
         Command::System { .. } => Err(support::NO_SYSTEM),
         _ => Err("unsupported"),
@@ -118,6 +118,9 @@ pub(super) fn request(owner: &str, command: &Command, deterministic: bool) -> Re
     if deterministic && is_live_only(command) {
         // Refused, not dropped as done: the mod's log says why a deterministic run did not carry it out.
         return Err(support::LIVE_ONLY.to_owned());
+    }
+    if needs_city(command) && ctx().try_city().is_none() {
+        return Err(support::NEEDS_CITY.to_owned());
     }
     PENDING.with_borrow_mut(|pending| {
         if pending.len() >= MAX_PENDING {
@@ -161,14 +164,29 @@ pub(super) fn drain() {
     for run in bulk::runs(queue, |p| (p.owner.as_str(), &p.command)) {
         match run {
             bulk::Run::One(pending) => carry_out_logged(&pending),
-            bulk::Run::Bracket(held) => bulk::deferred(|| held.iter().for_each(carry_out_logged)),
+            bulk::Run::Bracket(held) => bulk::deferred(|| founding_first(held).iter().for_each(carry_out_logged)),
         }
     }
     DRAINING.set(false);
 }
 
+/// The commands of one bracket in the order they are carried out: a bracket founds its city before it builds. Every
+/// `FoundCity` goes first and the other commands keep their order, so the lots, zones and networks a mod queues in the
+/// same bracket land in the city it founds (a lot is refused in a city that is not founded).
+fn founding_first(held: Vec<Pending>) -> Vec<Pending> {
+    let founds = |p: &Pending| matches!(p.command, Command::WorldEdit(WorldEditCommand::FoundCity { .. }));
+    let (mut founding, building): (Vec<Pending>, Vec<Pending>) = held.into_iter().partition(founds);
+    founding.extend(building);
+    founding
+}
+
+/// Carries one queued command out; a refusal goes to the log, and one whose text names a reason (such as a city
+/// already founded) also comes back to its sender as a refused `CommandReceipt`.
 fn carry_out_logged(Pending { owner, command }: &Pending) {
     if let Err(why) = carry_out(owner, command) {
+        if let Some(reason) = avenue_mod_api::ReceiptReason::of_refusal(&why) {
+            av_mods::site::command_refused(owner, command, reason);
+        }
         crate::log_line!("[mods] {owner}: the command was not carried out: {why}");
     }
     grids::invalidate();
@@ -193,19 +211,82 @@ fn carry_out(owner: &str, command: &Command) -> Result<(), String> {
             Ok(())
         }
         Command::Storage(StorageCommand::RequestAutoSave) => {
-            super::save::request(framework::clock::deterministic());
+            super::save::request(owner, framework::clock::deterministic());
             Ok(())
         }
         Command::Terrain(terrain) => reshape(terrain),
         Command::Region(RegionCommand::OpenCity { tile }) => open_city(*tile),
         Command::Rules(rules) => super::rules::apply_rule_command(owner, rules),
         Command::WorldEdit(WorldEditCommand::BeginBulk | WorldEditCommand::EndBulk) => Ok(()),
+        Command::WorldEdit(WorldEditCommand::FoundCity { name, funds, date }) => found_city(name, *funds, *date),
         other => supported(other).map_err(str::to_owned),
     }
 }
 
 fn open_city_now() -> Result<Rc<dyn CityInterface>, String> {
     ctx().try_city().ok_or_else(|| "no city is open".to_owned())
+}
+
+/// Whether the support table marks the command as acting on the open city only, so it is refused where no city is
+/// open with the table's reason.
+fn needs_city(command: &Command) -> bool {
+    support::command_support(command).1.why() == Some(support::NEEDS_CITY)
+}
+
+/// The open city of a command that [`needs_city`]; refused with the table's reason when there is none.
+fn city_for_command() -> Result<Rc<dyn CityInterface>, String> {
+    ctx().try_city().ok_or_else(|| support::NEEDS_CITY.to_owned())
+}
+
+/// The simulator's date object of `city`, which the game reads its date from.
+fn sim_date(city: &Rc<dyn CityInterface>) -> Result<Rc<dyn DateInterface>, String> {
+    city.get_simulator().ok_or("no simulator")?.get_sim_date().ok_or_else(|| "no date".to_owned())
+}
+
+/// Founds the open, unfounded city as the game's founding dialog does: the name (marked as the player's own), the
+/// starting funds and, when `date` is a day of the calendar (day number above 0), the date; then it is established.
+/// Everything is checked before anything changes, so a refusal leaves the city as it was.
+fn found_city(name: &str, funds: Money, date: Date) -> Result<(), String> {
+    let city = city_for_command()?;
+    if city.get_established() {
+        return Err(avenue_mod_api::ALREADY_FOUNDED.to_owned());
+    }
+    let budget = city.get_budget_simulator().ok_or("no budget")?;
+    let day = if date.day_number == 0 { None } else { Some(sim_date(&city)?) };
+    city.set_city_name(&EngineString::from_str(name));
+    city.set_city_name_changed(true);
+    budget.set_total_funds(funds.0);
+    if let Some(day) = day {
+        day.set_4(date.day_number);
+    }
+    city.set_established(true);
+    Ok(())
+}
+
+/// Sets budget line `line`'s year to date to the sum of `values` (community fix B0601's command).
+fn set_year_to_date_on(budget: &BudgetSimulator, line: u32, values: &[Money]) -> Result<(), String> {
+    let values: Vec<i64> = values.iter().map(|value| value.0).collect();
+    if budget.set_year_to_date(line, &values) {
+        Ok(())
+    } else {
+        Err(format!("budget line {line:#x} has no year to date"))
+    }
+}
+
+/// [`set_year_to_date_on`] on the open city's budget.
+fn year_to_date(line: u32, values: &[Money]) -> Result<(), String> {
+    let budget = city_for_command()?.get_budget_simulator().ok_or("no budget")?;
+    let budget = budget.role::<BudgetSimulator>().ok_or("no budget")?;
+    set_year_to_date_on(&budget, line, values)
+}
+
+/// Sets the open city's demand cap relief of `building_type` to `amount`: the demand simulator keeps it until the city
+/// closes and never saves it.
+fn cap_relief(building_type: BuildingTypeId, amount: f32) -> Result<(), String> {
+    let demand = city_for_command()?.get_demand_simulator().ok_or("no demand simulator")?;
+    let demand = demand.role::<DemandSimulator>().ok_or("no demand simulator")?;
+    demand.set_transient_cap_relief(building_type.0, amount);
+    Ok(())
 }
 
 fn environment(command: &EnvCommand) -> Result<(), String> {
@@ -231,7 +312,7 @@ fn environment(command: &EnvCommand) -> Result<(), String> {
             clock.set_minute(minutes);
         }
         EnvCommand::SetDate { year, month, day } => {
-            let date = city.get_simulator().ok_or("no simulator")?.get_sim_date().ok_or("no date")?;
+            let date = sim_date(&city)?;
             let day_number = JulianDate::to_jday(u32::from(month), u32::from(day), year);
             if day_number == 0 {
                 return Err(format!("{year}-{month:02}-{day:02} is not a date"));
@@ -278,8 +359,8 @@ fn spend(command: &EconomyCommand) -> Result<(), String> {
         | EconomyCommand::SetOrdinance { .. }
         | EconomyCommand::SetLineItemFullExpenses { .. }
         | EconomyCommand::RemoveLineItem { .. } => super::economy_now(command),
-        EconomyCommand::SetTransientCapRelief { .. } => return Err(support::NO_CAP_RELIEF.to_owned()),
-        EconomyCommand::SetYearToDate { .. } => return Err(support::NO_YEAR_TO_DATE.to_owned()),
+        EconomyCommand::SetTransientCapRelief { building_type, amount } => cap_relief(building_type, amount)?,
+        EconomyCommand::SetYearToDate { line, ref values } => year_to_date(line, values)?,
         EconomyCommand::IssueBond { amount } => {
             let budget = open_city_now()?.get_budget_simulator().ok_or("no budget")?;
             let limit = budget.get_current_bond_limit();
@@ -595,7 +676,18 @@ fn open_city(tile: [u32; 2]) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
-    use avenue_mod_api::{AudioCommand, Money, NetworkKind, ResourceCommand, SoundScope, TerrainBrush};
+    use av_iface::{
+        BudgetSimulatorInterface, DemandInterface, DemandSimulatorInterface, FakeCityInterface, FakeSimulatorInterface,
+        LotConfigurationManagerInterface, SimulatorInterface,
+    };
+    use av_lib::demand::Demand;
+    use av_sim::budget_simulator::{BudgetSimulator, HISTORY_MONTHLY_EXPENSE, HISTORY_MONTHLY_INCOME};
+    use av_sim::demand_simulator::{DEMAND_IHT_CAP, DemandSimulator};
+    use avenue_mod_api::{
+        AudioCommand, BuildingTypeId, Date, Edge, LotConfigId, Money, NetworkKind, ResourceCommand, SoundScope,
+        TerrainBrush, ZoneKind,
+    };
+    use framework::date::{DateInterface, SharedDate};
 
     use super::*;
 
@@ -718,6 +810,279 @@ mod tests {
         assert_eq!(network_tool_id(0, Some(0x1234)), Some(NETWORK_INTX_MASK_VALUE | 0x1234));
         assert_eq!(network_tool_id(0, Some(NETWORK_INTX_MASK_VALUE | 7)), Some(NETWORK_INTX_MASK_VALUE | 7));
         assert_eq!(network_tool_id(0, Some(0x0001_0000)), None);
+    }
+
+    /// A clock whose date is a real one of the engine's.
+    struct Clock {
+        date: Rc<SharedDate>,
+    }
+
+    impl framework::Object for Clock {}
+
+    impl FakeSimulatorInterface for Clock {
+        fn get_sim_date(&self) -> Option<Rc<dyn DateInterface>> {
+            Some(self.date.clone())
+        }
+        /// The demand simulator takes its agent off the clock when the city closes.
+        fn remove_agent_by_target(&self, _target: Option<&framework::message2::TargetRef>) -> bool {
+            true
+        }
+    }
+
+    /// A city tile that is open but not founded yet, with the engine's own budget and demand simulators. It counts
+    /// the lookups of a lot configuration: a lot placement makes one only once it is past the founding check.
+    struct Town {
+        established: Cell<bool>,
+        name: RefCell<String>,
+        name_changed: Cell<bool>,
+        budget: Rc<BudgetSimulator>,
+        demand: Rc<DemandSimulator>,
+        clock: Rc<Clock>,
+        lot_lookups: Cell<u32>,
+    }
+
+    impl framework::Object for Town {}
+
+    impl FakeCityInterface for Town {
+        fn get_city_serial_number(&self) -> i32 {
+            7
+        }
+        fn get_established(&self) -> bool {
+            self.established.get()
+        }
+        fn set_established(&self, established: bool) {
+            self.established.set(established);
+        }
+        fn get_city_name(&self, out: &mut EngineString) {
+            *out = EngineString::from_str(&self.name.borrow());
+        }
+        fn set_city_name(&self, name: &EngineString) {
+            *self.name.borrow_mut() = name.as_str().to_owned();
+        }
+        fn get_city_name_changed(&self) -> bool {
+            self.name_changed.get()
+        }
+        fn set_city_name_changed(&self, changed: bool) {
+            self.name_changed.set(changed);
+        }
+        fn get_budget_simulator(&self) -> Option<Rc<dyn BudgetSimulatorInterface>> {
+            Some(self.budget.clone())
+        }
+        fn get_demand_simulator(&self) -> Option<Rc<dyn DemandSimulatorInterface>> {
+            Some(self.demand.clone())
+        }
+        fn get_simulator(&self) -> Option<Rc<dyn SimulatorInterface>> {
+            Some(self.clock.clone())
+        }
+        fn get_lot_configuration_manager(&self) -> Option<Rc<dyn LotConfigurationManagerInterface>> {
+            self.lot_lookups.set(self.lot_lookups.get() + 1);
+            None
+        }
+    }
+
+    /// The date the town starts on, as a day number.
+    const FIRST_DAY: u32 = 2_451_545;
+
+    /// An unfounded town opened as this thread's city; it is closed again when the guard drops.
+    fn open_town() -> (Rc<Town>, impl Drop) {
+        struct Close;
+        impl Drop for Close {
+            fn drop(&mut self) {
+                ctx().set_city(None);
+            }
+        }
+        let town = Rc::new(Town {
+            established: Cell::new(false),
+            name: RefCell::new("New City".to_owned()),
+            name_changed: Cell::new(false),
+            budget: BudgetSimulator::new(),
+            demand: DemandSimulator::new(),
+            clock: Rc::new(Clock { date: SharedDate::new_rc(FIRST_DAY) }),
+            lot_lookups: Cell::new(0),
+        });
+        town.budget.set_total_funds(20_000);
+        ctx().set_city(Some(town.clone() as Rc<dyn CityInterface>));
+        (town, Close)
+    }
+
+    fn found(name: &str, funds: i64, day_number: u32) -> Command {
+        let date = Date { day_number, day: 1, month: 0, year: 2010 };
+        Command::WorldEdit(WorldEditCommand::FoundCity { name: name.to_owned(), funds: Money(funds), date })
+    }
+
+    fn plop_lot() -> Command {
+        let cell = CellXZ { x: 4, z: 4 };
+        Command::Lots(LotCommand::PlopLot { request: 1, lot: LotConfigId(0x6000_0001), cell, facing: Edge::South })
+    }
+
+    /// Behaviour: B0601's command sets the budget's year to date of the income or the expense line to the sum of the
+    /// months it sends; another line is refused and changes nothing. Why: the budget window's year-end estimate adds
+    /// the year to date, which a load leaves at 0.
+    #[test]
+    fn set_year_to_date_sets_the_budget_line() {
+        let (town, _close) = open_town();
+        let year_to_date = |line, values: &[i64]| {
+            let values = values.iter().copied().map(Money).collect();
+            carry_out("mod", &Command::Economy(EconomyCommand::SetYearToDate { line, values }))
+        };
+        assert_eq!(year_to_date(HISTORY_MONTHLY_INCOME, &[100, -1, 50]), Ok(()));
+        assert_eq!(town.budget.get_ytd_income(), 149);
+        assert_eq!(year_to_date(HISTORY_MONTHLY_EXPENSE, &[30, 12]), Ok(()));
+        assert_eq!(town.budget.get_ytd_expenses(), 42);
+        assert!(year_to_date(0x1234, &[5]).expect_err("no such line").contains("0x1234"));
+        assert_eq!((town.budget.get_ytd_income(), town.budget.get_ytd_expenses()), (149, 42));
+    }
+
+    /// Behaviour: a mod's cap relief raises the I-HT cap's supply by exactly its amount, an amount of 0 takes it
+    /// back, and the relief ends with the city (it is never saved). Why: community fix B0427 relieves the cap per
+    /// Space Port from the mod, and a relief that outlived the city would raise the next city's cap for good.
+    #[test]
+    fn cap_relief_moves_the_iht_cap_supply_until_the_city_closes() {
+        let (town, _close) = open_town();
+        let cap = Demand::gzcom_create();
+        cap.id.set(DEMAND_IHT_CAP);
+        cap.supply_value.set(1000.0);
+        town.demand.demands.borrow_mut().insert(DEMAND_IHT_CAP, cap.clone() as Rc<dyn DemandInterface>);
+        let relief = |amount| {
+            let command = EconomyCommand::SetTransientCapRelief { building_type: BuildingTypeId(0x0384_0000), amount };
+            carry_out("mod", &Command::Economy(command))
+        };
+        assert_eq!(relief(150_000.0), Ok(()));
+        assert_eq!(town.demand.transient_cap_relief(), [(0x0384_0000, 150_000.0)]);
+        assert_eq!(cap.query_supply_value(), 151_000.0);
+        assert_eq!(relief(0.0), Ok(()));
+        assert!(town.demand.transient_cap_relief().is_empty());
+        assert_eq!(cap.query_supply_value(), 1000.0);
+
+        assert_eq!(relief(500.0), Ok(()));
+        town.demand.set_initialized(1);
+        assert!(DemandSimulatorInterface::shutdown(&*town.demand));
+        assert!(town.demand.transient_cap_relief().is_empty(), "closing the city ends the relief");
+    }
+
+    /// Behaviour: founding names the open tile, sets its funds and its date, and establishes it; a city that is
+    /// founded already is refused and keeps its name and funds. Why: a converted city is written unfounded and the
+    /// mod founds it once its plan is built.
+    #[test]
+    fn found_city_founds_the_open_tile_once() {
+        let (town, _close) = open_town();
+        assert_eq!(carry_out("mod", &found("Mega", 75_000, FIRST_DAY + 400)), Ok(()));
+        assert!(town.established.get());
+        assert_eq!((town.name.borrow().as_str(), town.name_changed.get()), ("Mega", true));
+        assert_eq!(town.budget.get_total_funds(), 75_000);
+        assert_eq!(town.clock.date.day_number(), FIRST_DAY + 400);
+
+        let again = carry_out("mod", &found("Other", 1, FIRST_DAY)).expect_err("founded already");
+        assert!(again.contains("already founded"), "{again}");
+        assert_eq!((town.name.borrow().as_str(), town.budget.get_total_funds()), ("Mega", 75_000));
+        assert_eq!(town.clock.date.day_number(), FIRST_DAY + 400);
+    }
+
+    /// Behaviour: a date of day 0 leaves the city's date as it is. Why: a plan with no date of its own sends the
+    /// default date, which is no day of the calendar.
+    #[test]
+    fn found_city_without_a_date_keeps_the_city_date() {
+        let (town, _close) = open_town();
+        assert_eq!(carry_out("mod", &found("Mega", 0, 0)), Ok(()));
+        assert!(town.established.get());
+        assert_eq!(town.clock.date.day_number(), FIRST_DAY);
+    }
+
+    /// Behaviour: with no city open (the region view) the three city commands are refused at once with the support
+    /// table's reason; with a city open they are queued. Why: the mod hears in its own call that the region has no
+    /// budget, demand or tile to found, as the table tells its author.
+    #[test]
+    fn city_commands_need_an_open_city() {
+        clear();
+        let commands = [
+            found("Mega", 1, FIRST_DAY),
+            Command::Economy(EconomyCommand::SetYearToDate { line: HISTORY_MONTHLY_INCOME, values: vec![Money(1)] }),
+            Command::Economy(EconomyCommand::SetTransientCapRelief { building_type: BuildingTypeId(1), amount: 1.0 }),
+        ];
+        for command in &commands {
+            assert_eq!(request("mod", command, false), Err(support::NEEDS_CITY.to_owned()), "{command:?}");
+            assert_eq!(support::command_support(command).1.why(), Some(support::NEEDS_CITY), "{command:?}");
+            assert_eq!(carry_out("mod", command), Err(support::NEEDS_CITY.to_owned()), "{command:?}");
+        }
+        assert!(queued().is_empty());
+        let (_town, _close) = open_town();
+        for command in &commands {
+            assert_eq!(request("mod", command, true), Ok(()), "a deterministic run takes {command:?}");
+        }
+        assert_eq!(queued(), commands);
+        clear();
+    }
+
+    /// Behaviour: inside one bracket the founding is carried out before the bracket's other edits, which keep their
+    /// order. Why: a replay queues its lots before `FoundCity`, and a lot is refused in a city not founded yet.
+    #[test]
+    fn a_bracket_founds_before_it_builds() {
+        let held = |commands: Vec<Command>| -> Vec<Pending> {
+            commands.into_iter().map(|command| Pending { owner: "mod".to_owned(), command }).collect()
+        };
+        let zone = Command::Lots(LotCommand::PlaceZoneCells {
+            zone: ZoneKind::ResidentialLow,
+            cells: vec![CellXZ { x: 1, z: 1 }],
+            auto_streets: false,
+        });
+        let queue = held(vec![
+            Command::WorldEdit(WorldEditCommand::BeginBulk),
+            plop_lot(),
+            zone.clone(),
+            found("Mega", 1, 0),
+            Command::WorldEdit(WorldEditCommand::EndBulk),
+        ]);
+        let runs = bulk::runs(queue, |p| (p.owner.as_str(), &p.command));
+        let [bulk::Run::Bracket(bracket)] = &runs[..] else { panic!("one bracket: {runs:?}") };
+        let order: Vec<Command> = founding_first(bracket.clone()).into_iter().map(|p| p.command).collect();
+        assert_eq!(order, [found("Mega", 1, 0), plop_lot(), zone]);
+    }
+
+    /// Behaviour: a replay bracket that queues a lot before `FoundCity` founds the city first, so the lot passes the
+    /// founding check (it goes on to look its lot configuration up). Why: otherwise every lot of a converted city's
+    /// plan is refused with "the city is not established".
+    #[test]
+    fn a_replay_bracket_places_its_lots_in_the_city_it_founds() {
+        let _deterministic = framework::clock::deterministic_on_this_thread(true);
+        clear();
+        let (town, _close) = open_town();
+        assert_eq!(carry_out("mod", &plop_lot()), Err("the city is not established".to_owned()));
+        assert_eq!(town.lot_lookups.get(), 0);
+        for command in [
+            Command::WorldEdit(WorldEditCommand::BeginBulk),
+            plop_lot(),
+            found("Mega", 9_000, FIRST_DAY + 30),
+            Command::WorldEdit(WorldEditCommand::EndBulk),
+        ] {
+            assert_eq!(request("mod", &command, true), Ok(()), "{command:?}");
+        }
+        drain();
+        assert!(queued().is_empty());
+        assert!(town.established.get());
+        assert_eq!((town.name.borrow().as_str(), town.budget.get_total_funds()), ("Mega", 9_000));
+        assert_eq!(town.lot_lookups.get(), 1, "the lot got past the founding check");
+    }
+
+    /// Behaviour: a second `FoundCity` drained in a city already founded comes back to its sender, once, as a refused
+    /// receipt with the reason `AlreadyFounded`; the founding that worked gets none and the city keeps its name.
+    /// Why: a conversion mod must learn that the tile it meant to found already was.
+    #[test]
+    fn a_second_founding_comes_back_as_an_already_founded_receipt() {
+        let _turn = crate::mod_boot::decide_turn();
+        clear();
+        let dir = tempfile::tempdir().expect("a temp folder");
+        super::super::save::tests::install(dir.path(), &["founder"]);
+        let (town, _close) = open_town();
+        for name in ["Mega", "Other"] {
+            assert_eq!(request("founder", &found(name, 9_000, 0), false), Ok(()));
+            drain();
+        }
+        let logs = super::super::save::tests::step_and_logs(&["founder"]);
+        av_mods::site::uninstall();
+        let op = avenue_mod_api::command_op(&found("x", 0, 0));
+        let refused = format!("receipt 0 {op:#06x} 1 {}", avenue_mod_api::ReceiptReason::AlreadyFounded as u8);
+        assert_eq!(logs, [vec![refused]]);
+        assert_eq!(town.name.borrow().as_str(), "Mega");
     }
 
     #[test]

@@ -13,24 +13,45 @@ use avenue_mod_api::{
     VehicleReleaseEvent, VehicleSpawnEvent, Wire,
 };
 use avenue_mod_api::{
+    BridgeSpanEvent, BudgetRecalculatingEvent, CitySavedEvent, CliCommandEvent, Command, ConfirmAnsweredEvent,
+    ReceiptReason, RegionButtonEvent,
+};
+use avenue_mod_api::{
     BudgetClosedEvent, BuildMenuEvent, BuildingPlacedEvent, ConflictAnswer, DisasterEvent, ExemplarLoadedEvent,
     GrowthCandidateEvent, LotEvent, MenuEdit, Money, NetworkChangedEvent, NetworkTilePairEvent,
     OrdinanceAvailableEvent, OrdinanceChangedEvent, OrdinanceMonthlyEvent, PairAnswer, PlacementConflictEvent,
     PropertyEdit, QueryEvent, QueryLine, ResourceEvent, ZoneChangedEvent,
 };
+use avenue_mod_api::{CostDelta, MAX_COST_DELTAS, RouteCommittedEvent, RouteCostTransformEvent};
 use avenue_mod_api::{EdgeTableEvent, MAX_MAP_COLOURS, MapColour, TransportMapPaletteEvent};
 
 use super::batch::BATCH_BYTES;
+use super::commands::push_refusal;
 use super::host::{DrawHostImpl, SimHostImpl};
 use super::mods::{Instance, Mods};
 use super::state::Disabled;
 use super::ui::UiInput;
 use super::{EventWire, call_draw, call_sim, disable, flush_mod, may_call};
 use crate::id::ModId;
+use crate::site::CliRefusal;
 use crate::world::{Order, WorldView};
 
 /// The most items one mod's answer to a gather hook may hold.
 pub const GATHER_ITEMS: usize = 256;
+
+/// Why one mod's cost adjustments break the list rules: over the cap, or not strictly ascending by edge.
+fn malformed_costs(deltas: &[CostDelta]) -> Option<String> {
+    if deltas.len() > MAX_COST_DELTAS {
+        return Some(format!("{} adjustments are over the cap of {MAX_COST_DELTAS}", deltas.len()));
+    }
+    deltas.windows(2).find(|pair| pair[0].edge >= pair[1].edge).map(|pair| {
+        if pair[0].edge == pair[1].edge {
+            format!("they name edge {} twice", pair[0].edge)
+        } else {
+            format!("they are not sorted by edge (edge {} before edge {})", pair[0].edge, pair[1].edge)
+        }
+    })
+}
 
 /// Reads a hook's answer from the bytes a wasm guest returned; no bytes is the hook's default.
 fn decode_answer<A: Wire>(bytes: &[u8]) -> Option<A> {
@@ -307,6 +328,63 @@ impl Mods {
         answers
     }
 
+    /// A route slot publishes a new inputs revision (hook 77, on the game thread): every subscriber's cost adjustments
+    /// with its id, in load order, unmerged. A list that is not sorted by edge with each edge once, or that holds more
+    /// than [`MAX_COST_DELTAS`], is refused whole with a line in the mod's log. The host composes the lists against
+    /// the published costs. Empty, and the event never read, when no running mod listens.
+    pub fn route_cost_transform(
+        &mut self,
+        world: &dyn WorldView,
+        event: &RouteCostTransformEvent,
+        out: &mut Vec<Order>,
+    ) -> Vec<(ModId, Vec<CostDelta>)> {
+        let hook = Hook::RouteCostTransform;
+        let mut answers = Vec::new();
+        if !self.wants(hook) {
+            return answers;
+        }
+        let mut wire = EventWire::take(&mut self.session);
+        for &key in self.site_index.hook(hook) {
+            let Some(loaded) = self.loaded.get_mut(key) else { continue };
+            self.session.counters.visited += 1;
+            if !loaded.registration.subscribed.contains(hook) || !may_call(&self.session, loaded, Some(hook)) {
+                continue;
+            }
+            let input = wire.input_for(loaded, event);
+            let answer = call_sim(
+                &mut self.session,
+                key,
+                loaded,
+                world,
+                Some(hook),
+                input,
+                out,
+                |hooks, host| hooks.route_cost_transform(&*host, event),
+                |bytes| decode_answer::<Vec<CostDelta>>(bytes).unwrap_or_default(),
+            );
+            let Some(deltas) = answer.filter(|deltas| !deltas.is_empty()) else { continue };
+            match malformed_costs(&deltas) {
+                Some(why) => loaded.push_log(format!("{}: the adjustments were refused: {why}", hook.name())),
+                None => answers.push((loaded.id.clone(), deltas)),
+            }
+        }
+        wire.put_back(&mut self.session);
+        self.refresh_if_dirty();
+        answers
+    }
+
+    /// A route a slot's provider answered was committed (hook 76): the notice to every subscriber, in load order.
+    pub fn notify_route_committed(
+        &mut self,
+        world: &dyn WorldView,
+        event: &mut RouteCommittedEvent,
+        out: &mut Vec<Order>,
+    ) {
+        if self.wants(Hook::RouteCommitted) {
+            self.notice(world, Hook::RouteCommitted, event, out, |hooks, host, e| hooks.route_committed(host, e));
+        }
+    }
+
     /// The plugin index is built and no city is open yet: `PluginsLoaded` to every subscriber. The only time
     /// `ResourceCommand::PatchExemplar` is taken.
     pub fn notify_plugins_loaded(&mut self, world: &dyn WorldView, out: &mut Vec<Order>) {
@@ -335,8 +413,24 @@ impl Mods {
         self.lifecycle(world, Hook::RegionClosed, out);
     }
 
-    /// A lifecycle hook with no event (`Enabled`, `Disabling`, `CityOpened`, `CityClosed`, `CitySaving`) to every
-    /// subscriber, in load order.
+    /// The city is open and its simulation restored (after `CityOpened`, once the city's own init ran): `CityReady` to
+    /// every subscriber, native or wasm, in load order. Never raised in the region view, where no city is open.
+    pub fn notify_city_ready(&mut self, world: &dyn WorldView, out: &mut Vec<Order>) {
+        self.lifecycle(world, Hook::CityReady, out);
+    }
+
+    /// A save finished, written or failed (`ok`): every mod's waiting notices first (as for every lifecycle hook, so
+    /// the save's notice comes after what happened before it), then `CitySaved` to every subscriber.
+    pub fn notify_city_saved(&mut self, world: &dyn WorldView, ok: bool, out: &mut Vec<Order>) {
+        self.flush_notices(world, out);
+        if self.wants(Hook::CitySaved) {
+            let mut event = CitySavedEvent { ok };
+            self.notice(world, Hook::CitySaved, &mut event, out, |hooks, host, e| hooks.city_saved(host, e));
+        }
+    }
+
+    /// A lifecycle hook with no event (`Enabled`, `Disabling`, `CityOpened`, `CityReady`, `CityClosed`, `CitySaving`)
+    /// to every subscriber, in load order.
     /// Every mod's waiting notices are delivered first, subscriber or not: a save collects what they did.
     pub(crate) fn lifecycle(&mut self, world: &dyn WorldView, hook: Hook, out: &mut Vec<Order>) {
         self.flush_notices(world, out);
@@ -361,6 +455,7 @@ impl Mods {
                     Hook::Enabled => hooks.enabled(host),
                     Hook::Disabling => hooks.disabling(host),
                     Hook::CityOpened => hooks.city_opened(host),
+                    Hook::CityReady => hooks.city_ready(host),
                     Hook::CityClosed => hooks.city_closed(host),
                     Hook::CitySaving => hooks.city_saving(host),
                     Hook::CitySaveBegin => hooks.city_save_begin(host),
@@ -476,6 +571,100 @@ impl Mods {
         self.ui_input(world, &owner, &input, out)
     }
 
+    /// The player pressed `owner`'s region button `event.id`: `RegionButtonPressed` to that mod only. `false`, with
+    /// nobody called, when `owner` has no such button the player can press (none registered under that id, the button
+    /// is disabled, or it is another mod's), or when the owner is not running or does not listen.
+    pub fn region_button_pressed_to(
+        &mut self,
+        world: &dyn WorldView,
+        owner: &str,
+        event: &mut RegionButtonEvent,
+        out: &mut Vec<Order>,
+    ) -> bool {
+        if !self.session.ui.has_region_button(owner, &event.id) {
+            return false;
+        }
+        let native = |hooks: &dyn Hooks, host: &mut SimHostImpl<'_>, e: &mut RegionButtonEvent| {
+            hooks.region_button_pressed(host, e);
+        };
+        self.notice_one(world, owner, Hook::RegionButtonPressed, event, out, native)
+    }
+
+    /// The player answered `owner`'s question `event.id`: the question leaves the pending list first, so it is
+    /// answered once, then `ConfirmAnswered` goes to that mod only. `false`, with nobody called, when no such question
+    /// of `owner` is waiting (already answered, dropped as the oldest, or another mod's).
+    pub fn confirm_answered_to(
+        &mut self,
+        world: &dyn WorldView,
+        owner: &str,
+        event: &mut ConfirmAnsweredEvent,
+        out: &mut Vec<Order>,
+    ) -> bool {
+        if !self.session.ui.answer_confirm(owner, &event.id) {
+            return false;
+        }
+        let native = |hooks: &dyn Hooks, host: &mut SimHostImpl<'_>, e: &mut ConfirmAnsweredEvent| {
+            hooks.confirm_answered(host, e);
+        };
+        self.notice_one(world, owner, Hook::ConfirmAnswered, event, out, native);
+        true
+    }
+
+    /// `avenue --mod-run <owner> [args]`: `CliCommand` to that mod only, whose answer is the exit code. A
+    /// single-owner replacement: the refusal says why no code came back (see [`CliRefusal`]).
+    ///
+    /// # Errors
+    /// `NotRunning` when no running mod has the id, `NotSubscribed` when it does not listen to `CliCommand`,
+    /// `Declined` when it answers nothing, `Faulted` when its call failed (cut, or a native panic).
+    pub fn cli_command_to(
+        &mut self,
+        world: &dyn WorldView,
+        owner: &str,
+        event: &CliCommandEvent,
+        out: &mut Vec<Order>,
+    ) -> Result<i32, CliRefusal> {
+        let Some(key) = self.key_of(owner) else { return Err(CliRefusal::NotRunning) };
+        let Some(loaded) = self.loaded.get_mut(key) else { return Err(CliRefusal::NotRunning) };
+        if !may_call(&self.session, loaded, Some(Hook::CliCommand)) {
+            return Err(CliRefusal::NotRunning);
+        }
+        if !loaded.registration.subscribed.contains(Hook::CliCommand) {
+            return Err(CliRefusal::NotSubscribed);
+        }
+        self.session.counters.visited += 1;
+        let mut wire = EventWire::take(&mut self.session);
+        let input = wire.input_for(loaded, event);
+        let answer = call_sim(
+            &mut self.session,
+            key,
+            loaded,
+            world,
+            Some(Hook::CliCommand),
+            input,
+            out,
+            |hooks, host| hooks.cli_command(host, event),
+            |bytes| decode_answer::<i32>(bytes),
+        );
+        wire.put_back(&mut self.session);
+        self.refresh_if_dirty();
+        match answer {
+            Some(Some(code)) => Ok(code),
+            Some(None) => Err(CliRefusal::Declined),
+            None => Err(CliRefusal::Faulted),
+        }
+    }
+
+    /// The game refused `owner`'s `command` for a typed `reason` after the mod's call ended (a save request dropped by
+    /// the cooldown, a founding of a founded city, a city command with no city open): the sender gets a
+    /// `CommandReceipt` with system 0 and the command's op id after the next step, when it listens to
+    /// `CommandReceipt`; otherwise nothing changes.
+    pub fn refuse_command(&mut self, owner: &str, command: &Command, reason: ReceiptReason) {
+        let Some(key) = self.key_of(owner) else { return };
+        if let Some(loaded) = self.loaded.get_mut(key) {
+            push_refusal(loaded, command, reason);
+        }
+    }
+
     /// One notice to one mod, by id; `false` when it is not loaded or does not subscribe to the hook.
     fn notice_one<E: Wire>(
         &mut self,
@@ -486,11 +675,7 @@ impl Mods {
         out: &mut Vec<Order>,
         native: impl Fn(&dyn Hooks, &mut SimHostImpl<'_>, &mut E),
     ) -> bool {
-        let Some(key) =
-            self.order.iter().copied().find(|key| self.loaded.get(*key).is_some_and(|l| l.id.as_str() == owner))
-        else {
-            return false;
-        };
+        let Some(key) = self.key_of(owner) else { return false };
         let Some(loaded) = self.loaded.get_mut(key) else { return false };
         self.session.counters.visited += 1;
         if !loaded.registration.subscribed.contains(hook) {
@@ -553,7 +738,7 @@ impl Mods {
     }
 
     /// The results of the jobs that are due, each as a `JobDone` call to the mod that spawned it.
-    fn deliver_jobs(&mut self, world: &dyn WorldView, out: &mut Vec<Order>) {
+    pub(super) fn deliver_jobs(&mut self, world: &dyn WorldView, out: &mut Vec<Order>) {
         for due in self.session.jobs.take_due(self.session.step, self.session.timing) {
             let key = due.pending.owner;
             // A job whose mod was unloaded since it was spawned finds no mod: the stale key reaches nothing.
@@ -751,6 +936,7 @@ sites! {
     notice vehicle_despawn VehicleDespawn VehicleDespawnEvent;
     notice commute_trip CommuteTrip CommuteTripEvent;
     notice traffic_network TrafficNetwork TrafficNetworkEvent;
+    notice budget_recalculating BudgetRecalculating BudgetRecalculatingEvent;
     cancellable place_lot PlaceLot PlaceLotEvent;
     cancellable vehicle_spawn VehicleSpawn VehicleSpawnEvent;
     cancellable vehicle_keep_alive VehicleKeepAlive VehicleReleaseEvent;
@@ -759,6 +945,7 @@ sites! {
     view edge_table EdgeTable EdgeTableEvent => [[u16; 4]; 4];
     view trip_goal_cost TripGoalCost TripGoalCostEvent => f32;
     view vehicle_path VehiclePath VehiclePathEvent => u32;
+    view bridge_far_abutment BridgeFarAbutment BridgeSpanEvent => u32;
     system system_agent SystemAgent SystemAgentEvent => AgentAnswer;
     system system_message SystemMessage SystemMessageEvent => bool;
     notice camera_input CameraInput CameraInputEvent;

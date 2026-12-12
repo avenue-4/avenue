@@ -2652,6 +2652,25 @@ impl AutomataManager {
                 this.handle_insert_network_occupant(m.occupant.as_ref());
                 // port-only mod site (no mod: a flag store): the traffic network changed.
                 crate::mod_hooks::network_changed();
+                // This exists only in Avenue: the object mods learn of the network piece; nothing is built when none listens.
+                if av_mods::site_objects::wants_objects(avenue_mod_api::ObjectKind::Network)
+                    && let Some(n) = m.occupant.as_ref()
+                {
+                    av_mods::site_objects::object_changed(|| {
+                        let (mut x, mut z) = (0u32, 0u32);
+                        n.get_occupied_cell(&mut x, &mut z);
+                        let live = avenue_mod_api::ObjRef::from_raw(n.as_occupant().map_or(0, |o| o.creation_serial()));
+                        av_mods::site_objects::ObjectChange {
+                            kind: avenue_mod_api::ObjectKind::Network,
+                            change: avenue_mod_api::ChangeKind::Created,
+                            holder: live,
+                            live,
+                            // The lowest network type the piece is of (a piece may carry several).
+                            type_id: (0..13).find(|&t| n.is_of_type(av_iface::NetworkManager_eNetworkType(t))).unwrap_or(0),
+                            cell: avenue_mod_api::CellXZ { x: x.cast_signed(), z: z.cast_signed() },
+                        }
+                    });
+                }
                 true
             }
             msg::ScrollEnd(_) => {
@@ -2890,6 +2909,25 @@ impl AutomataManager {
             this.handle_remove_network_occupant(Some(&n));
             // port-only mod site (no mod: a flag store): the traffic network changed.
             crate::mod_hooks::network_changed();
+            // This exists only in Avenue: the object mods learn of the network piece; nothing is built when none listens.
+            if av_mods::site_objects::wants_objects(avenue_mod_api::ObjectKind::Network)
+                && let Some(n) = Some(&n)
+            {
+                av_mods::site_objects::object_changed(|| {
+                    let (mut x, mut z) = (0u32, 0u32);
+                    n.get_occupied_cell(&mut x, &mut z);
+                    let live = avenue_mod_api::ObjRef::from_raw(n.as_occupant().map_or(0, |o| o.creation_serial()));
+                    av_mods::site_objects::ObjectChange {
+                        kind: avenue_mod_api::ObjectKind::Network,
+                        change: avenue_mod_api::ChangeKind::Removed,
+                        holder: live,
+                        live,
+                        // The lowest network type the piece is of (a piece may carry several).
+                        type_id: (0..13).find(|&t| n.is_of_type(av_iface::NetworkManager_eNetworkType(t))).unwrap_or(0),
+                        cell: avenue_mod_api::CellXZ { x: x.cast_signed(), z: z.cast_signed() },
+                    }
+                });
+            }
         }
         if self.nonzero_source_buildings.get() == 0 {
             return true;

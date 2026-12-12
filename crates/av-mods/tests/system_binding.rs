@@ -164,9 +164,10 @@ fn a_system_declared_twice_by_one_mod_is_refused() {
     assert!(!mods.replaces(ROUTES.id));
 }
 
-/// Behaviour: of two mods claiming one slot with no order between them, the first in resolved order keeps it and
-/// the other is refused naming it, whatever order they were discovered in. Why: contract failure matrix row 2;
-/// swapping discovery order must give the same owner and the same diagnostic, never a priority-based silent winner.
+/// Behaviour: two mods claiming one slot at cold start are both refused, each naming the other, and nothing owns the
+/// slot, whatever order they were discovered in. Why: contract section 3 item 5 and failure matrix row 2; swapping
+/// discovery order must give the same owner (none: the game's own) and the same diagnostic, never a priority-based
+/// silent winner.
 #[test]
 fn competing_claims_give_the_same_owner_and_diagnostic_in_either_discovery_order() {
     let alpha = manifest("alpha", &[GRANT], &provider("router", "traffic.routes@1"));
@@ -179,10 +180,12 @@ fn competing_claims_give_the_same_owner_and_diagnostic_in_either_discovery_order
             list.reverse();
         }
         let mods = bound(dir.path(), list, &[ROUTES]);
-        outcomes.push((mods.is_running("alpha"), status(&mods, "beta")));
+        outcomes.push((mods.replaces(ROUTES.id), status(&mods, "alpha"), status(&mods, "beta")));
     }
-    let expected =
-        (true, ModStatus::Refused(Refused::SystemTaken { name: "traffic.routes@1".to_owned(), by: id("alpha") }));
+    let contested = |with: &str| {
+        ModStatus::Refused(Refused::SystemContested { name: "traffic.routes@1".to_owned(), with: vec![id(with)] })
+    };
+    let expected = (false, contested("beta"), contested("alpha"));
     assert_eq!(outcomes, [expected.clone(), expected]);
 }
 
@@ -358,6 +361,21 @@ fn system_guest(api: u32, name: &str, replaces: &str) -> Vec<u8> {
     let declaration = [to_bytes(&name.to_owned()), to_bytes(&replaces.to_owned())].concat();
     let log = to_bytes(&Command::Log(LogCommand::Info("step".to_owned())));
     let step = Hook::SystemStep.wire_id();
+    // A replacement also declares its provider (declaration kind 6), as the loader requires of a `[[providers]]` row.
+    let provider = replaces.split_once('@').map_or_else(Vec::new, |(slot, major)| {
+        to_bytes(&avenue_mod_api::provider::schema::ProviderDecl {
+            slot: slot.to_owned(),
+            major: major.parse().expect("a numeric major"),
+            contract: avenue_mod_api::provider::schema::PROVIDER_CONTRACT,
+            workspace_bytes: 4 << 20,
+            columns: avenue_mod_api::provider::schema::COLUMNS_V1,
+        })
+    });
+    let declare_provider = if provider.is_empty() {
+        String::new()
+    } else {
+        format!("(call $declare (i32.const 6) (i32.const 3072) (i32.const {}))", provider.len())
+    };
     let text = format!(
         r#"(module
   (import "host" "subscribe" (func $subscribe (param i32)))
@@ -366,11 +384,13 @@ fn system_guest(api: u32, name: &str, replaces: &str) -> Vec<u8> {
   (memory (export "memory") 1)
   (data (i32.const 1024) "{declaration_data}")
   (data (i32.const 2048) "{log_data}")
+  (data (i32.const 3072) "{provider_data}")
   (func (export "mod_alloc") (param i32) (result i32) (i32.const 8192))
   (func (export "mod_free") (param i32 i32))
   (func (export "mod_api") (result i32) (i32.const {api}))
   (func (export "mod_register")
     (call $declare (i32.const 3) (i32.const 1024) (i32.const {declaration_len}))
+    {declare_provider}
     (call $subscribe (i32.const {step})))
   (func (export "mod_call") (param $hook i32) (param i32 i32) (result i64)
     (if (i32.eq (local.get $hook) (i32.const {step})) (then (call $command (i32.const 2048) (i32.const {log_len}))))
@@ -380,6 +400,7 @@ fn system_guest(api: u32, name: &str, replaces: &str) -> Vec<u8> {
         declaration_len = declaration.len(),
         log_data = data(&log),
         log_len = log.len(),
+        provider_data = data(&provider),
     );
     wat::parse_str(text).expect("valid text")
 }
@@ -400,8 +421,8 @@ fn wasm_package(dir: &Path, id: &str, api: &str, lines: &str, code: &[u8]) {
 }
 
 /// Behaviour: a compiled guest built for API 1.2 that adds a system has it stepped exactly once per step; a
-/// compiled 1.3 guest that replaces the route slot with its grant and provider row holds the slot and is never
-/// stepped. Why: plan 3A evidence ("a compiled guest adds a system that executes once"); an older guest keeps
+/// compiled 1.3 guest that replaces the route slot with its grant, provider row and provider declaration holds the
+/// slot and is never stepped. Why: plan 3A evidence ("a compiled guest adds a system that executes once"); an older guest keeps
 /// working unchanged under 1.3.
 #[test]
 fn compiled_guests_add_a_system_that_steps_once_and_a_replacement_that_does_not() {

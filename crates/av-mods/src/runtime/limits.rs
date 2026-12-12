@@ -48,6 +48,35 @@ pub const LARGE_COMMAND_BYTES: usize = 1 << 20;
 pub const JOB_INPUT_BYTES: usize = 1 << 20;
 /// The most bytes one job may hand back to the host.
 pub const JOB_OUTPUT_BYTES: usize = 16 << 20;
+/// The most bytes of input one region job may carry: its payload and the snapshot of a whole region folder (every
+/// file, the city saves included). A larger region is refused by name before its files are copied.
+pub const REGION_JOB_INPUT_BYTES: usize = 96 << 20;
+/// The most bytes one region job may hand back: the files of the target folder.
+pub const REGION_JOB_OUTPUT_BYTES: usize = 96 << 20;
+/// The memory the store of one region job may hold: room for its input and its output side by side, and the work
+/// between them.
+pub const REGION_JOB_STORE_BYTES: usize = 256 << 20;
+
+/// The bounds one job runs under: what it may take in, hand back, and hold while it runs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JobBounds {
+    /// The most bytes of input.
+    pub input_bytes: usize,
+    /// The most bytes of output. A wasm guest's plain job is also held to [`ANSWER_BYTES`] by `job_output`.
+    pub output_bytes: usize,
+    /// The most bytes of linear memory the job's wasm store may hold.
+    pub store_bytes: usize,
+}
+
+/// The bounds of a plain job (`spawn_job`).
+pub const JOB_BOUNDS: JobBounds =
+    JobBounds { input_bytes: JOB_INPUT_BYTES, output_bytes: JOB_OUTPUT_BYTES, store_bytes: MEMORY_LIMIT };
+/// The bounds of a region job (`SpawnRegionJob`): a whole region in, a whole region out. Only region jobs get them.
+pub const REGION_JOB_BOUNDS: JobBounds = JobBounds {
+    input_bytes: REGION_JOB_INPUT_BYTES,
+    output_bytes: REGION_JOB_OUTPUT_BYTES,
+    store_bytes: REGION_JOB_STORE_BYTES,
+};
 /// The most bytes a job or a hook may answer with.
 pub const ANSWER_BYTES: usize = 1 << 20;
 /// The most bytes one declaration or one query argument may take from a guest.
@@ -155,6 +184,25 @@ mod tests {
         assert!(JOB_DEADLINE_TICKS * EPOCH_TICK_US >= JOB_DEADLINE_US);
         assert!(DESCRIBE_DEADLINE_TICKS * EPOCH_TICK_US >= DESCRIBE_DEADLINE_US);
         assert!((DESCRIBE_DEADLINE_TICKS - 1) * EPOCH_TICK_US <= DESCRIBE_DEADLINE_US);
+    }
+
+    /// Behaviour: a region job's store holds its whole input and its whole output at once, its bounds are larger
+    /// than a plain job's on every axis, and a plain job keeps the 1 MiB / 16 MiB / 64 MiB it always had.
+    #[test]
+    #[allow(clippy::assertions_on_constants)]
+    fn a_region_job_has_room_for_a_whole_region_and_plain_jobs_keep_theirs() {
+        assert_eq!(
+            (JOB_BOUNDS.input_bytes, JOB_BOUNDS.output_bytes, JOB_BOUNDS.store_bytes),
+            (1 << 20, 16 << 20, 64 << 20)
+        );
+        assert_eq!(
+            (REGION_JOB_BOUNDS.input_bytes, REGION_JOB_BOUNDS.output_bytes, REGION_JOB_BOUNDS.store_bytes),
+            (96 << 20, 96 << 20, 256 << 20)
+        );
+        assert!(REGION_JOB_STORE_BYTES >= REGION_JOB_INPUT_BYTES + REGION_JOB_OUTPUT_BYTES);
+        assert!(REGION_JOB_BOUNDS.input_bytes > JOB_BOUNDS.input_bytes);
+        assert!(REGION_JOB_BOUNDS.output_bytes > JOB_BOUNDS.output_bytes);
+        assert!(REGION_JOB_BOUNDS.store_bytes > JOB_BOUNDS.store_bytes);
     }
 
     #[test]

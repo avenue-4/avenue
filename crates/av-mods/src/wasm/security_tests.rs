@@ -535,3 +535,24 @@ fn a_guest_table_grow_past_the_cap_returns_minus_one() {
     instance.call(Hook::Tick, &[], Lend::Sim(&mut host)).expect("a refused growth is -1, not a trap");
     assert_eq!(host.lines, 1, "the guest went on after the refused growth");
 }
+
+/// Behaviour: a guest that subscribes to the provider hook (75) traps at registration and does not start; the same
+/// guest subscribing to the next hook (76) starts with the subscription.
+/// Why: provider traffic reaches only the instance bound to a slot by the manifest and the registration; a
+/// subscription must not be a way to receive it.
+#[test]
+fn subscribing_to_the_provider_hook_is_refused() {
+    let provider = Hook::Provider.wire_id();
+    let (_engine, module) =
+        compile(Timing::Deterministic, &guest(&format!("(call $subscribe (i32.const {provider}))"), "", ""));
+    match WasmInstance::start(&module) {
+        Err(WasmError::Start(_)) => {}
+        Err(other) => panic!("expected a start refusal, got {other:?}"),
+        Ok(_) => panic!("a guest subscribed to the provider hook"),
+    }
+    let next = Hook::RouteCommitted.wire_id();
+    let (_engine, module) =
+        compile(Timing::Deterministic, &guest(&format!("(call $subscribe (i32.const {next}))"), "", ""));
+    let (_, registration) = WasmInstance::start(&module).expect("an ordinary hook is accepted");
+    assert!(registration.subscribed.contains(Hook::RouteCommitted));
+}

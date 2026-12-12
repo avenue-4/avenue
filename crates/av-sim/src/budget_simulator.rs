@@ -848,6 +848,18 @@ impl BudgetSimulator {
         self.st.borrow_mut().expense_history[idx] = ord_expense;
         self.set_ordinance_expense_ytd(self.ordinance_expense_ytd().wrapping_add(ord_expense));
         let mut expense = neighbors.get_total_monthly_neighbor_deal_expense().wrapping_add(ord_expense);
+        // This exists only in Avenue: the mods hear that the department lines are about to be recalculated, so a line
+        // they change now is charged this month. The event is never built when no running mod listens.
+        av_mods::site::budget_recalculating(|| {
+            let (m, d, y) = (cur_month.cast_unsigned(), day.cast_unsigned(), cur_year.cast_unsigned());
+            let date = avenue_mod_api::Date {
+                day_number: framework::date::JulianDate::to_jday(m, d, y),
+                day: d.trunc::<u8>(),
+                month: m.trunc::<u8>(),
+                year: y,
+            };
+            avenue_mod_api::BudgetRecalculatingEvent { date, department: None }
+        });
         for d in self.department_list() {
             d.recalculate_all_line_item_current_expenses();
             let e = d.get_total_expenses();
@@ -2217,6 +2229,9 @@ mod tests_month_end;
 
 #[cfg(test)]
 mod tests_tax_sum;
+
+#[cfg(test)]
+mod tests_mod_recalc;
 
 #[cfg(test)]
 mod tests_bond_increment {

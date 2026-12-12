@@ -20,11 +20,56 @@ pub struct NativeMod {
 /// registering it or calling the host, and (API 1.1) `avenue_decide(site, a0, a1, a2, a3, current)`, which answers
 /// `Hooks::decide` of the registered instance (see [`crate::abi::EXPORT_DECIDE`]).
 ///
+/// `avenue_mod_api::export!(Type, provider = Routes);` (API 1.3) adds the route provider `Routes: TrafficRoutes +
+/// Default` of the slot `traffic.routes@1` to the same module: `mod_register` registers the mod, then declares the
+/// provider (declaration kind 6) and keeps its maker for the provider instance, which the host drives through
+/// `mod_call2` with the provider hook. Natively, `pub fn provider_entry()` answers the maker, for
+/// [`crate::provider::testing::Harness`]. The package still has one module.
+///
+/// `avenue_mod_api::export!(Type, economy = Model);` (API 1.3) adds instead the demand model `Model: DemandModel +
+/// Default` of the slot `economy.demand@1`: `mod_register` registers the mod, then declares the provider (declaration
+/// kind 6, slot `economy.demand`, major 1) and keeps its maker; the host calls it through the provider hook of the
+/// mod's own instance. Natively, `pub fn economy_entry()` answers the maker, for
+/// [`crate::provider::economy::DemandHarness`].
+///
 /// The `#[unsafe(no_mangle)]` exports are required for wasm symbols in edition 2024. Their names are
 /// global, so call `export!` once per wasm module.
+///
+/// ```
+/// use avenue_mod_api::provider::sdk::{ProviderError, RouteWriter, Route, TrafficRoutes, TrafficWorld, Trip};
+/// use avenue_mod_api::{Hooks, Registrar};
+///
+/// #[derive(Default)]
+/// struct Plain;
+/// impl Hooks for Plain {
+///     fn register(&self, _r: &mut dyn Registrar) {}
+/// }
+///
+/// #[derive(Default)]
+/// struct Delegates;
+/// impl TrafficRoutes for Delegates {
+///     fn solve(&mut self, _w: &dyn TrafficWorld, trips: &[Trip], out: &mut dyn RouteWriter) -> Result<(), ProviderError> {
+///         trips.iter().try_for_each(|trip| out.push(trip.id, Route::Delegate))
+///     }
+/// }
+///
+/// mod one_type {
+///     avenue_mod_api::export!(super::Plain);
+/// }
+/// mod with_provider {
+///     avenue_mod_api::export!(super::Plain, provider = super::Delegates);
+/// }
+///
+/// fn main() {
+///     assert_eq!(one_type::mod_entry().api, avenue_mod_api::API);
+///     let hooks: Box<dyn Hooks> = (with_provider::mod_entry().create)();
+///     assert!(hooks.settings_schema().is_empty());
+///     assert_eq!((with_provider::provider_entry())().workspace_bytes(), 4 << 20);
+/// }
+/// ```
 #[macro_export]
 macro_rules! export {
-    ($t:ty) => {
+    (@common $t:ty) => {
         /// Mod entry point exported for the Avenue host.
         #[cfg(not(target_arch = "wasm32"))]
         pub fn mod_entry() -> $crate::NativeMod {
@@ -55,13 +100,6 @@ macro_rules! export {
         #[unsafe(no_mangle)]
         pub extern "C" fn mod_free(pointer: u32, length: u32) {
             $crate::guest::free(pointer, length)
-        }
-
-        /// Makes the mod's instance and lets it register its subscriptions with the host.
-        #[cfg(target_arch = "wasm32")]
-        #[unsafe(no_mangle)]
-        pub extern "C" fn mod_register() {
-            $crate::guest::register(|| ::std::boxed::Box::new(<$t as ::std::default::Default>::default()))
         }
 
         /// Runs one hook with its encoded event and answers the encoded result.
@@ -113,5 +151,56 @@ macro_rules! export {
         pub extern "C" fn avenue_decide(site: u32, a0: i64, a1: i64, a2: i64, a3: i64, current: i64) -> i64 {
             $crate::guest::decide(site, a0, a1, a2, a3, current)
         }
+    };
+    ($t:ty, provider = $p:ty) => {
+        $crate::export!(@common $t);
+
+        /// Makes the mod's instance and lets it register with the host, then registers its route provider (declared
+        /// after the replacement it implements).
+        #[cfg(target_arch = "wasm32")]
+        #[unsafe(no_mangle)]
+        pub extern "C" fn mod_register() {
+            $crate::guest::register(|| ::std::boxed::Box::new(<$t as ::std::default::Default>::default()));
+            $crate::provider::guest::install(|| ::std::boxed::Box::new(<$p as ::std::default::Default>::default()));
+        }
+
+        /// Makes the mod's route provider, for native harnesses ([`$crate::provider::testing::Harness`]).
+        #[cfg(not(target_arch = "wasm32"))]
+        pub fn provider_entry() -> $crate::provider::guest::MakeRoutes {
+            || -> ::std::boxed::Box<dyn $crate::provider::sdk::TrafficRoutes> {
+                ::std::boxed::Box::new(<$p as ::std::default::Default>::default())
+            }
+        }
+    };
+    ($t:ty, economy = $e:ty) => {
+        $crate::export!(@common $t);
+
+        /// Makes the mod's instance and lets it register with the host, then registers its demand model (declared
+        /// after the replacement it implements).
+        #[cfg(target_arch = "wasm32")]
+        #[unsafe(no_mangle)]
+        pub extern "C" fn mod_register() {
+            $crate::guest::register(|| ::std::boxed::Box::new(<$t as ::std::default::Default>::default()));
+            $crate::provider::guest::install_economy(|| ::std::boxed::Box::new(<$e as ::std::default::Default>::default()));
+        }
+
+        /// Makes the mod's demand model, for native harnesses ([`$crate::provider::economy::DemandHarness`]).
+        #[cfg(not(target_arch = "wasm32"))]
+        pub fn economy_entry() -> $crate::provider::economy::MakeDemand {
+            || -> ::std::boxed::Box<dyn $crate::provider::economy::DemandModel> {
+                ::std::boxed::Box::new(<$e as ::std::default::Default>::default())
+            }
+        }
+    };
+    ($t:ty) => {
+        $crate::export!(@common $t);
+
+        /// Makes the mod's instance and lets it register its subscriptions with the host.
+        #[cfg(target_arch = "wasm32")]
+        #[unsafe(no_mangle)]
+        pub extern "C" fn mod_register() {
+            $crate::guest::register(|| ::std::boxed::Box::new(<$t as ::std::default::Default>::default()))
+        }
+
     };
 }

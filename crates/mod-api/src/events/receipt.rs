@@ -1,11 +1,13 @@
 //! The events API 1.3 adds: the receipt of a command the game did not carry out (hook 74).
 //!
 //! A command a mod sends is checked when its call ends. Most refusals only reach the mod's log; a refused system
-//! command also comes back as a typed receipt, so a mod can react to it in code instead of waiting for an effect that
-//! never comes.
+//! command, and any other command refused for one of the typed [`ReceiptReason`]s, also comes back as a receipt, so a
+//! mod can react to it in code instead of waiting for an effect that never comes.
 
+use crate::command::Command;
+use crate::support::{LIVE_ONLY, NEEDS_CITY};
 use crate::types::SystemId;
-use crate::wire::wire_struct;
+use crate::wire::{Wire, wire_struct};
 
 /// What became of a command, as [`CommandReceiptEvent::status`] carries it.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
@@ -27,7 +29,26 @@ pub enum ReceiptReason {
     NotOwned = 1,
     /// The mod owns the system, but nothing in this build of the game handles commands to it.
     NoHandler = 2,
+    /// The command needs an open city, and none is open (the region view, the menu, the command line).
+    NoCity = 3,
+    /// The command is carried out only in live play, and this is a deterministic run.
+    LiveOnly = 4,
+    /// The city is already founded.
+    AlreadyFounded = 5,
+    /// Saving is disabled for this city.
+    SaveDisabled = 6,
+    /// A save made for a mod ended too recently; the request was dropped.
+    Cooldown = 7,
+    /// The command names something another mod owns (a button, a question, a command line).
+    NotOwner = 8,
 }
+
+/// The refusal text the game gives for a founded city ([`ReceiptReason::AlreadyFounded`]).
+pub const ALREADY_FOUNDED: &str = "the city is already founded";
+/// The refusal text for a city whose saving is disabled ([`ReceiptReason::SaveDisabled`]).
+pub const SAVE_DISABLED: &str = "saving is disabled for this city";
+/// The refusal text for a save asked within the cooldown of the last one ([`ReceiptReason::Cooldown`]).
+pub const SAVE_COOLDOWN: &str = "a save was made for a mod too recently";
 
 impl ReceiptStatus {
     /// The status of a wire byte; `None` for a byte no status has.
@@ -49,7 +70,56 @@ impl ReceiptReason {
             0 => Some(ReceiptReason::None),
             1 => Some(ReceiptReason::NotOwned),
             2 => Some(ReceiptReason::NoHandler),
+            3 => Some(ReceiptReason::NoCity),
+            4 => Some(ReceiptReason::LiveOnly),
+            5 => Some(ReceiptReason::AlreadyFounded),
+            6 => Some(ReceiptReason::SaveDisabled),
+            7 => Some(ReceiptReason::Cooldown),
+            8 => Some(ReceiptReason::NotOwner),
             _ => None,
+        }
+    }
+
+    /// The typed reason of a refusal the game gave as `why`, when `why` is one of the texts the support table and
+    /// this module name; `None` for every other refusal, which only reaches the mod's log.
+    #[must_use]
+    pub fn of_refusal(why: &str) -> Option<ReceiptReason> {
+        Some(match why {
+            NEEDS_CITY => ReceiptReason::NoCity,
+            LIVE_ONLY => ReceiptReason::LiveOnly,
+            ALREADY_FOUNDED => ReceiptReason::AlreadyFounded,
+            SAVE_DISABLED => ReceiptReason::SaveDisabled,
+            SAVE_COOLDOWN => ReceiptReason::Cooldown,
+            _ => return None,
+        })
+    }
+}
+
+/// The op id of a command, as [`CommandReceiptEvent::command`] carries it for a command that is not a system
+/// command: its group's wire tag ([`crate::command::command_tag`]) in the second byte and the variant's wire tag in
+/// the low byte, so `RequestAutoSave` (group 16, variant 2) is `0x1002`. A batch and a system command have no
+/// variant byte: their op id is the group tag alone, shifted. The commands that may carry a large payload (exports and
+/// attachments) are named without encoding it.
+#[must_use]
+pub fn command_op(command: &Command) -> u32 {
+    use crate::command::{StorageCommand, command_tag};
+    let group = |tag: u8| u32::from(tag) << 8;
+    match command {
+        Command::Batch(_) => group(command_tag::BATCH),
+        Command::System { .. } => group(command_tag::SYSTEM),
+        Command::Export(_) => group(command_tag::EXPORT),
+        Command::Storage(storage) => {
+            let variant = match storage {
+                StorageCommand::SetAttachment { .. } => 0,
+                StorageCommand::ClearAttachment { .. } => 1,
+                StorageCommand::RequestAutoSave => 2,
+            };
+            group(command_tag::STORAGE) | variant
+        }
+        other => {
+            let mut bytes = Vec::new();
+            other.encode(&mut bytes);
+            group(bytes[0]) | u32::from(bytes.get(1).copied().unwrap_or(0))
         }
     }
 }
@@ -57,9 +127,9 @@ impl ReceiptReason {
 /// A command of the mod was answered (hook 74): delivered to the sender only, after the step it was sent in.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub struct CommandReceiptEvent {
-    /// The system the command was sent to.
+    /// The system the command was sent to; `SystemId(0)` for a command that is not a system command.
     pub system: SystemId,
-    /// The command number the mod sent to it.
+    /// The command number the mod sent to the system, or, with `system` 0, the command's [`command_op`].
     pub command: u32,
     /// A [`ReceiptStatus`] as its byte.
     pub status: u8,
@@ -72,6 +142,12 @@ impl CommandReceiptEvent {
     #[must_use]
     pub const fn refused(system: SystemId, command: u32, reason: ReceiptReason) -> CommandReceiptEvent {
         CommandReceiptEvent { system, command, status: ReceiptStatus::Refused as u8, reason: reason as u8 }
+    }
+
+    /// The receipt of a refused `command` that is not a system command: system 0 and the command's [`command_op`].
+    #[must_use]
+    pub fn refused_command(command: &Command, reason: ReceiptReason) -> CommandReceiptEvent {
+        CommandReceiptEvent::refused(SystemId(0), command_op(command), reason)
     }
 
     /// The status, when the byte names one.
@@ -116,5 +192,71 @@ mod tests {
         assert_eq!((unknown.status(), unknown.reason()), (None, None));
         assert_eq!(ReceiptStatus::from_u8(0), Some(ReceiptStatus::CarriedOut));
         assert_eq!(ReceiptReason::from_u8(0), Some(ReceiptReason::None));
+    }
+
+    /// Behaviour: the reasons added for refused commands that are not system commands keep these bytes, 3 to 8, and
+    /// read back; 9 is still unknown. Why: the bytes are frozen once shipped, and an older guest must read a newer
+    /// reason as unknown.
+    #[test]
+    fn the_command_reasons_are_pinned() {
+        let reasons = [
+            (ReceiptReason::NoCity, 3),
+            (ReceiptReason::LiveOnly, 4),
+            (ReceiptReason::AlreadyFounded, 5),
+            (ReceiptReason::SaveDisabled, 6),
+            (ReceiptReason::Cooldown, 7),
+            (ReceiptReason::NotOwner, 8),
+        ];
+        for (reason, byte) in reasons {
+            assert_eq!(reason as u8, byte, "{reason:?}");
+            assert_eq!(ReceiptReason::from_u8(byte), Some(reason));
+        }
+        assert_eq!(ReceiptReason::from_u8(9), None);
+    }
+
+    /// Behaviour: the receipt of a refused autosave request is system 0, op `0x1002` (group 16, variant 2), refused,
+    /// reason 4, as these exact bytes; a founding is `0x1402`, a deposit `0x0600`, a batch `0x0000`. Why: a guest
+    /// matches the receipt to its command by this number, so it must be the documented one.
+    #[test]
+    fn a_command_receipt_carries_the_op_id() {
+        use crate::command::{EconomyCommand, StorageCommand, WorldEditCommand};
+        use crate::types::{Date, Money};
+        let save = Command::Storage(StorageCommand::RequestAutoSave);
+        let receipt = CommandReceiptEvent::refused_command(&save, ReceiptReason::LiveOnly);
+        assert_eq!(to_bytes(&receipt), [0, 0, 0, 0, 0x02, 0x10, 0, 0, 0x01, 0x04]);
+        let found = WorldEditCommand::FoundCity { name: "Mega".to_owned(), funds: Money(1), date: Date::default() };
+        assert_eq!(command_op(&Command::WorldEdit(found)), 0x1402);
+        assert_eq!(command_op(&Command::Economy(EconomyCommand::Deposit(Money(5)))), 0x0600);
+        assert_eq!(command_op(&Command::Batch(vec![save])), 0x0000);
+    }
+
+    /// Behaviour: the op ids named without encoding (exports and the three storage commands) equal the group and
+    /// variant bytes of the command's real encoding. Why: the shortcut must never drift from the wire.
+    #[test]
+    fn the_unencoded_op_ids_match_the_wire() {
+        use crate::attachment::Holder;
+        use crate::command::{ExportCommand, StorageCommand};
+        let commands = [
+            Command::Export(ExportCommand::WriteFile { name: "a.csv".to_owned(), bytes: vec![1; 64] }),
+            Command::Storage(StorageCommand::SetAttachment { holder: Holder::City, name: "n".into(), bytes: vec![2] }),
+            Command::Storage(StorageCommand::ClearAttachment { holder: Holder::City, name: "n".into() }),
+            Command::Storage(StorageCommand::RequestAutoSave),
+        ];
+        for command in commands {
+            let bytes = to_bytes(&command);
+            assert_eq!(command_op(&command), (u32::from(bytes[0]) << 8) | u32::from(bytes[1]), "{command:?}");
+        }
+    }
+
+    /// Behaviour: the refusal texts of the support table and of this module name their reasons; any other text names
+    /// none. Why: the host turns exactly these refusals into receipts, and only these.
+    #[test]
+    fn refusal_texts_name_their_reasons() {
+        assert_eq!(ReceiptReason::of_refusal(NEEDS_CITY), Some(ReceiptReason::NoCity));
+        assert_eq!(ReceiptReason::of_refusal(LIVE_ONLY), Some(ReceiptReason::LiveOnly));
+        assert_eq!(ReceiptReason::of_refusal(ALREADY_FOUNDED), Some(ReceiptReason::AlreadyFounded));
+        assert_eq!(ReceiptReason::of_refusal(SAVE_DISABLED), Some(ReceiptReason::SaveDisabled));
+        assert_eq!(ReceiptReason::of_refusal(SAVE_COOLDOWN), Some(ReceiptReason::Cooldown));
+        assert_eq!(ReceiptReason::of_refusal("the bond was refused"), None);
     }
 }

@@ -65,6 +65,27 @@ pub enum Refused {
     /// The manifest's `[[providers]]` and the module's registered replacements do not match one to one.
     #[error("the provider {name} for {replaces} is not declared in both the manifest and the module")]
     ProviderMismatch { name: String, replaces: String },
+    /// At cold start more than one mod replaces the same game system: every claimant is refused, each naming the
+    /// others in load order, and the game keeps its own system. No order or priority picks a winner.
+    #[error("the system {name} is also replaced by {}; none of them takes it over", join_ids(.with))]
+    SystemContested { name: String, with: Vec<ModId> },
+    /// A mod listening to the synchronous `TripGoalCost` hook and a mod replacing the game's route search cannot run
+    /// together: the provider's search would have to call the subscriber back on the game thread. At boot the
+    /// replacement is refused (the game keeps its own search and the hook keeps working); live, the mod being enabled
+    /// is refused. Both are named.
+    #[error(
+        "{subscriber} listens to trip_goal_cost and {provider} replaces traffic.routes@1; they cannot run together \
+         (use a route cost transform instead of trip_goal_cost)"
+    )]
+    TripGoalCostWithRouteProvider { subscriber: ModId, provider: ModId },
+    /// A mod it needs (not optionally) was refused when the systems were bound.
+    #[error("it needs {dep}, which was refused: {why}")]
+    DependencyRefused { dep: ModId, why: String },
+}
+
+/// The ids, comma separated, for a reason text.
+fn join_ids(ids: &[ModId]) -> String {
+    ids.iter().map(ModId::as_str).collect::<Vec<_>>().join(", ")
 }
 
 /// Counters of one mod.

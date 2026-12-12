@@ -108,15 +108,26 @@ fn legacy_has_no_provider_and_vanilla_with_seam_has_a_silent_one() {
     assert!(!extension_hooks::map_palette_hooked());
 }
 
-/// A provider that is registered already (a mod's) is never replaced or removed by a capture.
+/// The game registers its own palette provider at boot (it answers nothing without mods): a setup takes it out
+/// for the capture, and the slot holds only the setup's provider while it lasts.
 #[test]
-fn a_setup_refuses_to_replace_a_registered_provider() {
+fn a_setup_takes_the_boot_provider_out_of_the_slot() {
     let _turn = turn();
-    extension_hooks::register_map_palette_hook(fake_provider);
-    let refused = Guard::apply(&Setup::Legacy(0x800)).err();
-    assert!(extension_hooks::map_palette_hooked(), "the other provider stays");
-    extension_hooks::unregister_map_palette_hook();
-    assert!(refused.is_some_and(|e| e.contains("registered already")));
+    extension_hooks::register_map_palette_hook(|_| Some(vec![RED]));
+    {
+        let _guard = Guard::apply(&Setup::Legacy(0x800)).unwrap();
+        assert!(!extension_hooks::map_palette_hooked(), "legacy means no provider at all");
+    }
+    extension_hooks::register_map_palette_hook(|_| Some(vec![RED]));
+    {
+        let _guard = Guard::apply(&Setup::Styled { mask: 0x820, colours: vec![GREEN] }).unwrap();
+        assert_eq!(
+            extension_hooks::map_palette(&input()),
+            Some(vec![GREEN]),
+            "the setup's provider answers, not the boot's"
+        );
+    }
+    assert!(!extension_hooks::map_palette_hooked());
 }
 
 /// Without a city the capture says so instead of building a map.

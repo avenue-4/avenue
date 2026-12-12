@@ -1981,6 +1981,10 @@ pub fn main() {
     if let Some(code) = avenue::ui_bridge::preview::main_from_args(&std::env::args().collect::<Vec<_>>()) {
         std::process::exit(code);
     }
+    // `avenue --mod-run <id> [args]` runs one mod's command line with no window and exits with the mod's code.
+    if let Some(code) = avenue::mod_cli::main_from_args(&std::env::args().collect::<Vec<_>>()) {
+        std::process::exit(code);
+    }
     // Before any plugin file is opened (see `avenue::os::raise_open_file_limit`).
     let _ = avenue::os::raise_open_file_limit();
     vanilla_flag();

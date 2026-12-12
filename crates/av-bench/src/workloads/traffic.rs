@@ -46,18 +46,16 @@ fn is_road(x: i32, z: i32) -> bool {
 /// network and lets a walker leave by any edge it entered from; nothing else is built.
 pub(crate) fn street_grid_mirror(cells: i32) -> Box<NetworkMirror> {
     let side = usize::try_from(cells + 2).expect("positive city size");
-    let mut m = Box::new(NetworkMirror {
-        cell_shift: CELL_SHIFT,
-        map_rect: rect(0, 0, cells - 1, cells - 1),
-        highway_return_bounds: (cells - 1, cells - 1),
-        cells: vec![CellPathRecord::INIT; KEYS].into_boxed_slice(),
-        transit_switch_keys: vec![0; KEYS].into_boxed_slice(),
-        cell_dest: vec![0; KEYS].into_boxed_slice(),
-        destination_flags: vec![0; side * side].into_boxed_slice(),
-        destination_flags_stride: side,
-        trip_length: vec![0; KEYS].into_boxed_slice(),
-        ..NetworkMirror::default()
-    });
+    let mut m = Box::new(NetworkMirror::default());
+    m.cell_shift = CELL_SHIFT;
+    m.map_rect = rect(0, 0, cells - 1, cells - 1);
+    m.highway_return_bounds = (cells - 1, cells - 1);
+    m.cells = vec![CellPathRecord::INIT; KEYS].into_boxed_slice();
+    m.transit_switch_keys = vec![0; KEYS].into_boxed_slice();
+    m.cell_dest = vec![0; KEYS].into_boxed_slice();
+    m.destination_flags = vec![0; side * side].into_boxed_slice();
+    m.destination_flags_stride = side;
+    m.trip_length = vec![0; KEYS].into_boxed_slice();
     m.traffic = std::array::from_fn(|_| vec![0.0; KEYS].into_boxed_slice());
     let t = &mut m.tables;
     t.travel_type_costs = [1.0; 9];

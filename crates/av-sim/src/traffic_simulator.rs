@@ -1178,6 +1178,9 @@ pub struct TrafficSimulator {
     pub prior_policy_rev: Cell<u64>,
     /// The rules and decision generations the policy was last resolved at ([`crate::extension::policy_inputs`]).
     pub prior_inputs_seen: Cell<(u64, u64)>,
+    /// The ordered journal of route projection marks and the city generation (detached, so empty, until a route
+    /// consumer attaches). Kept apart from [`TrafficSimState::world_epoch`], which is the native reconcile counter.
+    pub(crate) projection_journal: RefCell<projection::journal::Journal>,
     /// A list of `SubnetworkInfo` entries.
     pub subnetwork_infos: RefCell<Vec<SubnetworkInfo>>,
     pub subnetwork_infos_final: RefCell<Vec<SubnetworkInfo>>,
@@ -1325,6 +1328,7 @@ impl TrafficSimulator {
             prior_policy: Cell::new(prior_groups::PriorPolicy::ORIGINAL),
             prior_policy_rev: Cell::new(0),
             prior_inputs_seen: Cell::new((0, 0)),
+            projection_journal: RefCell::new(projection::journal::Journal::new()),
             subnetwork_infos: RefCell::new(Vec::new()),
             subnetwork_infos_final: RefCell::new(Vec::new()),
             network_info_grid: RefCell::new(Vec::new()),
@@ -1401,6 +1405,7 @@ impl TrafficSimulator {
     /// Community fix B0422 ([`community_ordinance_travel_strategy`]): an enacted Carpool Incentive without property 0x8a612fee applies the local adjustment instead of nothing.
     pub fn update_travel_strategies(&self) {
         self.bump_world_epoch();
+        self.mark_tables();
         if let Some(ex) = tuning_exemplar() {
             let h = ex.as_isc_property_holder().expect("cISCResExemplar::AsISCPropertyHolder");
             for g in 0..4u32 {
@@ -1445,6 +1450,7 @@ impl TrafficSimulator {
     /// Missing values read as 0 here; the source can copy uninitialised data for them.
     pub fn read_simulator_tunable_values(&self) -> bool {
         self.bump_world_epoch();
+        self.mark_tables();
         let Some(ex) = tuning_exemplar() else { return false };
         let h = ex.as_isc_property_holder().expect("cISCResExemplar::AsISCPropertyHolder");
         let h: &dyn PropertyHolderInterface = &*h;
@@ -2886,6 +2892,7 @@ impl TrafficSimulator {
         // The results of a background pass belong to the city being replaced.
         self.stop_trip_worker();
         self.bump_world_epoch();
+        self.reset_projection_city();
         let mut version = 0u16;
         is.get_uint16(&mut version);
         if version < 19 {
@@ -4112,6 +4119,7 @@ impl TrafficSimulator {
     /// The terminal list is borrowed only around each routing call, which touches only terminals and the water path finder.
     pub fn do_ferry_terminal_activated(&self, lot: &Rc<dyn LotInterface>) {
         self.bump_world_epoch();
+        self.mark_topology_all();
         let Some(building) = LotInterface::get_building(&**lot) else { return };
         let occ = building.as_occupant();
         let mut rect = GridRect::<i32> { x1: 0, y1: 0, x2: 0, y2: 0 };
@@ -4245,6 +4253,7 @@ impl TrafficSimulator {
             return;
         }
         self.bump_world_epoch();
+        self.mark_topology(min_x, min_z, max_x, max_z, 3);
         let x1 = min_x.wrapping_sub(2).max(0);
         let z1 = min_z.wrapping_sub(2).max(0);
         let x2 = {
@@ -4664,6 +4673,7 @@ impl TrafficSimulator {
     /// Erases the first ferry terminal in the rectangle and clears the cell flags there.
     pub fn do_lot_deactivated(&self, lot: Option<&Rc<dyn LotInterface>>) {
         self.bump_world_epoch();
+        self.mark_lot(lot, 1);
         let Some(lot) = lot else { return };
         let holder = lot.as_property_holder();
         let mut key = 0u32;
@@ -4739,6 +4749,7 @@ impl TrafficSimulator {
     /// Erases terminal `p`. The list is a vector and the stored iterators are indexes, so indexes above `p` shift down by one; an iterator pointing at the erased terminal moves to the next one.
     fn erase_ferry_terminal(&self, p: usize) {
         self.bump_world_epoch();
+        self.mark_topology_all();
         let t = self.ferry_terminals.borrow()[p].clone();
         let ty = t.ferry_type as usize;
         let (c, set) = self.ferry_count_cell(ty);
@@ -4779,6 +4790,7 @@ impl TrafficSimulator {
     /// Outside state 10, its max trip capacity sets the cell mask and counts.
     pub fn do_lot_activated(&self, lot: Option<&Rc<dyn LotInterface>>) {
         self.bump_world_epoch();
+        self.mark_lot(lot, 0);
         let Some(lot) = lot else { return };
         let Some(bld) = lot.get_building() else { return };
         let occ = bld.as_occupant();
@@ -5230,6 +5242,7 @@ impl TrafficSimulator {
     /// funding percentage times 100. Shared by post-city-init and the message handler for one specific message.
     fn update_transit_switch_entry_cost(&self) {
         self.bump_world_epoch();
+        self.mark_switches();
         let budget = self.mass_transit_budget.borrow().clone().expect("+0x8d8 null (the original crashes)");
         let pct = budget.get_funding_percentage().0;
         let v = curve_output(&self.entry_cost_curve.borrow(), pct * 100.0f32);
@@ -5239,6 +5252,7 @@ impl TrafficSimulator {
     /// Runs the post-city-initialisation step of the simulator.
     pub fn do_post_city_init(&self) {
         self.bump_world_epoch();
+        self.reset_projection_city();
         // The rules of the transit switches, in the original library's order, then the exit cell.
         let keys: Vec<u32> = self.transit_switches.borrow().keys().copied().collect();
         if !keys.is_empty() {
@@ -5885,6 +5899,7 @@ impl TrafficSimulator {
     /// State 2 draws a random double from `random`.
     pub fn update_strikes(&self) {
         self.bump_world_epoch();
+        self.mark_switches();
         let budget = self.mass_transit_budget.borrow().clone().expect("+0x8d8 null (the original crashes)");
         let funding = budget.get_funding_percentage().0;
         let riders = self.passenger_count().cast_signed();
@@ -6084,6 +6099,7 @@ impl TrafficSimulator {
     /// under 0x8a5d4116, the nine values of the next stat array under 0xabb8faac + i, and one more stat under 0xec0bdbf8.
     pub fn do_monthly_simulation(&self) {
         self.bump_world_epoch();
+        self.mark_tables();
         let roads = self.road_budget.borrow().clone().expect("+0x8d0 null (the original crashes)");
         let transit = self.mass_transit_budget.borrow().clone().expect("+0x8d8 null (the original crashes)");
         self.apply_road_funding(&roads.get_funding_percentage());
@@ -6554,6 +6570,7 @@ impl TrafficSimulator {
     /// indexed by `network_type` (raw), and if limit < r, is multiplied by a second table indexed by the limit.
     pub fn update_intersection_data(&self, x1: i32, z1: i32, x2: i32, z2: i32) {
         self.bump_world_epoch();
+        self.mark_costs(x1, z1, x2, z2, i32::from(self.intersection_radius()) + 1);
         let r = i32::from(self.intersection_radius());
         let mut xa = x1.wrapping_sub(r);
         if xa < 0 {
@@ -7297,6 +7314,8 @@ pub mod apply;
 pub mod gather;
 pub mod live_world;
 pub mod prior_groups;
+pub(crate) mod projection;
+pub(crate) mod route_seam;
 pub mod snapshot;
 pub mod trip_engine;
 pub mod worker;
@@ -7309,6 +7328,8 @@ use trip_engine::{TripScalars, TripWorld as _};
 mod tests_prior_groups;
 #[cfg(test)]
 mod tests_prior_tunnel;
+#[cfg(test)]
+mod tests_route_seam;
 #[cfg(test)]
 mod tests_trip_worker;
 
@@ -7356,6 +7377,15 @@ pub struct TripWorkerState {
     pub outbox: VecDeque<WorkerMsg>,
     /// Whether the worker reported the pass done.
     pub phase_done: bool,
+    /// The bound route provider's link; kept across passes and worker restarts, so the provider is opened once.
+    pub(crate) route: Option<route_seam::SeamHandle>,
+    /// The route seam ended the pass (a provider fault, a paused source, a stale authoritative chunk): the pass is
+    /// abandoned and its worker joined, so nothing it still sends can reach the next pass.
+    seam_abort: bool,
+    /// The pass a bound route provider runs on this thread when no worker runs it ([`route_seam::inline`]).
+    pub(crate) inline: Option<route_seam::inline::InlinePass>,
+    /// Inline passes started (diagnostics and tests).
+    pub(crate) inline_passes: u64,
 }
 
 impl TripWorkerState {
@@ -7369,6 +7399,8 @@ impl TripWorkerState {
         self.cursor = ApplyCursor::default();
         self.outbox.clear();
         self.phase_done = false;
+        self.seam_abort = false;
+        self.inline = None;
     }
 
     /// Whether a pass has taken sources from the source iterator.
@@ -7411,6 +7443,46 @@ impl TrafficSimulator {
     /// (`Some(false)`), or as the run's switches say (`None`). Deterministic runs stay in-thread.
     pub fn force_trip_worker(&self, on: Option<bool>) {
         self.put_trip_worker_forced(on);
+    }
+
+    /// Binds (`Some`) or unbinds (`None`) the route provider link of `traffic.routes@1`. Binding attaches the
+    /// projection journal, so the changes between passes reach the provider; unbinding detaches it, and the trip
+    /// pass takes its vanilla path again. A running pass is abandoned first: its batch was gathered under the
+    /// previous binding.
+    pub(crate) fn bind_route_seam(&self, link: Option<route_seam::SeamHandle>) {
+        let mut st = std::mem::take(&mut *self.trip_worker.borrow_mut());
+        if st.worker.is_some() || st.stage != TripPassStage::Idle {
+            self.abandon_trip_pass(&mut st);
+            if let Some(worker) = st.worker.take() {
+                worker.join();
+            }
+        }
+        {
+            let mut journal = self.projection_journal.borrow_mut();
+            if link.is_some() {
+                journal.attach();
+            } else {
+                journal.detach();
+            }
+        }
+        st.route = link;
+        *self.trip_worker.borrow_mut() = st;
+    }
+
+    /// Binds the route port the app offered at city open ([`av_mods::provider::offer_route_port`]) as the
+    /// authoritative link of `traffic.routes@1`, if one waits. Game thread; with no provider claimed there is never an
+    /// offer, so a vanilla pass only finds the slot empty.
+    fn take_offered_route_port(&self) {
+        if let Some(port) = av_mods::provider::take_route_port() {
+            let system = port.system();
+            let link = route_seam::SeamLink::new(route_seam::SeamMode::Authoritative, Box::new(port), system);
+            self.bind_route_seam(Some(link.into_handle()));
+        }
+    }
+
+    /// The bound route provider link, if any.
+    pub(crate) fn route_seam(&self) -> Option<route_seam::SeamHandle> {
+        self.trip_worker.try_borrow().ok().and_then(|st| st.route.clone())
     }
 
     /// Records a live change to what a trip search reads (the network, lots, neighbor connections,
@@ -7456,6 +7528,7 @@ impl TrafficSimulator {
         self.prior_policy.set(policy);
         self.prior_policy_rev.set(self.prior_policy_rev.get().wrapping_add(1));
         self.bump_world_epoch();
+        self.mark_policy();
         let running =
             self.trip_worker.try_borrow().is_ok_and(|st| st.worker.is_some() || st.stage != TripPassStage::Idle);
         if running {
@@ -7485,6 +7558,9 @@ impl TrafficSimulator {
         if let Some(worker) = st.worker.take() {
             worker.join();
         }
+        if let Some(link) = &st.route {
+            route_seam::lock(link).invalidate();
+        }
         st.reset_pass();
     }
 
@@ -7492,9 +7568,12 @@ impl TrafficSimulator {
     /// `None` hands it to the in-thread pass (the worker is off or just failed, or the in-thread pass
     /// is inside a source).
     fn work_on_trips_in_background(&self, timer: &::av_lib::limit_timer::LimitTimer, phase: TripPhase) -> Option<bool> {
+        self.take_offered_route_port();
         if !self.trip_worker_enabled() {
-            let running =
-                self.trip_worker.try_borrow().is_ok_and(|st| st.worker.is_some() || st.stage != TripPassStage::Idle);
+            let running = self
+                .trip_worker
+                .try_borrow()
+                .is_ok_and(|st| st.worker.is_some() || (st.stage != TripPassStage::Idle && st.inline.is_none()));
             if running {
                 // Switched off mid-session (a mod began to listen to TripGoalCost): what was applied
                 // stays, and the in-thread pass goes on from the next source.
@@ -7505,14 +7584,120 @@ impl TrafficSimulator {
                 }
                 *self.trip_worker.borrow_mut() = st;
             }
-            return None;
+            if self.route_seam().is_none() {
+                return None;
+            }
+            // A bound route provider's trips never reach the in-thread search: they run inline.
+            let mut st = std::mem::take(&mut *self.trip_worker.borrow_mut());
+            let done = self.drive_inline_pass(&mut st, timer, phase);
+            *self.trip_worker.borrow_mut() = st;
+            return Some(done);
         }
         // The state is taken out while the pass runs, so a call back into the simulator from an apply
         // (a mod's commute hook) never finds it borrowed.
         let mut st = std::mem::take(&mut *self.trip_worker.borrow_mut());
-        let result = self.drive_trip_pass(&mut st, timer, phase);
+        if st.inline.is_some() {
+            // The worker is back on under an inline pass: that pass ends at its last committed source first.
+            self.abandon_trip_pass(&mut st);
+        }
+        let mut result = self.drive_trip_pass(&mut st, timer, phase);
+        if result.is_none() && st.route.is_some() {
+            // The worker just failed, or an in-thread source was open when the provider was bound: a bound provider's
+            // trips still never reach the in-thread search.
+            result = Some(self.drive_inline_pass(&mut st, timer, phase));
+        }
         *self.trip_worker.borrow_mut() = st;
         result
+    }
+
+    /// Runs one work call of state 17 or 18 for a bound route provider when no worker runs it (a deterministic run, a
+    /// failed or switched-off worker): the worker's engine, inline ([`route_seam::inline`]). Gather A is sliced by the
+    /// timer like the worker's; then each work call takes one source at a time, searches it to its end and commits its
+    /// chunk whole, in source order, until the timer is up (at least one source per call). True when the pass is done.
+    ///
+    /// A network change between two calls makes the pass's world stale: the pass ends at its last committed source and
+    /// the next one publishes the change. A source the provider faulted in, or one whose required route work is paused,
+    /// is dropped whole and ends the pass, as on the worker.
+    fn drive_inline_pass(
+        &self,
+        st: &mut TripWorkerState,
+        timer: &::av_lib::limit_timer::LimitTimer,
+        phase: TripPhase,
+    ) -> bool {
+        if st.inline.is_some() && st.phase != Some(phase) {
+            self.abandon_trip_pass(st);
+        }
+        if st.inline.is_some() && st.pending.epoch != self.world_epoch() {
+            if let Some(link) = &st.route {
+                route_seam::lock(link).stats_mut().stale += 1;
+            }
+            self.abandon_trip_pass(st);
+            return false;
+        }
+        if st.inline.is_none() {
+            if self.need_next_source() == 0 {
+                // An in-thread pass begun before the provider was bound is inside a source: it ends there, and the
+                // trips of that source it had not routed wait for the next cycle.
+                self.put_need_next_source(1);
+                self.put_path_search_state(0);
+            }
+            st.reset_pass();
+            st.inline = Some(route_seam::inline::InlinePass::default());
+            st.inline_passes += 1;
+            st.stage = TripPassStage::GatheringA;
+            st.phase = Some(phase);
+            st.gather_a.phase = Some(phase);
+            st.pending.epoch = self.world_epoch();
+            st.pending.prior_rev = self.prior_policy_rev.get();
+        }
+        if st.stage == TripPassStage::GatheringA {
+            let Some(mut batch) =
+                gather::gather_a_slice(self, &mut st.gather_a, &mut st.pending, &mut || timer.is_time_up())
+            else {
+                return false;
+            };
+            if let Some(link) = &st.route {
+                let marks = std::mem::take(&mut st.pending.marks);
+                let city = self.projection_city();
+                batch.mirror.route = Some(route_seam::RoutePass::new(link.clone(), city, marks));
+            }
+            let world = Box::new(snapshot::SnapshotWorld::new(batch));
+            st.inline = Some(route_seam::inline::InlinePass { world: Some(world) });
+            st.stage = TripPassStage::StreamingB;
+        }
+        loop {
+            let (sources, last) = match gather::gather_b_slice(self, &mut st.gather_b, &mut st.pending, &mut || true) {
+                GatherBSlice::Sources(sources) => (sources, false),
+                GatherBSlice::Last(sources) => (sources, true),
+            };
+            for source in sources {
+                let world =
+                    st.inline.as_mut().and_then(|p| p.world.as_deref_mut()).expect("the inline pass has a world");
+                let Some(chunk) = route_seam::inline::search_source(world, source) else { continue };
+                if chunk.seam != snapshot::ChunkSeam::Clean {
+                    // Nothing of the source is applied; later sources would build on its writes in the world.
+                    self.abandon_trip_pass(st);
+                    return false;
+                }
+                st.cursor = ApplyCursor { chunk: Some(Box::new(chunk)), ..ApplyCursor::default() };
+                self.apply_trip_chunk(st, &mut || false);
+                if st.seam_abort {
+                    self.abandon_trip_pass(st);
+                    return false;
+                }
+            }
+            if last {
+                self.put_need_next_source(1);
+                if phase == TripPhase::Full {
+                    LiveTripWorld::new(self).finish_full_trips();
+                }
+                st.reset_pass();
+                return true;
+            }
+            if timer.is_time_up() {
+                return false;
+            }
+        }
     }
 
     /// Starts a pass when none runs, then runs rounds (send, apply, gather) while they make progress
@@ -7563,6 +7748,15 @@ impl TrafficSimulator {
                     st.reset_pass();
                     return Some(true);
                 }
+                Ok(Some(_)) if st.seam_abort => {
+                    // The seam ended the pass: what was applied stays, the rest of its sources keep their trips,
+                    // and the worker goes with the pass so none of its replies reaches the next one.
+                    self.abandon_trip_pass(st);
+                    if let Some(worker) = st.worker.take() {
+                        worker.join();
+                    }
+                    return Some(false);
+                }
                 Ok(Some(progress)) => {
                     if !progress || timer.is_time_up() {
                         return Some(false);
@@ -7592,9 +7786,14 @@ impl TrafficSimulator {
             let mut out_of_time = || std::time::Instant::now() >= deadline || timer.is_time_up();
             match st.stage {
                 TripPassStage::GatheringA => {
-                    if let Some(batch) =
+                    if let Some(mut batch) =
                         gather::gather_a_slice(self, &mut st.gather_a, &mut st.pending, &mut out_of_time)
                     {
+                        if let Some(link) = &st.route {
+                            let marks = std::mem::take(&mut st.pending.marks);
+                            let city = self.projection_city();
+                            batch.mirror.route = Some(route_seam::RoutePass::new(link.clone(), city, marks));
+                        }
                         st.outbox.push_back(WorkerMsg::Start(Box::new(batch)));
                         st.stage = TripPassStage::StreamingB;
                     }
@@ -7656,6 +7855,12 @@ impl TrafficSimulator {
                             chunk.epoch, st.pending.epoch
                         ));
                     }
+                    if chunk.seam != snapshot::ChunkSeam::Clean {
+                        // A source the provider faulted in, or one whose required route work is paused: nothing
+                        // of it is applied, and the pass ends here (later chunks build on its writes).
+                        st.seam_abort = true;
+                        return Ok(true);
+                    }
                     st.cursor = ApplyCursor { chunk: Some(chunk), ..ApplyCursor::default() };
                     progress = true;
                 }
@@ -7678,7 +7883,26 @@ impl TrafficSimulator {
     /// Applies the cursor's chunk until `out_of_time`; true when the chunk is done. A chunk is applied
     /// exactly while the network is as it was when the batch was gathered, and reconciled from the
     /// first change on.
+    ///
+    /// A chunk of an authoritative provider pass (one source) is committed whole in one call, so no edit, save or
+    /// unload ever lands between its writes; when the network moved before its commit it is dropped instead, never
+    /// reconciled.
     fn apply_trip_chunk(&self, st: &mut TripWorkerState, out_of_time: &mut dyn FnMut() -> bool) -> bool {
+        if let Some(link) = &st.route {
+            let mut link = route_seam::lock(link);
+            if link.mode() == route_seam::SeamMode::Authoritative {
+                if st.pending.epoch != self.world_epoch() {
+                    // Provider answers are never salvaged: the network moved under them, so the chunk is dropped
+                    // and the pass ends; the next pass publishes the change and searches the sources again.
+                    link.stats_mut().stale += 1;
+                    st.cursor = ApplyCursor::default();
+                    st.seam_abort = true;
+                    return true;
+                }
+                drop(link);
+                return apply::apply_exact(self, &mut st.pending, &mut st.cursor, &mut || false);
+            }
+        }
         if st.pending.epoch != self.world_epoch() {
             st.cursor.mode = ApplyMode::Reconciled;
         }
@@ -7700,6 +7924,10 @@ impl TrafficSimulator {
     /// taken sources from the iterator, the in-thread pass goes on from the next one.
     fn abandon_trip_pass(&self, st: &mut TripWorkerState) {
         self.flush_trip_chunk(st);
+        if let Some(link) = &st.route {
+            // The marks this pass carried may not have reached the provider: the next pass rescans.
+            route_seam::lock(link).invalidate();
+        }
         if st.took_sources() {
             self.put_need_next_source(1);
             self.put_path_search_state(0);
@@ -8327,6 +8555,7 @@ impl TrafficSimulator {
     /// Adds a neighbour connection of the given type at (x, z): sets the type's bit in the edge flags and raises the edge capacity up to the other side's connection capacity (0xca947077), or to a stored fallback value when there is no connection. If an established city lies on the other side, the key becomes the property holder for its coordinates, or a new holder at the smallest free key >= 1. Without a city the key is 0.
     pub fn add_neighbor_connection(&self, ty: i32, x: i32, z: i32) {
         self.bump_world_epoch();
+        self.mark_topology(x, z, x, z, 1);
         let ns = ctx().neighbors_sim();
         let Some(conn) = ns.find_connection(NeighborsSimulator_ConnectionType(ty.cast_unsigned()), x, z) else {
             return;
@@ -8385,6 +8614,7 @@ impl TrafficSimulator {
     /// Removes a neighbour connection of the given type at (x, z): clears the type's bit. If other bits remain, that is all. Otherwise clears the key, removes unused pools, decrements the i-th counter for each of the low four bits of the cell's byte, and zeroes the byte.
     pub fn remove_neighbor_connection(&self, ty: i32, x: i32, z: i32) {
         self.bump_world_epoch();
+        self.mark_topology(x, z, x, z, 1);
         let (slot, idx) = self.neighbor_edge_slot(x, z);
         {
             let mut v = self.neighbor_edges[slot].borrow_mut();
@@ -8501,6 +8731,7 @@ impl TrafficSimulator {
     /// Handles a road cell being added or removed: the per-type count changes and the road budget is updated. Types 2 and 12 stop here. Otherwise the cell joins the pothole set on insert, or leaves it on removal (via the pothole drop helper), and the pothole counter goes +1 or -1.
     pub fn do_road_changed(&self, occ: &dyn OccupantInterface, inserted: bool, ty: i32) {
         self.bump_world_epoch();
+        self.mark_budget();
         let mut pos = [0f32; 3];
         occ.get_position(&mut pos);
         let (x, z) = self.cell_of_position(&pos);
@@ -8523,6 +8754,7 @@ impl TrafficSimulator {
     /// Handles a rail cell being added or removed: the rail counter goes +1 or -1. If the occupant has network flag 9, the cell joins or leaves the rail set and the rail total goes +1 or -1. At the end the mass-transit budget is updated.
     pub fn do_rail_changed(&self, net: &dyn NetworkOccupantInterface, inserted: bool) {
         self.bump_world_epoch();
+        self.mark_budget();
         let _ = net.as_occupant();
         self.bump_network_count(1, inserted);
         if !net.has_any_network_flag(9) {
@@ -8544,6 +8776,7 @@ impl TrafficSimulator {
     /// Handles a tunnel mouth being added or removed. Removed: the cell leaves the tunnel map. Inserted: records a `TunnelInfo` holding the cell of the other mouth, the value 510, and nine inverse-maximum-speed values per network type scaled by 0.0625. The network is the first of the tunnel-routed types that the occupant matches ([`crate::extension::tunnel_routed_network_types`]): the original's 2, 6, 0, 1, 10, 12, 9, the rule's list when a mod set one. The position comes from the occupant's position accessor, which the trait does not expose for network occupants, and the concrete tunnel is obtained by interface query.
     pub fn do_tunnel_changed(&self, tunnel: &dyn OccupantInterface, inserted: bool) {
         self.bump_world_epoch();
+        self.mark_occupant_cell(tunnel);
         let mut p0 = [0f32; 3];
         tunnel.get_position(&mut p0);
         let (x, z) = self.cell_of_position(&p0);

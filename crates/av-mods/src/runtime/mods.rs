@@ -62,7 +62,8 @@ fn v2_hook_capability(hook: Hook) -> Option<Capability> {
         | Hook::DisasterStarted
         | Hook::BudgetClosed
         | Hook::OrdinanceChanged
-        | Hook::QueryOpened => Some(Capability::SimRead),
+        | Hook::QueryOpened
+        | Hook::ObjectChanged => Some(Capability::SimRead),
         Hook::GrowthCandidate | Hook::OrdinanceMonthly | Hook::OrdinanceAvailable => Some(Capability::SimWrite),
         Hook::QueryLines | Hook::BuildMenuItems | Hook::TransportMapPalette => Some(Capability::Ui),
         Hook::ExemplarLoaded | Hook::ResourceOverride => Some(Capability::Resources),
@@ -113,6 +114,8 @@ fn hook_capability(hook: Hook) -> Option<Capability> {
         Hook::Key | Hook::MouseInput => Some(Capability::Input),
         Hook::CameraInput => Some(Capability::Camera),
         _ if TRAFFIC_HOOKS.contains(&hook) => Some(Capability::Traffic),
+        Hook::RouteCommitted => Some(Capability::Traffic),
+        Hook::RouteCostTransform => Some(Capability::TransformTrafficCosts),
         _ => v2_hook_capability(hook),
     }
 }
@@ -879,6 +882,56 @@ impl Mods {
         self.find(id).map(|(key, _)| key)
     }
 
+    /// The compiled provider module of the wasm mod that holds the game system `slot@major`, as a factory the owner
+    /// of the persistent instance opens sessions with; `None` when no loaded mod holds the slot (the game's own
+    /// algorithm runs). The package's code is compiled with `engine` (the metered provider engine) and instantiated
+    /// once to read its declaration.
+    ///
+    /// # Errors
+    /// Inside the `Some`: the holder is not a wasm module, its code cannot be read, it never declared the provider
+    /// (`DECLARE_PROVIDER`), or the preflight refuses it (ABI v2, forbidden imports, admission).
+    pub fn route_provider(
+        &self,
+        engine: &Arc<crate::provider::ProviderEngine>,
+        slot: &str,
+        major: u16,
+        limits: crate::provider::ProviderLimits,
+    ) -> Option<Result<crate::provider::ProviderFactory, crate::provider::ProviderFault>> {
+        use crate::provider::{ProviderFactory, ProviderFault, check_declared};
+        let claim = format!("{slot}@{major}");
+        let system = self.systems.iter().find(|system| system.replaced && system.claim.as_deref() == Some(&claim))?;
+        let loaded = self.loaded.get(system.owner)?;
+        let start = |why: String| Some(Err(ProviderFault::Start(why)));
+        let (Instance::Wasm { .. }, Some(package)) = (&loaded.instance, &loaded.package) else {
+            return start(format!("{} holds {claim} but is not a wasm module", loaded.id));
+        };
+        if let Err(fault) = check_declared(slot, major, &loaded.registration.providers) {
+            return Some(Err(fault));
+        }
+        let code = match package.read_code() {
+            Ok(code) => code,
+            Err(error) => return start(error.to_string()),
+        };
+        let load = (system.owner.slot(), system.owner.generation());
+        Some(ProviderFactory::from_wasm(engine, &code, loaded.id.clone(), load, slot, major, system.id.0, limits))
+    }
+
+    /// Who holds the game system `slot@major`, without compiling anything: the owner, its load, the system's id and
+    /// whether its hooks still run (an owner switched off for a fault keeps its claim). `None` when no loaded mod
+    /// holds the slot.
+    #[must_use]
+    pub fn route_provider_owner(&self, slot: &str, major: u16) -> Option<crate::provider::ProviderOwner> {
+        let claim = format!("{slot}@{major}");
+        let system = self.systems.iter().find(|system| system.replaced && system.claim.as_deref() == Some(&claim))?;
+        let loaded = self.loaded.get(system.owner)?;
+        Some(crate::provider::ProviderOwner {
+            owner: loaded.id.clone(),
+            load: (system.owner.slot(), system.owner.generation()),
+            system: system.id.0,
+            running: loaded.is_active(),
+        })
+    }
+
     /// Whether the mod `id` is loaded and its hooks are still called (a host-side feature of a linked mod asks this).
     #[must_use]
     pub fn is_running(&self, id: &str) -> bool {
@@ -1171,6 +1224,9 @@ fn boot_wasm(context: &mut BootContext<'_>, available: &Available) -> Result<Boo
     };
     match WasmInstance::start(&module) {
         Ok((instance, mut registration)) => {
+            if let Some(refused) = undeclared_provider(&available.manifest, &registration) {
+                return Err(ModStatus::Refused(refused));
+            }
             registration.declared_settings = declared_settings;
             Ok(Booted {
                 instance: Instance::Wasm { module, instance: Box::new(instance) },
@@ -1182,6 +1238,20 @@ fn boot_wasm(context: &mut BootContext<'_>, available: &Available) -> Result<Boo
         }
         Err(source) => Err(wasm_failure(context, mod_id, source)),
     }
+}
+
+/// The first `[[providers]]` row of a wasm module's manifest that the module never declared (`DECLARE_PROVIDER`):
+/// such a module is refused at boot, before it runs, as the row and the module do not match.
+fn undeclared_provider(manifest: &Manifest, registration: &Registration) -> Option<Refused> {
+    manifest.providers.iter().find_map(|provider| {
+        let declared = provider.replaces.rsplit_once('@').and_then(|(slot, major)| {
+            let major = major.parse::<u16>().ok()?;
+            crate::provider::check_declared(slot, major, &registration.providers).ok()
+        });
+        declared
+            .is_none()
+            .then(|| Refused::ProviderMismatch { name: provider.name.clone(), replaces: provider.replaces.clone() })
+    })
 }
 
 /// Checks what the mod declared, against its manifest. Recorded as problems and dropped (the mod still loads): an
@@ -1213,6 +1283,16 @@ pub(crate) fn check_declarations(
             declaration(format!("the hook {} needs the capability \"{needed}\"", hook.name()));
         }
     }
+    // A hook that changes routes is part of the deterministic outcome: a mod left out of replays may not take it.
+    let transform = Hook::RouteCostTransform;
+    if manifest.deterministic == DeterministicMode::Skip && loaded.registration.subscribed.contains(transform) {
+        loaded.registration.subscribed.remove(transform);
+        declaration(format!(
+            "the hook {} changes routes, so it needs [runtime] deterministic = \"run\"",
+            transform.name()
+        ));
+    }
+    super::objects::refuse_handlers(loaded).into_iter().for_each(&mut declaration);
     if matches!(loaded.instance, Instance::Wasm { .. }) {
         for hook in Hook::ALL.into_iter().filter(|hook| hook.is_native_only()) {
             if loaded.registration.subscribed.contains(hook) {

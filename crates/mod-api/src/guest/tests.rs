@@ -4,7 +4,8 @@ use std::cell::RefCell;
 
 use super::fake_host;
 use super::{
-    DECLARE_DECIDE, DECLARE_IMMEDIATE, GuestSimHost, QUERY_DATE, QUERY_FUNDS, abi_v2, decide, dispatch, register,
+    DECLARE_DECIDE, DECLARE_IMMEDIATE, DECLARE_PROVIDER, GuestSimHost, QUERY_DATE, QUERY_FUNDS, abi_v2, decide,
+    declare_provider, dispatch, register,
 };
 use crate::command::Command;
 use crate::decide::{DecisionSet, DecisionSite};
@@ -544,4 +545,83 @@ fn call2_delivers_a_batch_of_notices_in_order() {
     assert_eq!(take_seen(), ["developed 4"]);
     let logs = fake_host::with(|host| std::mem::take(&mut host.logs));
     assert_eq!(logs, [format!("hook {} is never batched", Hook::Month.wire_id())]);
+}
+
+/// Behaviour: a provider declaration reaches the host as one `declare` of kind 6 (`DECLARE_PROVIDER`) whose payload is
+/// the encoded `ProviderDecl`.
+/// Why: the loader checks the module's own declaration against the manifest's `[[providers]]` before activation; a
+/// name alone never claims a slot.
+#[test]
+fn a_guest_declares_its_provider() {
+    use crate::provider::schema::ProviderDecl;
+    let decl = ProviderDecl {
+        slot: "traffic.routes".to_owned(),
+        major: 1,
+        contract: 1,
+        workspace_bytes: 4 << 20,
+        columns: 0b1111,
+    };
+    fake_host::with(|host| host.declared.clear());
+    declare_provider(&decl);
+    let declared = fake_host::with(|host| std::mem::take(&mut host.declared));
+    assert_eq!(DECLARE_PROVIDER, 6);
+    assert_eq!(declared, [(DECLARE_PROVIDER, to_bytes(&decl))]);
+}
+
+/// Behaviour: the provider hook never reaches `Hooks`: until the SDK's driver lands it answers nothing, and the
+/// answer buffer is cleared.
+#[test]
+fn provider_hooks_do_not_reach_hooks() {
+    register(|| Box::new(Probe));
+    let _ = take_seen();
+    let mut out = vec![1, 2, 3];
+    assert!(!dispatch(Hook::Provider.wire_id(), &[0; 68], &mut out));
+    assert!(out.is_empty() && take_seen().is_empty(), "the answer buffer is cleared");
+}
+
+/// A pricer and dashboard: adds 5 minutes to edge 400 and records each committed route.
+struct RouteMod;
+
+impl Hooks for RouteMod {
+    fn register(&self, r: &mut dyn Registrar) {
+        r.subscribe(Hook::RouteCostTransform);
+        r.subscribe(Hook::RouteCommitted);
+    }
+    fn route_cost_transform(
+        &self,
+        _view: &dyn SimView,
+        e: &crate::events::RouteCostTransformEvent,
+    ) -> Vec<crate::events::CostDelta> {
+        seen(format!("route_cost_transform {} {} {}", e.city, e.graph, e.inputs));
+        vec![crate::events::CostDelta { edge: 400, delta_ms: 300_000 }]
+    }
+    fn route_committed(&self, _host: &mut dyn SimHost, e: &mut crate::events::RouteCommittedEvent) {
+        seen(format!("route_committed {} {} {}", e.request, e.edges, e.cost_ms));
+    }
+}
+
+/// Behaviour: a guest subscribes to the two route hooks of 1.3 by their wire ids 77 and 76; the transform's list comes
+/// back as its answer and the committed route reaches its method.
+/// Why: the host calls a guest only through `mod_call(hook, event)`; a hook without a dispatch arm would never run.
+#[test]
+fn the_route_hooks_reach_their_methods() {
+    register(|| Box::new(RouteMod));
+    let subscribed = fake_host::with(|host| std::mem::take(&mut host.subscribed));
+    assert_eq!(subscribed, [77, 76]);
+    let _ = take_seen();
+    let mut out = Vec::new();
+    let transform = crate::events::RouteCostTransformEvent { city: 1, graph: 2, inputs: 3 };
+    assert!(dispatch(Hook::RouteCostTransform.wire_id(), &to_bytes(&transform), &mut out));
+    assert_eq!(out, to_bytes(&vec![crate::events::CostDelta { edge: 400, delta_ms: 300_000 }]));
+    let committed = crate::events::RouteCommittedEvent {
+        city: 1,
+        sequence: 2,
+        request: 3,
+        system: crate::types::SystemId(4),
+        edges: 5,
+        cost_ms: 6,
+        transfers: 0,
+    };
+    dispatch(Hook::RouteCommitted.wire_id(), &to_bytes(&committed), &mut out);
+    assert_eq!(take_seen(), ["route_cost_transform 1 2 3", "route_committed 3 5 6"]);
 }

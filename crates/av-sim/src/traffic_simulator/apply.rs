@@ -14,10 +14,12 @@ use av_iface::*;
 use framework::cast::*;
 
 use super::gather::{PendingBatch, source_unchanged};
+use super::projection::journal::Mark;
 use super::snapshot::{FerryUse, SourceResult, TripChunk};
 use super::{PROP_NEIGHBOR_CONNECTION_CAPACITY, PROP_NEIGHBOR_TRIPS, TrafficSimulator, TransitSwitch};
 use super::{get_trip_capacity, prop_u32s, set_trip_capacity};
 use crate::path_finder::PathFinderTrafficSim;
+use avenue_mod_api::provider::schema::PAGE_TILE_SHIFT;
 
 /// The longest an apply slice runs, in milliseconds.
 pub const APPLY_DEADLINE_MS: f32 = 0.4;
@@ -152,7 +154,34 @@ fn run(
     }
     cursor.source = 0;
     cursor.op = 0;
+    mark_traffic(sim, &chunk);
     true
+}
+
+/// Tells the route projection which tiles' congestion the chunk changed: the tiles of its traffic writes, and every
+/// switch entry cost when it loaded a switch. Nothing is evaluated while no provider is bound (the journal is
+/// detached).
+fn mark_traffic(sim: &TrafficSimulator, chunk: &TripChunk) {
+    if !chunk.traffic.is_empty() {
+        sim.mark_projection(|| {
+            let shift = sim.cell_shift();
+            let tiles_shift = shift.saturating_sub(PAGE_TILE_SHIFT);
+            let mut tiles: Vec<u32> = chunk
+                .traffic
+                .iter()
+                .map(|&(_, key, _)| {
+                    let (x, z) = (key >> shift, key & ((1u32 << shift) - 1));
+                    (x >> PAGE_TILE_SHIFT) << tiles_shift | (z >> PAGE_TILE_SHIFT)
+                })
+                .collect();
+            tiles.sort_unstable();
+            tiles.dedup();
+            Mark::Traffic(tiles)
+        });
+    }
+    if !chunk.switch_loads.is_empty() {
+        sim.mark_switches();
+    }
 }
 
 /// Makes write `op` of `section`.

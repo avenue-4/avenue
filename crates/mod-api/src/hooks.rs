@@ -14,7 +14,9 @@ use crate::events::{
     TrafficFrameEvent, TrafficNetworkEvent, TransportMapPaletteEvent, TripGoalCostEvent, UiActionEvent,
     VehicleDespawnEvent, VehiclePathEvent, VehicleReleaseEvent, VehicleSpawnEvent, WeatherEvent, WeekEvent,
 };
-use crate::events::{CommandReceiptEvent, MapColour};
+use crate::events::{
+    CommandReceiptEvent, CostDelta, MapColour, ObjectChangeEvent, RouteCommittedEvent, RouteCostTransformEvent,
+};
 use crate::host::{DrawHost, JobHost, SimHost, SimView};
 use crate::query::PropertyEdit;
 use crate::registrar::Registrar;
@@ -246,6 +248,29 @@ pub trait Hooks: Send + Sync {
     /// per refused command, after the step it was sent in. Today a refused system command is answered this way.
     fn command_receipt(&self, _host: &mut dyn SimHost, _e: &mut CommandReceiptEvent) {}
 
+    // API 1.3, notice (batched).
+    /// An object one of the mod's object handlers selects changed ([`ObjectChangeEvent`],
+    /// [`crate::Registrar::object_handler`]): one record per change and handler, in the order the changes happened.
+    /// A host may gather them and deliver them together at the next tick.
+    fn object_changed(&self, _host: &mut dyn SimHost, _e: &mut ObjectChangeEvent) {}
+
+    // API 1.3, gather (capability `transform-traffic-costs`, `[runtime] deterministic = "run"`).
+    /// The host is about to publish a new inputs revision of a route slot ([`RouteCostTransformEvent`]), on the game
+    /// thread: the mod's cost adjustments, sorted by edge, each edge at most once, at most
+    /// [`crate::events::MAX_COST_DELTAS`]. A malformed list is refused whole. The lists of every subscriber compose
+    /// in load order with a checked signed 64-bit accumulator over the published cost; an unknown edge, an overflow
+    /// or a negative cost refuses that mod's list. Pricing changes the search objective only, never money.
+    fn route_cost_transform(&self, _view: &dyn SimView, _e: &RouteCostTransformEvent) -> Vec<CostDelta> {
+        Vec::new()
+    }
+
+    // API 1.3, notice (capability `traffic`).
+    /// A route a slot's provider answered was committed to the city ([`RouteCommittedEvent`]): one notice per
+    /// request, after the commit, in commit order, delivered at the next observation boundary. The queue is bounded:
+    /// when notices were lost, a resync notice comes first, with `request == 0` (no request has id 0) and `sequence`
+    /// the number of notices lost.
+    fn route_committed(&self, _host: &mut dyn SimHost, _e: &mut RouteCommittedEvent) {}
+
     // Worker.
     fn job(&self, _kind: JobKind, _host: &mut dyn JobHost) {}
 }
@@ -347,6 +372,15 @@ pub enum Hook {
     TransportMapPalette = 73,
     // API 1.3.
     CommandReceipt = 74,
+    /// The provider envelope ([`crate::provider::schema`]): delivered only to the instance bound to a slot, never
+    /// subscribable.
+    Provider = 75,
+    /// A committed route of a provider, for read-only observers ([`crate::events::RouteCommittedEvent`]).
+    RouteCommitted = 76,
+    /// The ordered cost adjustments before a search ([`crate::events::RouteCostTransformEvent`]).
+    RouteCostTransform = 77,
+    /// A change of an object a handler selects ([`crate::events::ObjectChangeEvent`]); batched.
+    ObjectChanged = 78,
 }
 
 /// How the game combines the answers of a hook's subscribers.
@@ -358,11 +392,14 @@ pub enum HookKind {
     Collection,
     /// On the sim thread: every subscriber answers with a list and the lists are joined in load order.
     Gather,
+    /// The provider envelope: never subscribable, never batched, never in a subscriber list. The host calls only
+    /// the instance bound to the slot.
+    Provider,
 }
 
 impl Hook {
     /// The number of hooks: the wire ids are `0..COUNT`.
-    pub const COUNT: usize = 75;
+    pub const COUNT: usize = 79;
 
     /// Every hook once, in wire-id order: `ALL[id]` is the hook of wire id `id`.
     pub const ALL: [Hook; Hook::COUNT] = [
@@ -441,6 +478,10 @@ impl Hook {
         Hook::Decide,
         Hook::TransportMapPalette,
         Hook::CommandReceipt,
+        Hook::Provider,
+        Hook::RouteCommitted,
+        Hook::RouteCostTransform,
+        Hook::ObjectChanged,
     ];
 
     /// The lifecycle hooks: delivered once per event, never skipped by throttling.
@@ -479,6 +520,7 @@ impl Hook {
                 | Hook::ZoneChanged
                 | Hook::NetworkChanged
                 | Hook::BuildingPlaced
+                | Hook::ObjectChanged
         )
     }
 
@@ -528,7 +570,9 @@ impl Hook {
             | Hook::NetworkRulesLoaded
             | Hook::RegionButtonPressed
             | Hook::ConfirmAnswered
-            | Hook::CommandReceipt => HookKind::Notice,
+            | Hook::CommandReceipt
+            | Hook::RouteCommitted
+            | Hook::ObjectChanged => HookKind::Notice,
             Hook::PlaceLot
             | Hook::VehicleSpawn
             | Hook::VehicleKeepAlive
@@ -558,7 +602,9 @@ impl Hook {
             | Hook::ExemplarLoaded
             | Hook::AdjustTileSubsets
             | Hook::NetworkSlopeConstraints
-            | Hook::TransportMapPalette => HookKind::Gather,
+            | Hook::TransportMapPalette
+            | Hook::RouteCostTransform => HookKind::Gather,
+            Hook::Provider => HookKind::Provider,
         }
     }
 
@@ -641,6 +687,10 @@ impl Hook {
             Hook::Decide => "decide_bytes",
             Hook::TransportMapPalette => "transport_map_palette",
             Hook::CommandReceipt => "command_receipt",
+            Hook::Provider => "provider",
+            Hook::RouteCommitted => "route_committed",
+            Hook::RouteCostTransform => "route_cost_transform",
+            Hook::ObjectChanged => "object_changed",
         }
     }
 
@@ -682,6 +732,8 @@ impl Hook {
                 | Hook::PuzzlePiecePlacement
                 | Hook::Decide
                 | Hook::TransportMapPalette
+                | Hook::RouteCommitted
+                | Hook::RouteCostTransform
         )
     }
 
@@ -718,7 +770,15 @@ impl Hook {
                 | Hook::NetworkSlopeConstraints
                 | Hook::PuzzlePiecePlacement
                 | Hook::Decide
+                | Hook::RouteCostTransform
         )
+    }
+
+    /// Whether a mod may subscribe to the hook. Only [`Hook::Provider`] is closed: its calls go to the instance bound
+    /// to a slot by the manifest and the registration, never to a subscriber list.
+    #[must_use]
+    pub const fn is_subscribable(self) -> bool {
+        !matches!(self.kind(), HookKind::Provider)
     }
 
     /// Whether the hook is one of [`Hook::LIFECYCLE`].
@@ -736,7 +796,7 @@ mod tests {
     /// hook is appended here with the next number, never inserted.
     #[test]
     fn wire_ids() {
-        let pinned: [(Hook, u32); 75] = [
+        let pinned: [(Hook, u32); 79] = [
             (Hook::Tick, 0),
             (Hook::DayReady, 1),
             (Hook::Month, 2),
@@ -812,6 +872,10 @@ mod tests {
             (Hook::Decide, 72),
             (Hook::TransportMapPalette, 73),
             (Hook::CommandReceipt, 74),
+            (Hook::Provider, 75),
+            (Hook::RouteCommitted, 76),
+            (Hook::RouteCostTransform, 77),
+            (Hook::ObjectChanged, 78),
         ];
         assert_eq!(pinned.len(), Hook::ALL.len(), "every hook is pinned");
         for (hook, id) in pinned {
@@ -822,7 +886,7 @@ mod tests {
         for (position, hook) in Hook::ALL.into_iter().enumerate() {
             assert_eq!(usize::try_from(hook.wire_id()).ok(), Some(position), "ALL is in wire-id order");
         }
-        assert_eq!(Hook::from_index(75), None);
+        assert_eq!(Hook::from_index(79), None);
         assert!(Hook::ALL.len() <= 128, "a host's hook set is one u128");
         assert_eq!(Hook::from_index(u32::MAX), None);
     }
@@ -850,10 +914,10 @@ mod tests {
     #[test]
     fn from_index_is_a_constant_table_lookup() {
         const FIRST: Option<Hook> = Hook::from_index(0);
-        const LAST: Option<Hook> = Hook::from_index(74);
-        const PAST: Option<Hook> = Hook::from_index(75);
+        const LAST: Option<Hook> = Hook::from_index(78);
+        const PAST: Option<Hook> = Hook::from_index(79);
         assert_eq!(FIRST, Some(Hook::Tick));
-        assert_eq!(LAST, Some(Hook::CommandReceipt));
+        assert_eq!(LAST, Some(Hook::ObjectChanged));
         assert_eq!(PAST, None);
     }
 
@@ -917,6 +981,53 @@ mod tests {
         assert_eq!(hook.kind(), HookKind::Notice);
         assert_eq!(hook.name(), "command_receipt");
         assert!(!hook.is_view_only() && !hook.changes_behaviour() && !hook.is_lifecycle() && !hook.is_batchable());
+        assert!(!hook.is_native_only() && !hook.is_scoped());
+    }
+
+    /// Behaviour: the provider hooks of API 1.3 have their ids, kinds and flags: `Provider` (75) is its own kind and
+    /// the only hook no mod may subscribe to; `RouteCommitted` (76) is a read-only notice; `RouteCostTransform` (77) is
+    /// a view-only gather whose answer changes outcomes, so a save made under it is stamped.
+    /// Why: provider traffic goes only to the instance bound to a slot, never through the subscriber lists, and
+    /// pricing moves routes, so it must not pass as a passive observer.
+    #[test]
+    fn the_1_3_provider_hooks_have_their_kinds() {
+        use super::HookKind;
+        let provider = Hook::Provider;
+        assert_eq!((provider.wire_id(), provider.kind(), provider.name()), (75, HookKind::Provider, "provider"));
+        assert!(!provider.is_subscribable());
+        assert!(!provider.is_batchable() && !provider.is_lifecycle() && !provider.changes_behaviour());
+        let committed = Hook::RouteCommitted;
+        assert_eq!(
+            (committed.wire_id(), committed.kind(), committed.name()),
+            (76, HookKind::Notice, "route_committed")
+        );
+        assert!(committed.is_view_only() && !committed.changes_behaviour() && !committed.is_batchable());
+        let transform = Hook::RouteCostTransform;
+        assert_eq!(
+            (transform.wire_id(), transform.kind(), transform.name()),
+            (77, HookKind::Gather, "route_cost_transform")
+        );
+        assert!(transform.is_view_only() && transform.changes_behaviour() && !transform.is_lifecycle());
+        let closed: Vec<Hook> = Hook::ALL.into_iter().filter(|hook| !hook.is_subscribable()).collect();
+        assert_eq!(closed, [Hook::Provider]);
+        let own_kind: Vec<Hook> = Hook::ALL.into_iter().filter(|hook| hook.kind() == HookKind::Provider).collect();
+        assert_eq!(own_kind, [Hook::Provider]);
+        for hook in [provider, committed, transform] {
+            assert!(!hook.is_native_only() && !hook.is_scoped(), "{hook:?}");
+        }
+    }
+
+    /// Behaviour: the object hook of API 1.3 (78) is a batchable notice with a host: never a lifecycle event, never
+    /// view only (a handler may queue commands), and it changes nothing a save records.
+    /// Why: object changes come at the rate lots grow and vehicles spawn, so a batching guest takes them in one
+    /// crossing per flush, in order; they report what happened and decide nothing.
+    #[test]
+    fn the_1_3_object_hook_is_a_batched_notice() {
+        use super::HookKind;
+        let hook = Hook::ObjectChanged;
+        assert_eq!((hook.wire_id(), hook.kind(), hook.name()), (78, HookKind::Notice, "object_changed"));
+        assert!(hook.is_batchable() && hook.is_subscribable());
+        assert!(!hook.is_view_only() && !hook.changes_behaviour() && !hook.is_lifecycle());
         assert!(!hook.is_native_only() && !hook.is_scoped());
     }
 

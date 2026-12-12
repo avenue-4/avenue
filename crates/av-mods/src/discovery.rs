@@ -1,4 +1,6 @@
-//! Finding the mods: the native mods linked into the game, and the packages in the mods folder.
+//! Finding the mods: the native mods linked into the game, and the packages in the mods folder. The mods profile in
+//! force ([`crate::profile`]) decides which of them are offered at all: a package it refuses never reaches the
+//! catalog, so nothing of it is built, opened or called.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -10,6 +12,7 @@ use crate::id::ModId;
 use crate::manifest::{Manifest, ModKind};
 use crate::names::PACKAGE_EXTENSION;
 use crate::package::Package;
+use crate::profile::{ModsProfile, current_profile};
 
 /// A native mod linked into the game: its manifest text, its translations and its entry point.
 #[derive(Debug, Clone, Copy)]
@@ -107,6 +110,49 @@ impl Catalog {
         self.push(Available { manifest, source: Source::Archive(path) });
     }
 
+    /// Takes out every mod `profile` refuses, and every mod that needs one of them (not optionally), directly or
+    /// through another: each leaves a problem saying why. Nothing else changes, so the compatibility profile leaves
+    /// the catalog as it was.
+    fn apply_profile(&mut self, profile: ModsProfile) {
+        let mut refused: BTreeMap<ModId, String> = BTreeMap::new();
+        for available in &self.mods {
+            if let Some(message) = profile.refusal(available.manifest.kind) {
+                let id = available.manifest.id.clone();
+                let why =
+                    format!("refused by the {} mods profile: it is {} code", profile.name(), available.manifest.kind);
+                refused.insert(id.clone(), why);
+                self.problems.push(ModError::Declaration { id, message });
+            }
+        }
+        if refused.is_empty() {
+            return;
+        }
+        // A dependent may come before its dependency in the catalog: repeat until no more mod is refused.
+        loop {
+            let mut grew = false;
+            for available in &self.mods {
+                let manifest = &available.manifest;
+                if refused.contains_key(&manifest.id) {
+                    continue;
+                }
+                let needed =
+                    manifest.dependencies.iter().filter(|dep| !dep.optional).find(|dep| refused.contains_key(&dep.id));
+                if let Some(dep) = needed {
+                    let why = refused.get(&dep.id).cloned().unwrap_or_default();
+                    let own = format!("it needs {}, which the {} mods profile left out", dep.id, profile.name());
+                    refused.insert(manifest.id.clone(), own);
+                    self.problems.push(ModError::DependencyDown { id: manifest.id.clone(), dep: dep.id.clone(), why });
+                    grew = true;
+                }
+            }
+            if !grew {
+                break;
+            }
+        }
+        self.mods.retain(|available| !refused.contains_key(&available.manifest.id));
+        self.linked_archives.retain(|id, _| !refused.contains_key(id));
+    }
+
     /// Whether an archive's manifest is a native one whose id is already a linked mod.
     fn is_linked_native_archive(&self, manifest: &Manifest) -> bool {
         manifest.kind == ModKind::Native
@@ -114,9 +160,21 @@ impl Catalog {
     }
 }
 
-/// The linked mods (in list order) plus every package of `mods_dir`. No folder, or a missing one, is
-/// not an error: there are simply no archives.
+/// The linked mods (in list order) plus every package of `mods_dir`, under the mods profile in force on this thread
+/// ([`crate::with_profile`]). No folder, or a missing one, is not an error: there are simply no archives.
 pub fn discover(mods_dir: Option<&Path>, linked: &[Linked]) -> Catalog {
+    discover_with(mods_dir, linked, current_profile())
+}
+
+/// [`discover`] under `profile`: the mods it refuses, and the mods that need them, are left out with a problem each.
+pub fn discover_with(mods_dir: Option<&Path>, linked: &[Linked], profile: ModsProfile) -> Catalog {
+    let mut found = find(mods_dir, linked);
+    found.apply_profile(profile);
+    found
+}
+
+/// Every linked mod and package, whatever the profile.
+fn find(mods_dir: Option<&Path>, linked: &[Linked]) -> Catalog {
     let mut found = Catalog::default();
     for (i, l) in linked.iter().enumerate() {
         found.add_linked(i, l);

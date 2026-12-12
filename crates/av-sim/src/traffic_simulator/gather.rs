@@ -13,6 +13,7 @@ use av_iface::{GridRect, LotInterface, NeighborConnectionInterface, PropertyHold
 use framework::cast::*;
 use framework::libcxx::UnorderedMap;
 
+use super::projection::journal::Marks;
 use super::snapshot::{
     DestLite, NetworkMirror, SourceLite, SwitchLite, TrafficRules, TrafficTables, TripBatch, TripPhase, TripStats,
 };
@@ -72,6 +73,10 @@ pub struct PendingBatch {
     /// absolute counters; the apply adds their growth, so the main thread's own changes (the daily
     /// pacing counter, the lot bucket key) survive.
     pub counters: [u32; 24],
+    /// The projection marks drained from the journal when the gather began, before any cell was copied: every
+    /// change they name is in this batch's mirror or later. A consumer that drops the batch unused hands them back
+    /// with [`TrafficSimulator::restore_projection_marks`].
+    pub(crate) marks: Marks,
 }
 
 /// The part of the mirror Gather A copies next.
@@ -134,6 +139,11 @@ pub fn gather_a_slice(
     pending: &mut PendingBatch,
     out_of_time: &mut dyn FnMut() -> bool,
 ) -> Option<TripBatch> {
+    if cursor.step == GatherStep::Cells && cursor.next == 0 && cursor.mirror.cells.is_empty() {
+        // Before the first cell is copied: a change marked later may or may not be in this mirror, and is
+        // rescanned by the next pass.
+        pending.marks.append(sim.drain_projection_marks());
+    }
     loop {
         let step_done = match cursor.step {
             GatherStep::Cells => gather_cells(sim, cursor, out_of_time),
@@ -171,7 +181,9 @@ pub fn gather_a_slice(
 /// Gather A sends nothing, so no source is lost.
 fn restart(sim: &TrafficSimulator, cursor: &mut GatherACursor, pending: &mut PendingBatch) {
     *cursor = GatherACursor { phase: cursor.phase, ..GatherACursor::default() };
-    *pending = PendingBatch { epoch: sim.world_epoch(), prior_rev: sim.prior_policy_rev(), ..PendingBatch::default() };
+    let marks = std::mem::take(&mut pending.marks);
+    *pending =
+        PendingBatch { epoch: sim.world_epoch(), prior_rev: sim.prior_policy_rev(), marks, ..PendingBatch::default() };
 }
 
 /// The number of cell keys of the city (every key `x << shift | z` is below it).

@@ -413,8 +413,10 @@ impl Mods {
             .collect()
     }
 
-    /// The city was closed: nothing of it stays.
+    /// The city was closed: nothing of it stays, its objects' identities included (the next city, new or loaded,
+    /// starts from its own).
     pub fn city_closed(&mut self) {
+        self.parts.objects.reset(super::object_ids::ObjectIds::default());
         self.session.ground.clear();
         self.session.domain.clear_overlays();
         self.parked.clear();

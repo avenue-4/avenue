@@ -1,7 +1,8 @@
 //! The command groups that act on the city as a whole: economy, environment, region, cheats and file export.
 
+use crate::region_job::{REGION_JOB_PAYLOAD_BYTES, check_folder_name};
 use crate::sim::TAX_RATE;
-use crate::types::{BuildingTypeId, Money};
+use crate::types::{BuildingTypeId, JobKind, Money};
 use crate::wire::wire_enum;
 
 /// The fastest simulation speed (the game's third speed button).
@@ -80,6 +81,11 @@ pub enum RegionCommand {
     OpenCity { tile: [u32; 2] },
     /// Redraws the region thumbnail of the open city without a full save.
     RefreshThumbnail,
+    /// API 1.3: runs the mod's job of `kind` over a snapshot of the region folder `source` and publishes the files it
+    /// hands back as the folder `out` ([`crate::region_job`]). Both are bare folder names of the regions folder;
+    /// `out` is never derived by the host. The job kind must be declared; `payload` is at most
+    /// [`REGION_JOB_PAYLOAD_BYTES`](crate::region_job::REGION_JOB_PAYLOAD_BYTES).
+    SpawnRegionJob { kind: JobKind, source: String, out: String, payload: Vec<u8> },
 }
 
 #[derive(Clone, PartialEq, Debug)]
@@ -109,7 +115,7 @@ wire_enum!(EnvCommand {
     4 => StepTimePassage,
 });
 wire_enum!(CheatCommand { 0 => Execute { line }, 1 => Register { code, help } });
-wire_enum!(RegionCommand { 0 => OpenCity { tile }, 1 => RefreshThumbnail });
+wire_enum!(RegionCommand { 0 => OpenCity { tile }, 1 => RefreshThumbnail, 2 => SpawnRegionJob { kind, source, out, payload } });
 wire_enum!(ExportCommand { 0 => WriteFile { name, bytes } });
 
 impl EconomyCommand {
@@ -133,6 +139,29 @@ impl EconomyCommand {
                 Err(format!("{} months is more than a year", values.len()))
             }
             _ => Ok(()),
+        }
+    }
+}
+
+impl RegionCommand {
+    /// Whether the host takes the command: a region job names two bare folders and a bounded payload.
+    ///
+    /// # Errors
+    /// Why it is refused.
+    pub fn check(&self) -> Result<(), String> {
+        match self {
+            RegionCommand::SpawnRegionJob { source, out, payload, .. } => {
+                check_folder_name("source", source)?;
+                check_folder_name("target", out)?;
+                if payload.len() > REGION_JOB_PAYLOAD_BYTES {
+                    return Err(format!(
+                        "a region job payload of {} bytes is over the {REGION_JOB_PAYLOAD_BYTES} byte cap",
+                        payload.len()
+                    ));
+                }
+                Ok(())
+            }
+            RegionCommand::OpenCity { .. } | RegionCommand::RefreshThumbnail => Ok(()),
         }
     }
 }

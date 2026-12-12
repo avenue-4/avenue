@@ -1,6 +1,7 @@
 //! What a mod declares when it registers: the hooks it listens to, its share, its attachments, settings, job
 //! kinds and systems, and the Parts it attaches (native mods only).
 
+use avenue_mod_api::registrar::ObjectHandlerSpec;
 use avenue_mod_api::{
     AnyAttachment, BuildingPart, BuildingTypeId, DecisionSet, DecisionSite, Hook, JobKind, LotConfigId, LotPart,
     NetworkPart, NetworkType, Registrar, SettingDef, SettingSpec, SystemSpec, VehiclePart, VehicleType,
@@ -27,6 +28,20 @@ pub(crate) struct Registration {
     pub job_kinds: Vec<JobKind>,
     /// (name, replaces).
     pub systems: Vec<(String, Option<String>)>,
+    /// The providers a wasm module declared (declaration 6), each tied to one of its replacements in `systems`.
+    pub providers: Vec<avenue_mod_api::provider::schema::ProviderDecl>,
+    /// The object handlers the mod declared (`Registrar::object_handler`, declaration 7), in order: what the object
+    /// sites deliver `ObjectChanged` records for. They live and die with this load of the mod.
+    pub object_handlers: Vec<ObjectHandlerSpec>,
+}
+
+impl Registration {
+    /// Keeps an object handler; the mod is subscribed to `ObjectChanged`, which carries its records (and needs the
+    /// capability the hook needs).
+    pub fn add_object_handler(&mut self, spec: ObjectHandlerSpec) {
+        self.subscribed.insert(Hook::ObjectChanged);
+        self.object_handlers.push(spec);
+    }
 }
 
 /// The Parts a native mod attached, by the kind of object.
@@ -60,6 +75,10 @@ impl Registrar for Collector {
 
     fn decide(&mut self, sites: &[DecisionSite]) {
         self.registration.decisions = self.registration.decisions.union(DecisionSet::of(sites));
+    }
+
+    fn object_handler(&mut self, spec: ObjectHandlerSpec) {
+        self.registration.add_object_handler(spec);
     }
 
     fn attachment(&mut self, t: &'static dyn AnyAttachment) {

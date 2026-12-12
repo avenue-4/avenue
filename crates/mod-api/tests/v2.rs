@@ -466,14 +466,14 @@ fn every_new_event_and_answer_round_trips() {
     round(PairAnswer::Forbid);
 }
 
-/// The 1.1 hooks take the list past one `u64` (75 ids with 1.2's palette and 1.3's receipt): a host keeps a mod's
-/// subscriptions in a `u128`.
+/// The 1.1 hooks take the list past one `u64` (79 ids with 1.2's palette, 1.3's receipt, provider and object hooks):
+/// a host keeps a mod's subscriptions in a `u128`.
 #[test]
 fn the_hook_set_fits_two_words_and_gather_hooks_cannot_command() {
-    assert_eq!(Hook::ALL.len(), 75);
+    assert_eq!(Hook::ALL.len(), 79);
     assert!(Hook::ALL.len() <= 128);
     let count = |kind| Hook::ALL.into_iter().filter(|hook| hook.kind() == kind).count();
-    assert_eq!(count(HookKind::Gather), 6);
+    assert_eq!(count(HookKind::Gather), 7);
     assert!(Hook::ALL.into_iter().filter(|h| h.kind() == HookKind::Gather).all(Hook::is_view_only));
     assert_eq!(Hook::ALL.into_iter().filter(|h| h.is_native_only()).collect::<Vec<_>>(), [Hook::NetworkTilePair]);
     assert_eq!(Hook::GrowthCandidate.kind(), HookKind::Cancellable);

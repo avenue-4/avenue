@@ -336,7 +336,8 @@ fn table_has_the_contract() {
             "tie_create_connection",
             "sim_trace",
             "sim_trace_check",
-            "platform_mode"
+            "platform_mode",
+            "transport_map"
         ]
     );
     let got = run(

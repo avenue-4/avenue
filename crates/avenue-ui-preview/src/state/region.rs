@@ -112,6 +112,8 @@ pub(super) fn act(state: &mut PreviewCityState, action: RegionAction, id: &str) 
             }
         }
         RegionAction::RestoreBackupConfirm => restore_confirm(state, id),
+        RegionAction::ModButton => Applied::done(format!("handed to the mod: button {id}")),
+        RegionAction::ModConfirmYes | RegionAction::ModConfirmNo => answer_mod_question(state, action, id),
     };
     fill(state);
     applied
@@ -445,6 +447,18 @@ fn restore_confirm(state: &mut PreviewCityState, id: &str) -> Applied {
     Applied::done(format!("restoring {id}"))
 }
 
+/// The player answers the question a mod asks (`<owner>/<id>`): it goes away and its answer goes to the mod, once.
+/// Game ref: `region.rs` `act_for_mods`.
+fn answer_mod_question(state: &mut PreviewCityState, action: RegionAction, id: &str) -> Applied {
+    let question = &mut state.snapshot.region.mod_confirm;
+    if !question.as_ref().is_some_and(|q| format!("{}/{}", q.owner, q.id) == id) {
+        return Applied::done(format!("no mod asks {id}: nothing to answer"));
+    }
+    *question = None;
+    let yes = action == RegionAction::ModConfirmYes;
+    Applied::done(format!("handed to the mod: {id} answered {}", if yes { "yes" } else { "no" }))
+}
+
 /// A new backup of the region as it is now, newest first.
 fn add_backup(state: &mut PreviewCityState) {
     state.world.serial += 1;
@@ -752,6 +766,26 @@ mod tests {
         state.advance(JOB_SECONDS + 0.1);
         assert!(state.snapshot.region.restore_open);
         assert!(state.snapshot.region.restore_error.starts_with("the backup could not be restored"));
+    }
+
+    /// A mod's question goes away once answered, yes or no, and an answer to a question nobody asks changes nothing.
+    #[test]
+    fn a_mod_question_is_answered_once() {
+        let (mut state, mut mods) = region();
+        let question =
+            avenue_ui::state::RegionModConfirm { id: "sure".into(), owner: "a_mod".into(), text: "?".into() };
+        state.snapshot.region.mod_confirm = Some(question.clone());
+        let stale = act_on(&mut state, &mut mods, RegionAction::ModConfirmYes, "b_mod/sure");
+        assert!(stale.effect.contains("nothing to answer"), "{}", stale.effect);
+        assert!(state.snapshot.region.mod_confirm.is_some(), "another mod's answer leaves the question");
+        let answered = act_on(&mut state, &mut mods, RegionAction::ModConfirmNo, "a_mod/sure");
+        assert_eq!(answered.effect, "handed to the mod: a_mod/sure answered no");
+        assert!(state.snapshot.region.mod_confirm.is_none());
+        let again = act_on(&mut state, &mut mods, RegionAction::ModConfirmYes, "a_mod/sure");
+        assert!(again.effect.contains("nothing to answer"), "{}", again.effect);
+        state.snapshot.region.mod_confirm = Some(question);
+        act_on(&mut state, &mut mods, RegionAction::ModConfirmYes, "a_mod/sure");
+        assert!(state.snapshot.region.mod_confirm.is_none());
     }
 
     /// What the game's region view cannot do is reported as not run; the toggles, saving, opening and making

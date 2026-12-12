@@ -820,6 +820,7 @@ impl Application {
                 self.post_city_message(Some(&city_face), MSG_CITY_PRE_INIT, 1, 0, false);
                 // This exists only in Avenue: the mod records the new city opens with (`av_mods::site`).
                 av_mods::site::city_opened(mod_records);
+                crate::mod_world::objects::register_walk();
                 crate::region_backdrop::city_opened();
                 city.init();
                 city_face
@@ -829,6 +830,8 @@ impl Application {
         self.post_city_message(Some(&city_face), MSG_CITY_POST_INIT, 1, 0, true);
         self.post_city_message(Some(&city_face), MSG_CITY_INIT_B, 0, 0, true);
         self.post_city_message(Some(&city_face), MSG_CITY_INIT_C, 0, 0, true);
+        // This exists only in Avenue: the new city is ready for the mods.
+        crate::mod_boot::city_ready();
         if let Some(sc4) = ctx().try_sc4() {
             sc4.run_message_server_pump(100, 500, 5000);
             sc4.run_message_server2_pump(100, 500, 5000);
@@ -1190,6 +1193,8 @@ impl Application {
                         {
                             // This exists only in Avenue: the records read before the city loaded.
                             av_mods::site::city_opened(mod_records);
+                            // This exists only in Avenue: the saved object identities, matched to the loaded lots.
+                            crate::mod_world::objects::city_restored(&city);
                             // This exists only in Avenue: the region scene of the city opens on the next frame.
                             crate::region_backdrop::city_opened();
                             if let Some(rc) = self.regional_city_iface() {
@@ -1219,6 +1224,8 @@ impl Application {
                             self.post_city_message(city_any.as_ref(), MSG_CITY_POST_INIT, 0, 0, true);
                             self.post_city_message(city_any.as_ref(), MSG_CITY_INIT_B, 0, 0, true);
                             self.post_city_message(city_any.as_ref(), MSG_CITY_INIT_C, 0, 0, true);
+                            // This exists only in Avenue: the loaded city is ready for the mods.
+                            crate::mod_boot::city_ready();
                             ok = true;
                         }
                     }
@@ -1439,6 +1446,8 @@ impl Application {
         // temp -> save) leave no `.sc4` between them; here one fsynced rename replaces the save
         // or, on any failure, leaves the previous save as it was (see `atomic_save`).
         ok = atomic_save::finish_save(ok, temp.as_str(), save_path.as_str());
+        // This exists only in Avenue: the mods hear how the save went.
+        crate::mod_boot::city_saved(ok);
         if ok && path_changed && DiskFile::exists(path.as_str()) {
             file_remove(path.as_str());
         }

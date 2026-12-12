@@ -56,6 +56,8 @@ pub(crate) struct State {
     pub(super) queued: Queued,
     /// What the guest gave `job_output`; the last call wins.
     pub(super) job_output: Vec<u8>,
+    /// The most bytes `job_output` takes: [`ANSWER_BYTES`], or a region job's output bound ([`State::bound_job`]).
+    job_output_cap: usize,
     /// The hosts lent for the call in progress.
     pub(super) lend: Slot,
     /// Whether the store counts fuel; host imports charge fuel only then.
@@ -75,6 +77,7 @@ impl State {
             shares: 0,
             queued: Queued::default(),
             job_output: Vec::new(),
+            job_output_cap: ANSWER_BYTES,
             lend: Slot::empty(),
             metered,
             memory: None,
@@ -83,6 +86,13 @@ impl State {
 
     pub(super) fn limits(&mut self) -> &mut dyn ResourceLimiter {
         &mut self.limits
+    }
+
+    /// Holds this job's store to `store_bytes` of linear memory and its `job_output` to `output_bytes`, in place of
+    /// [`MEMORY_LIMIT`] and [`ANSWER_BYTES`]: the bounds of a region job.
+    pub(super) fn bound_job(&mut self, store_bytes: usize, output_bytes: usize) {
+        self.limits.memory_cap = store_bytes;
+        self.job_output_cap = output_bytes;
     }
 }
 
@@ -137,21 +147,28 @@ fn write_log(state: &mut State, line: &str) {
 /// The most tables one store may hold.
 const TABLES_LIMIT: usize = 4;
 
-/// All the linear memories of one store together may not pass [`MEMORY_LIMIT`], and all its tables together
-/// may not pass [`TABLE_ELEMENTS_LIMIT`] elements; a refused growth makes `memory.grow` / `table.grow`
-/// return -1 in the guest. A store holds one instance, one memory and a few tables.
-#[derive(Default)]
+/// All the linear memories of one store together may not pass [`MEMORY_LIMIT`] (a region job's store bound for a
+/// region job), and all its tables together may not pass [`TABLE_ELEMENTS_LIMIT`] elements; a refused growth makes
+/// `memory.grow` / `table.grow` return -1 in the guest. A store holds one instance, one memory and a few tables.
 struct Limits {
     /// The bytes of linear memory the store holds now.
     memory: usize,
     /// The elements of all the tables the store holds now.
     table_elements: usize,
+    /// The most bytes of linear memory the store may hold.
+    memory_cap: usize,
+}
+
+impl Default for Limits {
+    fn default() -> Limits {
+        Limits { memory: 0, table_elements: 0, memory_cap: MEMORY_LIMIT }
+    }
 }
 
 impl ResourceLimiter for Limits {
     fn memory_growing(&mut self, current: usize, desired: usize, _maximum: Option<usize>) -> Result<bool> {
         let total = self.memory.saturating_sub(current).saturating_add(desired);
-        if total > MEMORY_LIMIT {
+        if total > self.memory_cap {
             return Ok(false);
         }
         self.memory = total;
@@ -506,7 +523,8 @@ pub(super) fn link(linker: &mut Linker<State>) -> Result<()> {
         IMPORT_MODULE,
         "job_output",
         |mut caller: Caller<'_, State>, pointer: u32, length: u32| -> Result<()> {
-            let bytes = read_capped(&mut caller, pointer, length, ANSWER_BYTES)?;
+            let cap = caller.data().job_output_cap;
+            let bytes = read_capped(&mut caller, pointer, length, cap)?;
             charge(&mut caller, bytes.len())?;
             caller.data_mut().job_output = bytes;
             Ok(())
@@ -515,6 +533,9 @@ pub(super) fn link(linker: &mut Linker<State>) -> Result<()> {
     linker.func_wrap(IMPORT_MODULE, "subscribe", |mut caller: Caller<'_, State>, hook: u32| -> Result<()> {
         let hook = avenue_mod_api::Hook::from_index(hook)
             .ok_or_else(|| Error::msg("the guest subscribed to a hook that does not exist"))?;
+        if !hook.is_subscribable() {
+            return Err(Error::msg("the provider hook is not subscribable"));
+        }
         let state = caller.data_mut();
         while_registering(state, "subscribe")?;
         count_declaration(&mut state.subscriptions, "subscription")?;

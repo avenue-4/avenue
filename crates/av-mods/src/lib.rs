@@ -10,8 +10,10 @@ pub mod jobs;
 pub mod names;
 pub mod narrow;
 pub mod native_abi;
+pub mod provider;
 pub mod services;
 pub mod site;
+pub mod site_objects;
 
 mod choices;
 mod discovery;
@@ -23,6 +25,7 @@ mod manifest;
 mod order;
 mod package;
 mod paths;
+mod profile;
 mod rules;
 mod runtime;
 mod screen;
@@ -33,7 +36,7 @@ mod watcher;
 mod world;
 
 pub use choices::{ChoiceStore, Choices};
-pub use discovery::{Available, Catalog, Linked, Source, discover};
+pub use discovery::{Available, Catalog, Linked, Source, discover, discover_with};
 pub use error::{ManifestError, ModError, ModWarning, PackageError, SettingError, WasmError};
 pub use id::ModId;
 pub use manifest::{
@@ -43,6 +46,7 @@ pub use manifest::{
 pub use order::{LoadPlan, Pin, Pins, SkipReason, dependency_closure, resolve};
 pub use package::{ENTRY_LIMIT, Package, PackageLimits};
 pub use paths::ModPaths;
+pub use profile::{ModsProfile, PROFILE_ENV, current_profile, with_profile};
 pub use rules::RuleStore;
 pub use runtime::{
     ANSWER_BYTES, ATTACHMENT_BYTES, ActiveShader, ActiveShaders, CALL_DEADLINE_US, CALL_FUEL, CODE_BYTES,
@@ -56,6 +60,9 @@ pub use runtime::{
 };
 pub use runtime::{CompatEntry, ORIGINAL_MAX_CITY_CELLS, compat_stamp_key, encode_compat_stamp};
 pub use runtime::{ConfirmSpec, RegionButtonSpec, RegionProgress};
+pub use runtime::{
+    JOB_BOUNDS, JobBounds, REGION_JOB_BOUNDS, REGION_JOB_INPUT_BYTES, REGION_JOB_OUTPUT_BYTES, REGION_JOB_STORE_BYTES,
+};
 pub use screen::{ModRow, ModStatus};
 pub use settings::{
     Control, Field, FieldKind, MAX_CHOICE_OPTIONS, MAX_DESCRIPTION_CHARS, MAX_LABEL_CHARS, MAX_LOCALE_TAG_CHARS,

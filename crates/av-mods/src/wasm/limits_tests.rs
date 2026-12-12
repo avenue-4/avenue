@@ -1,7 +1,10 @@
 //! The limits a guest runs under: fuel, memory and the epoch.
 
-use super::{CutCause, Engine, Lend, Module, WasmInstance, run_job};
-use crate::runtime::limits::{CALL_DEADLINE_US, CALL_FUEL, EPOCH_TICK_US, Timing};
+use super::{CutCause, Engine, Lend, Module, WasmInstance, run_job, run_job_within};
+use crate::runtime::limits::{
+    ANSWER_BYTES, CALL_DEADLINE_US, CALL_FUEL, EPOCH_TICK_US, MEMORY_LIMIT, REGION_JOB_BOUNDS, REGION_JOB_OUTPUT_BYTES,
+    REGION_JOB_STORE_BYTES, Timing,
+};
 use avenue_mod_api::{
     CellXZ, Command, Date, Holder, Hook, JobId, JobKind, Money, SettingValue, SimHost, SimView, ZoneType,
 };
@@ -123,4 +126,36 @@ fn in_play_an_endless_loop_is_cut_by_the_epoch() {
 fn an_endless_job_ends_in_an_error() {
     let (_engine, module) = deterministic("spin");
     assert!(run_job(&module, JobKind(0), &[]).is_err());
+}
+
+/// Runs `region_grow` in play asking for `wanted` bytes back: the pages its memory reached and the output length, or
+/// the error.
+fn grow_and_answer(bounds: Option<crate::runtime::limits::JobBounds>, wanted: usize) -> Result<(u32, usize), String> {
+    let engine = Engine::new(Timing::Play).expect("the engine is made");
+    let module = compile(&engine, "region_grow");
+    let input = u32::try_from(wanted).expect("fits").to_le_bytes();
+    let output = match bounds {
+        None => run_job(&module, JobKind(0), &input),
+        Some(bounds) => run_job_within(&module, JobKind(0), &input, bounds),
+    }?;
+    let pages = u32::from_le_bytes(output[..4].try_into().expect("the page count leads"));
+    Ok((pages, output.len()))
+}
+
+/// Behaviour: a region job's store may grow to `REGION_JOB_STORE_BYTES` and hand back more than a mebibyte, up to
+/// `REGION_JOB_OUTPUT_BYTES`; over that the job fails naming the cap. A plain job keeps the 64 MiB store and the 1 MiB `job_output` it always had. Why: a real region's saves are
+/// several MiB each, and the region bounds must not leak to plain jobs.
+#[test]
+fn a_region_job_gets_the_region_store_and_output_and_a_plain_job_keeps_its_own() {
+    let page = 65_536;
+    let two_mib = 2 << 20;
+    let region = grow_and_answer(Some(REGION_JOB_BOUNDS), two_mib).expect("a region job hands back 2 MiB");
+    assert_eq!(region, (u32::try_from(REGION_JOB_STORE_BYTES / page).expect("fits"), two_mib));
+    let over = grow_and_answer(Some(REGION_JOB_BOUNDS), REGION_JOB_OUTPUT_BYTES + 1).unwrap_err();
+    assert!(over.contains(&format!("where {REGION_JOB_OUTPUT_BYTES} is the most")), "{over}");
+    let plain = grow_and_answer(None, 4).expect("a plain job runs");
+    assert_eq!(plain, (u32::try_from(MEMORY_LIMIT / page).expect("fits"), 4));
+    // A plain job's error text is the one it always had; only its refusal is pinned.
+    assert!(grow_and_answer(None, ANSWER_BYTES).is_ok(), "a plain job may hand back exactly its cap");
+    assert!(grow_and_answer(None, ANSWER_BYTES + 1).is_err(), "a plain job may not hand back more");
 }

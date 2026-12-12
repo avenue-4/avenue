@@ -3893,6 +3893,9 @@ impl ZoneDeveloper {
             }
             return;
         }
+        // This exists only in Avenue: the object mods learn that the building on the lot, then the lot, are gone.
+        crate::lot_developer::report_building_removed(&**lot);
+        crate::lot_developer::report_object(avenue_mod_api::ChangeKind::Removed, &**lot, None);
         self.lot_dev().remove_building_zot_prop(Some(lot));
         let bds = self.building_development_sim.borrow().clone().expect("this+0x38 spBuildingDevelopmentSim");
         let mut tex: Option<Rc<dyn LotBaseTextureOccupantInterface>> = None;
@@ -4911,6 +4914,8 @@ mod tests_creation_order;
 mod tests_draw_street;
 #[cfg(test)]
 mod tests_lot_insertion;
+#[cfg(test)]
+mod tests_object_events;
 #[cfg(test)]
 mod tests_plain_state;
 /// Largest column or row count of the saved lot grid that is accepted (a city is at most 256 cells wide).

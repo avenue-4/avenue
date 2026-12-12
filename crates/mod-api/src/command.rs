@@ -136,11 +136,11 @@ impl Command {
             Command::Rules(command) => command.check(),
             Command::WorldEdit(command) => command.check(),
             Command::Job(command) => command.check(),
+            Command::Region(command) => command.check(),
             Command::Overlay(_)
             | Command::Ground(_)
             | Command::Camera(_)
             | Command::Tool(_)
-            | Command::Region(_)
             | Command::Storage(_)
             | Command::Log(_)
             | Command::System { .. } => Ok(()),

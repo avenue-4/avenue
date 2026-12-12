@@ -10,9 +10,38 @@ use std::rc::Rc;
 use av_iface::{PersistDBSegment, PersistResourceKey, PersistResourceKeyList, PersistResourceKeyListInterface};
 use av_mods::{RECORD_TYPE, SavedRecord, site};
 
-/// Writes the mod records into the open, writable `seg`; touches nothing when there are none.
+/// The reserved name of the host record that keeps the open city's object identities (`av_mods::site_objects`);
+/// like the compatibility stamp it sits under [`RECORD_TYPE`] and is never a mod's.
+pub const OBJECT_IDS_NAME: &str = "avenue.object_ids";
+
+/// The key the object identities are saved under.
+#[must_use]
+pub fn object_ids_key() -> u32 {
+    av_mods::record_key(OBJECT_IDS_NAME)
+}
+
+thread_local! {
+    /// The object identities of the save read last, until the opened city takes them ([`take_object_ids`]).
+    static READ_OBJECT_IDS: std::cell::RefCell<Option<Vec<u8>>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Writes the mod records into the open, writable `seg`, and the object identities when an object mod gave any;
+/// touches nothing when there are none.
 pub fn write_city_records(seg: &dyn PersistDBSegment) {
-    write_records(seg, &site::city_saving());
+    let mut records = site::city_saving();
+    // The host writes its identities itself: never a copy kept under their key.
+    let key = object_ids_key();
+    records.retain(|record| record.key != key);
+    if let Some(bytes) = av_mods::site_objects::object_ids_record() {
+        records.push(SavedRecord { key, bytes });
+    }
+    write_records(seg, &records);
+}
+
+/// The object identities of the save read last by [`read_city_records`], once; `None` for a save without them.
+#[must_use]
+pub fn take_object_ids() -> Option<Vec<u8>> {
+    READ_OBJECT_IDS.with_borrow_mut(Option::take)
 }
 
 /// One record per entry, under (`RECORD_TYPE`, 0, key).
@@ -30,10 +59,15 @@ fn write_records(seg: &dyn PersistDBSegment, records: &[SavedRecord]) {
 const MAX_RECORD_SIZE: u32 = 64 * 1024 * 1024;
 
 /// The mod records of the open `seg`; empty when the save has none (every save of the original).
-/// A record claiming more than [`MAX_RECORD_SIZE`] is reported and left out.
+/// A record claiming more than [`MAX_RECORD_SIZE`] is reported and left out. The object identities are not a mod's
+/// record: they are set aside for the city to take ([`take_object_ids`]).
 #[must_use]
 pub fn read_city_records(seg: &dyn PersistDBSegment) -> Vec<SavedRecord> {
-    read_records(seg, MAX_RECORD_SIZE)
+    let mut records = read_records(seg, MAX_RECORD_SIZE);
+    let key = object_ids_key();
+    let ids = records.iter().position(|record| record.key == key).map(|at| records.remove(at).bytes);
+    READ_OBJECT_IDS.set(ids);
+    records
 }
 
 fn read_records(seg: &dyn PersistDBSegment, max_size: u32) -> Vec<SavedRecord> {
@@ -275,6 +309,37 @@ mod tests {
             seg.read_record(&key, out.as_mut_ptr().cast::<c_void>(), &mut read);
             assert_eq!(out.to_vec(), bytes);
         }
+    }
+
+    /// Behaviour: with a mod running that listens to no object, lots made in the city give no identity and the save
+    /// gains no `avenue.object_ids` record (only the mod's own); reading it back sets no identities aside.
+    /// Why: port-only; the identity record exists for object mods alone, so a city without one saves as before.
+    #[test]
+    fn a_vanilla_save_gets_no_identity_record() {
+        // The site's `ACTIVE` flag is the process's: one session test at a time.
+        let _turn = crate::mod_boot::decide_turn();
+        let dir = tempfile::tempdir().unwrap();
+        install_keeper(dir.path());
+        av_mods::site_objects::object_changed(|| av_mods::site_objects::ObjectChange {
+            kind: avenue_mod_api::ObjectKind::Lot,
+            change: avenue_mod_api::ChangeKind::Created,
+            holder: ObjRef::from_raw(500),
+            live: ObjRef::from_raw(500),
+            type_id: 0x1234,
+            cell: CellXZ { x: 3, z: 4 },
+        });
+        let path = dir.path().join("plain.sc4");
+        let seg = open_new(&path);
+        write_city_records(&*seg);
+        seg.close();
+        let list = PersistResourceKeyList::new();
+        let as_list: Rc<dyn PersistResourceKeyListInterface> = list.clone();
+        open_read(&path).get_resource_key_list(Some(&as_list), None);
+        let keys: Vec<u32> = list.keys().iter().map(|key| key.instance_id).collect();
+        assert_eq!(keys, [av_mods::record_key("keeper")], "the mod's record and nothing else");
+        assert!(read_city_records(&*open_read(&path)).iter().all(|record| record.key != object_ids_key()));
+        assert_eq!(take_object_ids(), None);
+        site::uninstall();
     }
 
     /// Behaviour: a mod's record is written under (`RECORD_TYPE`, 0, key) and loads back with the same attachment

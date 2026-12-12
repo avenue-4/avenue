@@ -11,7 +11,7 @@
 //! followed by `count` records of that hook's event in the `Wire` layout. [`push_batch`] writes one,
 //! [`deliver_batch`] reads them back into the notice methods of [`Hooks`].
 
-use crate::events::{CommuteTripEvent, TrafficNetworkEvent, VehicleDespawnEvent};
+use crate::events::{CommuteTripEvent, ObjectChangeEvent, TrafficNetworkEvent, VehicleDespawnEvent};
 use crate::hooks::{Hook, Hooks};
 use crate::host::SimHost;
 use crate::wire::{Wire, WireError, wire_struct};
@@ -137,6 +137,16 @@ pub fn deliver_batch(hooks: &dyn Hooks, host: &mut dyn SimHost, batch: &[u8]) ->
     Ok(delivered)
 }
 
+// A guest routes the records of its Part adapters to its Parts; a native mod has none.
+#[cfg(any(target_arch = "wasm32", test))]
+use crate::guest::object_changed;
+
+/// A native mod's object record: straight to its notice method (native Parts are called by the host).
+#[cfg(not(any(target_arch = "wasm32", test)))]
+fn object_changed(hooks: &dyn Hooks, host: &mut dyn SimHost, e: &mut ObjectChangeEvent) {
+    hooks.object_changed(host, e);
+}
+
 /// Decodes one event of `hook` from the front of `input` and runs its notice method.
 fn deliver_one(hooks: &dyn Hooks, host: &mut dyn SimHost, hook: Hook, input: &mut &[u8]) -> Result<(), BatchError> {
     match hook {
@@ -149,6 +159,7 @@ fn deliver_one(hooks: &dyn Hooks, host: &mut dyn SimHost, hook: Hook, input: &mu
         Hook::ZoneChanged => hooks.zone_changed(host, &mut ZoneChangedEvent::decode(input)?),
         Hook::NetworkChanged => hooks.network_changed(host, &mut NetworkChangedEvent::decode(input)?),
         Hook::BuildingPlaced => hooks.building_placed(host, &mut BuildingPlacedEvent::decode(input)?),
+        Hook::ObjectChanged => object_changed(hooks, host, &mut ObjectChangeEvent::decode(input)?),
         other => return Err(BatchError::NotBatchable(other.wire_id())),
     }
     Ok(())

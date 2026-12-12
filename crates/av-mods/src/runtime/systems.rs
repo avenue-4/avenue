@@ -2,12 +2,14 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use avenue_mod_api::SystemId;
 use avenue_mod_api::support::SYSTEM_CATALOGUE;
+use avenue_mod_api::{Hook, SystemId};
 
 use super::mods::{LoadedMod, Mods};
 use super::slots::ModKey;
 use super::state::{HookSet, Refused};
+use crate::discovery::Catalog;
+use crate::error::ModError;
 use crate::id::ModId;
 use crate::manifest::{Capability, Manifest, Provider};
 use crate::screen::ModStatus;
@@ -49,6 +51,15 @@ fn fnv1a(text: &str) -> u32 {
     text.bytes().fold(0x811c_9dc5_u32, |hash, byte| (hash ^ u32::from(byte)).wrapping_mul(0x0100_0193))
 }
 
+/// The game system whose search runs the synchronous `TripGoalCost` hook on the game thread: a mod replacing it and
+/// a mod listening to that hook cannot run together (contract section 5).
+const GOAL_COST_SLOT: &str = "traffic.routes@1";
+
+/// Whether a registration claims the game system [`GOAL_COST_SLOT`].
+fn claims_goal_cost_slot(wanted: &[(String, Option<String>)]) -> bool {
+    wanted.iter().any(|(_name, replaces)| replaces.as_deref() == Some(GOAL_COST_SLOT))
+}
+
 /// What one mod asks to bind: its registered systems, its grants and the `[[providers]]` of its manifest.
 pub(crate) struct Claimant<'a> {
     pub owner: &'a ModId,
@@ -61,8 +72,10 @@ pub(crate) struct Claimant<'a> {
 /// Binds the systems one mod asks for: the ones it adds and the game's ones it takes over, or why it is refused.
 /// The checks run in this order, all within the one registration before any comparison with other mods: a name or a
 /// claim twice; a claimed system the game does not have; the claim's grant; the manifest's `[[providers]]` against
-/// the registered claims; a claim another mod holds (the first claim in load order keeps it); an added system's id
-/// already used by a game system or by another mod's system (`used_ids`, which names the user).
+/// the registered claims; a claim another bound mod already holds (`taken`: at boot a game system two mods claim has
+/// already refused all its claimants, see [`Mods::bind_systems`], so this refuses a mod enabled live next to a
+/// running holder, which keeps its claim); an added system's id already used by a game system or by another mod's
+/// system (`used_ids`, which names the user).
 pub(crate) fn bind_wanted(
     claimant: &Claimant<'_>,
     taken: &BTreeMap<String, ModId>,
@@ -142,16 +155,51 @@ fn base_ids(base: &[OwnedBase]) -> BTreeMap<u32, String> {
     base.iter().map(|system| (system.id.0, format!("the game system {}", system.name))).collect()
 }
 
+/// The manifest of `id` in the catalogue.
+fn manifest_in<'a>(catalog: &'a Catalog, id: &ModId) -> Option<&'a Manifest> {
+    catalog.mods.iter().find(|available| available.manifest.id == *id).map(|available| &available.manifest)
+}
+
+/// The first dependency of `manifest` that it needs (not optionally) and that is in `down`, with why it is down.
+fn needed_down(manifest: Option<&Manifest>, down: &BTreeMap<ModId, String>) -> Option<(ModId, String)> {
+    manifest?
+        .dependencies
+        .iter()
+        .filter(|dep| !dep.optional)
+        .find_map(|dep| down.get(&dep.id).map(|why| (dep.id.clone(), why.clone())))
+}
+
+/// The first game system `owner` claims that other mods claim too, with those others in load order.
+fn contest_of(
+    owner: &ModId,
+    wanted: &[(String, Option<String>)],
+    contested: &BTreeMap<String, Vec<ModId>>,
+) -> Option<(String, Vec<ModId>)> {
+    wanted.iter().filter_map(|(_name, replaces)| replaces.as_ref()).find_map(|target| {
+        let claimants = contested.get(target)?;
+        claimants
+            .contains(owner)
+            .then(|| (target.clone(), claimants.iter().filter(|claimant| *claimant != owner).cloned().collect()))
+    })
+}
+
 impl Mods {
     /// Gives each mod its systems, once the game's own are known. A mod whose systems are refused (see
-    /// [`bind_wanted`]) is refused whole.
+    /// [`bind_wanted`]) is refused whole, and so is every mod that needs it (not optionally), directly or through
+    /// another, naming it ([`Refused::DependencyRefused`]): a mod refused here did not load, as for the load's own
+    /// check. A game system that more than one mod replaces is taken over by none of them: all its claimants are
+    /// refused ([`Refused::SystemContested`]) and the game keeps its own (contract section 3 item 5).
     pub fn bind_systems(&mut self, base: &[BaseSystem<'_>]) {
         let mut taken: BTreeMap<String, ModId> = BTreeMap::new();
         self.base_systems =
             Some(base.iter().map(|system| OwnedBase { id: system.id, name: system.name.to_owned() }).collect());
         let base = self.base_systems.clone().unwrap_or_default();
+        let contested = self.contested_claims(&base);
+        let goal_cost = self.goal_cost_listener(None);
         let mut used_ids = base_ids(&base);
-        let mut refused_any = false;
+        // The mods refused here, with why: the mods needing them are refused in the same pass (a mod loads after
+        // the mods it needs, so one walk of the order reaches every dependent after its dependency).
+        let mut down: BTreeMap<ModId, String> = BTreeMap::new();
         self.systems.clear();
         for key in self.order.clone() {
             let Some(loaded) = self.loaded.get_mut(key) else { continue };
@@ -160,28 +208,39 @@ impl Mods {
             if !matches!(loaded.status, ModStatus::Loaded(_)) {
                 continue;
             }
-            let providers = self
-                .catalog
-                .mods
-                .iter()
-                .find(|available| available.manifest.id == loaded.id)
-                .map(|available| available.manifest.providers.as_slice())
-                .unwrap_or_default();
-            let claimant = Claimant {
-                owner: &loaded.id,
-                key,
-                wanted: &loaded.registration.systems,
-                grants: &loaded.capabilities,
-                providers,
+            let manifest = manifest_in(&self.catalog, &loaded.id);
+            let outcome = if let Some((dep, why)) = needed_down(manifest, &down) {
+                let reason = format!("refused: {why}");
+                self.problems.push(ModError::DependencyDown { id: loaded.id.clone(), dep: dep.clone(), why: reason });
+                Err(Refused::DependencyRefused { dep, why })
+            } else if let Some(subscriber) = claims_goal_cost_slot(&loaded.registration.systems)
+                .then(|| {
+                    let own = loaded.registration.subscribed.contains(Hook::TripGoalCost);
+                    if own { Some(loaded.id.clone()) } else { goal_cost.clone() }
+                })
+                .flatten()
+            {
+                Err(Refused::TripGoalCostWithRouteProvider { subscriber, provider: loaded.id.clone() })
+            } else if let Some((name, with)) = contest_of(&loaded.id, &loaded.registration.systems, &contested) {
+                Err(Refused::SystemContested { name, with })
+            } else {
+                let claimant = Claimant {
+                    owner: &loaded.id,
+                    key,
+                    wanted: &loaded.registration.systems,
+                    grants: &loaded.capabilities,
+                    providers: manifest.map(|manifest| manifest.providers.as_slice()).unwrap_or_default(),
+                };
+                bind_wanted(&claimant, &taken, &used_ids, &base)
             };
-            let (bound, claims) = match bind_wanted(&claimant, &taken, &used_ids, &base) {
+            let (bound, claims) = match outcome {
                 Ok(done) => done,
                 Err(refused) => {
+                    down.insert(loaded.id.clone(), refused.to_string());
                     loaded.status = ModStatus::Refused(refused);
                     loaded.registration.subscribed = HookSet::default();
                     self.parts.drop_owner(key);
                     self.session.budget.release(key);
-                    refused_any = true;
                     continue;
                 }
             };
@@ -196,9 +255,50 @@ impl Mods {
         }
         // Only a refusal changes what the mods listen to; a boot with nothing refused (a vanilla one included) leaves
         // the subscriptions, the rules and the session revision as they were.
-        if refused_any {
+        if !down.is_empty() {
             self.refresh_subscribed();
         }
+    }
+
+    /// The game systems more than one loaded mod replaces, each with its claimants in load order. Only a claim that
+    /// binds on its own counts (its registration, grant and providers pass [`bind_wanted`] with nothing taken), from
+    /// a mod none of whose needed dependencies is refused on its own: an invalid claim is refused for itself and
+    /// contests nothing. Nothing is changed.
+    fn contested_claims(&self, base: &[OwnedBase]) -> BTreeMap<String, Vec<ModId>> {
+        let nothing_taken = BTreeMap::new();
+        let base_used = base_ids(base);
+        let mut down: BTreeMap<ModId, String> = BTreeMap::new();
+        let mut claimants: BTreeMap<String, Vec<ModId>> = BTreeMap::new();
+        for key in &self.order {
+            let Some(loaded) = self.loaded.get(*key) else { continue };
+            if !matches!(loaded.status, ModStatus::Loaded(_)) {
+                continue;
+            }
+            let manifest = manifest_in(&self.catalog, &loaded.id);
+            if needed_down(manifest, &down).is_some() {
+                down.insert(loaded.id.clone(), String::new());
+                continue;
+            }
+            let claimant = Claimant {
+                owner: &loaded.id,
+                key: *key,
+                wanted: &loaded.registration.systems,
+                grants: &loaded.capabilities,
+                providers: manifest.map(|manifest| manifest.providers.as_slice()).unwrap_or_default(),
+            };
+            match bind_wanted(&claimant, &nothing_taken, &base_used, base) {
+                Ok((_bound, claims)) => {
+                    for claim in claims {
+                        claimants.entry(claim).or_default().push(loaded.id.clone());
+                    }
+                }
+                Err(_) => {
+                    down.insert(loaded.id.clone(), String::new());
+                }
+            }
+        }
+        claimants.retain(|_slot, ids| ids.len() > 1);
+        claimants
     }
 
     /// [`Mods::bind_systems`] against the game's system catalogue (`avenue_mod_api::support::SYSTEM_CATALOGUE`), each
@@ -221,6 +321,9 @@ impl Mods {
         replacing: Option<ModKey>,
     ) -> Option<Result<(Vec<System>, Vec<String>), Refused>> {
         let base = self.base_systems.as_ref()?;
+        if let Some(refused) = self.goal_cost_conflict(loaded, replacing) {
+            return Some(Err(refused));
+        }
         let taken = self.taken_systems(replacing);
         let mut used_ids = base_ids(base);
         for system in self.systems.iter().filter(|system| !system.replaced && Some(system.owner) != replacing) {
@@ -235,6 +338,33 @@ impl Mods {
             providers: &manifest.providers,
         };
         Some(bind_wanted(&claimant, &taken, &used_ids, base))
+    }
+
+    /// The first running mod other than `except` that listens to `TripGoalCost`, in load order.
+    fn goal_cost_listener(&self, except: Option<ModKey>) -> Option<ModId> {
+        self.order.iter().filter(|key| Some(**key) != except).find_map(|key| {
+            let loaded = self.loaded.get(*key)?;
+            (loaded.is_active() && loaded.registration.subscribed.contains(Hook::TripGoalCost))
+                .then(|| loaded.id.clone())
+        })
+    }
+
+    /// Why a mod being enabled live cannot run next to the running ones: it replaces [`GOAL_COST_SLOT`] while a mod
+    /// listens to `TripGoalCost` (or it does both), or it listens to the hook while a mod holds the slot.
+    fn goal_cost_conflict(&self, loaded: &LoadedMod, replacing: Option<ModKey>) -> Option<Refused> {
+        let listens = loaded.registration.subscribed.contains(Hook::TripGoalCost);
+        if claims_goal_cost_slot(&loaded.registration.systems) {
+            let subscriber = if listens { Some(loaded.id.clone()) } else { self.goal_cost_listener(replacing) }?;
+            return Some(Refused::TripGoalCostWithRouteProvider { subscriber, provider: loaded.id.clone() });
+        }
+        if !listens {
+            return None;
+        }
+        let provider = self.systems.iter().find_map(|system| {
+            let holds = system.replaced && system.claim.as_deref() == Some(GOAL_COST_SLOT);
+            (holds && Some(system.owner) != replacing).then(|| self.loaded.get(system.owner)).flatten()
+        })?;
+        Some(Refused::TripGoalCostWithRouteProvider { subscriber: loaded.id.clone(), provider: provider.id.clone() })
     }
 
     /// The systems taken over by mods other than `except`, by the name of the game's system.

@@ -8,7 +8,7 @@ use avenue_mod_api::world::in_city;
 use avenue_mod_api::{
     CameraCommand, CellRect, CellXZ, CheatCommand, Command, CommandReceiptEvent, EconomyCommand, ExportCommand,
     GroundCommand, Hook, LotCommand, NetworkCommand, ReceiptReason, RegionCommand, ResourceCommand, StorageCommand,
-    TerrainCommand, UiCommand,
+    SystemId, TerrainCommand, UiCommand, command_op,
 };
 
 use super::limits::{ATTACHMENT_BYTES, Timing};
@@ -258,7 +258,15 @@ pub(super) fn apply(
         }
         return;
     }
+    // The op id is taken only for a sender that listens to receipts, before `route` takes the command; a system
+    // command makes its own receipt there.
+    let op = (loaded.registration.subscribed.contains(Hook::CommandReceipt)
+        && !matches!(command, Command::System { .. }))
+    .then(|| command_op(&command));
     if let Err(why) = route(session, loaded, world, call, command, out) {
+        if let (Some(op), Some(reason)) = (op, ReceiptReason::of_refusal(&why)) {
+            push_receipt(loaded, CommandReceiptEvent::refused(SystemId(0), op, reason));
+        }
         loaded.push_log(format!("the {name} command was dropped: {why}"));
     }
 }
@@ -295,6 +303,14 @@ pub(crate) const MAX_PENDING_RECEIPTS: usize = 256;
 fn push_receipt(loaded: &mut LoadedMod, receipt: CommandReceiptEvent) {
     if loaded.registration.subscribed.contains(Hook::CommandReceipt) && loaded.receipts.len() < MAX_PENDING_RECEIPTS {
         loaded.receipts.push(receipt);
+    }
+}
+
+/// Keeps the receipt of `command`, which is not a system command, refused for `reason` after the mod's call (by the
+/// game), when the mod listens to `CommandReceipt`. The op id is taken only then.
+pub(super) fn push_refusal(loaded: &mut LoadedMod, command: &Command, reason: ReceiptReason) {
+    if loaded.registration.subscribed.contains(Hook::CommandReceipt) {
+        push_receipt(loaded, CommandReceiptEvent::refused_command(command, reason));
     }
 }
 
@@ -384,12 +400,25 @@ fn route(
             if live { queue(loaded, out, Command::Env(command)) } else { play_only() }
         }
         Command::Region(command) => {
+            command.check()?;
             if let RegionCommand::OpenCity { tile } = &command
                 && tile.iter().any(|axis| *axis >= MAX_REGION_TILE)
             {
                 return Err(format!("the region tile {tile:?} is outside the {MAX_REGION_TILE} tile region limit"));
             }
-            if live { queue(loaded, out, Command::Region(command)) } else { play_only() }
+            if !live {
+                return play_only();
+            }
+            match command {
+                // The host does the file work from the frame's pump; the runtime keeps the request until then.
+                RegionCommand::SpawnRegionJob { kind, source, out: target, payload } => {
+                    if !loaded.registration.job_kinds.contains(&kind) {
+                        return Err(format!("job kind {} was not declared", kind.0));
+                    }
+                    session.jobs.request_region(&loaded.id, kind, source, target, payload).map(|_| ())
+                }
+                other => queue(loaded, out, Command::Region(other)),
+            }
         }
         Command::Cheat(command) => {
             command.check()?;

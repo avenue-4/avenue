@@ -114,6 +114,8 @@ mod network_tool_cancel_states;
 mod networks_crossings_and_te;
 #[path = "official_wasm_mods_e2e.rs"]
 mod official_wasm_mods_e2e;
+#[path = "official_wasm_public_e2e.rs"]
+mod official_wasm_public_e2e;
 #[path = "ordinance_cost_month.rs"]
 mod ordinance_cost_month;
 #[path = "park_raises_land_value.rs"]

@@ -68,6 +68,23 @@ pub struct ModStats {
     pub late_ticks: u32,
 }
 
+/// What the dispatch loops did since the counters were last reset: plain sums, no allocation, cheap enough to keep in a
+/// release build. A benchmark or a test reads them to tell the cost of walking the subscribers from the cost of the
+/// calls themselves.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct DispatchCounters {
+    /// Loads a dispatch loop looked at (a key that still named a live load), whatever the hook or decision site.
+    pub visited: u64,
+    /// Hook calls that ran (finished, panicked or were cut); a batch of notices delivered in one go counts once.
+    pub calls: u64,
+    /// Numeric decisions that ran, kept apart from `calls`.
+    pub decide_calls: u64,
+    /// Bytes written into guests: encoded events and batches.
+    pub bytes_in: u64,
+    /// Bytes the guests answered with; a zero-length reply adds nothing.
+    pub bytes_out: u64,
+}
+
 /// A set of hooks, one bit each: bit `n` is the hook whose wire id is `n`, so ids 0..=127 fit.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct HookSet(u128);

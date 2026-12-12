@@ -1,6 +1,9 @@
 //! The sites: one method on `Mods` per hook, and the five loops that combine the answers of the subscribers (every
 //! one for a notice and a collection, up to the first `Cancel` for a cancellable, up to the first `Some` for a
 //! replacement, every list joined for a gather). Mods are called in load order and each mod's commands leave before the next mod is called.
+//! A loop walks only the hook's subscribers ([`super::site_index`]), so a hot hook costs nothing per idle mod; the list
+//! is fixed for the whole dispatch, and a mod switched off on the way is skipped by its status, then dropped from the
+//! lists by the rebuild after the loop.
 
 use avenue_mod_api::{
     AgentAnswer, CameraInputEvent, CarInstance, CheatCodeEvent, CommuteTripEvent, DayEvent, EdgeDensityEvent,
@@ -49,9 +52,9 @@ impl Mods {
         native: impl Fn(&dyn Hooks, &mut SimHostImpl<'_>, &mut E),
     ) {
         let mut wire = EventWire::take(&mut self.session);
-        for at in 0..self.order.len() {
-            let key = self.order[at];
+        for &key in self.site_index.hook(hook) {
             let Some(loaded) = self.loaded.get_mut(key) else { continue };
+            self.session.counters.visited += 1;
             if !loaded.registration.subscribed.contains(hook) {
                 continue;
             }
@@ -101,9 +104,9 @@ impl Mods {
     ) -> Flow {
         let mut result = Flow::Continue;
         let mut wire = EventWire::take(&mut self.session);
-        for at in 0..self.order.len() {
-            let key = self.order[at];
+        for &key in self.site_index.hook(hook) {
             let Some(loaded) = self.loaded.get_mut(key) else { continue };
+            self.session.counters.visited += 1;
             if !loaded.registration.subscribed.contains(hook) || !may_call(&self.session, loaded, Some(hook)) {
                 continue;
             }
@@ -145,9 +148,9 @@ impl Mods {
     ) -> Option<A> {
         let mut result = None;
         let mut wire = EventWire::take(&mut self.session);
-        for at in 0..self.order.len() {
-            let key = self.order[at];
+        for &key in self.site_index.hook(hook) {
             let Some(loaded) = self.loaded.get_mut(key) else { continue };
+            self.session.counters.visited += 1;
             if !loaded.registration.subscribed.contains(hook) || !may_call(&self.session, loaded, Some(hook)) {
                 continue;
             }
@@ -185,9 +188,9 @@ impl Mods {
         native: impl Fn(&dyn Hooks, &mut DrawHostImpl<'_>, &E),
     ) {
         let mut wire = EventWire::take(&mut self.session);
-        for at in 0..self.order.len() {
-            let key = self.order[at];
+        for &key in self.site_index.hook(hook) {
             let Some(loaded) = self.loaded.get_mut(key) else { continue };
+            self.session.counters.visited += 1;
             if !loaded.registration.subscribed.contains(hook) || !may_call(&self.session, loaded, Some(hook)) {
                 continue;
             }
@@ -219,9 +222,9 @@ impl Mods {
     ) -> Vec<A> {
         let mut joined = Vec::new();
         let mut wire = EventWire::take(&mut self.session);
-        for at in 0..self.order.len() {
-            let key = self.order[at];
+        for &key in self.site_index.hook(hook) {
             let Some(loaded) = self.loaded.get_mut(key) else { continue };
+            self.session.counters.visited += 1;
             if !loaded.registration.subscribed.contains(hook) || !may_call(&self.session, loaded, Some(hook)) {
                 continue;
             }
@@ -269,9 +272,9 @@ impl Mods {
             return answers;
         }
         let mut wire = EventWire::take(&mut self.session);
-        for at in 0..self.order.len() {
-            let key = self.order[at];
+        for &key in self.site_index.hook(hook) {
             let Some(loaded) = self.loaded.get_mut(key) else { continue };
+            self.session.counters.visited += 1;
             if !loaded.registration.subscribed.contains(hook) || !may_call(&self.session, loaded, Some(hook)) {
                 continue;
             }
@@ -340,9 +343,9 @@ impl Mods {
         if !self.wants(hook) {
             return;
         }
-        for at in 0..self.order.len() {
-            let key = self.order[at];
+        for &key in self.site_index.hook(hook) {
             let Some(loaded) = self.loaded.get_mut(key) else { continue };
+            self.session.counters.visited += 1;
             if !loaded.registration.subscribed.contains(hook) {
                 continue;
             }
@@ -489,6 +492,7 @@ impl Mods {
             return false;
         };
         let Some(loaded) = self.loaded.get_mut(key) else { return false };
+        self.session.counters.visited += 1;
         if !loaded.registration.subscribed.contains(hook) {
             return false;
         }
@@ -529,7 +533,8 @@ impl Mods {
         self.step_systems(world, event, out);
     }
 
-    /// Delivers every mod's waiting notices (the batchable ones a batching guest gathers), in load order. Each tick
+    /// Delivers every mod's waiting notices (the batchable ones a batching guest gathers), in load order: the whole
+    /// order, not a subscriber list, since any mod may have mail. Each tick
     /// starts with it and every lifecycle hook too; the game also calls it once a frame while the sim is paused, so
     /// a paused city's notices are not held back until it runs again.
     pub fn flush_notices(&mut self, world: &dyn WorldView, out: &mut Vec<Order>) {
@@ -539,6 +544,7 @@ impl Mods {
         for at in 0..self.order.len() {
             let key = self.order[at];
             let Some(loaded) = self.loaded.get_mut(key) else { continue };
+            self.session.counters.visited += 1;
             flush_mod(&mut self.session, key, loaded, world, out);
         }
         // What is left belongs to loads that are gone.
@@ -552,6 +558,7 @@ impl Mods {
             let key = due.pending.owner;
             // A job whose mod was unloaded since it was spawned finds no mod: the stale key reaches nothing.
             let Some(loaded) = self.loaded.get_mut(key) else { continue };
+            self.session.counters.visited += 1;
             if loaded.is_disabled() {
                 continue;
             }
@@ -591,9 +598,9 @@ impl Mods {
 
     /// For each mod in load order, each system it owns in declaration order: one `SystemStep`.
     fn step_systems(&mut self, world: &dyn WorldView, tick: &TickEvent, out: &mut Vec<Order>) {
-        for at in 0..self.order.len() {
-            let key = self.order[at];
+        for &key in self.site_index.hook(Hook::SystemStep) {
             let Some(loaded) = self.loaded.get_mut(key) else { continue };
+            self.session.counters.visited += 1;
             if !loaded.registration.subscribed.contains(Hook::SystemStep) {
                 continue;
             }

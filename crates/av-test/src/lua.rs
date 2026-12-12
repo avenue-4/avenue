@@ -156,7 +156,7 @@ pub fn take_exit() -> Option<i32> {
 
 type Entry = (&'static CStr, unsafe extern "C" fn(*mut lua_State) -> c_int);
 
-const ENTRIES: [Entry; 71] = [
+const ENTRIES: [Entry; 72] = [
     (c"funds", l_funds),
     (c"dump", l_dump),
     (c"save_reload_same", l_save_reload_same),
@@ -238,6 +238,8 @@ const ENTRIES: [Entry; 71] = [
     (c"sim_trace_check", crate::sim_trace::l_sim_trace_check),
     // The release this run behaves like (framework::platform_mode), port only.
     (c"platform_mode", l_platform_mode),
+    // The transport map's buffer hash under a palette setup (crate::transport_map).
+    (c"transport_map", crate::transport_map::l_transport_map),
 ];
 
 /// Sets the global `sc4test` and `os.exit` on the state `l` (balanced stack).

@@ -26,9 +26,9 @@ impl Mods {
             return current;
         }
         let mut answer = current;
-        for at in 0..self.order.len() {
-            let key = self.order[at];
+        for &key in self.site_index.site(site) {
             let Some(loaded) = self.loaded.get_mut(key) else { continue };
+            self.session.counters.visited += 1;
             if !loaded.is_active() || !loaded.registration.decisions.contains(site) {
                 continue;
             }
@@ -48,6 +48,7 @@ impl Mods {
                 },
                 Instance::Content => continue,
             };
+            self.session.counters.decide_calls += 1;
             match outcome {
                 Ok(value) => answer = value,
                 Err(why) => {

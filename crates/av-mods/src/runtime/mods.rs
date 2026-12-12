@@ -25,8 +25,9 @@ use super::parts::Parts;
 use super::registration::{Collector, DeclaredParts, Registration};
 use super::render::RenderHints;
 use super::scratch::Scratch;
+use super::site_index::SiteIndex;
 use super::slots::{ModKey, SlotVec};
-use super::state::{HookSet, ModStats, Refused, RunState};
+use super::state::{DispatchCounters, HookSet, ModStats, Refused, RunState};
 use super::systems::{OwnedBase, System};
 use super::ui::UiState;
 use super::visuals::{ActiveShader, ActiveShaders, Visuals, load_shaders};
@@ -315,7 +316,7 @@ pub struct Mods {
     pub(crate) applied: Choices,
     /// Every load of a mod this run, refused and failed ones included, under a stable key.
     pub(crate) loaded: SlotVec<LoadedMod>,
-    /// The keys of `loaded`, in load order: what every site walks.
+    /// The keys of `loaded`, in load order: what the subscriber lists ([`SiteIndex`]) are built from.
     pub(crate) order: Vec<ModKey>,
     /// The key of each id's load (the first in load order), so `find` does not walk the order. Rebuilt with the
     /// subscriptions; a key it gives is checked against `loaded`, so a load removed since is never returned.
@@ -323,6 +324,9 @@ pub struct Mods {
     pub(crate) subscribed: HookSet,
     /// The decision sites any running mod answers; rebuilt with the subscriptions.
     pub(crate) decisions: avenue_mod_api::DecisionSet,
+    /// The subscribers of each hook and decision site, in load order: what the dispatch loops walk. Rebuilt with the
+    /// subscriptions and on a scope change.
+    pub(crate) site_index: SiteIndex,
     pub(crate) parts: Parts,
     pub(crate) systems: Vec<System>,
     /// The game's systems, once `bind_systems` gave them; a mod enabled live binds against these.
@@ -406,6 +410,7 @@ impl Mods {
             index: HashMap::new(),
             subscribed: HookSet::default(),
             decisions: avenue_mod_api::DecisionSet::default(),
+            site_index: SiteIndex::default(),
             parts: Parts::default(),
             systems: Vec::new(),
             base_systems: None,
@@ -429,6 +434,7 @@ impl Mods {
                 wire: Vec::new(),
                 mailbox: super::batch::Mailbox::default(),
                 batch: Vec::new(),
+                counters: DispatchCounters::default(),
             },
             kept: Vec::new(),
             compat_stamp: Vec::new(),
@@ -649,6 +655,8 @@ impl Mods {
         if self.session.scope != scope {
             self.session.scope = scope;
             self.session.revision += 1;
+            // The scoped hooks list only the mods that run on this screen.
+            self.site_index = SiteIndex::build(&self.order, &self.loaded, scope);
         }
     }
 
@@ -678,6 +686,17 @@ impl Mods {
     #[must_use]
     pub fn revision(&self) -> u64 {
         self.session.revision
+    }
+
+    /// What the dispatch loops walked and called since the last [`Mods::reset_dispatch_counters`].
+    #[must_use]
+    pub fn dispatch_counters(&self) -> DispatchCounters {
+        self.session.counters
+    }
+
+    /// Starts the dispatch counters again from zero.
+    pub fn reset_dispatch_counters(&mut self) {
+        self.session.counters = DispatchCounters::default();
     }
 
     /// The mods that loaded and are not disabled, in load order.
@@ -889,6 +908,7 @@ impl Mods {
         // Called whenever the running set changed: a load, an unload, a live enable or reload, a mod switched off.
         self.session.revision += 1;
         self.reindex();
+        self.site_index = SiteIndex::build(&self.order, &self.loaded, self.session.scope);
         self.refresh_shaders();
         self.session.rules.invalidate();
         self.publish_rules();

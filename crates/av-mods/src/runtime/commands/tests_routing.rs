@@ -3,6 +3,7 @@
 //! way a settled call does and reads what left as orders and what the mod's log says about the rest.
 
 use avenue_mod_api::command::{MAX_BATCH_DEPTH, MAX_BATCH_OPS, MAX_LOG_BYTES};
+use avenue_mod_api::support::{LIVE_ONLY, Support, command_support};
 use avenue_mod_api::{
     CameraCommand, CameraMode, CameraPose, CellRect, CellXZ, CheatCommand, Command, Date, EconomyCommand, Edge,
     EnvCommand, ExportCommand, Holder, Hook, LogCommand, LotCommand, LotConfigId, Money, NetworkCommand, NetworkKind,
@@ -238,10 +239,11 @@ fn one_call_takes_at_most_the_batch_cap_out_of_batches() {
 }
 
 /// Behaviour: a region tile is bounded on each axis by the region limit; inside it, opening a city or saving goes to
-/// the game in play but is dropped without a word in a deterministic run, whose result must not depend on it. So
-/// are the environment commands and exports.
+/// the game in play. A deterministic run, whose result must not depend on them, does not carry out the region,
+/// environment, autosave and export commands: each is refused with a line giving the reason the capability matrix
+/// gives for it, never dropped without a word.
 #[test]
-fn live_only_commands_are_dropped_silently_in_a_deterministic_run() {
+fn live_only_commands_are_refused_with_the_matrix_reason_in_a_deterministic_run() {
     let mut probe = Probe::with(&[Capability::WorldWrite, Capability::Persistence, Capability::Export]);
     let far = Command::Region(RegionCommand::OpenCity { tile: [3, 1024] });
     assert!(probe.send(vec![far.clone()]).is_empty());
@@ -255,11 +257,24 @@ fn live_only_commands_are_dropped_silently_in_a_deterministic_run() {
         Command::Storage(StorageCommand::RequestAutoSave),
         Command::Export(ExportCommand::WriteFile { name: "out.csv".into(), bytes: vec![1] }),
     ];
-    assert!(probe.send(live.clone()).is_empty());
-    assert!(probe.log().is_empty(), "nothing is said: the mod did nothing wrong");
+    let expected: Vec<String> = live
+        .iter()
+        .zip(["region", "environment", "storage", "export"])
+        .map(|(command, group)| {
+            let (name, support) = command_support(command);
+            let Support::Mode { play: true, deterministic: false, why, .. } = support else {
+                panic!("{name} is classified {support:?}, not live play only");
+            };
+            format!("the {group} command was dropped: {why}")
+        })
+        .collect();
+    assert!(probe.send(live.clone()).is_empty(), "nothing leaves a deterministic run");
+    assert_eq!(probe.log(), expected, "each refusal names the matrix reason");
     let bad_speed = Command::Env(EnvCommand::SetSimSpeed(0));
     assert!(probe.send(vec![bad_speed]).is_empty());
-    assert_eq!(probe.log().len(), 1, "an environment command is checked before it is dropped");
+    let log = probe.log();
+    assert_eq!(log.len(), 1, "an environment command is checked before it is refused");
+    assert!(!log[0].ends_with(LIVE_ONLY), "the bounds come first: {}", log[0]);
 
     let mut playing = Probe::with(&[Capability::WorldWrite, Capability::Persistence, Capability::Export]);
     playing.mods.session.timing = Timing::Play;
@@ -527,6 +542,7 @@ fn the_1_1_economy_and_environment_commands_are_checked() {
     assert_eq!(probe.log().len(), 2);
     probe.mods.session.timing = Timing::Deterministic;
     assert!(probe.send(vec![date]).is_empty(), "a deterministic run keeps its own calendar");
+    assert_eq!(probe.log(), [format!("the environment command was dropped: {LIVE_ONLY}")]);
     let mut without = Probe::with(&[]);
     assert!(without.send(vec![Command::Env(EnvCommand::StepTimePassage)]).is_empty());
     assert_eq!(without.log(), [dropped("environment", Capability::WorldWrite)]);

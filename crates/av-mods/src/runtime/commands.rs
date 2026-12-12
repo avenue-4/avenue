@@ -3,6 +3,7 @@
 //! queued as an [`Order`] for the game.
 
 use avenue_mod_api::command::{MAX_BATCH_DEPTH, MAX_BATCH_OPS};
+use avenue_mod_api::support;
 use avenue_mod_api::world::in_city;
 use avenue_mod_api::{
     CameraCommand, CellRect, CellXZ, CheatCommand, Command, EconomyCommand, ExportCommand, GroundCommand, Hook,
@@ -292,6 +293,12 @@ fn queue(loaded: &LoadedMod, out: &mut Vec<Order>, command: Command) -> Result<(
     Ok(())
 }
 
+/// The refusal of a command the game carries out only in live play, sent in a deterministic run: the mod is told
+/// why, with the reason the capability matrix gives, and nothing reaches the game.
+fn play_only() -> Result<(), String> {
+    Err(support::LIVE_ONLY.to_owned())
+}
+
 /// A command past its capability and quota: its bounds, then where it goes.
 fn route(
     session: &mut Session,
@@ -301,7 +308,7 @@ fn route(
     command: Command,
     out: &mut Vec<Order>,
 ) -> Result<(), String> {
-    // A deterministic run's result must not depend on what these ask.
+    // A deterministic run's result must not depend on what these ask: they are refused there, with the reason.
     let live = session.timing == Timing::Play;
     match command {
         Command::Batch(_) => Ok(()),
@@ -313,7 +320,7 @@ fn route(
         Command::Export(command) => {
             command.check()?;
             let ExportCommand::WriteFile { name, bytes } = command;
-            if live { session.domain.export(&loaded.id, &mut loaded.quota, &name, &bytes) } else { Ok(()) }
+            if live { session.domain.export(&loaded.id, &mut loaded.quota, &name, &bytes) } else { play_only() }
         }
         Command::Log(command) => {
             loaded.push_log(command.line().to_owned());
@@ -356,7 +363,7 @@ fn route(
         }
         Command::Env(command) => {
             command.check()?;
-            if live { queue(loaded, out, Command::Env(command)) } else { Ok(()) }
+            if live { queue(loaded, out, Command::Env(command)) } else { play_only() }
         }
         Command::Region(command) => {
             if let RegionCommand::OpenCity { tile } = &command
@@ -364,7 +371,7 @@ fn route(
             {
                 return Err(format!("the region tile {tile:?} is outside the {MAX_REGION_TILE} tile region limit"));
             }
-            if live { queue(loaded, out, Command::Region(command)) } else { Ok(()) }
+            if live { queue(loaded, out, Command::Region(command)) } else { play_only() }
         }
         Command::Cheat(command) => {
             command.check()?;
@@ -442,7 +449,7 @@ fn storage(
             if session.timing == Timing::Play {
                 queue(loaded, out, Command::Storage(StorageCommand::RequestAutoSave))
             } else {
-                Ok(())
+                play_only()
             }
         }
     }

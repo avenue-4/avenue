@@ -47,6 +47,10 @@ fn run(options: &Options, wasm: &WasmModsOptions) -> Result<ExitCode, String> {
         }
         return Ok(ExitCode::SUCCESS);
     }
+    if let Some(path) = &wasm.probe {
+        wasm_mods::write_probe(path)?;
+        eprintln!("av-bench: wrote {}", path.display());
+    }
 
     // Human-readable output goes to stdout unless stdout carries the JSON report.
     let mut tables: Box<dyn std::io::Write> =
@@ -163,7 +167,7 @@ mod tests {
     }
 
     fn holds(p50_ns: Option<f64>, check_budget: bool) -> (bool, String) {
-        let wasm = WasmModsOptions { enabled: true, check_budget, budget_us: 50.0 };
+        let wasm = WasmModsOptions { enabled: true, check_budget, budget_us: 50.0, probe: None };
         let mut out = Vec::new();
         let ok = budget_holds(&report_with_frame(p50_ns), &wasm, &mut out).expect("the table is written");
         (ok, String::from_utf8(out).expect("utf-8"))

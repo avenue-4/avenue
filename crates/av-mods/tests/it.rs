@@ -49,6 +49,8 @@ mod sim_access;
 mod site;
 #[path = "site_hooks.rs"]
 mod site_hooks;
+#[path = "subscribers.rs"]
+mod subscribers;
 #[path = "support.rs"]
 mod support;
 #[path = "support_matrix.rs"]

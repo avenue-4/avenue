@@ -36,6 +36,7 @@ pub(crate) mod parts;
 pub(crate) mod registration;
 pub(crate) mod render;
 pub(crate) mod scratch;
+pub(crate) mod site_index;
 pub(crate) mod slots;
 pub(crate) mod state;
 pub(crate) mod support;
@@ -61,7 +62,7 @@ pub use live::{ModControl, ModControlTx, ToggleMode};
 pub use mods::{LoadOptions, Mods, UNWIRED_HOOKS, is_wired};
 pub use render::RenderHints;
 pub use slots::ModKey;
-pub use state::{Disabled, HookSet, ModStats, Refused, RunState};
+pub use state::{Disabled, DispatchCounters, HookSet, ModStats, Refused, RunState};
 pub use systems::added_system_id;
 pub use ui::{CheatSpec, ConfirmSpec, Owned, RegionButtonSpec, RegionProgress, TabWidgets, Toast, UiInput, UiState};
 pub use visuals::{ActiveShader, ActiveShaders, SHADER_BYTES, slot_number};
@@ -115,6 +116,8 @@ pub(crate) struct Session {
     pub mailbox: batch::Mailbox,
     /// The bytes of the batch being delivered: one buffer reused flush after flush.
     pub batch: Vec<u8>,
+    /// What the dispatch loops walked and called ([`crate::Mods::dispatch_counters`]).
+    pub counters: state::DispatchCounters,
 }
 
 impl Session {
@@ -326,6 +329,7 @@ pub(crate) fn call_sim<T>(
     let started = Instant::now();
     let sim_read = loaded.allows(Capability::SimRead);
     let camera = loaded.allows(Capability::Camera);
+    let mut answered = 0;
     let outcome = {
         let LoadedMod { id, instance, values, shown, store, registration, generator, .. } = &mut *loaded;
         let shown = shown.as_ref().unwrap_or(&*values);
@@ -336,8 +340,13 @@ pub(crate) fn call_sim<T>(
             scratch: &mut session.scratch,
             next_job: &mut session.jobs.next_id,
         };
+        let decode = |bytes: &[u8]| {
+            answered = bytes.len();
+            decode(bytes)
+        };
         execute(instance, hook, input, &mut host, native, decode)
     };
+    count_call(&mut session.counters, &outcome, input.len(), answered);
     let answer = finish(session, key, loaded, Some(world), hook, outcome, started, out);
     session.flush_pending(out);
     answer
@@ -372,6 +381,7 @@ pub(crate) fn flush_mod(
             };
             execute_batch(instance, &gathered, &batch, &mut host)
         };
+        count_call(&mut session.counters, &outcome, batch.len(), 0);
         session.batch = batch;
         finish(session, key, loaded, Some(world), hook, outcome, started, out);
         session.flush_pending(out);
@@ -441,15 +451,32 @@ pub(crate) fn call_draw<T>(
         return None;
     }
     let started = Instant::now();
+    let mut answered = 0;
     let outcome = {
         let mut host = DrawHostImpl { scratch: &mut session.scratch };
+        let decode = |bytes: &[u8]| {
+            answered = bytes.len();
+            decode(bytes)
+        };
         execute(&mut loaded.instance, Some(hook), input, &mut host, native, decode)
     };
+    count_call(&mut session.counters, &outcome, input.len(), answered);
     let answer = finish(session, key, loaded, None, Some(hook), outcome, started, &mut Vec::new());
     if answer.is_some() {
         cars.append(&mut session.scratch.cars);
     }
     answer
+}
+
+/// Adds a call that ran to the dispatch counters: `input` bytes went in, `answered` came back. A call that never ran
+/// adds nothing.
+fn count_call<T>(counters: &mut state::DispatchCounters, outcome: &Outcome<T>, input: usize, answered: usize) {
+    if matches!(outcome, Outcome::Skipped) {
+        return;
+    }
+    counters.calls += 1;
+    counters.bytes_in += u64::try_from(input).unwrap_or(u64::MAX);
+    counters.bytes_out += u64::try_from(answered).unwrap_or(u64::MAX);
 }
 
 /// Measures, charges and settles a call that ran. A frame hook's time is not charged to the step's share

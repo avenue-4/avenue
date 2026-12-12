@@ -40,6 +40,8 @@ mod services;
 mod skeleton;
 #[path = "sl.rs"]
 mod sl;
+#[path = "support_sites.rs"]
+mod support_sites;
 #[path = "tutorial_signpost.rs"]
 mod tutorial_signpost;
 #[path = "win_app_splash.rs"]

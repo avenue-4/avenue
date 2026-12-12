@@ -1,7 +1,7 @@
 [package]
 name = "avenue"
 default-run = "avenue"
-version = "0.0.1"
+version = "0.0.2"
 edition = "2024"
 # One integration-test binary (tests/it.rs) instead of one per file: each binary links all of avenue.
 autotests = false

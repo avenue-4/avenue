@@ -851,7 +851,7 @@ dependencies = [
 
 [[package]]
 name = "avenue"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "av-advisors",
  "av-audio",

@@ -1310,10 +1310,9 @@ mod tests {
     }
 
     /// The first public releases are 0.0.1, 0.0.2 and 0.0.3: each is offered over the one before it, never over
-    /// itself or a newer one, and a release that needs launcher 0.0.2 waits until this 0.0.1 launcher updates.
+    /// itself or a newer one, and a release that needs launcher 0.0.2 waits until a 0.0.1 launcher updates.
     #[test]
     fn the_first_releases_update_in_order_from_0_0_1() {
-        assert_eq!(LAUNCHER_VERSION, "0.0.1", "package.json, Cargo.toml and tauri.conf.json ship 0.0.1");
         let (sk, pk) = key();
         let root = tmp("chain");
         install_version(&root, &sk, &pk, "0.0.1", b"v1");
@@ -1327,8 +1326,8 @@ mod tests {
         let older = manifest(&sk, "0.0.2", &engine_zip(b"v2"));
         assert!(pick(&older, &target(), current_version(&root).as_deref(), &pk).unwrap().is_none());
         let gate = |v: &str| ReleaseGate { min_launcher_version: Some(v.into()), ..ReleaseGate::default() };
-        assert_eq!(launcher_requirement(&gate("0.0.1"), LAUNCHER_VERSION), None);
-        assert!(launcher_requirement(&gate("0.0.2"), LAUNCHER_VERSION).is_some());
+        assert_eq!(launcher_requirement(&gate("0.0.1"), "0.0.1"), None);
+        assert!(launcher_requirement(&gate("0.0.2"), "0.0.1").is_some());
         assert_eq!(launcher_requirement(&gate("0.0.2"), "0.0.3"), None);
         let _ = std::fs::remove_dir_all(&root);
     }

@@ -55,7 +55,9 @@ jobs:
       - run: cargo test --workspace --all-targets --no-run
       # Every suite runs even when one fails, so one red crate does not hide another.
       # Windows runs the mod-shader and static-scene tests on their own, after the rest: see below.
-      - run: cargo test --workspace --no-fail-fast ${{ runner.os == 'Windows' && '-- --skip mod_shaders:: --skip static_scene::' || '' }}
+      - run: >-
+          cargo test --workspace --no-fail-fast
+          ${{ runner.os == 'Windows' && '-- --skip mod_shaders:: --skip static_scene::' || '' }}
       # The runner has no GPU, so wgpu's tests get WARP, the software D3D12 adapter. The one in Windows Server 2022
       # (10.0.20348) loses the device on the mod-shader and static-scene pipelines, which takes down every renderer in
       # the process (a D3D12 device is one per adapter). A current WARP from Microsoft's NuGet package, placed next to
@@ -75,4 +77,5 @@ jobs:
           }
       - name: Mod-shader and static-scene tests on the current WARP
         if: ${{ !cancelled() && runner.os == 'Windows' }}
-        run: cargo test -p graphic --test it -- mod_shaders:: static_scene::
+        run: >-
+          cargo test -p graphic --test it -- mod_shaders:: static_scene::

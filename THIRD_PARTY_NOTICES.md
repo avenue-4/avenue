@@ -48,8 +48,10 @@ the projects too.
 | [submenus-dll](https://github.com/memo33/submenus-dll) | memo33 | LGPL-3.0 | B0579 (missing menu icons) | `crates/av-view/src/view3_d_win.rs` |
 | [sc4-thumbnail-fix-dll](https://github.com/memo33/sc4-thumbnail-fix-dll) | memo33 | LGPL-3.0 | B0407 (region thumbnail rows) | `crates/av-lib/src/utility.rs` |
 | [transparent-texture-fix-dll](https://github.com/memo33/transparent-texture-fix-dll) | memo33 | LGPL-3.0 | B0581 (holes after the underground view) | `crates/av-lib/src/lot_base_texture_occupant.rs` |
+| [SC4-System-Integration-Module](https://github.com/CAMTeam/SC4-System-Integration-Module) | CAM Team | LGPL-2.1 | B0402 (port upgrades), B0410 (funding drift), B0414 (job capacity per wealth) | `crates/av-sim/src/port_developer.rs`, `crates/av-sim/src/department_budget.rs`, `crates/av-sim/src/lot.rs` |
+| [sc4-seaport-demand-cap-fix](https://github.com/CAMTeam/SC4-System-Integration-Module/blob/staging/src/fixes/LICENSE-sc4-seaport-demand-cap-fix.txt) | Null 45 (Nicholas Hayes) | LGPL-2.1 | B0430 (seaport trip factors) | `crates/av-sim/src/demand_simulator.rs` |
 
-LGPL-2.1-or-later and LGPL-3.0 code may be combined into a GPL-3.0-or-later work. The MIT project's licence:
+LGPL-2.1, LGPL-2.1-or-later and LGPL-3.0 code may be combined into a GPL-3.0-or-later work. The MIT project's licence:
 
 ```text
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated

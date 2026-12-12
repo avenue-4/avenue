@@ -50,8 +50,12 @@ the projects too.
 | [transparent-texture-fix-dll](https://github.com/memo33/transparent-texture-fix-dll) | memo33 | LGPL-3.0 | B0581 (holes after the underground view) | `crates/av-lib/src/lot_base_texture_occupant.rs` |
 | [SC4-System-Integration-Module](https://github.com/CAMTeam/SC4-System-Integration-Module) | CAM Team | LGPL-2.1 | B0402 (port upgrades), B0410 (funding drift), B0414 (job capacity per wealth) | `crates/av-sim/src/port_developer.rs`, `crates/av-sim/src/department_budget.rs`, `crates/av-sim/src/lot.rs` |
 | [sc4-seaport-demand-cap-fix](https://github.com/CAMTeam/SC4-System-Integration-Module/blob/staging/src/fixes/LICENSE-sc4-seaport-demand-cap-fix.txt) | Null 45 (Nicholas Hayes) | LGPL-2.1 | B0430 (seaport trip factors) | `crates/av-sim/src/demand_simulator.rs` |
+| [nam-dll](https://github.com/NAMTeam/nam-dll), `Rul2Engine.cpp` | NAM Team | LGPL-3.0 | B0415 (the tile conflict rules looked up through a hash index) | `crates/av-networks/src/network_tool.rs` |
+| [SC4Fix](https://github.com/nsgomez/sc4fix), `PuzzlePieceTE.cpp` | Nelson Gomez (simmaster07) | MIT, Copyright (c) 2015 Nelson Gomez (simmaster07) | B0403 (no crash with a puzzle piece over a transit-enabled lot) | `crates/av-networks/src/network_tool.rs` |
+| [sc4-lua-sandbox-dll](https://github.com/memo33/sc4-lua-sandbox-dll) | memo33 | LGPL-3.0 | B0432 (Lua scripts cannot reach files or the system) | `crates/av-lua/src/lua.rs`, `crates/avenue/src/app/init.rs` |
 
-LGPL-2.1, LGPL-2.1-or-later and LGPL-3.0 code may be combined into a GPL-3.0-or-later work. The MIT project's licence:
+LGPL-2.1, LGPL-2.1-or-later and LGPL-3.0 code may be combined into a GPL-3.0-or-later work. The licence of the two MIT
+projects:
 
 ```text
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
@@ -67,6 +71,16 @@ WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEM
 OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
 OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
+
+## FidelityFX CAS (contrast adaptive sharpening)
+
+- Source: https://github.com/GPUOpen-Effects/FidelityFX-CAS
+- Copyright (c) 2020 Advanced Micro Devices, Inc. All rights reserved.
+- Licence: MIT (the same text as above)
+
+The sharpening in the composite pass (`crates/graphic/src/wgpu_driver/compositor.rs`, turned on by the Visual
+Clarity mod) is based on AMD's CAS filter: the weight `-amp / mix(8, 5, sharpness)`, with `amp` from the local
+minimum and maximum of the cross of four neighbours.
 
 ## Lua 5.0
 

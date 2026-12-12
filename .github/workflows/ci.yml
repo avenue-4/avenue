@@ -53,5 +53,21 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       # One build of every target (warnings are errors), then the run reuses it.
       - run: cargo test --workspace --all-targets --no-run
+      # The runner has no GPU, so wgpu's tests get WARP, the software D3D12 adapter. The one in Windows Server 2022
+      # (10.0.20348) loses the device on the mod-shader and shadow pipelines, which takes down every renderer in the
+      # process (a D3D12 device is one per adapter) and then the test binary. A current WARP from Microsoft's NuGet
+      # package, placed next to the test executables, is loaded in its place; Windows 11's own WARP passes too.
+      - name: Install a current WARP next to the test executables
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $version = "1.0.23"
+          Invoke-WebRequest "https://api.nuget.org/v3-flatcontainer/microsoft.direct3d.warp/$version/microsoft.direct3d.warp.$version.nupkg" -OutFile "$env:RUNNER_TEMP\warp.zip"
+          $sha = (Get-FileHash "$env:RUNNER_TEMP\warp.zip" -Algorithm SHA256).Hash
+          if ($sha -ne "700769C2BEEEA43561F0A0E4337532FBD712BE37DB8A005AB72F17823F34F3F5") { throw "unexpected WARP package: $sha" }
+          Expand-Archive "$env:RUNNER_TEMP\warp.zip" "$env:RUNNER_TEMP\warp"
+          foreach ($dir in "target\debug", "target\debug\deps") {
+            Copy-Item "$env:RUNNER_TEMP\warp\build\native\bin\x64\d3d10warp.dll" $dir
+          }
       # Every suite runs even when one fails, so one red crate does not hide another.
       - run: cargo test --workspace --no-fail-fast

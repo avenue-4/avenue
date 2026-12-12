@@ -13,6 +13,7 @@ import { Flag } from "../components/Flag";
 import { engineBreakText } from "../components/UpdateModal";
 import { Button, ConfirmDialog, FilterRail, IconButton, PageHeader, Row, Section, Segmented, Select, Status, Toggle, cx, railGroup, useToast } from "../components/ui";
 import { LANGUAGES, detectLanguage, useT, type I18n, type Lang } from "../i18n";
+import { engineSourceKey } from "../engineSetup";
 import { useLauncher } from "../state";
 import type { ConsentKind, ConsentStatus, EngineStatus, FpsHudMode, LaunchPreview, UpdateOffer, UpdatesInfo, WhilePlaying } from "../types";
 
@@ -604,7 +605,7 @@ function EngineSection() {
     <Section title={t("settings.engine")} description={t("settings.engine_desc")}>
       <PathSetting
         label={t("settings.binary")}
-        hint={env?.binary.path ? t("settings.binary_found", { path: env.binary.path, source: env.binary.source ?? "" }) : t("settings.binary_missing")}
+        hint={env?.binary.path ? t("settings.binary_found", { path: env.binary.path, source: engineSourceKey(env.binary.source) ? t(engineSourceKey(env.binary.source)!) : (env.binary.source ?? "") }) : t("settings.binary_missing")}
         value={config.binaryPath}
         placeholder={env?.binary.path ?? "target/release/avenue"}
         onCommit={(v) => updateConfig((c) => (c.binaryPath = v))}

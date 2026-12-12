@@ -15,12 +15,13 @@ import { h } from "preact";
 import { render } from "preact-render-to-string";
 
 import { api } from "../src/api";
-import { IDLE_SETUP, engineMissing, loadNotice, onProgress, playBlockReason, saveNotice, setupBusy, setupProgress, type EngineSetup } from "../src/engineSetup";
+import { IDLE_SETUP, engineMissing, engineSourceKey, loadNotice, onProgress, playBlockReason, saveNotice, setupBusy, setupProgress, type EngineSetup } from "../src/engineSetup";
 import { playBlocked } from "../src/launchGuard";
 import { LauncherCtx, type Launcher } from "../src/state";
 import { EngineNoticePanel, EngineSetupPanel } from "../src/views/PlayView";
 import { recordIpc } from "./ipc";
 import { launcherFile } from "./source";
+import { makeI18n } from "../src/i18n/index";
 
 afterEach(() => clearMocks());
 
@@ -129,4 +130,29 @@ test("a new config plays full screen at the display's size", () => {
   const rust = launcherFile("src-tauri/src/config.rs");
   assert.match(rust, /window_mode: WindowMode::Fullscreen,\n\s*resolution: Some\(Resolution::Auto\)/);
   assert.match(launcherFile("src/mock.ts"), /display: \{ windowMode: "fullscreen", resolution: "auto"/);
+});
+
+// Behaviour: where the engine was found reads in the player's language ("0.0.2, instalado"), for every origin the
+// backend names; an unknown origin is shown as it came. Why: the Engine line said "0.0.2, updated" in Portuguese.
+test("every engine origin of launch::binary_candidates has a translated word", () => {
+  const rust = launcherFile("src-tauri/src/launch.rs");
+  const origins = [...rust.matchAll(/out\.push\(\(.*, "([a-z ]+)"\)\);/g)].map((m) => m[1]);
+  assert.deepEqual(origins.sort(), ["bundled", "configured", "debug build", "release build", "updated"]);
+  const pt = makeI18n("pt-BR", () => {});
+  for (const o of origins) assert.ok(engineSourceKey(o), o);
+  assert.equal(pt.t(engineSourceKey("updated")!), "instalado");
+  assert.equal(engineSourceKey("somewhere else"), null);
+  assert.match(launcherFile("src/views/PlayView.tsx"), /engineSourceKey\(env\?\.binary\.source\)/);
+});
+
+// Behaviour: while the engine installs or updates, the Play key's face fills with the progress under its label;
+// without a percentage it shows an even full-width fill. Reduced motion drops the fill's transition.
+test("the Play key fills with the engine job's progress", () => {
+  const view = launcherFile("src/views/PlayView.tsx");
+  assert.match(view, /updating && "key-fill"/);
+  assert.match(view, /"--fill": `\$\{percentText\}%`/);
+  assert.match(view, /data-indeterminate=\{updating && percentText === null/);
+  const css = launcherFile("src/index.css");
+  assert.match(css, /\.key-fill > \.key-face \{[^}]*background-size: var\(--fill, 0%\) 100%/);
+  assert.match(css, /prefers-reduced-motion: reduce\) \{\s*\.key-fill > \.key-face \{\s*transition: none/);
 });

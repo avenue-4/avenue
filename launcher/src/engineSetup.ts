@@ -84,3 +84,22 @@ export function saveNotice(notice: EngineNotice | null, store: Pick<Storage, "se
     /* a full or missing storage only loses the notice */
   }
 }
+
+/** The i18n key for where the engine was found (`launch::binary_candidates`); `null` for an origin this window
+ *  does not know (it is then shown as the backend wrote it). */
+export function engineSourceKey(source: string | null | undefined) {
+  switch (source) {
+    case "configured":
+      return "engine_source.configured" as const;
+    case "updated":
+      return "engine_source.updated" as const;
+    case "bundled":
+      return "engine_source.bundled" as const;
+    case "release build":
+      return "engine_source.release_build" as const;
+    case "debug build":
+      return "engine_source.debug_build" as const;
+    default:
+      return null;
+  }
+}

@@ -11,7 +11,7 @@ import { api, errText } from "../api";
 import { AvenueWordmark } from "../components/AvenueLogo";
 import { safeText } from "../components/Permissions";
 import { Button, Status, cx, useToast } from "../components/ui";
-import { engineMissing, playBlockReason, setupBusy, setupProgress, type EngineSetup, type PlayBlock } from "../engineSetup";
+import { engineMissing, engineSourceKey, playBlockReason, setupBusy, setupProgress, type EngineSetup, type PlayBlock } from "../engineSetup";
 import { useT, type Key } from "../i18n";
 import { playBlocked } from "../launchGuard";
 import { formatBytes, uptime, useLauncher } from "../state";
@@ -49,6 +49,8 @@ export function PlayView() {
   const blocked = playBlocked(env) || setupBusy(engineSetup);
   const block = playBlockReason(env, engineSetup);
   const percent = setupProgress(engineSetup);
+  const sourceKey = engineSourceKey(env?.binary.source);
+  const sourceText = sourceKey ? t(sourceKey) : env?.binary.source;
   const updating = setupBusy(engineSetup);
   const percentText = percent === null || engineSetup.phase === "installing" ? null : Math.round(percent * 100);
 
@@ -100,7 +102,11 @@ export function PlayView() {
               </div>
             ) : (
               <>
-                <Button size="lg" variant="brand" onClick={go} disabled={busy || blocked} title={block ? t(BLOCK_TEXT[block]) : t("play.play_title")} className="h-[52px] min-w-[170px] text-[17px]" data-play-state={updating ? engineJob : undefined}>
+                <Button size="lg" variant="brand" onClick={go} disabled={busy || blocked} title={block ? t(BLOCK_TEXT[block]) : t("play.play_title")} className={cx("h-[52px] min-w-[170px] text-[17px]", updating && "key-fill")}
+                  style={updating && percentText !== null ? { "--fill": `${percentText}%` } : undefined}
+                  data-indeterminate={updating && percentText === null ? "" : undefined}
+                  data-play-state={updating ? engineJob : undefined}
+                >
                   {updating ? (
                     <span className="tabular-nums">{engineJob === "install"
                         ? percentText === null
@@ -148,7 +154,7 @@ export function PlayView() {
             <Line label={t("play.engine")} to="settings" onGo={navigate}>
               {binOk ? (
                 <span>
-                  {env?.engineVersion ?? "dev"}, {env?.binary.source}
+                  {env?.engineVersion ?? "dev"}, {sourceText}
                 </span>
               ) : setupBusy(engineSetup) ? (
                 <Status tone="warn">{percent === null || engineSetup.phase === "installing" ? t("play.engine_installing") : t("play.engine_percent", { n: Math.round(percent * 100) })}</Status>

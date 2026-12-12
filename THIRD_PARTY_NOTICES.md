@@ -8,10 +8,17 @@ Avenue is licensed GPL-3.0-or-later. The parts below come from other projects.
 - Copyright (c) 2023-2026 NAM Team contributors
 - Licence: LGPL-3.0-or-later (https://www.gnu.org/licenses/lgpl-3.0.html)
 
-Some engine sources document behaviour taken from the NAM DLL and name the DLL feature or file at the place they use
-it (for example `crates/av-sim/src/path_finder.rs`, `crates/av-sim/src/traffic_simulator.rs` and
-`crates/av-networks/src/network_layout_view.rs`). LGPL-3.0-or-later code may be combined into a GPL-3.0-or-later
-work. The Network Addon Mod's data is not part of Avenue and is never included.
+Three things in the engine follow the NAM DLL:
+
+- two community fixes, off unless the Community Fixes mod turns them on: commuters no longer loop between
+  neighbouring cities through a map corner (`b0401_no_commute_loop`, in `crates/av-sim/src/path_finder.rs`), and
+  trains no longer change level where tracks cross at different heights (`b0409_rail_level_jumping`, in
+  `crates/av-sim/src/path_finder.rs` and `crates/av-sim/src/traffic_simulator.rs`);
+- the dirt road's colour on the transport map (`crates/av-networks/src/network_layout_view.rs`), which shows only
+  when the city has dirt roads.
+
+The sources name the NAM DLL feature at each of those places. LGPL-3.0-or-later code may be combined into a
+GPL-3.0-or-later work. Avenue includes neither the NAM DLL itself nor the Network Addon Mod's data.
 
 ## Resource Loading Hooks DLL (sc4-resource-loading-hooks)
 

@@ -148,6 +148,26 @@ fn a_handler_gets_only_its_kind_type_and_events() {
     assert_eq!(take_journal(), ["q h1 lot created 1.1 #11", "q h1 lot removed 1.1 #11"]);
 }
 
+/// Behaviour: a lot the game reports removed without a type (a demolished lot loses its configuration before it is
+/// deleted) is removed as the type it was created with: its handler gets the removal; an unknown lot reported so is
+/// dropped. Why: the bulldozer deletes a lot after clearing it; a handler filtered on the lot's type never heard the
+/// removal of its own lot.
+#[test]
+fn a_lot_removed_without_its_type_is_removed_as_the_type_it_was_created_with() {
+    take_journal();
+    let dir = tempfile::tempdir().expect("a temp folder");
+    let mut mods = one::<Queue>(dir.path(), "queue", "[\"sim-read\"]");
+    run(
+        &mut mods,
+        &[
+            lot(ChangeKind::Created, 11, 0x1234, (3, 4)),
+            lot(ChangeKind::Removed, 11, 0, (3, 4)),
+            lot(ChangeKind::Removed, 15, 0, (5, 5)),
+        ],
+    );
+    assert_eq!(take_journal(), ["q h1 lot created 1.1 #11", "q h1 lot removed 1.1 #11"]);
+}
+
 /// Behaviour: the native Parts fire from the object site: a lot creation calls `placed`, a building creation
 /// `built`, a lot removal `removed`, each with the object's live handle.
 #[test]

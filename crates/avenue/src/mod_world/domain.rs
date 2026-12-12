@@ -243,8 +243,9 @@ fn sim_date(city: &Rc<dyn CityInterface>) -> Result<Rc<dyn DateInterface>, Strin
     city.get_simulator().ok_or("no simulator")?.get_sim_date().ok_or_else(|| "no date".to_owned())
 }
 
-/// Founds the open, unfounded city as the game's founding dialog does: the name (marked as the player's own), the
-/// starting funds and, when `date` is a day of the calendar (day number above 0), the date; then it is established.
+/// Founds the open, unfounded city as the game's founding dialog does: the name (marked as the player's own) and, when
+/// `date` is a day of the calendar (day number above 0), the date; then it is established, and then it gets the
+/// starting funds (the establishment itself gives the difficulty's funds, which these replace).
 /// The open tile's region record gets the same name and is marked founded, since the region view and a reopen read
 /// that record (a save writes it as it is). Everything is checked before anything changes, so a refusal leaves the
 /// city and its record as they were.
@@ -258,11 +259,12 @@ fn found_city(name: &str, funds: Money, date: Date) -> Result<(), String> {
     let name = EngineString::from_str(name);
     city.set_city_name(&name);
     city.set_city_name_changed(true);
-    budget.set_total_funds(funds.0);
     if let Some(day) = day {
         day.set_4(date.day_number);
     }
     city.set_established(true);
+    // After the founding: the game's own founding starts the city with its difficulty's funds.
+    budget.set_total_funds(funds.0);
     if let Some(record) = ctx().try_sc4().and_then(|app| app.get_regional_city()) {
         record.set_city_name(&name);
         record.set_established(true);
@@ -868,7 +870,12 @@ mod tests {
         fn get_established(&self) -> bool {
             self.established.get()
         }
+        /// As the game founds a city: the city-established message makes the budget simulator start the city with
+        /// its difficulty's starting funds.
         fn set_established(&self, established: bool) {
+            if established && !self.established.get() {
+                self.budget.set_total_funds(DIFFICULTY_STARTING_FUNDS);
+            }
             self.established.set(established);
         }
         fn get_city_name(&self, out: &mut EngineString) {
@@ -902,6 +909,9 @@ mod tests {
     const FIRST_DAY: u32 = 2_451_545;
 
     /// An unfounded town opened as this thread's city; it is closed again when the guard drops.
+    /// The starting funds the game's own founding gives a city (the difficulty's, from the budget exemplar).
+    const DIFFICULTY_STARTING_FUNDS: i64 = 500_000;
+
     fn open_town() -> (Rc<Town>, impl Drop) {
         struct Close;
         impl Drop for Close {
@@ -1052,9 +1062,10 @@ mod tests {
         );
     }
 
-    /// Behaviour: founding names the open tile, sets its funds and its date, and establishes it; a city that is
-    /// founded already is refused and keeps its name and funds. Why: a converted city is written unfounded and the
-    /// mod founds it once its plan is built.
+    /// Behaviour: founding names the open tile, sets its funds and its date, and establishes it; the funds asked for
+    /// win over the difficulty's starting funds the game's founding gives; a city that is founded already is refused
+    /// and keeps its name and funds. Why: a converted city is written unfounded and the mod founds it once its plan is
+    /// built, and a scenario founds its city with its own funds.
     #[test]
     fn found_city_founds_the_open_tile_once() {
         let (town, _close) = open_town();

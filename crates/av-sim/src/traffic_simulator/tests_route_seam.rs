@@ -4,8 +4,9 @@
 //!
 //! The test city is 8 x 8 cells: a two-way road along row 2 for walkers, cars and freight trucks, lots beside it that
 //! take commuters and freight, and sources beside the road. Each source holds one freight trip and one commute trip,
-//! both waiting to be re-routed (state 17). The freight leg is one way to a place, so it is eligible for the
-//! provider; the commute is a round trip, a predeclared delegate the game searches itself.
+//! both waiting to be re-routed (state 17). Both are eligible for the provider: the freight leg is one way to a
+//! place, the commute a round trip whose return leg is a request of its own. Older tests scope themselves to one-way
+//! legs with [`one_way`].
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -139,7 +140,7 @@ fn reroute(count: u32, purpose: u8, dest: (i16, i16)) -> Rc<TripData> {
     })
 }
 
-/// Source `i`: a freight trip (eligible) and a commute (a round trip: never sent to the provider).
+/// Source `i`: a freight trip (one way) and a commute (a round trip).
 fn source(i: u8) -> Rc<Source> {
     let n = u32::from(i);
     let freight = reroute(1 + n % 4, 3, FREIGHT_DESTS[usize::from(i) % FREIGHT_DESTS.len()]);
@@ -397,12 +398,13 @@ fn digest(c: &City) -> Digest {
 /// id. It never starts or arrives on a corner cell of a request rectangle (diagonal to the lot), unless `corners`
 /// makes it take the whole goal rectangle as it is, judged by the router itself rather than by the SDK's `is_goal`
 /// (which leaves the corners out), so it arrives diagonally to a lot. `corrupt` answers that request number (1-based) with its first
-/// edge twice, a discontinuous path, and `corrupt_start` does so for every request whose start rectangle is
-/// `(x1, z1, x2, z2)`; `delegate` answers every trip with `Delegate`.
+/// edge twice, a discontinuous path, and `corrupt_start` (`corrupt_goal`) does so for every request whose start (goal)
+/// rectangle is `(x1, z1, x2, z2)`; `delegate` answers every trip with `Delegate`.
 #[derive(Clone, Copy, Default)]
 struct TimeRouter {
     corrupt: Option<u64>,
     corrupt_start: Option<(i16, i16, i16, i16)>,
+    corrupt_goal: Option<(i16, i16, i16, i16)>,
     delegate: bool,
     corners: bool,
     answered: u64,
@@ -488,7 +490,8 @@ impl FindPath for TimeRouter {
         }
         edges.reverse();
         let start = (trip.start.x1, trip.start.z1, trip.start.x2, trip.start.z2);
-        if self.corrupt == Some(self.answered) || self.corrupt_start == Some(start) {
+        let goal = (trip.goal.x1, trip.goal.z1, trip.goal.x2, trip.goal.z2);
+        if self.corrupt == Some(self.answered) || self.corrupt_start == Some(start) || self.corrupt_goal == Some(goal) {
             // The first edge twice: the second does not start where the first arrives.
             edges = vec![edges[0], edges[0]];
         }
@@ -814,7 +817,8 @@ fn a_diagonal_departure_or_arrival_is_refused() {
 /// a rectangle to the map would turn a legal edge cell into a corner.
 #[test]
 fn request_rectangles_are_the_lots_grown_by_one_cell() {
-    let (c, _link, counters) = bound(TimeRouter::default());
+    let (c, link, counters) = bound(TimeRouter::default());
+    one_way(&link);
     c.reroute(0.0);
     let solved = counters.solved.lock().expect("the counters").concat();
     assert_eq!(solved.len(), usize::from(SOURCES));
@@ -868,6 +872,7 @@ fn a_shadow_run_writes_nothing() {
     let c = city();
     c.sim.force_trip_worker(Some(true));
     let (link, counters) = link(SeamMode::Shadow, TimeRouter::default());
+    one_way(&link);
     c.bind(&link);
     c.reroute(0.0);
     assert_eq!(digest(&c), reference);
@@ -885,6 +890,7 @@ fn a_shadow_run_writes_nothing() {
     let c = city();
     c.sim.force_trip_worker(Some(true));
     let (wide, _) = self::link(SeamMode::Shadow, TimeRouter { corners: true, ..TimeRouter::default() });
+    one_way(&wide);
     c.bind(&wide);
     c.reroute(0.0);
     assert_eq!(digest(&c), reference);
@@ -903,6 +909,7 @@ fn one_way_trips_are_routed_by_the_provider() {
         let c = city();
         c.sim.force_trip_worker(Some(true));
         let (link, counters) = link(SeamMode::Authoritative, TimeRouter::default());
+        one_way(&link);
         c.bind(&link);
         c.reroute(ms);
         (digest(&c), stats(&link), counters)
@@ -932,6 +939,7 @@ fn an_explicit_delegate_runs_the_original_search_once() {
     let c = city();
     c.sim.force_trip_worker(Some(true));
     let (link, _) = link(SeamMode::Authoritative, TimeRouter { delegate: true, ..TimeRouter::default() });
+    one_way(&link);
     c.bind(&link);
     c.reroute(0.0);
     assert_eq!(digest(&c), reference);
@@ -954,6 +962,7 @@ fn an_invalid_path_discards_the_source_and_pauses() {
     let c = city();
     c.sim.force_trip_worker(Some(true));
     let (link, counters) = link(SeamMode::Authoritative, TimeRouter { corrupt: Some(10), ..TimeRouter::default() });
+    one_way(&link);
     c.bind(&link);
     c.reroute(0.0);
     let after = digest(&c);
@@ -1071,11 +1080,13 @@ fn draws() -> u64 {
 fn deterministic_runs_route_inline_as_the_worker_does() {
     let (worker, worker_stats) = {
         let (c, link, _) = bound(TimeRouter::default());
+        one_way(&link);
         c.reroute(0.0);
         (digest(&c), stats(&link))
     };
     let inline = |ms: f32| {
         let (c, link, counters) = bound(TimeRouter::default());
+        one_way(&link);
         let _det = deterministic_on_this_thread(true);
         assert!(!c.sim.trip_worker_enabled());
         c.reroute(ms);
@@ -1170,6 +1181,7 @@ fn a_mid_search_road_edit_drops_stale_answers() {
 #[test]
 fn an_authoritative_source_commits_in_one_work_call() {
     let (c, link, _) = bound(TimeRouter::default());
+    one_way(&link);
     c.sources[0].trips.borrow_mut().extend((0..40).map(|i| reroute(1 + i % 3, 3, FREIGHT_DESTS[0])));
     let mut calls = 0;
     c.reroute_until(0.0, |st| {
@@ -1217,6 +1229,7 @@ fn the_host_sends_at_most_32_requests_in_one_solve() {
 fn up_to_32_requests_share_a_solve_and_grouping_changes_nothing() {
     let run = |limit: usize, ms: f32, inline: bool| {
         let (c, link, counters) = bound(TimeRouter::default());
+        one_way(&link);
         let extra = (0..40u32).map(|i| reroute(1 + i % 3, 3, FREIGHT_DESTS[(i % 2) as usize]));
         c.sources[0].trips.borrow_mut().extend(extra);
         lock(&link).set_batch_limit(limit);
@@ -1274,48 +1287,222 @@ fn a_predicted_leg_whose_trip_loses_its_lot_is_dropped() {
     assert_eq!(batched, single, "grouping changed the city");
 }
 
-/// A provider link that also routes round trips (both legs).
-fn round_trip_link(router: TimeRouter) -> (City, SeamHandle, Arc<PortCounters>) {
-    let (c, link, counters) = bound(router);
-    lock(&link).allow_round_trips(true);
-    (c, link, counters)
+/// Scopes a test to one-way legs: its commutes are searched by the game, as predeclared delegates. Production links
+/// route round trips; this test-only switch keeps the freight-slice counts of the older tests readable.
+fn one_way(link: &SeamHandle) {
+    lock(link).allow_round_trips(false);
 }
 
 /// The start rectangle of a commute's return leg: the commute lot grown by one.
 const RETURN_START: (i16, i16, i16, i16) = (1, 2, 3, 4);
 
-/// Behaviour: with round trips enabled, a commute sends its outward leg and then its return leg to the provider, and
-/// the routed commute keeps both provider routes.
-/// Why: the return leg is a request of its own, sent only after the outward one was validated (a4 5A.5).
+/// Behaviour: with a provider bound and no test switch, a commute (a round trip) sends its outward leg and then its
+/// return leg to the provider, on the worker and inline alike: every leg of the pass is a request, none is searched
+/// natively, the routed commutes keep both provider routes, and both modes commit the same city.
+/// Why: packet 5B: round trips are part of the production slice (contract section 5, item 2); the return leg is a
+/// request of its own, sent only after the outward one was validated.
 #[test]
 fn round_trips_send_both_legs_to_the_provider() {
-    let (c, link, _) = round_trip_link(TimeRouter::default());
-    c.reroute(0.0);
-    let s = stats(&link);
-    let commutes: Vec<TripData> = (0..c.sources.len()).map(|i| c.trips(i)[1].clone()).collect();
-    let routed = commutes.iter().filter(|t| t.byte_37 == TRIP_ROUTED).count() as u64;
-    assert!(routed > 0);
-    assert!(commutes.iter().filter(|t| t.byte_37 == TRIP_ROUTED).all(|t| !t.vec_0.is_empty() && !t.vec_18.is_empty()));
-    assert_eq!(s.requests, u64::from(SOURCES) + 2 * routed, "{s:?}");
-    assert_eq!((s.native_searches, s.invalid), (0, 0), "{s:?}");
+    let run = |inline: bool| {
+        let (c, link, counters) = bound(TimeRouter::default());
+        let _det = deterministic_on_this_thread(inline);
+        c.reroute(0.0);
+        let s = stats(&link);
+        let commutes: Vec<TripData> = (0..c.sources.len()).map(|i| c.trips(i)[1].clone()).collect();
+        let routed = commutes.iter().filter(|t| t.byte_37 == TRIP_ROUTED).count() as u64;
+        assert!(routed > 0, "inline {inline}");
+        assert!(
+            commutes.iter().filter(|t| t.byte_37 == TRIP_ROUTED).all(|t| !t.vec_0.is_empty() && !t.vec_18.is_empty()),
+            "inline {inline}"
+        );
+        assert_eq!(s.requests, u64::from(SOURCES) + 2 * routed, "inline {inline}: {s:?}");
+        assert_eq!((s.native_searches, s.invalid, s.delegated), (0, 0, 0), "inline {inline}: {s:?}");
+        let returns = counters.solved.lock().expect("the counters").iter().flatten().filter(|r| r.leg == 1).count();
+        assert_eq!(returns as u64, routed, "one return request per routed commute, inline {inline}");
+        digest(&c)
+    };
+    assert_eq!(run(true), run(false), "inline and worker commit the same city");
 }
 
 /// Behaviour: when a round trip's outward leg is valid and its return path is not, the whole source is discarded:
 /// with the fault in the first source the city is exactly as before the pass, the link pauses naming the request and
-/// the fault, and no later source commits anything.
+/// the fault, and no later source commits anything; on the worker and inline.
 /// Why: a required return leg must succeed before the round trip can affect the city (contract section 5, item 6).
 #[test]
 fn a_failed_return_leg_writes_nothing() {
-    let before = digest(&city());
-    let (c, link, _) = round_trip_link(TimeRouter { corrupt_start: Some(RETURN_START), ..TimeRouter::default() });
-    let _det = deterministic_on_this_thread(true);
-    c.reroute(0.0);
-    assert_eq!(digest(&c), before, "nothing of the faulting source, nothing after it");
-    let s = stats(&link);
-    assert_eq!((s.requests, s.invalid), (3, 1), "freight, commute out, commute back: {s:?}");
-    let why = lock(&link).paused().map(str::to_string).expect("the link is paused");
-    assert!(why.contains("request 3") && why.contains("Discontinuous"), "{why}");
-    assert!(s.paused_legs > 0, "{s:?}");
+    for inline in [true, false] {
+        let before = digest(&city());
+        let (c, link, _) = bound(TimeRouter { corrupt_start: Some(RETURN_START), ..TimeRouter::default() });
+        let _det = deterministic_on_this_thread(inline);
+        c.reroute(0.0);
+        assert_eq!(digest(&c), before, "inline {inline}: nothing of the faulting source, nothing after it");
+        let s = stats(&link);
+        assert_eq!((s.requests, s.invalid), (3, 1), "inline {inline}: freight, commute out, commute back: {s:?}");
+        let why = lock(&link).paused().map(str::to_string).expect("the link is paused");
+        assert!(why.contains("request 3") && why.contains("Discontinuous"), "{why}");
+        assert!(s.paused_legs > 0, "{s:?}");
+    }
+}
+
+/// The road cell where the multimodal city's commuters change between car and walking.
+const SWITCH: (i32, i32) = (4, ROAD);
+/// The goal rectangle of the return leg of a commute from the source on (6, 1): that cell grown by one.
+const TRANSFER_RETURN_GOAL: (i16, i16, i16, i16) = (5, 0, 7, 2);
+/// The sources on (6, 1), whose commutes drive to the switch and walk on.
+const DRIVERS: [usize; 4] = [5, 11, 17, 23];
+
+/// The test city with a park-and-ride: a transit switch on the road at [`SWITCH`], and no car west of it (cars may
+/// not leave the switch westward either). A commuter from (6, 1) to the lot on (2, 3) drives to the switch and walks
+/// on (6 against 8 for walking all the way), so the outward route changes travel type and its return leg has a preset
+/// transfer cell: a multimodal round trip.
+fn multimodal_city(c: &City) {
+    let (x, z) = SWITCH;
+    let id = 1;
+    c.sim.transit_switch_key_grid.borrow().as_ref().expect("a switch grid").get_grid_data()[x.wrap::<usize>()]
+        [z.wrap::<usize>()]
+    .set(id);
+    let ts = TransitSwitch { entry_cost_factor: 1.0, capacity: 100.0, ..TransitSwitch::default() };
+    c.sim.transit_switches.borrow_mut().insert(id, ts);
+    let mut records = c.sim.cell_path_records.borrow_mut();
+    let records = records.as_mut().expect("cell records");
+    for cx in 0..x {
+        records[c.sim.cell_idx(cx, z).wrap::<usize>()].connection_masks[1] = 0;
+    }
+    // At the switch a car may leave east only (side 2), from any entry side.
+    let east_only = (0..4).fold(0u16, |m, from| m | 1 << (2 + from * 4));
+    records[c.sim.cell_idx(x, z).wrap::<usize>()].connection_masks[1] &= east_only;
+}
+
+/// The cells and travel types of a compressed route of the test city (adjacent steps only).
+fn route_cells(route: &[u8]) -> Vec<(i32, i32, u8)> {
+    let (mut ty, mut x, mut z) = (route[0] & 0x3f, i32::from(route[1]), i32::from(route[2]));
+    let mut nodes = vec![(x, z, ty)];
+    let mut i = 3;
+    while i < route.len() {
+        ty = route[i] & 0x3f;
+        let run = route[i + 1];
+        for step in 0..run {
+            let dir = route[i + 2 + usize::from(step >> 2)] >> ((step & 3) * 2) & 3;
+            x += crate::path_finder::K_DX[usize::from(dir)];
+            z += crate::path_finder::K_DZ[usize::from(dir)];
+            nodes.push((x, z, ty));
+        }
+        i += 2 + usize::from(run >> 2) + usize::from(run & 3 != 0);
+    }
+    nodes
+}
+
+/// Behaviour: in the park-and-ride city, a commute that drives to the switch and walks on has a return leg with a
+/// preset transfer cell, and that leg goes to the provider like any other: no leg is searched natively, the return
+/// request leaves the lot for the driver's source, and the committed return walks to the switch and drives home; on
+/// the worker and inline, with the same city.
+/// Why: packet 5B: transfer legs of multimodal trips are in the production slice; the game's preset transfer is a
+/// search hint the projection's switch rule already expresses, so the provider answers over the published graph.
+#[test]
+fn a_multimodal_return_leg_goes_to_the_provider() {
+    let run = |inline: bool| {
+        let (c, link, counters) = bound(TimeRouter::default());
+        multimodal_city(&c);
+        let _det = deterministic_on_this_thread(inline);
+        c.reroute(0.0);
+        let s = stats(&link);
+        assert_eq!((s.native_searches, s.invalid, s.delegated), (0, 0, 0), "inline {inline}: {s:?}");
+        let goal = |r: &&RouteRequest| (r.goal.x1, r.goal.z1, r.goal.x2, r.goal.z2) == TRANSFER_RETURN_GOAL;
+        let solved = counters.solved.lock().expect("the counters").concat();
+        let transfer_returns = solved.iter().filter(|r| r.leg == 1).filter(goal).count();
+        let mut drove = 0;
+        for i in DRIVERS {
+            let commute = &c.trips(i)[1];
+            if commute.byte_37 != TRIP_ROUTED {
+                continue;
+            }
+            drove += 1;
+            let types = |route: &[u8]| route_cells(route).into_iter().map(|n| n.2).collect::<Vec<_>>();
+            assert_eq!(types(&commute.vec_0)[..2], [1, 1], "source {i}: the outward leg drives first");
+            assert_eq!(*types(&commute.vec_0).last().expect("a route"), 0, "source {i}: and walks last");
+            assert_eq!(types(&commute.vec_18)[0], 0, "source {i}: the return leg walks first");
+            assert!(types(&commute.vec_18).contains(&1), "source {i}: and drives home from the switch");
+        }
+        assert!(drove > 0, "inline {inline}: some driver was routed");
+        assert_eq!(transfer_returns, drove, "inline {inline}: each driver's return leg was a request");
+        digest(&c)
+    };
+    assert_eq!(run(true), run(false), "inline and worker commit the same city");
+}
+
+/// Behaviour: when the return leg of a multimodal commute (a leg with a preset transfer cell) comes back invalid, the
+/// whole source is dropped: its trips keep exactly what they had, the sources before it keep what they committed, no
+/// later source commits, and the city equals a pass over the sources before it alone; on the worker and inline.
+/// Why: a required return leg must succeed before the round trip can affect the city (contract section 5, item 6).
+#[test]
+fn a_failed_transfer_leg_writes_nothing() {
+    let first = DRIVERS[0];
+    for inline in [true, false] {
+        // The reference: the same pass over the sources before the driver's only.
+        let reference = {
+            let (c, _link, _) = bound(TimeRouter::default());
+            multimodal_city(&c);
+            let it = c.sim.traffic_source_iterator.borrow();
+            it.as_ref().expect("an iterator").connections.borrow_mut().truncate(first);
+            drop(it);
+            let _det = deterministic_on_this_thread(inline);
+            c.reroute(0.0);
+            digest(&c)
+        };
+        let initial = city().all_trips();
+        let (c, link, _) = bound(TimeRouter { corrupt_goal: Some(TRANSFER_RETURN_GOAL), ..TimeRouter::default() });
+        multimodal_city(&c);
+        let _det = deterministic_on_this_thread(inline);
+        c.reroute(0.0);
+        let d = digest(&c);
+        assert_eq!(d.trips[..first], reference.trips[..first], "inline {inline}: the sources before keep theirs");
+        assert_eq!(d.trips[first..], initial[first..], "inline {inline}: nothing of the driver's source or after");
+        assert_eq!(
+            (&d.traffic, &d.edge_densities, &d.used_capacities, &d.stats),
+            (&reference.traffic, &reference.edge_densities, &reference.used_capacities, &reference.stats),
+            "inline {inline}: no partial write of the dropped source"
+        );
+        let s = stats(&link);
+        assert_eq!(s.invalid, 1, "inline {inline}: {s:?}");
+        let why = lock(&link).paused().map(str::to_string).expect("the link is paused");
+        assert!(why.contains("Discontinuous"), "{why}");
+    }
+}
+
+/// Behaviour: two freight legs of one source that ask the same lot's last space share one `Solve`; the first in trip
+/// order takes the space and the second finds the lot full, whether the questions share a solve or go one by one, on
+/// the worker and inline: the four runs commit the very same city.
+/// Why: contract section 5, item 3: capacity shared within a batch is validated sequentially against the host's
+/// ledger in source order, and grouping must not change accepted trips.
+#[test]
+fn two_requests_of_one_solve_compete_for_the_last_space() {
+    let run = |limit: usize, inline: bool| {
+        let (c, link, counters) = bound(TimeRouter::default());
+        // Lot A takes two freight travellers: source 0's own freight leg and one of the two extra legs behind it.
+        set_trip_capacity(&*c.lots.0.borrow()[0].holder, 3, 2);
+        Rc::make_mut(&mut c.sources[0].trips.borrow_mut()[0]).value_30 = 1;
+        c.sources[0].trips.borrow_mut().extend([reroute(1, 3, (6, 3)), reroute(1, 3, (6, 3))]);
+        lock(&link).set_batch_limit(limit);
+        let _det = deterministic_on_this_thread(inline);
+        c.reroute(0.0);
+        let first_solve = counters.solved.lock().expect("the counters")[0].len();
+        let s = stats(&link);
+        assert_eq!((s.invalid, s.delegated, s.native_searches), (0, 0, 0), "limit {limit} inline {inline}: {s:?}");
+        (digest(&c), first_solve)
+    };
+    let (reference, one) = run(1, false);
+    assert_eq!(one, 1);
+    let states: Vec<u8> = reference.trips[0].iter().map(|t| t.byte_37).collect();
+    assert_eq!(states[0], TRIP_ROUTED, "source 0's own freight leg: {states:?}");
+    assert_eq!(states[2], TRIP_ROUTED, "the first competitor takes the last space: {states:?}");
+    assert_eq!(states[3], super::trip_engine::TRIP_FULL, "the second finds the lot full: {states:?}");
+    for (limit, inline) in [(32, false), (1, true), (32, true)] {
+        let (d, first_solve) = run(limit, inline);
+        if limit == 32 {
+            assert_eq!(first_solve, 3, "the source's three freight legs share the first solve");
+        }
+        assert_eq!(d, reference, "limit {limit} inline {inline}");
+    }
 }
 
 /// Behaviour: unloading the city (or unbinding the provider) in the middle of a pass, inline or on the worker, drops
@@ -1483,10 +1670,12 @@ fn assert_one_notice_per_committed_route(c: &City, link: &SeamHandle) {
 fn each_committed_provider_route_is_noticed_once() {
     for ms in [0.0, 60_000.0] {
         let (c, link, _) = bound(TimeRouter::default());
+        one_way(&link);
         c.reroute(ms);
         assert_one_notice_per_committed_route(&c, &link);
     }
     let (c, link, _) = bound(TimeRouter::default());
+    one_way(&link);
     let _det = deterministic_on_this_thread(true);
     c.reroute(0.0);
     assert!(c.sim.trip_worker.borrow().inline_passes >= 1, "the pass ran inline");
@@ -1499,6 +1688,7 @@ fn each_committed_provider_route_is_noticed_once() {
 #[test]
 fn dropped_chunks_give_no_notice() {
     let (c, link, _) = bound(TimeRouter::default());
+    one_way(&link);
     assert!(!c.reroute_until(0.0, |st| st.gather_b.sent >= 8));
     c.sim.do_connections_changed(5, ROAD, 5, ROAD);
     assert!(c.continue_until(0.0, |_| false));
@@ -1517,6 +1707,7 @@ fn dropped_chunks_give_no_notice() {
 #[test]
 fn a_faulted_source_gives_no_notice() {
     let (c, link, _) = bound(TimeRouter { corrupt: Some(10), ..TimeRouter::default() });
+    one_way(&link);
     c.reroute(0.0);
     assert!(lock(&link).paused().is_some());
     let notices = notices(&link);

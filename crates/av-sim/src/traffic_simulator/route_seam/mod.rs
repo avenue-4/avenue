@@ -5,7 +5,7 @@
 //! trip worker state, outside the worker thread, so joining or restarting the worker never re-opens the provider.
 //! Each pass the main thread hands the link, the city generation and the journal marks to the worker inside the batch
 //! mirror ([`RoutePass`]); the worker publishes what changed before its first search, then the snapshot world asks
-//! the link for every eligible one-way leg.
+//! the link for every eligible leg.
 //!
 //! - **Shadow** runs the game's own search as before, then asks the provider the same question, validates its answer
 //!   and only counts whether it agreed. Nothing it answers is ever written.
@@ -15,8 +15,11 @@
 //!   eligible legs make no provider call and no native search until the link is replaced. There is no silent
 //!   fallback to the game's search.
 //!
-//! The first slice routes only one-way legs to a place (`TripGoal::Place`): freight re-routes. Every other leg is a
-//! predeclared delegate: it is searched natively and counted, never sent. The questions of one source's freight legs
+//! The slice routes every leg to a place (`TripGoal::Place`): one-way freight legs, both legs of round trips, and
+//! the return legs of multimodal round trips, which carry a preset transfer cell. A search for candidate
+//! destinations, a continued search (a split trip's rest) and a resumed one (a delegated search that ran out of time)
+//! are predeclared delegates: they are searched natively and counted, never sent. A round trip enters the city only
+//! with both legs: a fault on either leg drops the whole source. The questions of one source's freight legs
 //! share a `Solve`, up to [`MAX_REQUESTS`] at a time, in trip order; an answer is taken only for the very question its
 //! leg asks (see `SnapshotWorld::answer`).
 //!
@@ -118,7 +121,7 @@ pub(crate) struct SeamLink {
     next_request: u64,
     paused: Option<String>,
     stats: SeamStats,
-    /// Round trips are eligible too (outward and return legs); off in the first slice.
+    /// Round trips are eligible (outward and return legs, transfer legs included); always on outside tests.
     round_trips: bool,
     /// The most requests one `Solve` carries.
     batch_limit: usize,
@@ -272,7 +275,7 @@ impl SeamLink {
             next_request: 1,
             paused: None,
             stats: SeamStats::default(),
-            round_trips: false,
+            round_trips: true,
             batch_limit: MAX_REQUESTS,
             staged_costs: None,
             priced: false,
@@ -369,8 +372,8 @@ impl SeamLink {
         self.mode
     }
 
-    /// Makes round trips eligible: the outward leg, then the return leg once the outward one was validated. The first
-    /// slice keeps round trips a predeclared delegate; only tests turn this on until the release proof covers them.
+    /// Whether round trips are eligible: the outward leg, then the return leg once the outward one was validated. On
+    /// by default; a test turns it off to scope itself to one-way legs.
     #[cfg(test)]
     pub(crate) fn allow_round_trips(&mut self, on: bool) {
         self.round_trips = on;

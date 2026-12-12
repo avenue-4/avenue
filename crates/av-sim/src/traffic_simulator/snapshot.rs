@@ -747,8 +747,8 @@ impl SnapshotWorld {
         status
     }
 
-    /// The leg's search with a provider bound. An ineligible leg (anything but a one-way leg to a place, with both
-    /// rectangles on the map and no preset transfer) is searched natively and counted. An eligible leg:
+    /// The leg's search with a provider bound. An ineligible leg (anything but a leg to a place with both rectangles on
+    /// the map, or a continued or resumed search) is searched natively and counted. An eligible leg:
     /// - **Shadow:** the native search decides; the provider's answer is validated, compared and dropped.
     /// - **Authoritative:** the provider decides. A path is validated and re-encoded before it becomes the leg's
     ///   route; `Unreachable` fails the leg; `Delegate` runs the native search once. A fault pauses the link and marks
@@ -851,18 +851,19 @@ impl SnapshotWorld {
         0
     }
 
-    /// The provider request of `leg`, when the leg is eligible: the outward leg of a one-way trip in the first slice;
-    /// with `round_trips`, both legs of a round trip too (the return leg is only searched once the outward one was
-    /// found).
+    /// The provider request of `leg`, when the leg is eligible: the outward leg of a one-way trip; with `round_trips`
+    /// (always on outside tests), both legs of a round trip too, the return leg only once the outward one was found,
+    /// with or without a preset transfer cell.
     fn route_request(&self, leg: Leg, round_trips: bool) -> Option<RouteRequest> {
         if self.round_trip && !round_trips || leg == Leg::Return && !self.round_trip {
             return None;
         }
         let f = self.finder(leg);
-        if f.trip_destination_filter.0 != FILTER_END_RECT
-            || f.flags & (SETTING_TRANSFER | SETTING_CONTINUE) != 0
-            || f.resume_search != 0
-        {
+        // A continued search (a split trip's rest) grows the previous part's open set, and a resumed one is a delegated
+        // search that ran out of time: both stay with the game's search. A preset transfer cell (a multimodal round
+        // trip's return leg) is a hint of the game's search the projection's switch rule already covers: the leg is
+        // sent like any other.
+        if f.trip_destination_filter.0 != FILTER_END_RECT || f.flags & SETTING_CONTINUE != 0 || f.resume_search != 0 {
             return None;
         }
         let (start, end) = (f.start_rect, f.end_rect);

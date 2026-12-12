@@ -357,6 +357,28 @@ first route replacement if the combination would require a guest call back onto 
 Name both subscriptions and suggest the cost transform. Eliminate the incompatibility only after testing
 equivalent cost semantics and worker replay. A normal route provider must keep worker eligibility in Play.
 
+### Route scope
+
+With a `traffic.routes@1` provider bound, every leg to a known place goes to the provider, on the trip worker and
+inline in a deterministic run alike:
+
+- one-way legs (freight);
+- both legs of a round trip. The return leg is a request of its own, sent after the outward one is validated;
+- the return leg of a multimodal round trip, which carries the game's preset transfer cell. The transfer cell is a
+  hint to the game's own search. A provider answers over the published graph, where travel types change only at a
+  transit switch.
+
+Three kinds of search stay predeclared delegates. The game searches them itself and the host counts them:
+
+- a search for candidate destinations;
+- a continued search (the rest of a split trip), which grows the open set of the previous part;
+- a resumed search, which is a delegated search that ran out of time.
+
+A round trip affects the city only with both legs. A fault on either leg drops the whole source, so nothing of it is
+written. Inside one `Solve`, the questions are checked against the host's capacity ledger in trip order: the first
+leg takes the last space, and a later trip that finds its lot full asks nothing. Batch sizes 1 and 32 commit the same
+city. With no provider bound, the trip pass takes its old path unchanged.
+
 ### Corner cells of a request rectangle
 
 The host grows a lot by one ring of cells into each `RouteRect` of a request. It does not clamp the rectangle to

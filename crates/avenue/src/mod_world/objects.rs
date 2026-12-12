@@ -10,12 +10,19 @@ use av_iface::{CityInterface, GridRect, LotInterface};
 use av_mods::site_objects::{self, ObjectChange};
 use avenue_mod_api::{CellXZ, ChangeKind, ObjRef, ObjectKind};
 
-/// A loaded city opened (its mod records already given to the mods): the identities its save kept, then the restore
-/// pass over its lots. The walk of the live objects is handed to the mods too, for a mod enabled live later.
-pub(crate) fn city_restored(city: &Rc<dyn CityInterface>) {
+/// A loaded city was read (its mod records already given to the mods): the identities its save kept go to the mods,
+/// so an object made from here on takes the next saved id. The walk of the live objects is handed to the mods too, for
+/// a mod enabled live later. The restore pass waits for the city's init ([`city_initialised`]).
+pub(crate) fn city_read() {
     register_walk();
+    open_saved_ids();
+}
+
+/// A loaded city's init ran: the restore pass over its lots and the buildings on them. It cannot run at read time:
+/// a lot finds its building through the city's occupant manager, which the init sets.
+pub(crate) fn city_initialised(city: &Rc<dyn CityInterface>) {
     let lots = if ObjectKind::ALL.into_iter().any(site_objects::wants_objects) { city_lots(city) } else { Vec::new() };
-    restore(&lots);
+    restore_pass(&lots);
 }
 
 /// Hands the mods the walk of the open city's live objects, for the restore pass of a mod enabled or reloaded live.
@@ -41,12 +48,16 @@ fn city_lots(city: &Rc<dyn CityInterface>) -> Vec<Rc<dyn LotInterface>> {
     lots
 }
 
-/// The identities the save read last, given to the mods, then `lots` restored to the object mods.
-fn restore(lots: &[Rc<dyn LotInterface>]) {
+/// The identities the save read last, given to the mods.
+fn open_saved_ids() {
     let record = crate::mod_save::take_object_ids();
     if let Err(error) = site_objects::open_object_ids(record.as_deref()) {
         crate::log_line!("avenue: the object identities of the save could not be read: {error}");
     }
+}
+
+/// `lots` restored to the object mods, with the buildings on them; nothing while no mod listens to objects.
+fn restore_pass(lots: &[Rc<dyn LotInterface>]) {
     if ObjectKind::ALL.into_iter().any(site_objects::wants_objects) {
         site_objects::objects_restored(&restored(lots));
     }
@@ -223,11 +234,72 @@ mod tests {
         assert!(records.iter().all(|record| record.key != crate::mod_save::object_ids_key()), "not a mod record");
         av_mods::site::city_opened(records);
         JOURNAL.with_borrow_mut(Vec::clear);
-        restore(&[lot(900, (3, 4))]);
+        open_saved_ids();
+        restore_pass(&[lot(900, (3, 4))]);
         assert_eq!(CityWorld.saved_id(ObjRef::from_raw(900)), Some(1), "the same lot has the same saved id");
         assert_eq!(CityWorld.saved_id(ObjRef::from_raw(500)), None, "a handle of the last run is nobody");
         assert_eq!(JOURNAL.with_borrow_mut(std::mem::take), ["restored 1.1 #900", "removed 2.1 #0"]);
         assert_eq!(crate::mod_save::take_object_ids(), None, "the identities were taken once");
+        av_mods::site::uninstall();
+    }
+
+    /// Behaviour: a loaded city's saved identities are open as soon as it is read, so a lot made before its init ends
+    /// takes the next saved id, while the restore pass over its lots waits for the init (`city_initialised`): nothing is
+    /// restored at read time, and the pass then restores the saved lot under its id and removes the one gone.
+    /// Why: the restore pass asks each lot for its building, which needs the city's occupant manager, set only by the
+    /// city's init; at read time it panicked ("spOccupantManager is null") on every reload of a city with a lot.
+    #[test]
+    fn identities_open_at_read_and_the_restore_pass_waits_for_the_init() {
+        let _turn = crate::mod_boot::decide_turn();
+        let dir = tempfile::tempdir().unwrap();
+        install(dir.path());
+        for (serial, cell) in [(500, (3, 4)), (501, (6, 6))] {
+            site_objects::object_changed(|| ObjectChange {
+                change: ChangeKind::Created,
+                ..change(&*lot(serial, cell), None)
+            });
+        }
+        let path = dir.path().join("city.sc4");
+        let seg = segment(&path, false);
+        crate::mod_save::write_city_records(&*seg);
+        seg.close();
+        av_mods::site::city_closed();
+        av_mods::site::city_opened(crate::mod_save::read_city_records(&*segment(&path, true)));
+        JOURNAL.with_borrow_mut(Vec::clear);
+
+        city_read();
+        assert_eq!(JOURNAL.with_borrow_mut(std::mem::take), Vec::<String>::new(), "nothing is restored at read time");
+        site_objects::object_changed(|| ObjectChange {
+            change: ChangeKind::Created,
+            ..change(&*lot(700, (9, 9)), None)
+        });
+        assert_eq!(CityWorld.saved_id(ObjRef::from_raw(700)), Some(3), "the saved identities were open");
+        restore_pass(&[lot(900, (3, 4)), lot(700, (9, 9))]);
+        assert_eq!(CityWorld.saved_id(ObjRef::from_raw(900)), Some(1), "the same lot has the same saved id");
+        let journal = JOURNAL.with_borrow_mut(std::mem::take);
+        assert_eq!(journal, ["created 3.1 #700", "restored 1.1 #900", "restored 3.1 #700", "removed 2.1 #0"]);
+        av_mods::site::uninstall();
+    }
+
+    /// Behaviour: while a city closes, the lots its shutdown takes down are not reported: no mod hears `Removed` for
+    /// them and no change is built; once it closed, a removal is reported again.
+    /// Why: a city that closes keeps its objects in its save (they come back `Restored` when it opens again); reported
+    /// as removed, an object mod dropped the state of every object of the city at each quit.
+    #[test]
+    fn a_closing_city_reports_no_removals() {
+        let _turn = crate::mod_boot::decide_turn();
+        let dir = tempfile::tempdir().unwrap();
+        install(dir.path());
+        JOURNAL.with_borrow_mut(Vec::clear);
+        let removed = |serial| ObjectChange { change: ChangeKind::Removed, ..change(&*lot(serial, (3, 4)), None) };
+        site_objects::object_changed(|| ObjectChange { change: ChangeKind::Created, ..removed(500) });
+        site_objects::while_city_closes(|| {
+            assert!(!site_objects::wants_objects(ObjectKind::Lot), "nothing listens while the city closes");
+            site_objects::object_changed(|| removed(500));
+        });
+        assert_eq!(JOURNAL.with_borrow_mut(std::mem::take), ["created 1.1 #500"]);
+        site_objects::object_changed(|| removed(500));
+        assert_eq!(JOURNAL.with_borrow_mut(std::mem::take), ["removed 1.1 #500"]);
         av_mods::site::uninstall();
     }
 
@@ -286,7 +358,8 @@ mod tests {
         seg.close();
         av_mods::site::city_closed();
         av_mods::site::city_opened(crate::mod_save::read_city_records(&*segment(&path, true)));
-        restore(&[lot(900, (3, 4))]);
+        open_saved_ids();
+        restore_pass(&[lot(900, (3, 4))]);
         assert_eq!(JOURNAL.with_borrow_mut(std::mem::take), ["restored some([7, 1])"]);
         av_mods::site::uninstall();
     }

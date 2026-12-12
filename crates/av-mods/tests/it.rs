@@ -1,6 +1,10 @@
 //! Every integration test of this crate in one binary (autotests = false in Cargo.toml): one link instead of one per
 //! file. A new tests/<name>.rs must be listed here, or it is not run.
 
+/// Serialises the builds of `tests/fixtures/provider-guest`: two tests build it into the same `target/provider-guest`,
+/// and two cargo runs writing one output folder at once can leave a test without its `.wasm`.
+pub(crate) static PROVIDER_GUEST_BUILD: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 #[path = "attachments.rs"]
 mod attachments;
 #[path = "batch.rs"]

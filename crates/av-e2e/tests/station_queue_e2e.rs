@@ -302,7 +302,12 @@ fn a_bus_stop_queue_survives_save_and_reload_and_leaves_when_bulldozed() {
             let (x1, z1, x2, z2) = stop.rect;
             g.drag_cells(&[(x1.min(x2) - 1, z1.min(z2) - 1), (x1.max(x2) + 1, z1.max(z2) + 1)])?;
             g.cancel()?;
-            g.wait_until("the stop's removed record", 60, |_| !records_from(dozed).is_empty())?;
+            let area = Area::new(x1.min(x2), z1.min(z2), x1.max(x2), z1.max(z2));
+            if let Err(e) = g.wait_until("the stop's removed record", 60, |_| !records_from(dozed).is_empty()) {
+                let lots = g.city().lots_in(area)?;
+                let standing: Vec<_> = lots.iter().map(|l| (l.config, l.x, l.z)).collect();
+                return Err(format!("{e}\nlots on the stop's cells after the bulldozer: {standing:?}"));
+            }
             let gone = records_from(dozed);
             g.ensure(
                 gone.len() == 1
@@ -312,7 +317,7 @@ fn a_bus_stop_queue_survives_save_and_reload_and_leaves_when_bulldozed() {
                     && gone[0].queues.is_empty(),
                 format!("the bulldozer handed the mod {gone:?}"),
             )?;
-            let left = g.city().lots_in(Area::new(x1.min(x2), z1.min(z2), x1.max(x2), z1.max(z2)))?;
+            let left = g.city().lots_in(area)?;
             g.ensure(
                 !left.iter().any(|l| l.config == BUS_STOP.1),
                 format!(

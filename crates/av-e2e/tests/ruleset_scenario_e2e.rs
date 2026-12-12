@@ -155,6 +155,22 @@ fn restart_with(scenario: bool) -> Result<(), String> {
     Ok(())
 }
 
+/// Frames at most `max` until `done` holds, each preceded by the mod steps the game window's main loop runs every tick
+/// (the `avenue` binary's `on_tick`): the mods' frame and the frame services, which carry out the commands the mods
+/// queued in their calls (a guest's `FoundCity` among them). The kernel's own frame is the framework's alone and
+/// carries out none of them, so a guest's founding would wait forever.
+fn frames_with_mods_until(g: &Game, what: &str, max: u32, done: impl Fn(&Game) -> bool) -> Result<(), String> {
+    for _ in 0..max {
+        if done(g) {
+            return Ok(());
+        }
+        av_mods::site::frame(0.033);
+        avenue::mod_world::frame_services();
+        g.frames(1);
+    }
+    if done(g) { Ok(()) } else { g.err(format!("timed out after {max} frames waiting for {what}")) }
+}
+
 /// The session's ruleset package, if one runs.
 fn ruleset_owner() -> Option<String> {
     av_mods::site::with_mods(|m| m.active_ruleset().map(|(owner, _)| owner.as_str().to_owned())).flatten()
@@ -193,7 +209,7 @@ fn island_scenario_founds_runs_and_reopens() {
             g.to_region("Timbuktu")?;
             g.k.launch_city("", 0, true)?;
             g.wait_until("the city view", 300, |g| g.in_city())?;
-            g.wait_until("the guest founded the city", 300, |g| g.established().unwrap_or(false))?;
+            frames_with_mods_until(g, "the guest founded the city", 300, |g| g.established().unwrap_or(false))?;
             g.ensure(g.k.city_name().as_deref() == Some(CITY), format!("the city is {:?}", g.k.city_name()))?;
             g.ensure(g.funds()? == FUNDS, format!("the funds are {:?}", g.funds()))?;
             // The founding also names the tile's region record, which the save writes and the reopen below finds.

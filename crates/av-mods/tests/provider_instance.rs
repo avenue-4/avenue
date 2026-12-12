@@ -742,6 +742,7 @@ fn the_slot_holder_gives_the_route_provider() {
 
 /// Builds `tests/fixtures/provider-guest` for wasm32 (debug profile) into `target/provider-guest`.
 fn build_provider_guest() -> Vec<u8> {
+    let _build = crate::PROVIDER_GUEST_BUILD.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     let target = std::path::Path::new("../../target/provider-guest");
     let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_owned());
     let manifest = "tests/fixtures/provider-guest/Cargo.toml";

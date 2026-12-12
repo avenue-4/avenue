@@ -8,6 +8,10 @@
 //! read from the city, never from a guest: the traffic the pass put on the rail and on B's road, the trip's state and
 //! the host-measured notice the dashboard package received.
 //!
+//! The commute city (`ProofTrip::Commute`) holds one round trip over the same routes by car and passenger train
+//! instead: each leg is read from the trip's own compressed route, so the outward and the return choice are checked
+//! one by one. After an outward A the return leg carries a preset transfer cell: a multimodal round trip.
+//!
 //! The runtime-level proof (permuted ids, changed costs, a removed edge, a new origin, a held-out graph and the
 //! run-both cheat) is `crates/av-mods/tests/route_proof.rs`, over the same guests.
 
@@ -18,7 +22,8 @@ use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
 
 use av_mods::{ChoiceStore, Choices, ModId, ModPaths, ModStatus, Refused, site};
 use av_sim::traffic_simulator::test_support::{
-    CityDigest, LOT, LinkReport, ProofCity, RAIL_NETWORK, ROAD_NETWORK, ROW_B, SIDE, offered_port_waits,
+    CityDigest, LOT, LinkReport, PASSENGER_RAIL, ProofCity, ProofTrip, RAIL_NETWORK, ROAD_NETWORK, ROW_A, ROW_B, SIDE,
+    offered_port_waits, route_cells,
 };
 use av_sim::traffic_simulator::trip_engine::{TRIP_FAILED, TRIP_ROUTED};
 use avenue_mod_api::{ObjRef, QueryEvent, QueryTarget};
@@ -460,6 +465,86 @@ fn the_worker_and_the_replay_commit_the_same_city() {
     assert_eq!(replay.lines.len(), 1, "{:?}", replay.lines);
     assert_eq!(events(&worker), events(&replay), "route events");
     assert_eq!(sha256(format!("{w:?}").as_bytes()), sha256(format!("{r:?}").as_bytes()), "replay hash");
+}
+
+/// Which route one leg of the commute took, read from its compressed route: A rides the passenger train on row A, B
+/// drives on row B only.
+fn leg_route(route: &[u8]) -> Route {
+    if route.is_empty() {
+        return Route::Other;
+    }
+    let cells = route_cells(route);
+    let train = cells.iter().any(|c| i32::from(c.2) == PASSENGER_RAIL);
+    if train && cells.iter().all(|c| c.1 == ROW_A) {
+        Route::A
+    } else if !train && cells.iter().all(|c| c.1 == ROW_B) {
+        Route::B
+    } else {
+        Route::Other
+    }
+}
+
+/// What a commute run left: the route of each leg, the trip state, the link and the city.
+#[derive(Debug, PartialEq)]
+struct Commute {
+    legs: (Route, Route),
+    states: Vec<u8>,
+    link: Option<LinkReport>,
+    digest: CityDigest,
+}
+
+/// Boots `packages` on a fresh thread, opens the commute city (a replay when `deterministic`, else a player's run),
+/// lets the game offer the port, runs one re-route pass and reads both legs from the trip.
+fn fresh_commute(packages: &'static [(&'static str, &'static str)], deterministic: bool) -> Commute {
+    let install = Install::new(packages);
+    std::thread::scope(|s| {
+        s.spawn(|| {
+            let _booted = install.boot();
+            let city = ProofCity::open_with(deterministic, ProofTrip::Commute);
+            avenue::mod_boot::city_ready();
+            city.reroute(if deterministic { 0.0 } else { 60_000.0 });
+            let (outward, back) = city.routes().pop().expect("one trip");
+            let run = Commute {
+                legs: (leg_route(&outward), leg_route(&back)),
+                states: city.trip_states(),
+                link: city.link(),
+                digest: city.digest(),
+            };
+            city.close();
+            run
+        })
+        .join()
+        .expect("the run ends")
+    })
+}
+
+/// Behaviour: in the commute city, the time-minimising package commits A on the outward leg and A again on the
+/// return leg (whose preset transfer cell makes it a multimodal leg), and the transfer-minimising package commits B
+/// both ways: two requests each, no delegation, no native search, no refusal. A player's run commits the same city
+/// as the replay.
+/// Why: packet 5B: round trips and their transfer legs go to the provider in production, and the slot's owner, not
+/// the engine, chooses each leg.
+#[test]
+fn the_routers_choose_differently_on_both_legs_of_a_round_trip() {
+    let _turn = turn();
+    const FASTEST: &[(&str, &str)] = &[("fastest", "time-min")];
+    const FEWEST: &[(&str, &str)] = &[("fewest", "transfer-min")];
+    for (packages, objective) in [(FASTEST, Objective::Time), (FEWEST, Objective::Transfers)] {
+        let route = expected(objective);
+        let replay = fresh_commute(packages, true);
+        let link = replay.link.as_ref().expect("the provider's link is bound");
+        assert_eq!(link.paused, None, "{objective:?}");
+        assert_eq!(
+            (link.requests, link.delegated, link.invalid, link.native_searches),
+            (2, 0, 0, 0),
+            "{objective:?}: the outward and the return leg, both answered by the provider"
+        );
+        assert_eq!(replay.states, [TRIP_ROUTED], "{objective:?}");
+        assert_eq!(replay.legs, (route, route), "{objective:?}: the objective's route on both legs");
+        let worker = fresh_commute(packages, false);
+        assert_eq!(worker.digest, replay.digest, "{objective:?}: the worker commits the replay's city");
+        assert_eq!(worker.legs, replay.legs, "{objective:?}");
+    }
 }
 
 /// Records what the proof ran against: the engine commit, the SDK sources, the fixture city (its source and its

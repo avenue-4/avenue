@@ -82,6 +82,16 @@ impl ObjectState {
         self.stale = 0;
     }
 
+    /// `change` as the mods get it: a lot reported removed without a type (a demolished lot loses its configuration
+    /// before the game deletes it) is removed as the type its key was given with.
+    fn typed(&self, change: &ObjectChange) -> ObjectChange {
+        let mut change = *change;
+        if change.kind == ObjectKind::Lot && change.change == ChangeKind::Removed && change.type_id == 0 {
+            change.type_id = self.ids().type_of(change.holder).unwrap_or(0);
+        }
+        change
+    }
+
     /// The key `change` names, given or taken as the change says; `None` for a late event.
     fn key_of(&mut self, change: &ObjectChange) -> Option<ObjectKey> {
         let ObjectChange { kind, change, holder, live, type_id, cell } = *change;
@@ -185,6 +195,7 @@ impl Mods {
         if !self.wants_objects(change.kind) {
             return;
         }
+        let change = &self.parts.objects.typed(change);
         let Some(key) = self.parts.objects.key_of(change) else {
             self.parts.objects.stale += 1;
             return;

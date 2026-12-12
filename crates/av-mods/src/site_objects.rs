@@ -16,11 +16,25 @@ pub use crate::runtime::objects::ObjectChange;
 use crate::runtime::objects::ObjectState;
 use crate::thread_state::THREAD_STATE;
 
+thread_local! {
+    /// Whether the open city is closing ([`while_city_closes`]).
+    static CLOSING: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Runs `close` (the city's shutdown) with the object sites quiet: the objects a closing city takes down stay in its
+/// save and come back `Restored` when it opens again, so no mod hears them `Removed`.
+pub fn while_city_closes<R>(close: impl FnOnce() -> R) -> R {
+    let was = CLOSING.replace(true);
+    let out = close();
+    CLOSING.set(was);
+    out
+}
+
 /// Whether a running mod listens to objects of `kind`. The engine asks this before it builds a change: `false` costs
-/// one relaxed load when no mod is loaded.
+/// one relaxed load when no mod is loaded, and nothing listens while the city closes ([`while_city_closes`]).
 #[must_use]
 pub fn wants_objects(kind: ObjectKind) -> bool {
-    if !crate::site::active() {
+    if !crate::site::active() || CLOSING.get() {
         return false;
     }
     // A call from inside a mod's hook finds the session taken: nothing listens from there.
@@ -32,7 +46,7 @@ pub fn wants_objects(kind: ObjectKind) -> bool {
 /// One committed change of an object; `change` builds it only when a mod listens to its kind (the engine asks
 /// [`wants_objects`] first, which keeps the check out of its hot path).
 pub fn object_changed(change: impl FnOnce() -> ObjectChange) {
-    if !crate::site::active() {
+    if !crate::site::active() || CLOSING.get() {
         return;
     }
     crate::site::with_session(|mods, world, out| {

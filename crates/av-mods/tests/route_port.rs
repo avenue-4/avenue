@@ -17,6 +17,7 @@ const SLOT: &str = "traffic.routes";
 /// Builds `tests/fixtures/provider-guest` (the SDK provider: `export!(Router, provider = Routes)`) for wasm32 in the
 /// debug profile into `target/provider-guest`; incremental after the first build.
 fn compiled_guest() -> Vec<u8> {
+    let _build = crate::PROVIDER_GUEST_BUILD.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     let target = std::path::Path::new("../../target/provider-guest");
     let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_owned());
     let manifest = "tests/fixtures/provider-guest/Cargo.toml";

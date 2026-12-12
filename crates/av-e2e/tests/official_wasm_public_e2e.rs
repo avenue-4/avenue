@@ -10,7 +10,9 @@
 
 use std::path::{Path, PathBuf};
 
-use av_mods::{LoadOptions, ModId, ModPaths, ModStatus, Mods, Order, Package, RunState, Timing, WorldView, run_inline};
+use av_mods::{
+    LoadOptions, ModId, ModPaths, ModStatus, Mods, Order, Package, RunState, ShaderSlot, Timing, WorldView, run_inline,
+};
 use av_sim::traffic_simulator::prior_groups::PriorPolicy;
 use avenue_mod_api::query::{ExemplarData, Property};
 use avenue_mod_api::rules::OrdinanceTravelFallback;
@@ -342,19 +344,74 @@ fn community_fixes_styles_only_a_drawn_dirt_road() {
     let _ = std::fs::remove_dir_all(root);
 }
 
+/// How a visual_clarity package sharpens the image, as its own manifest documents it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Sharpening {
+    /// No `[[shader]]`: the strength is the `CasStrength` render hint the renderer's own pass reads (the API 1.1
+    /// package).
+    Hint,
+    /// A `[[shader]]` in the post slot: the package's own CAS pass, whose strength (`params[0].x`, 0 to 1) the mod
+    /// sets with `SetShaderParam`; no `CasStrength` hint (the API 1.3 package).
+    PostShader,
+}
+
+/// The sharpening the visual_clarity archive of `dist` declares.
+fn vc_sharpening(dist: &Path) -> Sharpening {
+    let archive = dist.join("visual_clarity.citymod");
+    let package = Package::open(&archive).unwrap_or_else(|e| panic!("{}: {e}", archive.display()));
+    let shaders = &package.manifest().shaders;
+    match shaders.as_slice() {
+        [] => Sharpening::Hint,
+        [shader] if shader.slot == ShaderSlot::Post => Sharpening::PostShader,
+        other => panic!("{}: visual_clarity declares the shaders {other:?}", archive.display()),
+    }
+}
+
+/// visual_clarity's defaults are in force in `mods`, the way its package `sharpening` documents them: 35 %
+/// sharpening and 8x anisotropic filtering, and nothing else.
+fn assert_vc_defaults(mods: &Mods, sharpening: Sharpening) {
+    let hints = mods.render_hints();
+    assert_eq!(hints.get(RenderHintKind::Anisotropy), Some(RenderHint::Anisotropy(8)));
+    let (params, _) = mods.shader_params();
+    let shaders = mods.active_shaders().shaders();
+    match sharpening {
+        Sharpening::Hint => {
+            assert_eq!(hints.get(RenderHintKind::CasStrength), Some(RenderHint::CasStrength(35)));
+            assert_eq!(hints.iter().count(), 2, "visual_clarity emits exactly its two hints");
+            assert!(shaders.is_empty(), "a hint-only package installs no shader: {shaders:?}");
+            assert!(params.iter().all(|p| *p == [0.0; 4]), "a hint-only package sets no parameter: {params:?}");
+        }
+        Sharpening::PostShader => {
+            assert_eq!(hints.get(RenderHintKind::CasStrength), None, "the sharpening is the package's own pass");
+            assert_eq!(hints.iter().count(), 1, "visual_clarity emits only the anisotropy hint");
+            let ours: Vec<_> = shaders.iter().filter(|s| s.mod_id.as_str() == "visual_clarity").collect();
+            assert!(
+                matches!(ours.as_slice(), [one] if one.slot == ShaderSlot::Post && !one.source.trim().is_empty()),
+                "visual_clarity installs exactly one post shader: {ours:?}"
+            );
+            assert_eq!(params[0], [0.35, 0.0, 0.0, 0.0], "the CAS strength 35 % as params[0].x");
+            assert!(params[1..].iter().all(|p| *p == [0.0; 4]), "only params[0] is set: {params:?}");
+        }
+    }
+}
+
+/// Behaviour: in play visual_clarity hands the renderer its default sharpening and filtering, the way its package
+/// version documents them (the API 1.1 package: the `CasStrength` and `Anisotropy` hints; the API 1.3 package: its own
+/// CAS post shader at 0.35 through `SetShaderParam`, and the `Anisotropy` hint); in a deterministic run it is skipped
+/// and leaves no hint, shader or parameter.
+/// Why: pixels only; the release gate must hold whichever documented package the folder carries.
 #[test]
 fn visual_clarity_hints_in_play_and_skips_when_deterministic() {
     let Some(dist) = dist() else { return };
+    let sharpening = vc_sharpening(&dist);
     let (mods, root) = load_live(&dist, &["visual_clarity"]);
     assert_running(&mods, "visual_clarity");
-    // The defaults: 35 % sharpening and 8x anisotropic filtering, and no other hint.
-    let hints = mods.render_hints();
-    assert_eq!(hints.get(RenderHintKind::CasStrength), Some(RenderHint::CasStrength(35)));
-    assert_eq!(hints.get(RenderHintKind::Anisotropy), Some(RenderHint::Anisotropy(8)));
-    assert_eq!(hints.iter().count(), 2, "visual_clarity emits exactly its two hints");
+    assert_vc_defaults(&mods, sharpening);
     let (det, root2) = load(&dist, &["visual_clarity"], Timing::Deterministic);
     assert!(matches!(status(&det, "visual_clarity"), ModStatus::Skipped(_)), "{:?}", status(&det, "visual_clarity"));
     assert_eq!(det.render_hints().iter().count(), 0);
+    assert!(det.active_shaders().is_empty(), "{:?}", det.active_shaders());
+    assert!(det.shader_params().0.iter().all(|p| *p == [0.0; 4]), "{:?}", det.shader_params());
     let _ = std::fs::remove_dir_all(root);
     let _ = std::fs::remove_dir_all(root2);
 }
@@ -433,8 +490,6 @@ fn boot_enabled_publishes_startup_rules_before_any_city_opens() {
         rules.get(RuleKind::PluginScan),
         Some(&Rule::PluginScan(avenue_mod_api::rules::PluginScan::ExtensionAndMagic))
     );
-    let hints = mods.render_hints();
-    assert_eq!(hints.get(RenderHintKind::CasStrength), Some(RenderHint::CasStrength(35)));
-    assert_eq!(hints.get(RenderHintKind::Anisotropy), Some(RenderHint::Anisotropy(8)));
+    assert_vc_defaults(&mods, vc_sharpening(&dist));
     let _ = std::fs::remove_dir_all(root);
 }

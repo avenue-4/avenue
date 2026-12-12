@@ -101,6 +101,13 @@ impl ObjectIds {
         self.by_live.get(&live.raw()).or_else(|| self.aliases.get(&live.raw())).copied()
     }
 
+    /// The type the live object `live` was given its key with; `None` for an object with no key.
+    #[must_use]
+    pub fn type_of(&self, live: ObjRef) -> Option<u32> {
+        let key = self.by_live.get(&live.raw())?;
+        self.by_anchor.values().find(|saved| saved.key == *key).map(|saved| saved.type_id)
+    }
+
     /// The table as saved: the counter, the object at each anchor and the generations (no live handle).
     #[must_use]
     pub fn encode(&self) -> Vec<u8> {

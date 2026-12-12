@@ -11,6 +11,11 @@
 //! - B, by road: truck east out of (2,3), (3,3) and (4,3), 280 each: 840,000 milli-cost and no transfer.
 //!
 //! Trucks and freight trains are not slowed by traffic here, so a pass's own traffic never moves the costs.
+//!
+//! [`ProofTrip::Commute`] opens the same city for people instead: the source holds one commute (a round trip) to the
+//! lot, by car on the roads and by passenger train between the switches, at the same step costs. Its outward leg has
+//! the same two routes; its return leg leaves the lot for the source by the mirror images of A and B, and after an
+//! outward A (car to train at X1) it carries a preset transfer cell: a multimodal round trip.
 
 use std::time::{Duration, Instant};
 
@@ -43,6 +48,9 @@ pub const ROW_B: i32 = 3;
 /// The freight truck and freight rail travel types.
 pub const TRUCK: i32 = 4;
 pub const FREIGHT_RAIL: i32 = 5;
+/// The car and passenger train travel types (on the same road and rail networks).
+pub const CAR: i32 = 1;
+pub const PASSENGER_RAIL: i32 = 3;
 /// The transit networks of the road and of the rail.
 pub const ROAD_NETWORK: usize = 1;
 pub const RAIL_NETWORK: usize = 2;
@@ -55,8 +63,28 @@ const SWITCH_IDS: [u32; 2] = [1, 2];
 /// The road kinds (`network_type`) of rows A and B: each has its own truck speed.
 const KIND_A: u8 = 0;
 const KIND_B: u8 = 1;
-/// Exit side east.
+/// Exit sides east and west.
 const EAST: i32 = 2;
+const WEST: i32 = 0;
+
+/// The trip the proof city's source holds.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ProofTrip {
+    /// One freight trip (one way, by truck and freight rail).
+    Freight,
+    /// One commute (a round trip, by car and passenger train).
+    Commute,
+}
+
+impl ProofTrip {
+    /// The road and rail travel types, the trip purpose and the exit sides the routes use.
+    fn layout(self) -> (i32, i32, u8, &'static [i32]) {
+        match self {
+            ProofTrip::Freight => (TRUCK, FREIGHT_RAIL, 3, &[EAST]),
+            ProofTrip::Commute => (CAR, PASSENGER_RAIL, 0, &[EAST, WEST]),
+        }
+    }
+}
 
 type TripList = Rc<RefCell<Vec<Rc<TripData>>>>;
 
@@ -212,9 +240,15 @@ pub struct ProofCity {
 }
 
 impl ProofCity {
-    /// Opens the city on this thread. `deterministic` runs it as a replay does (a bound provider's trips run inline);
-    /// otherwise as a player's run, with the trip worker forced on.
+    /// Opens the freight city on this thread. `deterministic` runs it as a replay does (a bound provider's trips run
+    /// inline); otherwise as a player's run, with the trip worker forced on.
     pub fn open(deterministic: bool) -> ProofCity {
+        ProofCity::open_with(deterministic, ProofTrip::Freight)
+    }
+
+    /// Opens the city with `trip` on this thread, as [`ProofCity::open`] does.
+    pub fn open_with(deterministic: bool, trip: ProofTrip) -> ProofCity {
+        let (road_type, rail_type, purpose, sides) = trip.layout();
         let lots = Rc::new(Lots::default());
         let world = World::builder()
             .city(FakeCity::new().with_size(128.0, 128.0).rc())
@@ -245,26 +279,31 @@ impl ProofCity {
             let mut n = info.borrow_mut();
             (n.network_type, n.capacity_inverse, n.damage_penalty) = (0, 1.0, 0.0);
         };
-        let east = |x: i32, z: i32, travel: i32| {
-            for from in 0..4 {
-                sim.full_set_path_node_connection(x, z, from, EAST, travel);
+        // A step out of the cell west of (x, z) eastward and, for a round trip, the mirror step back west out of the
+        // cell east of it.
+        let step = |x: i32, z: i32, travel: i32| {
+            for &side in sides {
+                let cell = if side == EAST { x } else { x + 1 };
+                for from in 0..4 {
+                    sim.full_set_path_node_connection(cell, z, from, side, travel);
+                }
             }
         };
-        // Route A: road cells (2..=5, 4), a freight station at X1 and X2 (rail and road), rail east out of X1.
+        // Route A: road cells (2..=5, 4), a station at X1 and X2 (rail and road), rail between X1 and X2.
         for x in 2..=5 {
             road(x, ROW_A, KIND_A);
         }
         rail(X1.0, X1.1);
         rail(X2.0, X2.1);
-        east(2, ROW_A, TRUCK);
-        east(X1.0, X1.1, FREIGHT_RAIL);
-        east(X2.0, X2.1, TRUCK);
-        // Route B: road cells (2..=5, 3), truck east out of (2..=4, 3).
+        step(2, ROW_A, road_type);
+        step(X1.0, X1.1, rail_type);
+        step(X2.0, X2.1, road_type);
+        // Route B: road cells (2..=5, 3), road steps between (2, 3) and (5, 3).
         for x in 2..=5 {
             road(x, ROW_B, KIND_B);
         }
         for x in 2..=4 {
-            east(x, ROW_B, TRUCK);
+            step(x, ROW_B, road_type);
         }
         *sim.traffic_grids.borrow_mut() = (0..6).map(|_| grid::<f32>(0.0)).collect();
         let switches = grid::<u32>(0);
@@ -282,12 +321,12 @@ impl ProofCity {
         }
         THREAD_STATE.with(|tls| {
             let mut speeds = tls.inverse_maximum_speed.borrow_mut();
-            speeds[TRUCK.wrap::<usize>()][usize::from(KIND_A)] = TRUCK_A_COST;
-            speeds[TRUCK.wrap::<usize>()][usize::from(KIND_B)] = TRUCK_B_COST;
-            speeds[FREIGHT_RAIL.wrap::<usize>()][0] = RAIL_COST;
+            speeds[road_type.wrap::<usize>()][usize::from(KIND_A)] = TRUCK_A_COST;
+            speeds[road_type.wrap::<usize>()][usize::from(KIND_B)] = TRUCK_B_COST;
+            speeds[rail_type.wrap::<usize>()][0] = RAIL_COST;
             let mut affected = tls.travel_type_affected_by_traffic.borrow_mut();
-            affected[TRUCK.wrap::<usize>()] = false;
-            affected[FREIGHT_RAIL.wrap::<usize>()] = false;
+            affected[road_type.wrap::<usize>()] = false;
+            affected[rail_type.wrap::<usize>()] = false;
         });
         CONGESTION_TO_INVERSE_SPEED_CURVE.with(|c| {
             c.borrow_mut().set_response_curve_data(&[GridPoint { x: 0.0, y: 1.0 }, GridPoint { x: 5.0, y: 4.0 }]);
@@ -306,18 +345,18 @@ impl ProofCity {
         *sim.mode_stats_5a8.borrow_mut() = vec![0; 9];
 
         let holder: Rc<dyn PropertyHolderInterface> = PropertyHolder::new().into_rc();
-        set_trip_capacity(&*holder, 3, 400);
+        set_trip_capacity(&*holder, u32::from(purpose), 400);
         let mut flags = vec![vec![0u8; side + 2]; side + 2];
         let (x1, z1, x2, z2) = LOT;
         for x in x1..=x2 {
             for z in z1..=z2 {
-                flags[(x + 1).wrap::<usize>()][(z + 1).wrap::<usize>()] = 1 << 3;
+                flags[(x + 1).wrap::<usize>()][(z + 1).wrap::<usize>()] = 1 << purpose;
             }
         }
         lots.0.borrow_mut().push(Rc::new(Lot { rect: GridRect { x1, y1: z1, x2, y2: z2 }, holder }));
         *sim.commute_bits_grid.borrow_mut() = flags;
-        for (kind, count) in [0, 0, 0, 1].into_iter().enumerate() {
-            PathFinderTrafficSim::set_destination_count(&*sim, kind, count);
+        for kind in 0..4 {
+            PathFinderTrafficSim::set_destination_count(&*sim, kind, u32::from(kind == usize::from(purpose)));
         }
 
         let outward = sim.create_path_finder_impl();
@@ -329,9 +368,9 @@ impl ProofCity {
         }
         *sim.path_finder_outward.borrow_mut() = Some(outward);
         *sim.path_finder_return.borrow_mut() = Some(back);
-        let freight = Rc::new(TripData {
+        let waiting = Rc::new(TripData {
             value_30: 1,
-            byte_34: 3,
+            byte_34: purpose,
             byte_37: TRIP_REROUTE,
             short_38: LOT.2.wrap::<i16>(),
             short_3a: LOT.3.wrap::<i16>(),
@@ -339,7 +378,7 @@ impl ProofCity {
         });
         let (x1, z1, x2, z2) = SOURCE;
         let rect = GridRect { x1, y1: z1, x2, y2: z2 };
-        let sources = vec![Rc::new(Source { rect, trips: Rc::new(RefCell::new(vec![freight])) })];
+        let sources = vec![Rc::new(Source { rect, trips: Rc::new(RefCell::new(vec![waiting])) })];
         let it = TrafficSourceIterator::default();
         it.lots_done.set(1);
         *it.connections.borrow_mut() =
@@ -385,6 +424,14 @@ impl ProofCity {
                 Rc::make_mut(t).byte_37 = TRIP_REROUTE;
             }
         }
+    }
+
+    /// The outward and return routes of every trip, as compressed routes, in source order.
+    pub fn routes(&self) -> Vec<(Vec<u8>, Vec<u8>)> {
+        self.sources
+            .iter()
+            .flat_map(|s| s.trips.borrow().iter().map(|t| (t.vec_0.clone(), t.vec_18.clone())).collect::<Vec<_>>())
+            .collect()
     }
 
     /// The state of every trip (`trip_engine::TRIP_*`), in source order.
@@ -459,6 +506,31 @@ impl ProofCity {
             counters: (0..24).map(|i| s.trip_counter(i)).collect(),
         }
     }
+}
+
+/// The cells of a compressed route of the proof city and the travel type it leaves each with (the arrival cell repeats
+/// the last type), in travel order. The proof city's routes are runs of adjacent steps.
+///
+/// # Panics
+/// On a route that is not a start cell followed by direction runs.
+#[must_use]
+pub fn route_cells(route: &[u8]) -> Vec<(i32, i32, u8)> {
+    let (mut ty, mut x, mut z) = (route[0] & 0x3f, i32::from(route[1]), i32::from(route[2]));
+    let mut cells = vec![(x, z, ty)];
+    let mut i = 3;
+    while i < route.len() {
+        assert_eq!(route[i] & 0xc0, 0x40, "a direction run");
+        ty = route[i] & 0x3f;
+        let run = route[i + 1];
+        for step in 0..run {
+            let dir = usize::from(route[i + 2 + usize::from(step >> 2)] >> ((step & 3) * 2) & 3);
+            x += crate::path_finder::K_DX[dir];
+            z += crate::path_finder::K_DZ[dir];
+            cells.push((x, z, ty));
+        }
+        i += 2 + usize::from(run >> 2) + usize::from(run & 3 != 0);
+    }
+    cells
 }
 
 /// Whether a route port the app offered waits for the next pass to bind it (taken at the start of a work call).

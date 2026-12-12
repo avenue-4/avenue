@@ -1193,8 +1193,8 @@ impl Application {
                         {
                             // This exists only in Avenue: the records read before the city loaded.
                             av_mods::site::city_opened(mod_records);
-                            // This exists only in Avenue: the saved object identities, matched to the loaded lots.
-                            crate::mod_world::objects::city_restored(&city);
+                            // This exists only in Avenue: the saved object identities go to the mods.
+                            crate::mod_world::objects::city_read();
                             // This exists only in Avenue: the region scene of the city opens on the next frame.
                             crate::region_backdrop::city_opened();
                             if let Some(rc) = self.regional_city_iface() {
@@ -1224,6 +1224,9 @@ impl Application {
                             self.post_city_message(city_any.as_ref(), MSG_CITY_POST_INIT, 0, 0, true);
                             self.post_city_message(city_any.as_ref(), MSG_CITY_INIT_B, 0, 0, true);
                             self.post_city_message(city_any.as_ref(), MSG_CITY_INIT_C, 0, 0, true);
+                            // This exists only in Avenue: the saved object identities matched to the loaded lots
+                            // (a lot finds its building through the occupant manager, which the init set).
+                            crate::mod_world::objects::city_initialised(&city);
                             // This exists only in Avenue: the loaded city is ready for the mods.
                             crate::mod_boot::city_ready();
                             ok = true;
@@ -1291,9 +1294,13 @@ impl Application {
             self.run_message_server_pump(100, 500, 5000);
             self.run_message_server2_pump(100, 500, 5000);
             let city_any = self.city.borrow().clone();
-            self.post_city_message(city_any.as_ref(), MSG_CITY_PRE_SHUTDOWN, 0, 0, false);
-            city.shutdown();
-            self.post_city_message(city_any.as_ref(), MSG_CITY_POST_SHUTDOWN, 0, 0, true);
+            // This exists only in Avenue: the objects the shutdown takes down are not removed from the game, so
+            // no object mod hears them removed (`av_mods::site_objects`).
+            av_mods::site_objects::while_city_closes(|| {
+                self.post_city_message(city_any.as_ref(), MSG_CITY_PRE_SHUTDOWN, 0, 0, false);
+                city.shutdown();
+                self.post_city_message(city_any.as_ref(), MSG_CITY_POST_SHUTDOWN, 0, 0, true);
+            });
             self.release_city();
             // This exists only in Avenue: no mod keeps anything of the closed city
             // (`av_mods::site`).

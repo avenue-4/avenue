@@ -439,7 +439,8 @@ fn stale_and_cancelled_replies_are_dropped() {
     session.cancel(sequence);
     assert_eq!(session.pending(), None, "the host drops the solve at once");
     let error = session.solve((17, 4), &requests(1), &mut out).expect_err("the late answer is stale");
-    assert_eq!(error, ProviderFault::Stale { expected: sequence + 1, got: sequence });
+    // The guest was told with a `Cancel` under the next sequence, so the new solve has the one after it.
+    assert_eq!(error, ProviderFault::Stale { expected: sequence + 2, got: sequence });
     assert!(out.is_empty());
     assert_eq!(session.stats().stale_replies, 1);
     assert_eq!(session.state(), "idle");

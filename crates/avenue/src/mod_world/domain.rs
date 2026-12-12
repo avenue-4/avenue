@@ -580,6 +580,21 @@ fn plop(lot: u32, cell: CellXZ, facing: i32) -> Result<ObjRef, String> {
     placed
 }
 
+/// Charges what the bulldozer's pricing pass (`price`, which fills in the cost) asks, from the city's funds, as the
+/// bulldozer charges it before it demolishes.
+///
+/// # Errors
+/// The pricing pass refuses: nothing is charged.
+fn pay_demolition(city: &Rc<dyn CityInterface>, price: impl FnOnce(&mut i64) -> bool) -> Result<i64, String> {
+    let mut cost = 0i64;
+    if !price(&mut cost) {
+        return Err("it cannot be demolished".to_owned());
+    }
+    let budget = city.get_budget_simulator().ok_or("no budget")?;
+    budget.set_total_funds(budget.get_total_funds().wrapping_sub(cost));
+    Ok(cost)
+}
+
 /// Demolishes one occupant, charged as the bulldozer charges it.
 fn remove(city: &Rc<dyn CityInterface>, occupant: &Rc<dyn av_iface::OccupantInterface>) -> Result<(), String> {
     let done = if catalog::kind_of(&**occupant) == OccupantKind::Prop {
@@ -587,7 +602,10 @@ fn remove(city: &Rc<dyn CityInterface>, occupant: &Rc<dyn av_iface::OccupantInte
     } else {
         let demolition = city.get_demolition_utility().ok_or("no bulldozer")?;
         let privilege = Demolition_PrivilegeType(1);
-        demolition.demolish_occupant(true, Some(occupant), privilege, 1, None, false, None)
+        let mut cost = pay_demolition(city, |cost| {
+            demolition.demolish_occupant(false, Some(occupant), privilege, 1, Some(cost), false, None)
+        })?;
+        demolition.demolish_occupant(true, Some(occupant), privilege, 1, Some(&mut cost), false, None)
     };
     if done { Ok(()) } else { Err("it cannot be demolished".to_owned()) }
 }
@@ -604,7 +622,12 @@ fn bulldoze(city: &Rc<dyn CityInterface>, rect: CellRect, kinds: OccupantKinds) 
         let demolition = city.get_demolition_utility().ok_or("no bulldozer")?;
         let region = build::zone_region(&cells_of(rect)).ok_or("the rectangle is too large")?;
         let privilege = Demolition_PrivilegeType(1);
-        let done = demolition.demolish_region(true, &region, privilege, 1, false, None, None, None, None, 0, 0);
+        let price = |cost: &mut i64| {
+            demolition.demolish_region(false, &region, privilege, 1, false, None, Some(cost), None, None, 0, 0)
+        };
+        let mut cost = pay_demolition(city, price).map_err(|_| "the bulldozer refused the area".to_owned())?;
+        let done =
+            demolition.demolish_region(true, &region, privilege, 1, false, None, Some(&mut cost), None, None, 0, 0);
         return if done { Ok(()) } else { Err("the bulldozer refused the area".to_owned()) };
     }
     let found = catalog::occupants(city, rect, kinds).ok_or("no occupant manager")?;

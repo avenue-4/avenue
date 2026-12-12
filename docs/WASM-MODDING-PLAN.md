@@ -62,10 +62,12 @@ real runs on the reference machine.
 - [x] A mod can combine traffic, economy, UI and its own saved data. Another mod can extend it through a
       versioned interface. Disabling either has tested consequences. *(`crates/av-mods/tests/combined_mod.rs`:
       transit-authority + student-discount over `transit.fares@1`.)*
-- [~] An end-to-end test observes each advertised operation changing the game or returning a documented refusal.
-      SDK declarations alone cannot mark a feature supported. *(The support matrix is exhaustive, `support_sites`
-      requires a game call site for every Supported hook, and each packet has effect tests; not every operation has
-      its own end-to-end test yet.)*
+- [x] An end-to-end test observes each advertised operation changing the game or returning a documented refusal.
+      SDK declarations alone cannot mark a feature supported. *(`crates/avenue/tests/support_evidence.rs` is exhaustive
+      over every Supported and Partial operation in `support.rs` and requires at least one named effect test for each;
+      the pinned list of known gaps is empty. Evidence lives in the game, host and av-e2e tests listed in
+      `support_evidence/{existing,p1,p2,p3}.rs`, including `mod_input_e2e`, `mod_ops_city_e2e` and
+      `mod_app_commands_e2e`.)*
 - [x] The official packages pass a WASM-only install, play, save and reload test. Large cities meet published
       budgets with real workloads. Vanilla replays remain bit-exact. *(`wasm_only_profile_e2e`; the measured envelope
       below passes on Big City Tutorial with default settings; av-bench 11/11 with unchanged checksums. Measured on

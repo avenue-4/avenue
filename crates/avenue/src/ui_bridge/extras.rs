@@ -14,6 +14,7 @@ use std::time::Instant;
 
 use av_advisors::tutorial_ui_win_proc::{HostedPanel, K_TUTORIAL_ADDR, PanelButton, TutorialUIWinProc};
 use av_iface::prelude::ctx;
+use av_mods::{Owned, TabWidgets};
 use av_win::html_doc::HTMLDocument;
 use av_win::html_doc::elements::{ElementData, HTMLElement, obj};
 use av_win::html_doc::env::GameHtmlEnv;
@@ -176,11 +177,17 @@ fn widget_rows(widgets: &[UiWidget], out: &mut Vec<QueryRow>) {
     }
 }
 
-/// A mod's panel as the HUD shows it: all its tabs' rows in one list.
-fn mod_panel(owner: &str, spec: &PanelSpec) -> ModPanel {
+/// A mod's panel as the HUD shows it: all its tabs' rows in one list, each tab's own widgets first, then the ones the
+/// mod added to that tab (`UiCommand::SetWidgets`; `extra` may hold other panels' and mods', which are left out).
+fn mod_panel(owner: &str, spec: &PanelSpec, extra: &[Owned<TabWidgets>]) -> ModPanel {
     let mut rows = Vec::new();
     for tab in &spec.tabs {
         widget_rows(&tab.widgets, &mut rows);
+        for added in
+            extra.iter().filter(|e| e.owner.as_str() == owner && e.spec.panel_id == spec.id && e.spec.tab_id == tab.id)
+        {
+            widget_rows(&added.spec.widgets, &mut rows);
+        }
     }
     ModPanel { mod_id: owner.to_owned(), id: spec.id.clone(), title: spec.title.clone(), open: spec.open, rows }
 }
@@ -307,14 +314,16 @@ pub(super) fn read(_view: &View3DWin, snap: &mut UiStateSnapshot) {
 }
 
 /// The mods' toolbar, panels and public data, read again only when the mods' UI changed.
-fn read_mods(snap: &mut UiStateSnapshot) {
+/// `pub(crate)` so the mod command evidence (`mod_world::tests_live_commands`) reads what the HUD is given.
+pub(crate) fn read_mods(snap: &mut UiStateSnapshot) {
     let Some(revision) = av_mods::site::with_mods(|mods| {
         let ui = mods.ui_state();
         let revision = ui.revision();
         if MODS.with_borrow(|m| m.revision) != Some(revision) {
             let mut view = ModsView { revision: Some(revision), ..ModsView::default() };
             view.toolbar = ui.toolbar_buttons().iter().map(|b| mod_button(b.owner.as_str(), &b.spec)).collect();
-            view.panels = ui.panels().iter().map(|p| mod_panel(p.owner.as_str(), &p.spec)).collect();
+            view.panels =
+                ui.panels().iter().map(|p| mod_panel(p.owner.as_str(), &p.spec, ui.extra_widgets())).collect();
             let mut owners: Vec<&str> = ui.huds().iter().map(|h| h.owner.as_str()).collect();
             owners.dedup();
             for owner in owners {
@@ -510,7 +519,7 @@ mod tests {
             height: 200,
             open: true,
         };
-        let panel = mod_panel("road_zone_qol", &spec);
+        let panel = mod_panel("road_zone_qol", &spec, &[]);
         assert_eq!((panel.mod_id.as_str(), panel.id.as_str(), panel.open), ("road_zone_qol", "main", true));
         let rows: Vec<(&str, &str)> = panel.rows.iter().map(|r| (r.label.as_str(), r.value.as_str())).collect();
         assert_eq!(rows, [("Snap grid", ""), ("Snap", "On"), ("Size", "2.5")]);

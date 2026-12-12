@@ -254,7 +254,8 @@ pub(super) fn read(screen: &Rc<WinRegionScreen>, origin: (f32, f32), snap: &mut 
 
 /// Fills the region's mod slots: the buttons the running mods placed on the region view, the oldest question one of
 /// them asks, and the progress of their region tasks.
-fn fill_mod_slots(
+/// `pub(crate)` so the mod command evidence (`mod_world::tests_live_commands`) reads what the HUD is given.
+pub(crate) fn fill_mod_slots(
     buttons: &[av_mods::Owned<av_mods::RegionButtonSpec>],
     confirms: &[av_mods::Owned<av_mods::ConfirmSpec>],
     progress: &[av_mods::Owned<av_mods::RegionProgress>],

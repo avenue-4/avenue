@@ -115,3 +115,6 @@ pub fn mod_edge_density(x: u16, z: u16, travel: u32, rev: bool, original: &[[u16
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod tests_goal_cost;

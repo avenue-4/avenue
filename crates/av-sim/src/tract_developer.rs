@@ -3675,4 +3675,7 @@ mod tests_mod_hooks {
 mod tests_corrupt_save;
 
 #[cfg(test)]
+mod tests_lot_developed;
+
+#[cfg(test)]
 mod tests_plain_state;

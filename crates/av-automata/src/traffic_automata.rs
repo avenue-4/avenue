@@ -5031,6 +5031,9 @@ pub fn route_cell_of_rect(rect: &GridRect<i32>) -> (u16, u16) {
 }
 
 #[cfg(test)]
+mod tests_mod_traffic_hooks;
+
+#[cfg(test)]
 mod tests_offset_path_point;
 
 #[cfg(test)]

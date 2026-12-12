@@ -42,6 +42,8 @@ mod services;
 mod skeleton;
 #[path = "sl.rs"]
 mod sl;
+#[path = "support_evidence.rs"]
+mod support_evidence;
 #[path = "support_sites.rs"]
 mod support_sites;
 #[path = "tutorial_signpost.rs"]

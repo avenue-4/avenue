@@ -36,6 +36,9 @@ mod save;
 mod ui;
 mod visuals;
 
+#[cfg(test)]
+mod tests_live_commands;
+
 pub use input::{MainThreadInput, cursor_capture_wanted, install_event_pump};
 pub use visuals::{free_camera_frame, set_sharpen_hint, sharpen_hint, sync_mod_shaders, track_renderer};
 

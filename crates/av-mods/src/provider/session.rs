@@ -17,7 +17,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use avenue_mod_api::provider::schema::{
-    BeginRecord, CloseRecord, ContinueRecord, ENVELOPE_VERSION, Envelope, FUEL_PER_CALL, FUEL_PER_SOLVE,
+    BeginRecord, CancelRecord, CloseRecord, ContinueRecord, ENVELOPE_VERSION, Envelope, FUEL_PER_CALL, FUEL_PER_SOLVE,
     MAX_CONTINUATIONS, MAX_FRAME, MAX_PATH_EDGES, MAX_REQUESTS, OpenRecord, PageRecord, ProviderDecl, ProviderReply,
     ReadyRecord, ReplyBody, RequestBody, ResultKind, RouteRequest, RouteResult, SealRecord, SolveRecord, write_frame,
 };
@@ -492,7 +492,8 @@ impl ProviderSession {
         }
     }
 
-    /// One request frame to the guest and its reply, validated whole, each frame's body given to `each`.
+    /// One request frame to the guest and its reply, validated whole, each frame's body given to `each`. With no
+    /// `replies` the request is a notice: the reply is not read.
     fn exchange(
         &mut self,
         body: &RequestBody,
@@ -553,6 +554,10 @@ impl ProviderSession {
         };
         self.stats.fuel += used;
         self.stats.bytes_out += self.reply.len() as u64;
+        if replies.is_empty() {
+            // A notice no reply answers (`Cancel`): whatever the guest wrote back is not read.
+            return Ok(used);
+        }
         if self.reply.is_empty() {
             return Err(Failure::Fatal(ProviderFault::EmptyReply { op: op.name() }));
         }
@@ -870,7 +875,9 @@ impl ProviderSession {
         }
     }
 
-    /// Drops the pending solve of `sequence` at once, without asking the guest: a late reply echoing it is stale.
+    /// Drops the pending solve of `sequence` at once (a late reply echoing it is stale), then sends the guest one
+    /// `Cancel` naming it, so the guest can drop the solve's staged work. The guest answers nothing; the host's
+    /// invalidation holds whatever it does. A guest that traps or runs out of fuel on the notice faults the session.
     pub fn cancel(&mut self, sequence: u64) {
         if self.pending.as_ref().is_some_and(|pending| pending.sequence == sequence) {
             self.pending = None;
@@ -879,6 +886,14 @@ impl ProviderSession {
             self.cancelled.pop_front();
         }
         self.cancelled.push_back(sequence);
+        if self.check_open("cancel").is_ok() {
+            let fuel = self.limits.fuel_per_call;
+            let revision = self.acked.unwrap_or((0, 0));
+            let body = RequestBody::Cancel(CancelRecord { target_sequence: sequence });
+            if let Err(failure) = self.exchange(&body, revision, &[], fuel, |_, _| Ok(())) {
+                let _ = self.failed(failure);
+            }
+        }
     }
 
     /// Closes the session: a `Close` the guest may answer, then the instance is dropped either way. Answers what the

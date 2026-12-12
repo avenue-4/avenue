@@ -35,8 +35,9 @@ const MAP_INDEX_TO_NETWORK_TYPE: [u32; 9] = [3, 1, 10, 0, 6, 9, 8, 12, 2];
 #[cfg(test)]
 const DIRT_ROAD_NETWORK_TYPE: u32 = 11;
 /// The network types (a mask) the map draws besides its own nine: the published `transport_map_extra_networks`
-/// rule's (none by default).
-fn extra_map_networks() -> u32 {
+/// rule's (none by default). Public (and hidden) only so the mod host's tests read the rule where the map reads it.
+#[doc(hidden)]
+pub fn extra_map_networks() -> u32 {
     framework::extension::rules::with_current(|r| r.transport_map_extra_networks)
 }
 

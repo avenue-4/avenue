@@ -496,3 +496,7 @@ mod tests {
         assert!(apply_rule_command("test-mod", &RuleCommand::Set(Rule::SeaportTripFactorOrder([1, 1]))).is_err());
     }
 }
+
+#[cfg(test)]
+#[path = "tests_rule_effects.rs"]
+mod tests_rule_effects;

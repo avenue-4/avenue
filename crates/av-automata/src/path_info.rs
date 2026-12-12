@@ -61,8 +61,10 @@ fn mirror_edge(e: u8) -> u8 {
 }
 
 /// The path types swapped under left-hand drive, one bit each: the `left_hand_mirrored_path_types` rule (types 1
-/// and 5 in the original, `(type | 4) == 5`).
-fn left_hand_mirrored_path_types() -> u32 {
+/// and 5 in the original, `(type | 4) == 5`). Public (and hidden) only so the mod host's tests read the rule where
+/// the path builder reads it.
+#[doc(hidden)]
+pub fn left_hand_mirrored_path_types() -> u32 {
     framework::extension::rules::with_current(|r| r.left_hand_mirrored_path_types)
 }
 

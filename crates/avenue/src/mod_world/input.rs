@@ -613,7 +613,9 @@ fn decide_mouse(event: &mut MouseInputEvent, point: Option<(i32, i32)>) -> bool 
     }
 }
 
-fn decide_key(mut event: KeyEvent) -> bool {
+/// Whether the mods take a key press or release (a `Key` hook, else a registered key binding). `pub(super)` so the
+/// mod command evidence (`tests_live_commands`) presses a key on the path the event pump takes.
+pub(super) fn decide_key(mut event: KeyEvent) -> bool {
     let code = event.code;
     if !event.pressed {
         let (consumed, seen) = GAME.with(|g| {

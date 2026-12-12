@@ -665,8 +665,8 @@ pub fn region_thumbnail_scope_open() -> bool {
 
 /// The row end of a region thumbnail pass: the game's `original` end, folded through the
 /// [`framework::extension::decide::Site::ThumbnailRowEnd`] decision with `(row_count, vertex_count_z, row_start, 0)`.
-/// An answer outside `i32` keeps the game's end.
-fn thumbnail_row_end(row_count: i32, vz: u32, row_start: i32, original: i32) -> i32 {
+/// An answer outside `i32` keeps the game's end. Public so a mod host can read the site the way the terrain pass does.
+pub fn thumbnail_row_end(row_count: i32, vz: u32, row_start: i32, original: i32) -> i32 {
     use framework::extension::decide::{Site, decide};
     let answer = decide(
         Site::ThumbnailRowEnd,

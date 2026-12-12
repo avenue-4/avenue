@@ -59,6 +59,8 @@ mod package;
 mod parts;
 #[path = "pins.rs"]
 mod pins;
+#[path = "provider_close.rs"]
+mod provider_close;
 #[path = "provider_instance.rs"]
 mod provider_instance;
 #[path = "route_hooks.rs"]

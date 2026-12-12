@@ -458,6 +458,9 @@ pub fn register_data_mod_folders() {
 }
 
 #[cfg(test)]
+mod tests_decision_sites;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 

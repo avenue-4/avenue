@@ -48,7 +48,8 @@ mod build;
 mod city;
 mod classic;
 mod compat;
-mod extras;
+/// `pub(crate)` for the mod command evidence (`mod_world::tests_live_commands` reads the HUD's mod snapshot).
+pub(crate) mod extras;
 pub mod faces;
 mod game;
 mod hud;
@@ -62,7 +63,8 @@ mod mod_ui;
 mod pictures;
 pub mod preview;
 mod query;
-mod region;
+/// `pub(crate)` for the mod command evidence (`mod_world::tests_live_commands` reads the region's mod slots).
+pub(crate) mod region;
 mod views;
 mod watch;
 

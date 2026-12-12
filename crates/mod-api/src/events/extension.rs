@@ -173,7 +173,7 @@ pub struct ConfirmAnsweredEvent {
     pub yes: bool,
 }
 
-/// `avenue mod run <id> [args…]` (hook 71). The answer is the exit code.
+/// `avenue --mod-run <id> [args…]` (hook 71). The answer is the exit code.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct CliCommandEvent {
     pub args: Vec<String>,

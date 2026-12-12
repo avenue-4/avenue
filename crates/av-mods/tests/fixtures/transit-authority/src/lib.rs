@@ -35,7 +35,9 @@
 //!   its earlier one.
 //! - A rule lives while its sender renews it: the authority keeps a rule renewed at the latest tick boundary and
 //!   drops it at the first tick that brought no renewal. So a rule of a mod that stopped running is gone at the next
-//!   tick. The runtime tells a provider nothing when a user stops; only renewal can show it.
+//!   tick. The runtime also tells a provider when a user stops (the host notice of hook 80, checked with
+//!   `InterfaceMessage::is_user_left`). This fixture does not read the notice and keeps the renewal lease, so a user
+//!   that stops renewing loses its rules either way.
 //! - The read model is published at every tick. It is UTF-8 text, one line per row, in this order:
 //!   - `fare mode=<type> base=<base> now=<now>` for each fare;
 //!   - `rule from=<mod> mode=<type> off=<percent>` for each live rule;

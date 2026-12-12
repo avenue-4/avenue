@@ -1517,6 +1517,19 @@ pub const K_DISPLACEMENT_MAP_INSTANCE_ID: [u32; 2] = [0xca5c_c9c0, 0xca5c_c9c1];
 /// Minimum corner of the city bounding box, used when picking.
 const PT_CITY_BOUNDING_BOX_MIN: [f32; 3] = [0.0, -32768.0, 0.0];
 
+/// The cells [`TerrainView3D::pick`] steps through at most in the original: three times its largest city's side (256
+/// cells).
+const PICK_STEPS_ORIGINAL: u32 = 768;
+
+/// This exists only in Avenue: the cells [`TerrainView3D::pick`] steps through at most over a city of `cells_x` x
+/// `cells_z` cells: the original's 768 for every city up to its largest (256 cells a side), and three times the longer
+/// side past that. A ray reaching a giant city's ground far from where it entered the city's box (the far part of a
+/// 1024-cell city seen from a close zoom) used to stop after 768 cells and miss the ground, and the view target fell
+/// to y = 0 under the terrain.
+pub(crate) fn pick_step_limit(cells_x: u32, cells_z: u32) -> u32 {
+    PICK_STEPS_ORIGINAL.max(cells_x.max(cells_z).saturating_mul(3))
+}
+
 use framework::x86::cvttss2si as cvtt_i32;
 
 /// Sets the border height at point `i` of edge `side`, in the three layers. Each layer steps down by its city-edge layer height without going below 0. The water box is set to `min(height, sea)`.
@@ -2193,6 +2206,8 @@ impl TerrainView3D {
     }
 
     /// Casts the ray against the city's box, then steps up to 768 cells from cell to cell (each step tests three cells in the dominant direction). It tests the two triangles of each cell, with the water on top if `with_water`. When the automatic cell cursor update flag is set, it marks the cell found.
+    /// This exists only in Avenue: over a city larger than the original's largest the steps go up to three times its
+    /// longer side ([`pick_step_limit`]) instead of 768.
     pub fn pick(&self, origin: &[f32; 3], dir: &[f32; 3], mut out: Option<&mut [f32; 3]>, with_water: bool) -> bool {
         let (csx, csz, cx, cz, vx, vz) = with_view_statics(|s| {
             (
@@ -2245,7 +2260,7 @@ impl TerrainView3D {
             }
         };
         let mut found = None;
-        'outer: for _ in 0..768 {
+        'outer: for _ in 0..pick_step_limit(cx, cz) {
             let cell_x = cvtt_i32(p[0]);
             if cell_x < 0 {
                 return false;

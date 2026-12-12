@@ -73,3 +73,75 @@ fn texture_span_rows_cover_every_cell_row() {
     with_view_statics(|s| *s = ViewStatics::new());
     *TEX_SPAN_INFO_DIRTY.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = saved;
 }
+
+/// The view of a render-only `cells` x `cells` terrain about 300 m high, and its terrain.
+fn picked_view(cells: u32) -> (RenderOnlyTerrainView, Rc<crate::terrain::Terrain>) {
+    crate::terrain::tests_render_only::texture_tuning();
+    let terrain =
+        crate::terrain::Terrain::new_render_only(crate::terrain::tests_render_only::records(cells, cells, 300.0));
+    let water = terrain.surface_water.borrow().clone().expect("a render-only terrain has its water");
+    let side = cells.cast_signed();
+    let overlays = std::array::from_fn(|_| crate::overlay_manager::OverlayManager::new_render_only(side, side));
+    let view = TerrainView3D::new_render_only(Rc::clone(&terrain), water, overlays, EdgeWallMask::ALL, [0.0; 2]);
+    (view, terrain)
+}
+
+/// The view direction of the classic camera at rotation 0 and a close zoom: yaw 3/8 of a turn's quarter past -pi/8,
+/// looking down 45 degrees.
+fn close_zoom_dir() -> [f32; 3] {
+    let (yaw, pitch) = (3.0 * std::f32::consts::FRAC_PI_8, std::f32::consts::FRAC_PI_4);
+    [-(yaw.cos() * pitch.cos()), -pitch.sin(), -(yaw.sin() * pitch.cos())]
+}
+
+/// Picks the ground under the middle of cell (`x`, `z`) of `view` along `dir`, from `back` metres up the ray (the
+/// classic camera's plane stands some 25 km back over a giant city at a close zoom). The middle's height is the mean
+/// of the cell's corners (on the cell's diagonal, so on its ground).
+fn pick_cell(
+    view: &mut RenderOnlyTerrainView,
+    terrain: &crate::terrain::Terrain,
+    (x, z): (u32, u32),
+    back: f32,
+) -> (Option<[f32; 3]>, [f32; 3]) {
+    let dir = close_zoom_dir();
+    let vx = view.with_scope(|_| with_view_statics(|s| s.geom.size.vertex_count_x));
+    let h = |x: u32, z: u32| terrain.vertex_altitude(i64::from(z * vx + x));
+    let height = (h(x, z) + h(x + 1, z) + h(x, z + 1) + h(x + 1, z + 1)) / 4.0;
+    let ground = [x.to_f32_lossy() * 16.0 + 8.0, height, z.to_f32_lossy() * 16.0 + 8.0];
+    let origin: [f32; 3] = std::array::from_fn(|i| ground[i] - dir[i] * back);
+    let mut hit = [0.0f32; 3];
+    (view.with_scope(|v| v.pick(&origin, &dir, Some(&mut hit), false)).then_some(hit), ground)
+}
+
+/// Behaviour: the pick's step limit is the original's 768 cells for every city up to 256 cells a side, and three
+/// times the longer side past that.
+/// Why: the original steps at most three of its largest cities' sides; original cities must keep its pick exactly.
+#[test]
+fn pick_steps_follow_the_city_side() {
+    for (x, z) in [(64, 64), (128, 64), (256, 256), (64, 256)] {
+        assert_eq!(pick_step_limit(x, z), 768, "{x} x {z}");
+    }
+    assert_eq!(pick_step_limit(512, 512), 1536);
+    assert_eq!(pick_step_limit(640, 384), 1920);
+    assert_eq!(pick_step_limit(1024, 1024), 3072);
+}
+
+/// Behaviour: on a 1024 x 1024-cell terrain, a ray of the classic camera at a close zoom (from 25 km and 60 km up the
+/// ray) picks the ground in the middle of every cell aimed at: the middle, the corners, and the far quarter (low z,
+/// more than 768 cells from where the ray enters the city's box) included; on a 256 x 256-cell terrain the same.
+/// Why: the pick stopped after 768 cells, so over the far part of a giant city it found no ground and the scrolled
+/// view target fell to y = 0, under the terrain.
+#[test]
+fn a_giant_city_is_picked_to_its_far_edge() {
+    for cells in [256u32, 1024] {
+        let (mut view, terrain) = picked_view(cells);
+        let (mid, last) = (cells / 2, cells - 9);
+        for back in [25_000.0f32, 60_000.0] {
+            for cell in [(mid, mid), (mid, 8), (8, 8), (last, 8), (8, last), (last, last), (mid, cells / 5)] {
+                let (hit, ground) = pick_cell(&mut view, &terrain, cell, back);
+                let Some(hit) = hit else { panic!("{cells} cells, {back} m back: no ground picked at cell {cell:?}") };
+                let miss = (hit[0] - ground[0]).hypot(hit[2] - ground[2]);
+                assert!(miss < 16.0, "{cells} cells, {back} m back: cell {cell:?} picked at {hit:?}, not {ground:?}");
+            }
+        }
+    }
+}

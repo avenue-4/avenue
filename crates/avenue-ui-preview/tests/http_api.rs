@@ -346,12 +346,19 @@ fn the_binary_prints_its_real_port_and_serves() {
     let mut child = std::process::Command::new(env!("CARGO_BIN_EXE_ui-preview"))
         .args(["--port", "0", "--json", "--width", "800", "--height", "600"])
         .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::null())
+        .stderr(std::process::Stdio::piped())
         .spawn()
         .unwrap();
     let mut line = String::new();
     BufReader::new(child.stdout.take().unwrap()).read_line(&mut line).unwrap();
-    let announced: Value = serde_json::from_str(&line).unwrap_or_else(|e| panic!("{e}: {line:?}"));
+    let announced: Value = serde_json::from_str(&line).unwrap_or_else(|e| {
+        // No announcement: the binary ended; what it said on stderr is the reason.
+        let _ = child.kill();
+        let status = child.wait();
+        let mut stderr = String::new();
+        let _ = child.stderr.take().map(|mut s| s.read_to_string(&mut stderr));
+        panic!("{e}: {line:?}; the binary ended with {status:?}, saying: {stderr}")
+    });
     let port = announced["port"].as_u64().unwrap();
     assert_ne!(port, 0);
     assert_eq!(announced["url"], format!("http://127.0.0.1:{port}"));

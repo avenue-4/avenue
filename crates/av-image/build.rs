@@ -31,6 +31,14 @@
 //!   `GET_BITS` masks its shift counts the way x86 does, so files with such
 //!   tables decode deterministically to the same pixels on every platform
 //!   (checked by mutating Huffman tables against the original game).
+//! - libpng `pngerror.c`: `png_chunk_error`/`png_chunk_warning` format into
+//!   `char msg[16+64]`, but a chunk name of four invalid bytes takes 16
+//!   characters, then ": " and up to 64 bytes of message follow, two past the
+//!   end; and the message is copied with a fixed 64-byte `memcpy`, reading past
+//!   a shorter literal. The buffer is `18+64` (as libpng 1.0.6 made it) and the
+//!   copy stops at the message's end. The text is the same up to its NUL, and
+//!   the image layer never shows it. MSVC's stack check caught the overrun as
+//!   a crash (`STATUS_STACK_BUFFER_OVERRUN`) on a corrupt chunk name.
 //!
 //! Configuration, as in the binary: libpng with `PNG_USER_MEM_SUPPORTED` (it
 //! calls `png_create_read_struct_2`); 16-bit samples chopped, not rescaled

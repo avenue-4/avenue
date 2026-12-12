@@ -648,9 +648,9 @@ fn install_ui_theme(mods_dir: &Path) -> PathBuf {
 }
 
 #[test]
-fn enhanced_launches_the_modern_ui_and_vanilla_the_classic_one() {
+fn every_profile_of_a_new_config_launches_the_classic_ui() {
     let sb = Sandbox::new("classic");
-    for (profile, theme) in [(DEFAULT_PROFILE, "default"), (VANILLA_PROFILE, "classic"), ("custom", "classic")] {
+    for (profile, theme) in [(DEFAULT_PROFILE, "classic"), (VANILLA_PROFILE, "classic"), ("custom", "classic")] {
         let (args, env) = command_line(&sb.cfg, &sb.paths, profile, None).unwrap();
         assert_eq!(flag_value(&args, "--ui-theme"), Some(theme), "{profile}: {args:?}");
         assert_eq!(env_of(&env, "AVENUE_HTML_UI_DIR"), None, "{profile}");

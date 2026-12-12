@@ -655,6 +655,7 @@ fn startup_check(sb: &Sandbox, published: &Published, pk: &str) -> (StartupUpdat
         repo: None,
         game_running: false,
         launcher_version: updates::LAUNCHER_VERSION.to_owned(),
+        engine_missing: false,
     };
     block_on(auto_update::check_all(&inputs, &avenue_launcher_lib::launch::UpdateLock::default()))
 }

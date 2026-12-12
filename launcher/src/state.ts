@@ -3,6 +3,7 @@
 import { createContext } from "preact";
 import { useContext } from "preact/hooks";
 
+import type { EngineSetup } from "./engineSetup";
 import type { Lang } from "./i18n";
 import type {
   ConsentKind,
@@ -36,7 +37,8 @@ export interface Launcher {
   updateConfig: (mutate: (c: LauncherConfig) => void) => Promise<void>;
   setMods: (list: ModList) => void;
   refreshMods: () => Promise<void>;
-  refreshEnv: () => Promise<void>;
+  /** Reads the environment again and returns it (`null` when it could not be read). */
+  refreshEnv: () => Promise<Environment | null>;
   launch: (profileId?: string) => Promise<void>;
   stop: () => Promise<void>;
   openFolder: (kind: FolderKind) => Promise<void>;
@@ -61,6 +63,10 @@ export interface Launcher {
   setUpdatePrefs: (mutate: (u: UpdateSettings) => void) => Promise<void>;
   /** The update preferences a pin, a skip or a rollback returned. */
   applyUpdatePrefs: (u: UpdateSettings) => void;
+  /** The first-run engine install: started on its own when no engine is found, shown on the Play page. */
+  engineSetup: EngineSetup;
+  /** Starts (or retries) the first-run engine install; a second call while one runs joins it. */
+  installEngine: () => Promise<void>;
 }
 
 export const LauncherCtx = createContext<Launcher | null>(null);

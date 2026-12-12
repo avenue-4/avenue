@@ -11,7 +11,7 @@
       "skipIntro": false,
       "vsync": false,
       "width": null,
-      "windowMode": "windowed"
+      "windowMode": "fullscreen"
     },
     "env": [
       [
@@ -40,7 +40,7 @@
       "skipIntro": false,
       "vsync": false,
       "width": null,
-      "windowMode": "windowed"
+      "windowMode": "fullscreen"
     },
     "env": [
       [
@@ -69,7 +69,7 @@
       "skipIntro": false,
       "vsync": false,
       "width": null,
-      "windowMode": "windowed"
+      "windowMode": "fullscreen"
     },
     "env": [
       [
@@ -98,7 +98,7 @@
       "skipIntro": false,
       "vsync": false,
       "width": null,
-      "windowMode": "windowed"
+      "windowMode": "fullscreen"
     },
     "env": [
       [
@@ -127,7 +127,7 @@
       "skipIntro": false,
       "vsync": false,
       "width": null,
-      "windowMode": "windowed"
+      "windowMode": "fullscreen"
     },
     "env": [
       [
@@ -160,7 +160,7 @@
       "skipIntro": false,
       "vsync": true,
       "width": null,
-      "windowMode": "windowed"
+      "windowMode": "fullscreen"
     },
     "env": [
       [
@@ -185,7 +185,7 @@
       "skipIntro": false,
       "vsync": true,
       "width": null,
-      "windowMode": "windowed"
+      "windowMode": "fullscreen"
     },
     "env": [
       [
@@ -214,7 +214,7 @@
       "skipIntro": false,
       "vsync": false,
       "width": null,
-      "windowMode": "windowed"
+      "windowMode": "fullscreen"
     },
     "env": [
       [
@@ -247,7 +247,7 @@
       "skipIntro": false,
       "vsync": true,
       "width": null,
-      "windowMode": "windowed"
+      "windowMode": "fullscreen"
     },
     "env": [
       [

@@ -177,10 +177,12 @@ pub struct Display {
     pub fps_hud: FpsHudMode,
 }
 
+/// A new config plays full screen at the display's own size: the engine's full screen is a desktop-sized
+/// borderless window, so nothing changes the display's mode. A saved config keeps its own `windowMode`.
 impl Default for Display {
     fn default() -> Self {
         Display {
-            window_mode: WindowMode::Windowed,
+            window_mode: WindowMode::Fullscreen,
             resolution: Some(Resolution::Auto),
             width: None,
             height: None,
@@ -352,14 +354,14 @@ impl Default for LauncherConfig {
                     accent: "slate".into(),
                     ..Profile::default()
                 },
-                // The default HUD theme and the official mods of `mods::ENHANCED_PRESET` (`Profile::mod_preset`).
+                // The official mods of `mods::ENHANCED_PRESET` (`Profile::mod_preset`). Every built-in profile of a
+                // new config starts on the classic interface; a saved config keeps its own theme.
                 Profile {
                     id: DEFAULT_PROFILE.into(),
                     name: "Enhanced".into(),
                     description: "Your mod set, shared with the in-game Mods screen.".into(),
                     mods_enabled: true,
                     accent: "amber".into(),
-                    ui_theme: DEFAULT_UI_THEME.into(),
                     ..Profile::default()
                 },
                 Profile {
@@ -1116,6 +1118,19 @@ mod tests {
         assert_eq!(unset.resolution_mode(), Resolution::Auto);
     }
 
+    /// Behaviour: a new config plays full screen at the display's size; a saved config keeps its window mode.
+    /// Why: a fresh install opened the game in a window, at a size the player never chose.
+    #[test]
+    fn a_new_config_plays_full_screen_at_the_display_size_and_a_saved_one_keeps_its_mode() {
+        let d = LauncherConfig::default().display;
+        assert_eq!((d.window_mode, d.resolution), (WindowMode::Fullscreen, Some(Resolution::Auto)));
+        assert_eq!((d.width, d.height), (None, None));
+        let windowed = LauncherConfig::from_toml("version = 3\n[display]\nwindowMode = \"windowed\"\n").unwrap();
+        assert_eq!(windowed.display.window_mode, WindowMode::Windowed);
+        let saved = LauncherConfig::from_toml(&windowed.to_toml().unwrap()).unwrap();
+        assert_eq!(saved.display.window_mode, WindowMode::Windowed, "a saved config keeps what it had");
+    }
+
     #[test]
     fn an_old_registry_url_is_ignored_and_dropped() {
         let cfg =
@@ -1249,13 +1264,20 @@ mod tests {
     }
 
     #[test]
-    fn enhanced_starts_on_the_default_ui_and_vanilla_cannot_leave_the_classic_one() {
+    fn a_new_config_starts_every_profile_on_the_classic_ui_and_vanilla_cannot_leave_it() {
         let mut cfg = LauncherConfig::default();
         let themes: Vec<_> = cfg.profiles.iter().map(|p| (p.id.as_str(), p.ui_theme.as_str())).collect();
-        assert_eq!(themes, [("vanilla", "classic"), ("enhanced", "default"), ("custom", "classic")]);
+        assert_eq!(themes, [("vanilla", "classic"), ("enhanced", "classic"), ("custom", "classic")]);
         assert_eq!(DEFAULT_UI_THEME, "default", "the engine's own default HUD theme");
         assert!(cfg.profiles.iter().all(|p| p.ui_theme_dir.is_none()));
+        // A saved config keeps the theme it chose.
+        let saved = LauncherConfig::from_toml(
+            "version = 3\n[[profiles]]\nid = \"enhanced\"\nname = \"Enhanced\"\nuiTheme = \"default\"\n",
+        )
+        .unwrap();
+        assert_eq!(saved.profile(DEFAULT_PROFILE).unwrap().ui_theme, "default");
         cfg.profiles[0].ui_theme = "default".into();
+        cfg.profiles[1].ui_theme = "default".into();
         cfg.profiles[2].ui_theme = String::new();
         cfg.normalize();
         assert_eq!(cfg.profile(VANILLA_PROFILE).unwrap().ui_theme, "classic");

@@ -36,6 +36,7 @@ function summary(from: string | null, to: string | null, extra: Partial<StartupU
     shouldShowModal: true,
     canRollbackEngine: false,
     previousEngineVersion: null,
+    engineMissing: false,
     ...extra,
   };
 }

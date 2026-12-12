@@ -512,7 +512,7 @@ fn enhanced_starts_with_the_curated_mods_on_and_trusted_and_vanilla_with_none() 
     }
 
     let enhanced = cfg.profile("enhanced").unwrap();
-    assert_eq!(enhanced.ui_theme, "default", "the default HUD theme");
+    assert_eq!(enhanced.ui_theme, "classic", "a new config starts on the classic interface");
     let dir = paths.settings_dir(enhanced);
     let listed = mods::list(Some(&fake_repo), &paths.mods_dir, &dir, true);
     let on: Vec<&str> = listed.mods.iter().filter(|m| m.enabled).map(|m| m.manifest.id.as_str()).collect();

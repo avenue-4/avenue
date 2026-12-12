@@ -1,0 +1,27 @@
+{
+  "format": 1,
+  "registry": "https://mods.avenue4.dev",
+  "mods": [
+    {
+      "id": "community_fixes",
+      "slug": "community-fixes",
+      "version": "0.0.1",
+      "sha256": "89ae8445bc71da23870f597fe03996115b5856fef17ffd243b4fa569c22f46b5",
+      "verified": false
+    },
+    {
+      "id": "autosave",
+      "slug": "autosave",
+      "version": "0.0.1",
+      "sha256": "144a5d116851f1f5a4f494cf08fe7c2cdc4962d4de47e7e6e0beb61bdbb4da74",
+      "verified": false
+    },
+    {
+      "id": "visual_clarity",
+      "slug": "visual-clarity",
+      "version": "0.0.1",
+      "sha256": "331531495ad16d195838c6855dce713bb40b0ce2720324dff8e49ef692bd8cf0",
+      "verified": false
+    }
+  ]
+}

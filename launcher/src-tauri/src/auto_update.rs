@@ -610,14 +610,66 @@ pub async fn install_engine_offer(
     keep_two: bool,
     lock: &UpdateLock,
 ) -> Result<EngineInstalled, String> {
+    install_engine_offer_reporting(root, offer, pubkey_hex, keep_two, lock, |_| {}).await
+}
+
+/// [`install_engine_offer`], telling `progress` where the install is: the bytes of the archive received, then the
+/// check and the swap.
+pub async fn install_engine_offer_reporting(
+    root: &Path,
+    offer: &EngineOffer,
+    pubkey_hex: &str,
+    keep_two: bool,
+    lock: &UpdateLock,
+    mut progress: impl FnMut(EngineInstallProgress),
+) -> Result<EngineInstalled, String> {
     if let Some(why) = updates::launcher_requirement(&offer.gate, updates::LAUNCHER_VERSION) {
         return Err(why);
     }
     if lock.game_running() {
         return Err(UpdateKind::Engine.refusal().into());
     }
-    let bytes = updates::download(offer).await?;
+    let total = offer.size;
+    progress(EngineInstallProgress::Downloading { received: 0, total });
+    // One event per percent at most: a chunk is a few kilobytes, and the window only draws a bar.
+    let mut shown = 0u64;
+    let bytes = updates::download_reporting(offer, |received| {
+        let step = (total / 100).max(1);
+        if received / step != shown / step || received == total {
+            shown = received;
+            progress(EngineInstallProgress::Downloading { received, total });
+        }
+    })
+    .await?;
+    progress(EngineInstallProgress::Installing);
     install_downloaded(root, offer, pubkey_hex, keep_two, bytes, lock).await
+}
+
+/// The release a first install puts in, whatever the update preferences say (automatic updates off, a skipped
+/// version): without an engine nothing can be played. `current` is the version an update would start from
+/// ([`updates::version_to_update_from`]), `None` when no intact engine is installed. An error says why there is
+/// nothing to install, in words the window shows next to Retry.
+pub fn first_install_offer(
+    m: &updates::EngineManifest,
+    target: &str,
+    current: Option<&str>,
+    pubkey_hex: &str,
+) -> Result<EngineOffer, String> {
+    if !m.platforms.contains_key(target) {
+        return Err(format!("Avenue {} has no download for this computer ({target})", m.version.trim()));
+    }
+    updates::pick(m, target, current, pubkey_hex)?
+        .ok_or_else(|| format!("Avenue {} is already installed", current.unwrap_or(m.version.trim())))
+}
+
+/// Where a first engine install is (`avenue://engine-install`).
+#[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
+#[serde(tag = "phase", rename_all = "camelCase")]
+pub enum EngineInstallProgress {
+    /// The archive is downloading: `received` of `total` bytes (`total` is the signed size of the release).
+    Downloading { received: u64, total: u64 },
+    /// The archive is checked against its signature and swapped in.
+    Installing,
 }
 
 /// Checks the downloaded `bytes` against `offer` and swaps them in. The files are claimed from `lock` first, as the
@@ -665,6 +717,9 @@ pub struct CheckInputs {
     pub repo: Option<PathBuf>,
     pub game_running: bool,
     pub launcher_version: String,
+    /// No engine program is installed (nor configured, bundled or built): the first-run install owns the engine,
+    /// with its own progress and Retry, so this check leaves it alone.
+    pub engine_missing: bool,
 }
 
 /// What the startup check found and did. The window shows the startup dialog when `should_show_modal` is set.
@@ -688,6 +743,9 @@ pub struct StartupUpdateSummary {
     pub should_show_modal: bool,
     pub can_rollback_engine: bool,
     pub previous_engine_version: Option<String>,
+    /// No engine is installed: the window installs one itself ([`CheckInputs::engine_missing`]), so no engine
+    /// release is offered here.
+    pub engine_missing: bool,
 }
 
 impl StartupUpdateSummary {
@@ -723,13 +781,18 @@ pub struct CheckState {
 /// not be checked or installed is listed in `failures`. An engine installed on its own takes its turn from `lock`,
 /// and mods updated on their own claim the mods folder from it.
 pub async fn check_all(inputs: &CheckInputs, lock: &UpdateLock) -> (StartupUpdateSummary, CheckState) {
-    let mut summary =
-        StartupUpdateSummary { current_engine_version: inputs.current_engine.clone(), ..Default::default() };
+    let mut summary = StartupUpdateSummary {
+        current_engine_version: inputs.current_engine.clone(),
+        engine_missing: inputs.engine_missing,
+        ..Default::default()
+    };
     let mut state = CheckState::default();
     let prefs = &inputs.prefs;
 
-    // The engine.
-    if let (Some((url, key)), Some(root)) = (&inputs.engine_source, &inputs.engine_root) {
+    // The engine (unless none is installed: the first-run install downloads it, with its own progress).
+    if !inputs.engine_missing
+        && let (Some((url, key)), Some(root)) = (&inputs.engine_source, &inputs.engine_root)
+    {
         match updates::fetch_manifest(url).await.and_then(|m| {
             let current = updates::version_to_update_from(root, inputs.current_engine.clone());
             updates::pick(&m, &updates::target(), current.as_deref(), key)

@@ -486,6 +486,16 @@ export interface StartupUpdateSummary {
   shouldShowModal: boolean;
   canRollbackEngine: boolean;
   previousEngineVersion: string | null;
+  /** No engine is installed: the first-run install downloads it (`install_engine`), so no engine is offered here. */
+  engineMissing: boolean;
+}
+
+/** `auto_update::EngineInstallProgress`, sent as `avenue://engine-install` by `install_engine`: the download
+ *  (`received` of `total` bytes, the release's signed size), then the check and the swap. */
+export interface EngineInstallProgress {
+  phase: "downloading" | "installing";
+  received?: number;
+  total?: number;
 }
 
 /** `lib.rs` `UpdateSelection`: what the startup dialog's "Update now" installs. */

@@ -1,5 +1,7 @@
 # Release builds: the engine (`avenue`, one zip per platform with the binary at its root) and the launcher
-# installers (.dmg for Apple Silicon and Intel, .msi and .exe for Windows). Nothing here is signed: the release keys
+# installers (.dmg for Apple Silicon and Intel, .msi and .exe for Windows). Each launcher carries the engine of its
+# own platform (the engine job's zip, as a Tauri sidecar) and the official mods pinned in launcher/bundled-mods.json
+# (launcher/scripts/stage-bundle.py), so a fresh install plays offline; online updates carry on from there. Nothing here is signed: the release keys
 # never leave the maintainers' machines. The job publishes a draft GitHub Release; a maintainer signs the engine
 # zips and the launcher's updater bundles offline, uploads the signatures and the site's manifests point at the
 # release's files.
@@ -73,6 +75,8 @@ jobs:
 
   launcher:
     name: launcher (${{ matrix.name }})
+    # The engine of the same platform goes into the bundle.
+    needs: [engine]
     strategy:
       fail-fast: false
       matrix:
@@ -101,6 +105,17 @@ jobs:
           workspaces: launcher/src-tauri
           key: launcher-${{ matrix.target }}
       - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: engine-${{ matrix.name }}
+          path: engine-zip
+      # The engine as the sidecar src-tauri/sidecar/avenue-<target> plus bundled/engine.json, and the pinned mods in
+      # bundled/mods/ (each checked against its pinned SHA-256).
+      - name: Stage the bundled engine and mods
+        shell: bash
+        run: |
+          zip=$(ls ../engine-zip/avenue-*-${{ matrix.name }}.zip | head -1)
+          python3 scripts/stage-bundle.py --engine-zip "$zip" --platform ${{ matrix.name }} --target ${{ matrix.target }}
       # Unsigned: the updater bundles are signed offline, so the build makes none of its own.
       # Tauri's bundle_dmg.sh skips the Finder step that lays out the DMG window (background image, icon positions)
       # when CI=true, which GitHub sets: the macOS builds run with CI=false so the DMG gets its background.
@@ -109,7 +124,7 @@ jobs:
         env:
           CI: ${{ startsWith(matrix.name, 'macos') && 'false' || 'true' }}
         run: |
-          echo '{"bundle":{"createUpdaterArtifacts":false}}' > src-tauri/tauri.release.conf.json
+          echo '{"bundle":{"createUpdaterArtifacts":false,"externalBin":["sidecar/avenue"],"resources":["bundled/**/*"]}}' > src-tauri/tauri.release.conf.json
           pnpm tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }} --config src-tauri/tauri.release.conf.json
       # Without a Developer ID the app is signed ad hoc (tauri.conf.json bundle.macOS.signingIdentity "-"). A bundle
       # left with only the linker's signature reads as "damaged" to Gatekeeper once downloaded, so refuse to ship one.
@@ -119,6 +134,10 @@ jobs:
         run: |
           b="src-tauri/target/${{ matrix.target }}/release/bundle"
           codesign --verify --deep --strict -vv "$b"/macos/*.app
+          # The engine and the mods are in the bundle.
+          test -x "$(ls -d "$b"/macos/*.app)/Contents/MacOS/avenue"
+          test -f "$(ls -d "$b"/macos/*.app)/Contents/Resources/bundled/engine.json"
+          ls "$(ls -d "$b"/macos/*.app)/Contents/Resources/bundled/mods/"*.citymod
           dmg=$(ls "$b"/dmg/*.dmg | head -1)
           mnt=$(hdiutil attach -nobrowse -readonly "$dmg" | tail -1 | cut -f3-)
           codesign --verify --deep --strict -vv "$mnt"/*.app

@@ -217,6 +217,7 @@ impl Sandbox {
             repo: None,
             game_running: false,
             launcher_version: updates::LAUNCHER_VERSION.to_owned(),
+            engine_missing: false,
         }
     }
 

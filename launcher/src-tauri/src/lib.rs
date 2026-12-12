@@ -3,6 +3,7 @@
 #[cfg(test)]
 mod adversarial_tests;
 pub mod auto_update;
+pub mod bundled;
 pub mod config;
 #[cfg(test)]
 mod consent_tests;
@@ -1316,6 +1317,48 @@ async fn install_engine_update(state: State<'_, AppState>) -> Result<auto_update
     install_held_engine(&state).await
 }
 
+/// Where the first engine install is: [`auto_update::EngineInstallProgress`].
+const ENGINE_INSTALL_EVENT: &str = "avenue://engine-install";
+
+/// The first-run install, for a launcher with no engine: downloads the newest signed engine for this machine,
+/// checks it and makes it the active one, sending its progress as `avenue://engine-install`. Ignores automatic
+/// updates being off and a skipped version (nothing can be played without it); refused while the game runs.
+#[tauri::command]
+async fn install_engine(app: AppHandle, state: State<'_, AppState>) -> Result<auto_update::EngineInstalled, String> {
+    // The engine shipped in the bundle first: no network.
+    if let Some((resources, exe_dir)) = bundle_dirs(&app)
+        && let Some(root) = updates::engine_root()
+    {
+        let _ = app.emit(ENGINE_INSTALL_EVENT, auto_update::EngineInstallProgress::Installing);
+        let turn = state.runner.gate().begin_update(UpdateKind::Engine)?;
+        let done = blocking(move || {
+            let _turn = turn;
+            bundled::install_engine(&resources, &exe_dir, &root)
+        })
+        .await;
+        match done {
+            Ok(Some(version)) => return Ok(auto_update::EngineInstalled { version, removed: Vec::new() }),
+            Ok(None) => {}
+            // Without a way online the bundle's error is the one to show.
+            Err(e) if updates::engine_source().is_err() => return Err(e),
+            Err(e) => eprintln!("the bundled engine could not be installed, downloading it instead: {e}"),
+        }
+    }
+    let (url, key) = updates::engine_source()?;
+    let root = updates::engine_root().ok_or("no data folder")?;
+    let manifest = updates::fetch_manifest(url).await?;
+    let current = updates::version_to_update_from(&root, mods::engine_build(launch::repo_root().as_deref()));
+    let offer = auto_update::first_install_offer(&manifest, &updates::target(), current.as_deref(), key)?;
+    let keep_two = cfg(&state).updates.keep_two_engines;
+    let emit = |p: auto_update::EngineInstallProgress| {
+        let _ = app.emit(ENGINE_INSTALL_EVENT, p);
+    };
+    let done =
+        auto_update::install_engine_offer_reporting(&root, &offer, key, keep_two, state.runner.gate(), emit).await?;
+    *state.engine_offer.lock().unwrap() = None;
+    Ok(done)
+}
+
 fn launcher_updater(app: &AppHandle) -> Result<tauri_plugin_updater::Updater, String> {
     use tauri_plugin_updater::UpdaterExt;
     let (url, key) = updates::launcher_source()?;
@@ -1411,6 +1454,7 @@ fn check_inputs(cfg: &LauncherConfig, game_running: bool) -> auto_update::CheckI
             }
         }
     }
+    let engine_missing = launch::find_binary(cfg, repo.as_deref()).is_none();
     auto_update::CheckInputs {
         prefs: cfg.updates.clone(),
         registry_base: paths.as_ref().and_then(|_| registry::registry_url().ok()),
@@ -1423,6 +1467,7 @@ fn check_inputs(cfg: &LauncherConfig, game_running: bool) -> auto_update::CheckI
         repo,
         game_running,
         launcher_version: updates::LAUNCHER_VERSION.to_owned(),
+        engine_missing,
     }
 }
 
@@ -1717,6 +1762,40 @@ fn start_revocations(app: &AppHandle) {
     });
 }
 
+/// The bundle's resource folder and the launcher program's own folder (where the engine sidecar is).
+fn bundle_dirs(app: &AppHandle) -> Option<(PathBuf, PathBuf)> {
+    let resources = app.path().resource_dir().ok()?;
+    let exe_dir = std::env::current_exe().ok()?.parent()?.to_path_buf();
+    Some((resources, exe_dir))
+}
+
+/// Installs what the bundle carries (`bundled.rs`): the engine into `Engine/`, then the official mods once.
+fn install_bundled(app: &AppHandle, data_dir: Option<&Path>) {
+    let Some((resources, exe_dir)) = bundle_dirs(app) else { return };
+    let state = app.state::<AppState>();
+    if let Some(root) = updates::engine_root() {
+        match state.runner.gate().begin_update(UpdateKind::Engine) {
+            Ok(_turn) => match bundled::install_engine(&resources, &exe_dir, &root) {
+                Ok(Some(v)) => eprintln!("installed the bundled engine {v}"),
+                Ok(None) => {}
+                Err(e) => eprintln!("the bundled engine could not be installed: {e}"),
+            },
+            Err(e) => eprintln!("the bundled engine waits: {e}"),
+        }
+    }
+    let cfg = cfg(&state);
+    let (Ok(paths), Some(dir)) = (Paths::resolve(&cfg), data_dir) else { return };
+    let Ok(_claim) = state.runner.gate().begin_mod_install() else { return };
+    let repo = launch::repo_root();
+    let out = bundled::install_mods(&resources, &cfg, &paths, repo.as_deref(), &dir.join(bundled::INSTALLED_RECORD));
+    for m in &out.installed {
+        eprintln!("installed the bundled mod {m}");
+    }
+    for f in &out.failed {
+        eprintln!("a bundled mod could not be installed: {f}");
+    }
+}
+
 /// The launcher's data folder (where `launcher.json` lives): the single-instance lock and the hand-overs.
 fn data_dir() -> Option<PathBuf> {
     LauncherConfig::path()?.parent().map(Path::to_path_buf)
@@ -1788,6 +1867,9 @@ pub fn run() {
             installing_toolchain: AtomicBool::new(false),
         })
         .setup(move |app| {
+            // Before the window asks anything: the engine and the official mods shipped in the bundle, so a fresh
+            // install plays offline. A failure here is not fatal: the window offers the engine install again.
+            install_bundled(app.handle(), data_dir.as_deref());
             if let Some(dir) = data_dir.as_deref() {
                 match NativeHost::open(dir, KeyRing::baked()) {
                     Ok(host) => {
@@ -1845,6 +1927,7 @@ pub fn run() {
             updates_info,
             check_engine_update,
             install_engine_update,
+            install_engine,
             check_launcher_update,
             install_launcher_update,
             get_update_preferences,

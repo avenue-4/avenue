@@ -378,15 +378,25 @@ async fn fetch_manifest_with(client: &reqwest::Client, url: &str, limit: usize) 
 }
 
 pub async fn download(offer: &EngineOffer) -> Result<Vec<u8>, String> {
-    download_with(&client()?, &offer.url, MAX_ENGINE_BYTES as usize).await
+    download_reporting(offer, |_| {}).await
 }
 
-async fn download_with(client: &reqwest::Client, url: &str, limit: usize) -> Result<Vec<u8>, String> {
+/// [`download`], telling `received` how many bytes of the archive have arrived (out of `offer.size`).
+pub async fn download_reporting(offer: &EngineOffer, received: impl FnMut(u64)) -> Result<Vec<u8>, String> {
+    download_with(&client()?, &offer.url, MAX_ENGINE_BYTES as usize, received).await
+}
+
+async fn download_with(
+    client: &reqwest::Client,
+    url: &str,
+    limit: usize,
+    received: impl FnMut(u64),
+) -> Result<Vec<u8>, String> {
     let resp = client.get(url).send().await.map_err(|e| format!("{url}: {e}"))?;
     if !resp.status().is_success() {
         return Err(format!("{url}: {}", resp.status()));
     }
-    crate::registry::read_bounded(resp, url, limit).await
+    crate::registry::read_bounded_with(resp, url, limit, received).await
 }
 
 // --- The installed engines --------------------------------------------------------------------------------------
@@ -513,9 +523,45 @@ fn install_with(
         return Err(why);
     }
     let offered = safe_version(&offer.version)?;
+    place_with(fs, root, &offered, |staging| extract(bytes, staging))
+}
+
+/// Installs the engine `program` (the copy shipped inside the launcher, whose SHA-256 the launcher's bundle
+/// records as `sha256` where it can) as `version`, the way [`install`] puts a release in place: refused when older
+/// than the active (or, without `Engine/current`, the newest installed) engine; the active version again,
+/// undamaged, stays as it is.
+pub fn install_program(root: &Path, version: &str, program: &Path, sha256: Option<&str>) -> Result<PathBuf, String> {
+    let offered = safe_version(version)?;
+    let bytes = std::fs::read(program).map_err(|e| format!("{}: {e}", program.display()))?;
+    let actual = crate::registry::sha256_hex(&bytes);
+    if let Some(expected) = sha256.map(str::trim)
+        && !actual.eq_ignore_ascii_case(expected)
+    {
+        return Err(format!("{}: its SHA-256 is {actual}, the launcher expects {expected}", program.display()));
+    }
+    place_with(&OsFs, root, &offered, |staging| {
+        std::fs::create_dir_all(staging).map_err(|e| format!("{}: {e}", staging.display()))?;
+        let to = staging.join(&binary_names()[0]);
+        std::fs::write(&to, &bytes).map_err(|e| format!("{}: {e}", to.display()))
+    })
+}
+
+/// The newest engine installed, active or not (the floor a bundled engine must reach to be installed).
+pub fn newest_installed_version(root: &Path) -> Option<semver::Version> {
+    newest_installed(root)
+}
+
+/// Puts the engine `fill` writes into a fresh staging folder in place as `offered` and points the state files at
+/// it. A failure at any step leaves `root` as it was.
+fn place_with(
+    fs: &impl InstallFs,
+    root: &Path,
+    offered: &semver::Version,
+    fill: impl FnOnce(&Path) -> Result<(), String>,
+) -> Result<PathBuf, String> {
     let active = current_version(root);
     if let Some(have) = active.as_deref().and_then(|v| semver::Version::parse(v).ok())
-        && offered < have
+        && *offered < have
     {
         return Err(format!("{offered} is older than the active engine {have}: a downgrade is never installed"));
     }
@@ -523,7 +569,7 @@ fn install_with(
     // damaged state file never lets an older signed release replace a newer one.
     if active.is_none()
         && let Some(have) = newest_installed(root)
-        && offered < have
+        && *offered < have
     {
         return Err(format!("{offered} is older than the installed engine {have}: a downgrade is never installed"));
     }
@@ -533,7 +579,7 @@ fn install_with(
     // Settings > Updates) never deletes or overwrites what this one extracts.
     let staging = root.join(format!(".staging-{version}-{}", uuid::Uuid::new_v4().simple()));
     let dest = root.join(&version);
-    let swapped = extract(bytes, &staging).and_then(|()| {
+    let swapped = fill(&staging).and_then(|()| {
         let program = binary_names()
             .into_iter()
             .map(|n| staging.join(n))
@@ -1430,9 +1476,13 @@ mod tests {
 
     #[test]
     fn an_endless_engine_archive_is_cut_off_at_the_limit() {
-        let err =
-            tauri::async_runtime::block_on(download_with(&client_with(false).unwrap(), &endless_server(), 1 << 16))
-                .unwrap_err();
+        let err = tauri::async_runtime::block_on(download_with(
+            &client_with(false).unwrap(),
+            &endless_server(),
+            1 << 16,
+            |_| {},
+        ))
+        .unwrap_err();
         assert!(err.contains("larger than 65536 bytes"), "{err}");
     }
 

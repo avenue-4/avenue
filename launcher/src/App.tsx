@@ -12,6 +12,7 @@ import { LanguagePicker } from "./components/LanguagePicker";
 import { Sidebar, VIEWS } from "./components/Sidebar";
 import { useToast } from "./components/ui";
 import { UpdateModal } from "./components/UpdateModal";
+import { IDLE_SETUP, engineMissing, onProgress, type EngineSetup } from "./engineSetup";
 import { detectLanguage, matchLanguage, useT, type Lang } from "./i18n";
 import { canLaunchFromShortcut, modalOpen, oneAtATime } from "./launchGuard";
 import { LauncherCtx, type Launcher } from "./state";
@@ -63,6 +64,7 @@ export default function App() {
   const [consentDismissed, setConsentDismissed] = useState(false);
   const [updates, setUpdates] = useState<StartupUpdateSummary | null>(null);
   const [updateDialog, setUpdateDialog] = useState(false);
+  const [engineSetup, setEngineSetup] = useState<EngineSetup>(IDLE_SETUP);
   const configRef = useRef<LauncherConfig | null>(null);
   configRef.current = config;
   // The Mods page's profile: follows the active one until the player picks another there.
@@ -71,11 +73,15 @@ export default function App() {
   const modsProfileRef = useRef(modsProfile);
   modsProfileRef.current = modsProfile;
 
-  const refreshEnv = useCallback(async () => {
+  /** Reads the environment again; also returns it (`null` when it could not be read). */
+  const refreshEnv = useCallback(async (): Promise<Environment | null> => {
     try {
-      setEnv(await api.detectEnvironment());
+      const e = await api.detectEnvironment();
+      setEnv(e);
+      return e;
     } catch (e) {
       toast("bad", tr.current.t("app.env_failed"), errText(e));
+      return null;
     }
   }, [toast]);
 
@@ -172,6 +178,27 @@ export default function App() {
     [refreshEnv, refreshMods, toast],
   );
 
+  // The first-run engine install: the newest signed engine, with its progress on the Play page. A failure stays
+  // on the page with its error and a Retry; Play stays off until the engine is there.
+  const installEngine = useMemo(
+    () =>
+      oneAtATime(async () => {
+        setEngineSetup({ phase: "checking" });
+        const off = await api.onEngineInstall((p) => setEngineSetup((s) => onProgress(s, p)));
+        try {
+          const done = await api.installEngine();
+          await refreshEnv();
+          setEngineSetup(IDLE_SETUP);
+          toast("ok", tr.current.t("engine_setup.installed", { version: done.version }));
+        } catch (e) {
+          setEngineSetup({ phase: "failed", error: errText(e) });
+        } finally {
+          off();
+        }
+      }),
+    [refreshEnv, toast],
+  );
+
   // Boot: events first, so no line of an already-running engine is lost.
   useEffect(() => {
     let off: (() => void)[] = [];
@@ -208,7 +235,7 @@ export default function App() {
         if (chosen) setLang(chosen);
         setConfig(cfg);
         setGame(st);
-        await Promise.all([refreshEnv(), refreshMods(), refreshReports()]);
+        const [first] = await Promise.all([refreshEnv(), refreshMods(), refreshReports()]);
         // The website's "Install with launcher" link: Discover asks the player before anything is downloaded.
         const link = await api.takePendingInstallLink().catch((e) => {
           toast("bad", tr.current.t("discover.link_invalid"), errText(e));
@@ -218,7 +245,16 @@ export default function App() {
           setInstallLink(link);
           setView("discover");
         }
-        void checkUpdates();
+        // No engine yet (a fresh install): download it first, then check the rest, so the launcher's own update
+        // does not hold the install turn while the engine waits.
+        if (engineMissing(first)) {
+          const info = await api.updatesInfo().catch(() => null);
+          if (info?.engine.configured) void installEngine().finally(() => void checkUpdates());
+          else {
+            setEngineSetup({ phase: "unavailable" });
+            void checkUpdates();
+          }
+        } else void checkUpdates();
       } catch (e) {
         setBootError(errText(e));
       }
@@ -227,7 +263,7 @@ export default function App() {
       cancelled = true;
       off.forEach((f) => f());
     };
-  }, [refreshEnv, refreshMods, refreshReports, toast, setLang, checkUpdates, applyUpdatePrefs]);
+  }, [refreshEnv, refreshMods, refreshReports, toast, setLang, checkUpdates, applyUpdatePrefs, installEngine]);
 
   const updateConfig = useCallback(
     async (mutate: (c: LauncherConfig) => void) => {
@@ -362,6 +398,8 @@ export default function App() {
         checkUpdates,
         setUpdatePrefs,
         applyUpdatePrefs,
+        engineSetup,
+        installEngine,
       },
     [
       installLink,
@@ -387,6 +425,8 @@ export default function App() {
       checkUpdates,
       setUpdatePrefs,
       applyUpdatePrefs,
+      engineSetup,
+      installEngine,
     ],
   );
 

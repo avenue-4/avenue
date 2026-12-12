@@ -1033,9 +1033,15 @@ impl ViewUtilities {
     /// Writes the city corner position for the given corner; y is always 0.
     /// A corner or rotation outside 0..3 only writes y. At each rotation the four corners are the city's four corners.
     pub fn get_city_corner_position(&self, corner: i32, out: &mut [f32; 3]) {
+        Self::city_corner_position([self.city_width, self.city_depth], self.rotation, corner, out);
+    }
+
+    /// This exists only in Avenue: [`Self::get_city_corner_position`] for a city of `size` (width and depth, metres)
+    /// seen at `rotation`, whatever size and rotation the view utilities hold.
+    pub fn city_corner_position(size: [f32; 2], rotation: i32, corner: i32, out: &mut [f32; 3]) {
         out[1] = 0.0;
-        let (w, h) = (self.city_width, self.city_depth);
-        let (x, z) = match (corner, self.rotation) {
+        let [w, h] = size;
+        let (x, z) = match (corner, rotation) {
             (0, 3) | (1, 2) | (2, 1) | (3, 0) => (w, h),
             (0, 0) | (1, 3) | (2, 2) | (3, 1) => (0.0, h),
             (0, 1) | (1, 0) | (2, 3) | (3, 2) => (0.0, 0.0),

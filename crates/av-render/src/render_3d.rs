@@ -1333,6 +1333,11 @@ pub const PORT_EDIT_BOX_CAP: usize = 256;
 /// count at which the dirty rectangle queue starts merging distant rectangles into large ones.
 pub const PORT_EDIT_PATCH_RECTS: usize = 12;
 
+/// Exists only in Avenue: the longest side (world units) of the region a replay draws the city
+/// edits made since its scene's capture over ([`Render3D::port_draw_edit_overlay`]); edits spread
+/// wider wait for the settled view's refresh, so a replay never costs a draw of the whole view.
+pub const PORT_EDIT_OVERLAY_MAX_SIDE: f32 = 1024.0;
+
 /// Exists only in Avenue: how many edit rectangles one draw queues for redraw; the rest wait
 /// for the next draws, so no single frame of a standing view pays for all of them.
 pub const PORT_EDIT_PATCH_RECTS_PER_DRAW: usize = 3;
@@ -1340,8 +1345,8 @@ pub const PORT_EDIT_PATCH_RECTS_PER_DRAW: usize = 3;
 /// Exists only in Avenue: the world boxes (`[min_x, min_y, min_z, max_x, max_y, max_z]`)
 /// of the city edits made since a slot's capture. A settled replay of the slot redraws only those
 /// places ([`Render3D::port_refresh_replayed_edit`]) instead of capturing the whole view again.
-/// Past [`PORT_EDIT_BOX_CAP`] edits, or after one of unknown extent, the places are no longer known
-/// and the whole view is captured.
+/// Past [`PORT_EDIT_BOX_CAP`] edits the last box grows to cover each new one; after an edit of
+/// unknown extent the places are no longer known and the whole view is captured.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct PortEditBoxes {
     boxes: [[f32; 6]; PORT_EDIT_BOX_CAP],
@@ -1368,7 +1373,13 @@ impl PortEditBoxes {
             return;
         }
         if self.len == PORT_EDIT_BOX_CAP {
-            self.unknown = true;
+            // Past the cap the last box grows to take the edit in: the region covering every edit
+            // stays known ([`Render3D::port_draw_edit_overlay`]).
+            let last = &mut self.boxes[self.len - 1];
+            for i in 0..3 {
+                last[i] = last[i].min(b[i]);
+                last[i + 3] = last[i + 3].max(b[i + 3]);
+            }
             return;
         }
         self.boxes[self.len] = b;
@@ -3516,13 +3527,11 @@ impl Render3D {
     }
 
     /// Only in Avenue: the world region `[min_x, min_z, max_x, max_z]` covering the known city
-    /// edits `edits`, clipped to the city; None when their places are not all known, there are more
-    /// than [`PORT_EDIT_PATCH_RECTS`], or the region is empty.
+    /// edits `edits`, clipped to the city; None when their places are not all known, the region is
+    /// longer than [`PORT_EDIT_OVERLAY_MAX_SIDE`] either way, or it is empty. How many edits there
+    /// are does not matter: a street of many tiles and its zoned lots are one small region.
     fn port_edit_overlay_world_region(&self, edits: &PortEditBoxes) -> Option<[f32; 4]> {
         let boxes = edits.known()?;
-        if boxes.len() > PORT_EDIT_PATCH_RECTS {
-            return None;
-        }
         let city = self.st.rd(|s| s.city_size);
         let mut r = [f32::MAX, f32::MAX, -f32::MAX, -f32::MAX];
         for b in boxes {
@@ -3531,16 +3540,17 @@ impl Render3D {
         if city[0] > 0.0 && city[1] > 0.0 {
             r = [r[0].max(0.0), r[1].max(0.0), r[2].min(city[0]), r[3].min(city[1])];
         }
-        (r[0] <= r[2] && r[1] <= r[3]).then_some(r)
+        let small = (r[2] - r[0]).max(r[3] - r[1]) <= PORT_EDIT_OVERLAY_MAX_SIDE;
+        (r[0] <= r[2] && r[1] <= r[3] && small).then_some(r)
     }
 
     /// Only in Avenue: right after a replay of a scene captured before a city edit, draws the
-    /// city as it is now inside the few recorded edit boxes ([`PortStaticSlotState::edits`]) on top
+    /// city as it is now inside the region of the recorded edit boxes ([`PortStaticSlotState::edits`]) on top
     /// of the replay, in the same frame. Without it a road just placed vanishes on every pan, zoom
     /// or rotation (the replayed scene predates it) and blinks back only once the view settles
     /// ([`Self::port_refresh_replayed_edit`]). Draws only that small region, so the replay stays
-    /// fast; with unknown or too many edits nothing is drawn and the settled-view refresh
-    /// recaptures the view as before.
+    /// fast; with edits of unknown extent or spread wider than [`PORT_EDIT_OVERLAY_MAX_SIDE`]
+    /// nothing is drawn and the settled-view refresh recaptures the view as before.
     fn port_draw_edit_overlay(&self, dc: &dyn RenderDrawContext, edits: &PortEditBoxes) {
         let Some(region) = self.port_edit_overlay_world_region(edits) else { return };
         if self.port_with_edit_region(region, || self.draw_static_with_objects(dc)) {

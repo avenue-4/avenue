@@ -1782,8 +1782,8 @@ fn several_city_edits_are_redrawn_a_few_per_draw() {
     set_port_static_scene_driver(None);
 }
 
-/// Behaviour: a scene edited at more places than it remembers ([`PORT_EDIT_BOX_CAP`]), or by an
-/// edit of unknown extent, is refreshed whole: a full view update is scheduled (every scene kept)
+/// Behaviour: a scene edited at more places than it redraws one by one ([`PORT_EDIT_PATCH_RECTS`]),
+/// or by an edit of unknown extent, is refreshed whole: a full view update is scheduled (every scene kept)
 /// and the next static draw captures the slot again (a scene this large as its parts,
 /// [`PortTileLayout`]), which clears its mark. An edit inside a place already remembered takes no
 /// new entry.
@@ -1803,7 +1803,9 @@ fn many_city_edits_are_refreshed_by_one_capture() {
     }
     assert_eq!(e.known().map(<[_]>::len), Some(PORT_EDIT_BOX_CAP));
     e.push(Some([-50.0, 0.0, 0.0, -40.0, 5.0, 10.0]));
-    assert_eq!(e.known(), None, "one too many");
+    let boxes = e.known().expect("one too many grows the last box");
+    assert_eq!(boxes.len(), PORT_EDIT_BOX_CAP);
+    assert!(boxes[PORT_EDIT_BOX_CAP - 1][0] <= -50.0, "the last box covers it");
     let mut u = PortEditBoxes::default();
     u.push(None);
     u.push(Some([0.0, 0.0, 0.0, 10.0, 5.0, 10.0]));
@@ -1969,6 +1971,70 @@ fn replaying_an_edited_scene_while_moving_draws_the_edit_region() {
     r.port_draw_static(&*dc);
     assert!(r.st.rd(|s| s.port_edit_overlay_region).is_none());
     set_port_static_scene_driver(None);
+}
+
+/// Behaviour: a street of many tiles and the lots zoned along it, drawn at a close zoom, are drawn
+/// over the far zoom's resident scene on the zoom's first frame, while the background swap is
+/// still pending: the overlay covers every edit, however many there are, as long as they stand
+/// close together.
+/// Why: a new street and its zones vanished at the far zooms (the scene from before the edit, an
+/// empty meadow, was replayed) and came back only once the zoom's swap had ended and the view had
+/// settled and been captured again, part after part.
+#[test]
+fn zooming_out_after_a_long_street_draws_every_edit_over_the_replay() {
+    framework::clock::set_deterministic(false);
+    let (r, drv) = renderer_with_two_resident_zooms();
+    project_one_pixel_per_unit(&r);
+    let z2 = classic(2, 0);
+    r.full_view_update.set(true);
+    // A 40-tile street, then a row of zoned lots beside it.
+    for i in 0..40 {
+        let x = 400.0 + 16.0 * i as f32;
+        for z in [500.0, 516.0] {
+            let piece = model_at(x, z);
+            let ge = add_to_grid(&r, &piece, 4);
+            queue(&r, &ge, &piece, 0);
+        }
+    }
+    r.process_model_change_queue();
+    r.full_view_update.set(false);
+    r.port_flush_static_hits();
+    assert!(slot(&r, z2).edit_dirty, "the far scene predates the street");
+
+    let dc = r.dc();
+    r.port_begin_zoom_swap(2, 0);
+    r.do_view_zoom_change3(1, 0, 2, 0);
+    r.port_draw_static(&*dc);
+    assert_eq!(*drv.replayed.borrow(), vec![z2], "the zoom's first frame replays its scene");
+    let region = r.st.rd(|s| s.port_edit_overlay_region).expect("the street is drawn over the replay");
+    assert!(region[0] <= 400.0 && 1034.0 <= region[2], "every tile of the street: {region:?}");
+    assert!(region[1] <= 500.0 && 526.0 <= region[3], "and the lots beside it: {region:?}");
+
+    // Edits spread wider than an overlay draws wait for the settled view's refresh.
+    r.st.borrow_mut().port_edit_overlay_region = None;
+    r.port_static_slots.borrow_mut().get_mut(&z2).unwrap().edits.push(Some([1900.0, 0.0, 500.0, 1910.0, 10.0, 510.0]));
+    r.port_draw_static(&*dc);
+    assert!(r.st.rd(|s| s.port_edit_overlay_region).is_none(), "1.5 km apart: no overlay");
+    set_port_static_scene_driver(None);
+}
+
+/// Behaviour: past [`PORT_EDIT_BOX_CAP`] edits a slot still knows where they are: the region
+/// covering them grows to take each new one in. Only an edit of unknown extent forgets them.
+/// Why: a long session of road building and zoning at a close zoom made the far zooms' scenes
+/// forget where the edits were, and their replays then showed none of them.
+#[test]
+fn edit_boxes_past_the_cap_still_cover_every_edit() {
+    let mut edits = PortEditBoxes::default();
+    for i in 0..PORT_EDIT_BOX_CAP + 40 {
+        let x = 16.0 * i as f32;
+        edits.push(Some([x, 0.0, 0.0, x + 10.0, 10.0, 10.0]));
+    }
+    let boxes = edits.known().expect("still known past the cap");
+    assert_eq!(boxes.len(), PORT_EDIT_BOX_CAP);
+    let far = 16.0 * (PORT_EDIT_BOX_CAP + 39) as f32 + 10.0;
+    assert!(boxes.iter().any(|b| b[3] >= far), "the last edit is covered");
+    edits.push(None);
+    assert!(edits.known().is_none(), "an edit of unknown extent");
 }
 
 /// Sets the view utilities' pitch, as a zoom change of the camera does before the renderer hears

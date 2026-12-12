@@ -12,10 +12,9 @@ kind = "wasm"                   # the build's .wasm (wasm32-unknown-unknown), sh
 # ...) must be declared, and the player sees the list before install. The template only logs.
 capabilities = []
 
-# Open source. A code mod (kind "wasm" or "native") is published with a public https:// source repository and an
-# OSI license; a content mod (.dat files, lots, textures, themes) may stay closed. These are not manifest fields:
-# set `license` and `repository` in Cargo.toml, keep a LICENSE file in the repository and give both on the upload
-# form.
+# Open source. `avenue mod publish` compiles a code mod (kind "wasm") on your computer and uploads its whole
+# source with it, under the license in the LICENSE file (set `license` in Cargo.toml to match; `repository` there
+# is optional and shows on the mod's page).
 
 # The settings page, one table per setting in page order (kind = bool, int, float, string or choice). This is the
 # only place a setting is declared: the launcher reads it without running the mod, and the game serves its value

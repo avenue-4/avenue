@@ -51,8 +51,9 @@ pub fn pixel(layer: &UiLayer, x: u32, y: u32) -> [u8; 4] {
     [layer.pixels[at], layer.pixels[at + 1], layer.pixels[at + 2], layer.pixels[at + 3]]
 }
 
-pub fn save_png(path: &str, width: u32, height: u32, rgba: &[u8]) {
-    let file = std::fs::File::create(path).unwrap();
+/// Saves an RGBA picture named `name` in the system temporary folder, for a look.
+pub fn save_png(name: &str, width: u32, height: u32, rgba: &[u8]) {
+    let file = std::fs::File::create(std::env::temp_dir().join(name)).unwrap();
     let mut encoder = png::Encoder::new(std::io::BufWriter::new(file), width, height);
     encoder.set_color(png::ColorType::Rgba);
     encoder.set_depth(png::BitDepth::Eight);
@@ -96,7 +97,7 @@ pub fn ink(layer: &UiLayer) -> usize {
 }
 
 /// Saves a part of an RGBA picture enlarged `zoom` times, to look at details.
-pub fn save_zoom(path: &str, width: u32, rgba: &[u8], [x0, y0, w, h]: [u32; 4], zoom: u32) {
+pub fn save_zoom(name: &str, width: u32, rgba: &[u8], [x0, y0, w, h]: [u32; 4], zoom: u32) {
     let mut out = Vec::with_capacity((w * h * zoom * zoom * 4) as usize);
     for y in 0..h * zoom {
         for x in 0..w * zoom {
@@ -104,5 +105,5 @@ pub fn save_zoom(path: &str, width: u32, rgba: &[u8], [x0, y0, w, h]: [u32; 4], 
             out.extend_from_slice(&rgba[at..at + 4]);
         }
     }
-    save_png(path, w * zoom, h * zoom, &out);
+    save_png(name, w * zoom, h * zoom, &out);
 }

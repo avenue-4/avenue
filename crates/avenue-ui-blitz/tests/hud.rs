@@ -19,7 +19,7 @@ fn middle(session: &mut avenue_ui::UiSession<avenue_ui_blitz::BlitzBackend>, sel
 }
 
 /// The HUD is drawn on a transparent picture: the dock is opaque, everything else lets the city through, and
-/// the minimap is a hole in the dock. Saved to /tmp for a look.
+/// the minimap is a hole in the dock. Saved to the temporary folder for a look.
 #[test]
 fn the_hud_is_drawn_over_a_transparent_background() {
     let mut session = hud();
@@ -36,9 +36,9 @@ fn the_hud_is_drawn_over_a_transparent_background() {
     assert!(minimap[0].rect.width > 200.0 && minimap[0].rect.height > 100.0);
 
     let over_city = common::over(&layer, [70, 110, 80]);
-    common::save_png("/tmp/blitz_hud.png", WIDTH, HEIGHT, &over_city);
-    common::save_png("/tmp/blitz_hud_transparent.png", WIDTH, HEIGHT, &layer.pixels);
-    common::save_zoom("/tmp/blitz_hud_left.png", WIDTH, &over_city, [0, 505, 430, 215], 3);
+    common::save_png("blitz_hud.png", WIDTH, HEIGHT, &over_city);
+    common::save_png("blitz_hud_transparent.png", WIDTH, HEIGHT, &layer.pixels);
+    common::save_zoom("blitz_hud_left.png", WIDTH, &over_city, [0, 505, 430, 215], 3);
 }
 
 /// Where the HUD draws nothing, every kind of input belongs to the city: clicks, the wheel, and the trackpad
@@ -270,7 +270,7 @@ fn themes_and_mod_fragments_through_the_engine() {
     assert_eq!(themes.errors, Vec::new());
     let mut session = session(themes, WIDTH, HEIGHT, 1.0);
     let layer = paint(&mut session);
-    common::save_png("/tmp/blitz_hud_noite.png", WIDTH, HEIGHT, &common::over(&layer, [70, 110, 80]));
+    common::save_png("blitz_hud_noite.png", WIDTH, HEIGHT, &common::over(&layer, [70, 110, 80]));
     assert_eq!(
         pixel(&layer, WIDTH / 2 + 200, HEIGHT - 4),
         [0x16, 0x1c, 0x24, 255],

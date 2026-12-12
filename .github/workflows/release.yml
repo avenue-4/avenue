@@ -37,7 +37,7 @@ jobs:
         include:
           - { platform: macos-aarch64, os: macos-latest, target: aarch64-apple-darwin, exe: avenue }
           - { platform: macos-x86_64, os: macos-latest, target: x86_64-apple-darwin, exe: avenue }
-          - { platform: windows-x86_64, os: windows-latest, target: x86_64-pc-windows-msvc, exe: avenue.exe }
+          - { platform: windows-x86_64, os: windows-2022, target: x86_64-pc-windows-msvc, exe: avenue.exe }
           - { platform: linux-x86_64, os: ubuntu-22.04, target: x86_64-unknown-linux-gnu, exe: avenue }
     runs-on: ${{ matrix.os }}
     steps:
@@ -75,7 +75,7 @@ jobs:
         include:
           - { name: macos-aarch64, os: macos-latest, target: aarch64-apple-darwin, bundles: "app,dmg" }
           - { name: macos-x86_64, os: macos-latest, target: x86_64-apple-darwin, bundles: "app,dmg" }
-          - { name: windows-x86_64, os: windows-latest, target: x86_64-pc-windows-msvc, bundles: "msi,nsis" }
+          - { name: windows-x86_64, os: windows-2022, target: x86_64-pc-windows-msvc, bundles: "msi,nsis" }
     runs-on: ${{ matrix.os }}
     defaults:
       run:

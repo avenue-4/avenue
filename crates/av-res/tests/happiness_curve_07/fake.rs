@@ -1,5 +1,6 @@
 // Fake VariantInterface of tests/oracle_happiness_curve.rs (from oracle_property_view_helpers.rs).
 use framework::cast::*;
+use std::ffi::c_char;
 impl Object for FakeVariant {
     // AddRef / Release / RefCount kept as written: they do more than count (a forward
     // to a base, a last-release action, a fake that logs the call)
@@ -285,7 +286,7 @@ impl VariantInterface for FakeVariant {
     fn as_float64_2(&self) -> f64 {
         unreachable!("as_float64_2")
     }
-    fn as_char(&self) -> *mut i8 {
+    fn as_char(&self) -> *mut c_char {
         unreachable!("as_char")
     }
     fn as_char_2(&self) -> i8 {
@@ -297,7 +298,7 @@ impl VariantInterface for FakeVariant {
     fn as_rz_unicode_char_2(&self) -> u16 {
         unreachable!("as_rz_unicode_char_2")
     }
-    fn as_rz_char(&self) -> *mut i8 {
+    fn as_rz_char(&self) -> *mut c_char {
         unreachable!("as_rz_char")
     }
     fn as_rz_char_2(&self) -> i8 {
@@ -381,10 +382,10 @@ impl VariantInterface for FakeVariant {
     fn ref_float64_2(&self, _a0: *const f64, _a1: u32) {
         unreachable!("ref_float64_2")
     }
-    fn ref_char(&self) -> *mut i8 {
+    fn ref_char(&self) -> *mut c_char {
         unreachable!("ref_char")
     }
-    fn ref_char_2(&self, _a0: *const i8, _a1: u32) {
+    fn ref_char_2(&self, _a0: *const c_char, _a1: u32) {
         unreachable!("ref_char_2")
     }
     fn ref_rz_unicode_char(&self) -> *mut u16 {
@@ -393,10 +394,10 @@ impl VariantInterface for FakeVariant {
     fn ref_rz_unicode_char_2(&self, _a0: *const u16, _a1: u32) {
         unreachable!("ref_rz_unicode_char_2")
     }
-    fn ref_rz_char(&self) -> *mut i8 {
+    fn ref_rz_char(&self) -> *mut c_char {
         unreachable!("ref_rz_char")
     }
-    fn ref_rz_char_2(&self, _a0: *const i8, _a1: u32) {
+    fn ref_rz_char_2(&self, _a0: *const c_char, _a1: u32) {
         unreachable!("ref_rz_char_2")
     }
     fn ref_void_ptr(&self) -> *mut c_void {

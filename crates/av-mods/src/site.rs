@@ -19,12 +19,16 @@ use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::time::Instant;
 
 use avenue_mod_api::{
-    CameraInputEvent, CarInstance, CommuteTripEvent, EdgeDensityEvent, Flow, Hook, MonthEvent, TickEvent,
-    TrafficDrawEvent, TrafficFrameEvent, TrafficNetworkEvent, TripGoalCostEvent, VehicleDespawnEvent, VehiclePathEvent,
-    VehicleReleaseEvent, VehicleSpawnEvent,
+    BridgeSpanEvent, BudgetRecalculatingEvent, CameraInputEvent, CarInstance, CliCommandEvent, Command,
+    CommuteTripEvent, ConfirmAnsweredEvent, EdgeDensityEvent, Flow, Hook, MapColour, MonthEvent, ReceiptReason,
+    RegionButtonEvent, TickEvent, TrafficDrawEvent, TrafficFrameEvent, TrafficNetworkEvent, TransportMapPaletteEvent,
+    TripGoalCostEvent, VehicleDespawnEvent, VehiclePathEvent, VehicleReleaseEvent, VehicleSpawnEvent,
 };
+use avenue_mod_api::{CostDelta, RouteCommittedEvent, RouteCostTransformEvent};
 
+use crate::id::ModId;
 use crate::runtime::Mods;
+pub use crate::runtime::jobs::{RegionJobHost, RegionJobReport};
 use crate::thread_state::THREAD_STATE;
 use crate::world::{Order, WorldView};
 
@@ -35,14 +39,32 @@ pub struct Session {
 }
 
 impl Session {
-    /// Hands the orders a call queued to the game, in order; why one failed goes in its mod's log.
+    /// Hands the orders a call queued to the game, in order; why one failed goes in its mod's log, and a refusal
+    /// whose text names a [`ReceiptReason`] also comes back to the mod as a `CommandReceipt`.
     fn carry_out(&mut self, orders: Vec<Order>) {
         for Order { owner, command } in orders {
             if let Err(why) = self.world.apply_command(&owner, &command) {
+                if let Some(reason) = ReceiptReason::of_refusal(&why) {
+                    self.mods.refuse_command(&owner, &command, reason);
+                }
                 self.mods.log_for(&owner, format!("a command was not carried out: {why}"));
             }
         }
     }
+}
+
+/// Why `avenue --mod-run <id>` got no exit code from the mod ([`cli_command`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CliRefusal {
+    /// No running mod has the id (not installed, off, or switched off by a fault).
+    NotRunning,
+    /// The mod runs but does not listen to `CliCommand`.
+    NotSubscribed,
+    /// The mod answered nothing: it has no command line, or not for these arguments.
+    Declined,
+    /// The mod's call failed: a wasm trap or deadline cuts the call like any other (the mod is switched off after
+    /// too many cuts), a native panic switches the mod off.
+    Faulted,
 }
 
 /// True while a session with at least one loaded mod is installed.
@@ -200,6 +222,73 @@ pub fn city_closed() {
     });
 }
 
+/// The city is open and its simulation restored: `CityReady` goes to its subscribers. Called after the city's own init
+/// (not from [`city_opened`], which runs before it), for a loaded and for a new city. Not gated on `ACTIVE`, like the
+/// other lifecycle sites, so the event is never lost. No-op without a session.
+pub fn city_ready() {
+    with_session(|mods, world, out| mods.notify_city_ready(world, out));
+}
+
+/// A save finished, written or failed (`ok`): the mods' waiting notices, then `CitySaved` to its subscribers. Called
+/// once per save attempt; a save that was never attempted (no city) sends nothing. No-op without a session.
+pub fn city_saved(ok: bool) {
+    with_session(|mods, world, out| mods.notify_city_saved(world, ok, out));
+}
+
+/// The region screen opened: `RegionOpened` to its subscribers. No-op without a session.
+pub fn region_opened() {
+    with_session(|mods, world, out| mods.notify_region_opened(world, out));
+}
+
+/// The region screen is about to close: `RegionClosed` to its subscribers. No-op without a session.
+pub fn region_closed() {
+    with_session(|mods, world, out| mods.notify_region_closed(world, out));
+}
+
+/// The player pressed `owner`'s region button `id`; `false` when `owner` has no such button to press, is not
+/// running, or does not listen (see [`Mods::region_button_pressed_to`]), and without a session.
+#[must_use]
+pub fn region_button_pressed(owner: &str, id: &str) -> bool {
+    with_session(|mods, world, out| {
+        mods.region_button_pressed_to(world, owner, &mut RegionButtonEvent { id: id.to_owned() }, out)
+    })
+    .unwrap_or(false)
+}
+
+/// The player answered `owner`'s question `id` with `yes`; `false` when no such question of `owner` was waiting (see
+/// [`Mods::confirm_answered_to`]), and without a session.
+#[must_use]
+pub fn confirm_answered(owner: &str, id: &str, yes: bool) -> bool {
+    with_session(|mods, world, out| {
+        mods.confirm_answered_to(world, owner, &mut ConfirmAnsweredEvent { id: id.to_owned(), yes }, out)
+    })
+    .unwrap_or(false)
+}
+
+/// `avenue --mod-run <owner> [args]`: the mod's exit code, or why there is none (see [`Mods::cli_command_to`]).
+///
+/// # Errors
+/// The [`CliRefusal`]; `NotRunning` without a session.
+pub fn cli_command(owner: &str, args: Vec<String>) -> Result<i32, CliRefusal> {
+    with_session(|mods, world, out| mods.cli_command_to(world, owner, &CliCommandEvent { args }, out))
+        .unwrap_or(Err(CliRefusal::NotRunning))
+}
+
+/// The game refused `owner`'s `command` for `reason` outside the mod's call (a save request dropped when the save
+/// runs, a founding refused when the queue drains): the sender gets a `CommandReceipt` after the next step if it
+/// listens. No-op without a session.
+pub fn command_refused(owner: &str, command: &Command, reason: ReceiptReason) {
+    with_mods(|mods| mods.refuse_command(owner, command, reason));
+}
+
+/// Once per drawn frame, on the region screen and in the city view alike: the region jobs' turn with `host` doing
+/// the file work ([`Mods::pump_region_jobs`]): requests are packed and started, handed-back results published, and on
+/// the region screen, where no tick runs, the due jobs are delivered as `JobDone` without a `Tick`. Gated on a loaded
+/// mod: a vanilla game never touches the session. The region jobs that ended, in order.
+pub fn pump_region_jobs(host: &mut dyn RegionJobHost) -> Vec<RegionJobReport> {
+    run(Vec::new(), None, |mods, world, out| mods.pump_region_jobs(host, world, out))
+}
+
 /// The common path of every site. `hook` is the hook whose subscribers decide whether to call at all (`None`
 /// for `tick`, which also runs jobs and systems); a hook nobody listens to returns before the thread-local is touched.
 fn run<R>(default: R, hook: Option<Hook>, f: impl FnOnce(&mut Mods, &dyn WorldView, &mut Vec<Order>) -> R) -> R {
@@ -269,6 +358,24 @@ pub fn edge_density(event: impl FnOnce() -> EdgeDensityEvent) -> Option<f32> {
     run(None, Some(Hook::EdgeDensity), |mods, world, _| mods.edge_density(world, &event()))
 }
 
+/// A mod's whole table of one cell (`table[from][to]`, already rounded), if one answers: the first complete table in
+/// load order.
+pub fn edge_table(event: impl FnOnce() -> avenue_mod_api::EdgeTableEvent) -> Option<[[u16; 4]; 4]> {
+    run(None, Some(Hook::EdgeTable), |mods, world, _| mods.edge_table(world, &event()))
+}
+
+/// The budget is about to be recalculated (the monthly pass, or a department edit): `BudgetRecalculating` to its
+/// subscribers, whose commands are carried out before this returns.
+pub fn budget_recalculating(event: impl FnOnce() -> BudgetRecalculatingEvent) {
+    run((), Some(Hook::BudgetRecalculating), |mods, world, out| mods.budget_recalculating(world, &mut event(), out));
+}
+
+/// The step of a bridge drag the far abutment goes on, if a mod answers: the first answer in load order. `None`
+/// leaves the game's own walk; the event is never built when no running mod listens.
+pub fn bridge_far_abutment(event: impl FnOnce() -> BridgeSpanEvent) -> Option<u32> {
+    run(None, Some(Hook::BridgeFarAbutment), |mods, world, _| mods.bridge_far_abutment(world, &event()))
+}
+
 /// The traffic network changed.
 pub fn traffic_network(event: impl FnOnce() -> TrafficNetworkEvent) {
     run((), Some(Hook::TrafficNetwork), |mods, world, out| mods.traffic_network(world, &mut event(), out));
@@ -282,6 +389,27 @@ pub fn traffic_frame(event: impl FnOnce() -> TrafficFrameEvent, cars: &mut Vec<C
 /// The cars of this frame are drawn; the subscribers may add cars to `cars`.
 pub fn traffic_draw(event: impl FnOnce() -> TrafficDrawEvent, cars: &mut Vec<CarInstance>) {
     run((), Some(Hook::TrafficDraw), |mods, _, _| mods.traffic_draw(&event(), cars));
+}
+
+/// The transport map builds its palette: each subscriber's colours with its id, in load order (see
+/// [`Mods::transport_map_palette`]). Empty when no running mod listens; the event is then never built.
+pub fn transport_map_palette(event: impl FnOnce() -> TransportMapPaletteEvent) -> Vec<(ModId, Vec<MapColour>)> {
+    run(Vec::new(), Some(Hook::TransportMapPalette), |mods, world, out| {
+        mods.transport_map_palette(world, &event(), out)
+    })
+}
+
+/// A route slot is about to publish a new inputs revision: every subscriber's cost adjustments with its id, in load
+/// order (see [`Mods::route_cost_transform`]). Called on the game thread, never from the trip worker. Empty when no
+/// running mod listens; the event is then never built.
+pub fn route_cost_transform(event: impl FnOnce() -> RouteCostTransformEvent) -> Vec<(ModId, Vec<CostDelta>)> {
+    run(Vec::new(), Some(Hook::RouteCostTransform), |mods, world, out| mods.route_cost_transform(world, &event(), out))
+}
+
+/// A provider's route was committed: the notice to its observers (see [`Mods::notify_route_committed`]). The event is
+/// never built when no running mod listens.
+pub fn route_committed(event: impl FnOnce() -> RouteCommittedEvent) {
+    run((), Some(Hook::RouteCommitted), |mods, world, out| mods.notify_route_committed(world, &mut event(), out));
 }
 
 #[cfg(test)]

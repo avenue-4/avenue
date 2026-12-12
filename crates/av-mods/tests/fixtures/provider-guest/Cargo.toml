@@ -1,0 +1,14 @@
+[package]
+name = "provider-guest"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+avenue-mod-api = { path = "../../../../mod-api" }
+
+# Not a member of the game's workspace: the test builds it on its own.
+[workspace]

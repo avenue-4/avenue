@@ -466,3 +466,21 @@ fn a_native_mutation_reencodes_for_later_wasm_mods_of_a_cancellable_hook() {
     assert_eq!(probe.mods.log_lines("before"), vec!["a"]);
     assert_eq!(probe.mods.log_lines("after"), vec!["b"]);
 }
+
+/// Behaviour: a wasm guest's log line written from a view-only hook (lent only a read-only view, here
+/// `RouteCommitted`) reaches the mod's log, as a native mod's `host.log` in the same hook does.
+/// Why: gap G1: the line was silently dropped under a view lend, so a wasm observer could not log at all.
+#[test]
+fn a_view_only_hooks_log_line_reaches_the_mod_log() {
+    assert!(Hook::RouteCommitted.is_view_only());
+    let (instance, registration, engine) = recording_guest(Hook::RouteCommitted);
+    let mut probe = Probe::with(instance, registration, Some(engine));
+    let key = probe.key;
+    let loaded = probe.mods.loaded.get_mut(key).expect("the mod");
+    let mut out = Vec::new();
+    let hook = Some(Hook::RouteCommitted);
+    let answer = call_sim(&mut probe.mods.session, key, loaded, &City, hook, b"v", &mut out, |_, _| (), |_| ());
+    assert_eq!(answer, Some(()));
+    assert_eq!(probe.loaded().log.iter().map(String::as_str).collect::<Vec<_>>(), ["v"]);
+    assert!(out.is_empty(), "a view lend still queues no command");
+}

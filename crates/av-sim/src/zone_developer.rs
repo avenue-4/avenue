@@ -874,7 +874,7 @@ impl ZoneDeveloper {
     /// With a tool and a movable network, each neighbor of the occupant's bounding cells' corner, checked in the order x-1, z-1, x+1, z+1, is joined when it is found on the network, is connectable, exactly one of its edges connects (street, or dirt road otherwise), and that edge faces this cell.
     /// Only the networks whose stubs connect on their own are joined ([`crate::extension::auto_connect_stub_networks`]): Road, Street, One-Way Road and Dirt Road in the original, the rule's set when a mod set one.
     pub fn connect_road_to_any_adjacent_streets(&self, occupant: &dyn OccupantInterface) {
-        let networks = crate::extension::with_rules(|rules| crate::extension::auto_connect_stub_networks(rules, false));
+        let networks = crate::extension::with_rules(crate::extension::auto_connect_stub_networks);
         if networks == 0 {
             return;
         }
@@ -3893,6 +3893,9 @@ impl ZoneDeveloper {
             }
             return;
         }
+        // This exists only in Avenue: the object mods learn that the building on the lot, then the lot, are gone.
+        crate::lot_developer::report_building_removed(&**lot);
+        crate::lot_developer::report_object(avenue_mod_api::ChangeKind::Removed, &**lot, None);
         self.lot_dev().remove_building_zot_prop(Some(lot));
         let bds = self.building_development_sim.borrow().clone().expect("this+0x38 spBuildingDevelopmentSim");
         let mut tex: Option<Rc<dyn LotBaseTextureOccupantInterface>> = None;
@@ -4911,6 +4914,8 @@ mod tests_creation_order;
 mod tests_draw_street;
 #[cfg(test)]
 mod tests_lot_insertion;
+#[cfg(test)]
+mod tests_object_events;
 #[cfg(test)]
 mod tests_plain_state;
 /// Largest column or row count of the saved lot grid that is accepted (a city is at most 256 cells wide).

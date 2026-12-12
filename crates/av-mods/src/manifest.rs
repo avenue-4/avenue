@@ -47,6 +47,23 @@
 //! memory_mb = 256              # 1 to 2048, default 256
 //! minutes = 10                 # 1 to 60, default 10
 //!
+//! [[providers]]                # API 1.3, optional, repeatable; a module system that replaces a game system
+//! name = "metro_router"        # the name the module registers it under (`SystemSpec::name`)
+//! replaces = "traffic.routes@1" # the slot and its major (`SystemSpec::replaces`); needs "replace-traffic-routes"
+//!
+//! [[interfaces]]               # API 1.3, optional, repeatable; a versioned interface between mods
+//! provides = "transit.fares@1" # <name>@<major>: this mod provides it to the mods that use it
+//! [[interfaces]]
+//! uses = "transit.fares@1"     # needs a [dependencies] entry on the mod that provides it
+//! optional = true              # mirrors that dependency's `optional`, and must match it
+//!
+//! [ruleset]                    # API 1.3, optional; a scenario or total conversion, at most one per session
+//! id = "island_economy"        # stable name, recorded in the saves made under it
+//! version = 1                  # from 1; a save opens under this version or a later one
+//! providers = { "economy.demand@1" = "housing-market" }   # slot -> the mod that must own it (a required dependency)
+//! initial = { name = "Isle", funds = 50000, year = 2000, month = 1, day = 1 }   # what the guest founds a city with
+//! goals = [ { id = "pop10k", label = "Reach 10,000 residents" } ]   # labels only; the guest evaluates them
+//!
 //! [[shader]]                   # optional, repeatable; needs the "shaders" capability when capabilities are listed
 //! slot = "water"               # lighting, fog, water, sky, shadow or post; one file per slot
 //! file = "shaders/water.wgsl"  # a path inside the package: relative, '/' separated, no '..'
@@ -185,11 +202,20 @@ pub enum Capability {
     /// API 1.1: bulk world edits and founding a city (`Command::WorldEdit`), with `world-write`.
     #[serde(alias = "world_edit_bulk")]
     WorldEditBulk,
+    /// API 1.3: taking over the game's route system (`traffic.routes`); granted apart from `traffic`, which only
+    /// observes.
+    ReplaceTrafficRoutes,
+    /// API 1.3: adjusting the published costs of the route slot before a search (`Hook::RouteCostTransform`); granted
+    /// apart from `traffic`, since pricing changes which routes win.
+    TransformTrafficCosts,
+    /// API 1.3: taking over the game's tax and economy modifiers of demand (`economy.demand`); granted apart from
+    /// `sim-read` and `sim-write`.
+    ReplaceEconomyDemand,
 }
 
 impl Capability {
     /// Every capability, in display order.
-    pub const ALL: [Capability; 21] = [
+    pub const ALL: [Capability; 24] = [
         Capability::Funds,
         Capability::Traffic,
         Capability::RenderHints,
@@ -211,7 +237,19 @@ impl Capability {
         Capability::Export,
         Capability::Rules,
         Capability::WorldEditBulk,
+        Capability::ReplaceTrafficRoutes,
+        Capability::TransformTrafficCosts,
+        Capability::ReplaceEconomyDemand,
     ];
+
+    /// The grant a replacement of the game system `slot` (`<slot>` or `<slot>@<major>`) needs: the capability named
+    /// `replace-<slot with dots as dashes>`; `None` when no such capability exists, so no mod can replace it.
+    #[must_use]
+    pub fn replacement_grant(slot: &str) -> Option<Capability> {
+        let slot = slot.split_once('@').map_or(slot, |(slot, _major)| slot);
+        let wanted = format!("replace-{}", slot.replace('.', "-"));
+        Capability::ALL.into_iter().find(|capability| capability.name() == wanted)
+    }
 
     /// The capabilities a content mod (no code) may list from API 1.1: the ones its declarative tables use
     /// (`[[shader]]`, `[ui]`, `[resources]`, `[network_policy]`). Every other one is only used by code.
@@ -243,6 +281,9 @@ impl Capability {
             Capability::Export => "export",
             Capability::Rules => "rules",
             Capability::WorldEditBulk => "world-edit-bulk",
+            Capability::ReplaceTrafficRoutes => "replace-traffic-routes",
+            Capability::TransformTrafficCosts => "transform-traffic-costs",
+            Capability::ReplaceEconomyDemand => "replace-economy-demand",
         }
     }
 }
@@ -466,6 +507,367 @@ struct RawRuntime {
     deterministic: DeterministicMode,
 }
 
+/// A `[[providers]]` entry (API 1.3): a system of the module that replaces a game system.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Provider {
+    /// The name the module registers the system under (`SystemSpec::name`).
+    pub name: String,
+    /// The slot it replaces with its major, `<slot>@<major>` (`SystemSpec::replaces`).
+    pub replaces: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawProvider {
+    name: String,
+    replaces: String,
+}
+
+/// The API line that brought `[[providers]]` and the replacement grants.
+const PROVIDERS_SINCE: ApiLine = ApiLine::new(1, 3);
+
+/// Whether `text` is `<slot>@<major>`: a slot of lowercase letters, digits, `_` and `.`, and a decimal major.
+fn is_slot_with_major(text: &str) -> bool {
+    let Some((slot, major)) = text.split_once('@') else { return false };
+    let slot_ok = !slot.is_empty()
+        && slot.bytes().all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || matches!(byte, b'_' | b'.'));
+    slot_ok && !major.is_empty() && major.len() <= 5 && major.bytes().all(|byte| byte.is_ascii_digit())
+}
+
+/// `[[providers]]`, checked against the manifest alone: the API line, the names and slots, one provider per slot
+/// and per name, the slot's grant in `capabilities`, and a mod that runs in a deterministic run. The module's
+/// registration is matched at binding.
+fn providers_of(
+    raw: Vec<RawProvider>,
+    api: ApiLine,
+    capabilities: &[Capability],
+    deterministic: DeterministicMode,
+) -> Result<Vec<Provider>, ManifestError> {
+    if raw.is_empty() {
+        return Ok(Vec::new());
+    }
+    needs_api(api, PROVIDERS_SINCE, || "providers".to_owned())?;
+    let mut providers: Vec<Provider> = Vec::with_capacity(raw.len());
+    for RawProvider { name, replaces } in raw {
+        if name.is_empty() || name.len() > 256 {
+            return Err(invalid("providers.name", &name, "1 to 256 bytes".to_owned()));
+        }
+        if !is_slot_with_major(&replaces) {
+            return Err(invalid("providers.replaces", &replaces, "expected \"<slot>@<major>\"".to_owned()));
+        }
+        if !Capability::replacement_grant(&replaces).is_some_and(|grant| capabilities.contains(&grant)) {
+            let needed = format!("replace-{}", replaces.split_once('@').map_or("", |(slot, _)| slot).replace('.', "-"));
+            return Err(invalid("providers.replaces", &replaces, format!("needs the capability \"{needed}\"")));
+        }
+        if providers.iter().any(|seen| seen.name == name || seen.replaces == replaces) {
+            return Err(invalid("providers", &replaces, "a name or a slot is declared twice".to_owned()));
+        }
+        providers.push(Provider { name, replaces });
+    }
+    if deterministic == DeterministicMode::Skip {
+        return Err(invalid(
+            "runtime.deterministic",
+            "skip",
+            "an authoritative provider must run in a deterministic run".to_owned(),
+        ));
+    }
+    Ok(providers)
+}
+
+/// What a mod does with an interface of an `[[interfaces]]` row.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum InterfaceRole {
+    /// `provides`: the mod implements the interface for the mods that use it.
+    Provides,
+    /// `uses`: the mod talks to the interface of one of its dependencies; `optional` loads it without one.
+    Uses { optional: bool },
+}
+
+/// An `[[interfaces]]` row (API 1.3): a versioned interface the mod provides or uses. Messages on it go only between
+/// the mods that list it; a `uses` row is resolved against the mod's direct dependencies when the mods are ordered.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Interface {
+    /// The interface's name, in slot syntax (lowercase letters, digits, `_` and `.`).
+    pub name: String,
+    pub major: u16,
+    pub role: InterfaceRole,
+}
+
+impl Interface {
+    /// Whether the row names `name@major`.
+    #[must_use]
+    pub fn is(&self, name: &str, major: u16) -> bool {
+        self.name == name && self.major == major
+    }
+
+    /// Whether the mod provides the interface.
+    #[must_use]
+    pub fn provides(&self) -> bool {
+        self.role == InterfaceRole::Provides
+    }
+}
+
+impl fmt::Display for Interface {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}@{}", self.name, self.major)
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawInterface {
+    provides: Option<String>,
+    uses: Option<String>,
+    optional: Option<bool>,
+}
+
+/// The most `[[interfaces]]` rows one manifest may have.
+pub const MAX_INTERFACES: usize = 64;
+
+/// The API line that brought `[[interfaces]]`.
+const INTERFACES_SINCE: ApiLine = ApiLine::new(1, 3);
+
+/// `[[interfaces]]`, checked against the manifest alone: the API line, one of `provides` or `uses` per row, the
+/// `<name>@<major>` syntax, no row twice and no interface both provided and used, `optional` on a `uses` row only,
+/// and a `uses` row backed by a dependency of the same `optional` flag. Which dependency provides it is resolved
+/// when the mods are ordered (`order.rs`).
+fn interfaces_of(
+    raw: Vec<RawInterface>,
+    api: ApiLine,
+    dependencies: &[Dependency],
+) -> Result<Vec<Interface>, ManifestError> {
+    if raw.is_empty() {
+        return Ok(Vec::new());
+    }
+    needs_api(api, INTERFACES_SINCE, || "interfaces".to_owned())?;
+    if raw.len() > MAX_INTERFACES {
+        return Err(invalid("interfaces", &raw.len().to_string(), format!("at most {MAX_INTERFACES} rows")));
+    }
+    let mut interfaces: Vec<Interface> = Vec::with_capacity(raw.len());
+    for RawInterface { provides, uses, optional } in raw {
+        let (field, text, role) = match (provides, uses, optional) {
+            (Some(text), None, None) => ("interfaces.provides", text, InterfaceRole::Provides),
+            (None, Some(text), optional) => {
+                ("interfaces.uses", text, InterfaceRole::Uses { optional: optional.unwrap_or(false) })
+            }
+            (Some(text), None, Some(_)) => {
+                return Err(invalid("interfaces.optional", &text, "only a uses row is optional".to_owned()));
+            }
+            _ => {
+                let why = "a row names exactly one of provides or uses".to_owned();
+                return Err(invalid("interfaces", "", why));
+            }
+        };
+        let expected = || invalid(field, &text, "expected \"<name>@<major>\" with a major of 0 to 65535".to_owned());
+        if !is_slot_with_major(&text) || text.len() > 256 {
+            return Err(expected());
+        }
+        let Some((name, major)) = text.split_once('@') else { return Err(expected()) };
+        let Ok(major) = major.parse::<u16>() else { return Err(expected()) };
+        if interfaces.iter().any(|seen| seen.is(name, major)) {
+            return Err(invalid(field, &text, "an interface is listed twice".to_owned()));
+        }
+        if let InterfaceRole::Uses { optional } = role {
+            let backed = dependencies.iter().any(|dependency| dependency.optional == optional);
+            if !backed {
+                let kind = if optional { "an optional" } else { "a required" };
+                let why = format!("needs {kind} [dependencies] entry on the mod that provides it");
+                return Err(invalid(field, &text, why));
+            }
+        }
+        interfaces.push(Interface { name: name.to_owned(), major, role });
+    }
+    Ok(interfaces)
+}
+
+/// The starting state a ruleset gives a new city (`[ruleset] initial`): what its guest founds the city with.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InitialState {
+    /// The city's name: one line of 1 to 64 bytes.
+    pub name: String,
+    /// The starting funds, not negative.
+    pub funds: i64,
+    pub year: u32,
+    /// 1 (January) to 12.
+    pub month: u8,
+    /// 1 to the month's last day.
+    pub day: u8,
+}
+
+impl InitialState {
+    /// The start date as the game keeps it: the Julian day number of the (proleptic Gregorian) date, the month 0-based.
+    #[must_use]
+    pub fn date(&self) -> avenue_mod_api::Date {
+        let (year, month, day) = (i64::from(self.year), i64::from(self.month), i64::from(self.day));
+        let shift = (14 - month) / 12;
+        let (y, m) = (year + 4800 - shift, month + 12 * shift - 3);
+        let julian = day + (153 * m + 2) / 5 + 365 * y + y / 4 - y / 100 + y / 400 - 32_045;
+        avenue_mod_api::Date {
+            day_number: u32::try_from(julian).unwrap_or(0),
+            day: self.day,
+            month: self.month - 1,
+            year: self.year,
+        }
+    }
+}
+
+/// A goal a ruleset declares (`[ruleset] goals`): a label for the launcher and the panel; the ruleset's own guest
+/// code decides when it is met.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GoalSpec {
+    pub id: String,
+    pub label: String,
+}
+
+/// `[ruleset]` (API 1.3): a scenario or total conversion. It pins the provider of game slots (each a required
+/// dependency that must own the slot once the systems are bound), gives the starting state of a new city and labels
+/// its goals. At most one runs in a session, and the saves made under it name it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Ruleset {
+    /// Stable name: lowercase letters, digits, `_`, `.` and `-`, 1 to 64 bytes.
+    pub id: String,
+    /// From 1.
+    pub version: u32,
+    /// `<slot>@<major>` -> the mod that must own it.
+    pub providers: BTreeMap<String, ModId>,
+    pub initial: Option<InitialState>,
+    pub goals: Vec<GoalSpec>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawInitial {
+    name: String,
+    funds: i64,
+    year: u32,
+    month: u8,
+    day: u8,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawGoal {
+    id: String,
+    label: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawRuleset {
+    id: String,
+    version: u32,
+    #[serde(default)]
+    providers: BTreeMap<String, ModId>,
+    initial: Option<RawInitial>,
+    #[serde(default)]
+    goals: Vec<RawGoal>,
+}
+
+/// The API line that brought `[ruleset]`.
+const RULESET_SINCE: ApiLine = ApiLine::new(1, 3);
+/// The most slots one ruleset pins.
+pub const MAX_RULESET_PROVIDERS: usize = 16;
+/// The most goals one ruleset declares.
+pub const MAX_RULESET_GOALS: usize = 32;
+/// The longest ruleset or goal id, in bytes.
+const RULESET_ID_BYTES: usize = 64;
+/// The longest city name of `[ruleset] initial`, in bytes (the game's founding limit).
+const RULESET_CITY_NAME_BYTES: usize = 64;
+/// The longest goal label, in bytes.
+const RULESET_LABEL_BYTES: usize = 256;
+
+/// Whether `text` is a ruleset or goal id: 1 to 64 bytes of lowercase letters, digits, `_`, `.` and `-`.
+fn is_ruleset_id(text: &str) -> bool {
+    !text.is_empty()
+        && text.len() <= RULESET_ID_BYTES
+        && text
+            .bytes()
+            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || matches!(byte, b'_' | b'.' | b'-'))
+}
+
+/// The last day of `month` (1 to 12) of `year` in the Gregorian calendar.
+fn days_in_month(year: u32, month: u8) -> u8 {
+    match month {
+        2 if year % 4 == 0 && (year % 100 != 0 || year % 400 == 0) => 29,
+        2 => 28,
+        4 | 6 | 9 | 11 => 30,
+        _ => 31,
+    }
+}
+
+/// `[ruleset]`, checked against the manifest alone: the API line, the id and version, each pinned slot's syntax and
+/// its provider a required (not optional) dependency, a sane starting state and unique, labelled goals. Whether the
+/// provider owns the slot is checked once the systems are bound (`runtime/systems.rs`).
+fn ruleset_of(
+    raw: Option<RawRuleset>,
+    api: ApiLine,
+    dependencies: &[Dependency],
+) -> Result<Option<Ruleset>, ManifestError> {
+    let Some(raw) = raw else { return Ok(None) };
+    needs_api(api, RULESET_SINCE, || "ruleset".to_owned())?;
+    if !is_ruleset_id(&raw.id) {
+        return Err(invalid("ruleset.id", &raw.id, "1 to 64 bytes of a-z, 0-9, '_', '.' and '-'".to_owned()));
+    }
+    if raw.version == 0 {
+        return Err(invalid("ruleset.version", "0", "a version starts at 1".to_owned()));
+    }
+    if raw.providers.len() > MAX_RULESET_PROVIDERS {
+        let count = raw.providers.len().to_string();
+        return Err(invalid("ruleset.providers", &count, format!("at most {MAX_RULESET_PROVIDERS} slots")));
+    }
+    for (slot, owner) in &raw.providers {
+        if !is_slot_with_major(slot) {
+            return Err(invalid("ruleset.providers", slot, "expected \"<slot>@<major>\"".to_owned()));
+        }
+        if !dependencies.iter().any(|dependency| dependency.id == *owner && !dependency.optional) {
+            let why = format!("its provider {owner} needs a required [dependencies] entry");
+            return Err(invalid("ruleset.providers", slot, why));
+        }
+    }
+    let initial = raw.initial.map(initial_of).transpose()?;
+    if raw.goals.len() > MAX_RULESET_GOALS {
+        let count = raw.goals.len().to_string();
+        return Err(invalid("ruleset.goals", &count, format!("at most {MAX_RULESET_GOALS} goals")));
+    }
+    let mut goals: Vec<GoalSpec> = Vec::with_capacity(raw.goals.len());
+    for RawGoal { id, label } in raw.goals {
+        if !is_ruleset_id(&id) || goals.iter().any(|goal| goal.id == id) {
+            return Err(invalid(
+                "ruleset.goals.id",
+                &id,
+                "a unique id of 1 to 64 bytes of a-z, 0-9, '_', '.' and '-'".to_owned(),
+            ));
+        }
+        if label.trim().is_empty() || label.len() > RULESET_LABEL_BYTES || label.chars().any(char::is_control) {
+            return Err(invalid(
+                "ruleset.goals.label",
+                &label,
+                format!("one line of 1 to {RULESET_LABEL_BYTES} bytes"),
+            ));
+        }
+        goals.push(GoalSpec { id, label });
+    }
+    Ok(Some(Ruleset { id: raw.id, version: raw.version, providers: raw.providers, initial, goals }))
+}
+
+/// `[ruleset] initial`, checked: the founding rules of the game (a one-line name of 1 to 64 bytes, funds that are not
+/// negative) and a date that exists.
+fn initial_of(raw: RawInitial) -> Result<InitialState, ManifestError> {
+    let RawInitial { name, funds, year, month, day } = raw;
+    if name.trim().is_empty() || name.len() > RULESET_CITY_NAME_BYTES || name.chars().any(char::is_control) {
+        let why = format!("one line of 1 to {RULESET_CITY_NAME_BYTES} bytes");
+        return Err(invalid("ruleset.initial.name", &name, why));
+    }
+    if funds < 0 {
+        return Err(invalid("ruleset.initial.funds", &funds.to_string(), "not negative".to_owned()));
+    }
+    if !(1..=9999).contains(&year) || !(1..=12).contains(&month) || !(1..=days_in_month(year, month)).contains(&day) {
+        let date = format!("{year}-{month}-{day}");
+        return Err(invalid("ruleset.initial", &date, "a date of the years 1 to 9999".to_owned()));
+    }
+    Ok(InitialState { name, funds, year, month, day })
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct RawDecide {
@@ -602,6 +1004,12 @@ pub struct Manifest {
     /// The mod's runtime texts by key: the `[strings]` of `locales/en.toml`, translated by the other locale files.
     /// Empty until the locale files are applied.
     pub strings: BTreeMap<String, LocalizedText>,
+    /// `[[providers]]` (API 1.3), in the file's order: the module's systems that replace game systems.
+    pub providers: Vec<Provider>,
+    /// `[[interfaces]]` (API 1.3), in the file's order: the versioned interfaces the mod provides or uses.
+    pub interfaces: Vec<Interface>,
+    /// `[ruleset]` (API 1.3); `None` for a mod that is not a ruleset.
+    pub ruleset: Option<Ruleset>,
 }
 
 #[derive(Deserialize)]
@@ -732,6 +1140,11 @@ struct RawManifest {
     runtime: Option<RawRuntime>,
     decide: Option<RawDecide>,
     jobs: Option<RawJobs>,
+    #[serde(default)]
+    providers: Vec<RawProvider>,
+    #[serde(default)]
+    interfaces: Vec<RawInterface>,
+    ruleset: Option<RawRuleset>,
     #[serde(default, rename = "mixin")]
     _mixin: Vec<toml::Table>,
 }
@@ -1143,6 +1556,10 @@ impl Manifest {
         }
         let pure_decisions = pure_decisions_of(raw.decide.map(|decide| decide.pure).as_deref().unwrap_or_default())?;
         let long_jobs = raw.jobs.map(RawJobs::checked).transpose()?;
+        let deterministic = raw.runtime.map(|runtime| runtime.deterministic).unwrap_or_default();
+        let providers = providers_of(raw.providers, api, capabilities.as_deref().unwrap_or_default(), deterministic)?;
+        let interfaces = interfaces_of(raw.interfaces, api, &dependencies)?;
+        let ruleset = ruleset_of(raw.ruleset, api, &dependencies)?;
         let manifest = Manifest {
             api,
             id: raw.id,
@@ -1169,10 +1586,13 @@ impl Manifest {
             resources: raw.resources.unwrap_or_default(),
             network_policy: raw.network_policy,
             groups,
-            deterministic: raw.runtime.map(|runtime| runtime.deterministic).unwrap_or_default(),
+            deterministic,
             pure_decisions,
             long_jobs,
             strings: BTreeMap::new(),
+            providers,
+            interfaces,
+            ruleset,
         };
         manifest.validate()?;
         Ok(manifest)
@@ -1450,7 +1870,7 @@ mod tests {
 
     #[test]
     fn an_api_line_that_is_not_served_is_reported_before_unknown_fields() {
-        for required in ["0.1", "0.2", "0.3", "1.2", "2.0"] {
+        for required in ["0.1", "0.2", "0.3", "1.4", "2.0"] {
             let text = minimal("future_field = 1").replace("api = \"1.0\"", &format!("api = \"{required}\""));
             assert_eq!(
                 Manifest::parse(&text),
@@ -1842,11 +2262,12 @@ mod tests {
     fn only_the_one_api_line_is_served() {
         assert_eq!(Manifest::parse(&minimal("")).unwrap().api, ApiLine::new(1, 0));
         assert_eq!(
-            Manifest::parse(&minimal("").replace("api = \"1.0\"", "api = \"1.1\"")).unwrap().api,
+            Manifest::parse(&minimal("").replace("api = \"1.0\"", "api = \"1.3\"")).unwrap().api,
             avenue_mod_api::API
         );
+        assert_eq!(Manifest::parse(&minimal("").replace("api = \"1.0\"", "api = \"1.2\"")).unwrap().api.minor, 2);
         assert_eq!(SERVED, avenue_mod_api::API);
-        for old in ["0.1", "0.2", "1.2", "2.0"] {
+        for old in ["0.1", "0.2", "1.4", "2.0"] {
             let text = minimal("").replace("api = \"1.0\"", &format!("api = \"{old}\""));
             assert!(matches!(Manifest::parse(&text), Err(ManifestError::ApiNotServed { .. })), "{old}");
         }
@@ -2258,5 +2679,106 @@ mod tests {
                 "{extra}"
             );
         }
+    }
+
+    fn wasm_1_3(extra: &str) -> Result<Manifest, ManifestError> {
+        Manifest::parse(&with_kind("wasm", extra).replace("api = \"1.0\"", "api = \"1.3\""))
+    }
+
+    const ROUTER: &str = "[[providers]]\nname = \"metro_router\"\nreplaces = \"traffic.routes@1\"\n";
+
+    /// Behaviour: an API 1.3 manifest may declare `[[providers]]`: each names the module's system and the slot with
+    /// its major it replaces; the slot's grant `replace-traffic-routes` is listed apart from `traffic`.
+    /// Why: contract section 3; a replacement is opted into explicitly and granted separately from observation.
+    #[test]
+    fn a_provider_with_its_grant_parses() {
+        let manifest = wasm_1_3(&format!("capabilities = [\"traffic\", \"replace-traffic-routes\"]\n{ROUTER}"))
+            .expect("a provider with its grant parses");
+        assert_eq!(
+            manifest.providers,
+            [Provider { name: "metro_router".to_owned(), replaces: "traffic.routes@1".to_owned() }]
+        );
+        assert!(manifest.allows(Capability::ReplaceTrafficRoutes) && manifest.allows(Capability::Traffic));
+        assert_eq!(Capability::replacement_grant("traffic.routes@1"), Some(Capability::ReplaceTrafficRoutes));
+        assert_eq!(Capability::replacement_grant("traffic.routes"), Some(Capability::ReplaceTrafficRoutes));
+        assert_eq!(Capability::replacement_grant("traffic@1"), None, "no grant exists for another slot");
+        assert!(wasm_1_3("").expect("no providers").providers.is_empty());
+    }
+
+    /// Behaviour: a provider of `economy.demand@1` parses with its grant `replace-economy-demand`, which is the slot's
+    /// replacement grant; `sim-read` and `sim-write` do not grant it, and it grants neither of them nor the route slot.
+    /// Why: replacing the demand model changes the city's growth, so it is opted into apart from reading or writing
+    /// the simulation.
+    #[test]
+    fn the_demand_slot_grant_parses_apart_from_sim_access() {
+        let housing = wasm_1_3(
+            "capabilities = [\"replace-economy-demand\"]\n[[providers]]\nname = \"housing\"\nreplaces = \
+             \"economy.demand@1\"\n",
+        )
+        .expect("a demand provider with its grant parses");
+        assert_eq!(
+            housing.providers,
+            [Provider { name: "housing".to_owned(), replaces: "economy.demand@1".to_owned() }]
+        );
+        assert!(housing.allows(Capability::ReplaceEconomyDemand));
+        assert!(!housing.allows(Capability::SimRead) && !housing.allows(Capability::SimWrite));
+        assert!(!housing.allows(Capability::ReplaceTrafficRoutes));
+        assert_eq!(Capability::replacement_grant("economy.demand@1"), Some(Capability::ReplaceEconomyDemand));
+        let sim = wasm_1_3("capabilities = [\"sim-read\", \"sim-write\"]\n").expect("sim access parses");
+        assert!(!sim.allows(Capability::ReplaceEconomyDemand));
+        let ungranted = wasm_1_3(
+            "capabilities = [\"sim-write\"]\n[[providers]]\nname = \"housing\"\nreplaces = \"economy.demand@1\"\n",
+        );
+        assert!(ungranted.is_err(), "a demand provider without its grant is refused: {ungranted:?}");
+        assert_eq!(Capability::ALL.len(), 24);
+    }
+
+    /// Behaviour: `transform-traffic-costs` parses as its own grant, apart from `traffic` in both directions, and is
+    /// never the replacement grant of a slot.
+    /// Why: a cost transform changes which routes win, so it must not ride on passive traffic observation, and it
+    /// grants no slot.
+    #[test]
+    fn the_cost_transform_grant_is_apart_from_traffic() {
+        let pricing = wasm_1_3("capabilities = [\"transform-traffic-costs\"]\n").expect("the grant parses");
+        assert!(pricing.allows(Capability::TransformTrafficCosts) && !pricing.allows(Capability::Traffic));
+        let observer = wasm_1_3("capabilities = [\"traffic\"]\n").expect("traffic parses");
+        assert!(observer.allows(Capability::Traffic) && !observer.allows(Capability::TransformTrafficCosts));
+        assert_eq!(Capability::TransformTrafficCosts.name(), "transform-traffic-costs");
+        assert_eq!(Capability::replacement_grant("traffic.costs@1"), None);
+        assert!(Capability::ALL.contains(&Capability::TransformTrafficCosts));
+        assert!(!Capability::DECLARATIVE.contains(&Capability::TransformTrafficCosts));
+    }
+
+    /// Behaviour: a provider without its slot's grant, with `deterministic = "skip"`, with a malformed slot, twice
+    /// for one slot, or in a manifest older than 1.3, is refused at parse, naming the field.
+    /// Why: contract section 3 and the failure matrix; an authoritative provider must run in every deterministic run,
+    /// and a missing grant must fail before activation, never at the first route request.
+    #[test]
+    fn a_provider_without_grant_or_skipped_or_malformed_is_refused() {
+        let field_of = |result: Result<Manifest, ManifestError>| match result {
+            Err(ManifestError::InvalidRequirement { field, .. }) => field,
+            other => panic!("expected a refusal, got {other:?}"),
+        };
+        let granted = "capabilities = [\"replace-traffic-routes\"]\n";
+        assert_eq!(field_of(wasm_1_3(&format!("capabilities = [\"traffic\"]\n{ROUTER}"))), "providers.replaces");
+        assert_eq!(
+            field_of(wasm_1_3(&format!("{granted}[runtime]\ndeterministic = \"skip\"\n{ROUTER}"))),
+            "runtime.deterministic"
+        );
+        for slot in ["traffic.routes", "traffic.routes@", "@1", "traffic.routes@x", "Traffic.routes@1"] {
+            let text = format!("{granted}[[providers]]\nname = \"r\"\nreplaces = \"{slot}\"\n");
+            assert_eq!(field_of(wasm_1_3(&text)), "providers.replaces", "{slot}");
+        }
+        let twice = format!("{granted}{ROUTER}[[providers]]\nname = \"other\"\nreplaces = \"traffic.routes@1\"\n");
+        assert_eq!(field_of(wasm_1_3(&twice)), "providers");
+        let unnamed = format!("{granted}[[providers]]\nname = \"\"\nreplaces = \"traffic.routes@1\"\n");
+        assert_eq!(field_of(wasm_1_3(&unnamed)), "providers.name");
+        let old = Manifest::parse(
+            &with_kind("wasm", &format!("{granted}{ROUTER}")).replace("api = \"1.0\"", "api = \"1.2\""),
+        );
+        assert!(matches!(old, Err(ManifestError::KeyNeedsApi { ref key, .. }) if key == "providers"), "{old:?}");
+        let unknown =
+            wasm_1_3(&format!("{granted}[[providers]]\nname = \"r\"\nreplaces = \"traffic.routes@1\"\nextra = 1\n"));
+        assert!(matches!(unknown, Err(ManifestError::Syntax(_))), "{unknown:?}");
     }
 }

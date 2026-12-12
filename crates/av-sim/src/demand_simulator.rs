@@ -79,14 +79,9 @@ pub const PROP_AGENT_EFFECT_F18: u32 = 0x2781_2841;
 pub const PROP_AGENT_EFFECT_F18_FLOATS: u32 = 0x2781_2843;
 pub const PROP_AGENT_EFFECT_F14: u32 = 0x2781_2840;
 pub const PROP_AGENT_EFFECT_F14_FLOATS: u32 = 0x2781_2842;
-/// Community fix B0427: the Space Port building exemplar (`RW80x60_launchpad_0384`, `SimCity_1.dat`;
-/// read with tools/sc4lotcat.py's DBPF reader), the I-HT Cap demand (demand exemplar 0x4c00
-/// "I-HT Cap", `SimCity_1.dat`; the Advanced Research Center relieves it with 150000 the same way)
-/// and the relief Cougar2004's Space Port Fix (STEX 27340) gives it.
-pub const SPACE_PORT_EXEMPLAR: PersistResourceKey =
-    PersistResourceKey { type_id: 0x6534_284a, group_id: 0x8a38_58d8, instance_id: 0x0384_0000 };
+/// The I-HT Cap demand (demand exemplar 0x4c00 "I-HT Cap", `SimCity_1.dat`): the demand the legacy transient cap
+/// relief of [`DemandSimulator::set_transient_cap_relief`] lands on.
 pub const DEMAND_IHT_CAP: u32 = 0x4c00;
-pub const SPACE_PORT_IHT_CAP_RELIEF: f32 = 150_000.0;
 /// The tuning exemplar (`ReadSimulatorTunableValues`: l136 = 0xe7e2c2db6534284a, 0x4a1f3ce6).
 pub const TUNING_KEY: PersistResourceKey =
     PersistResourceKey { type_id: 0x6534_284a, group_id: 0xe7e2_c2db, instance_id: 0x4a1f_3ce6 };
@@ -329,16 +324,13 @@ pub struct DemandState {
     pub traffic_arrived_factor: f32,
     pub airport_trip_traffic_factor: f32,
     pub seaport_trip_utilization_factor: f32,
-    /// Exists only in Avenue, community fix B0427: the building type of the Space Port when its exemplar lacks the
-    /// I-HT cap relief (set when the agent effect map is built; none otherwise).
-    pub space_port_type: Option<u32>,
-    /// Exists only in Avenue, community fix B0427: the Space Port relief now included in the I-HT cap supply. Not
-    /// saved ([`DemandSimulator::sync_space_port_relief`]).
-    pub space_port_relief: f32,
-    /// Exists only in Avenue: the cap relief mods set per building type
-    /// ([`DemandSimulator::set_transient_cap_relief`]). Never saved; cleared when the city closes. Ordered, so its
-    /// sum is the same on every run.
-    pub transient_cap_relief: BTreeMap<u32, f32>,
+    /// Exists only in Avenue: the cap relief now included in each demand's supply, by demand id. Not saved
+    /// ([`DemandSimulator::sync_transient_cap_relief`]).
+    pub applied_cap_relief: BTreeMap<u32, f32>,
+    /// Exists only in Avenue: the cap relief mods set, by (demand id, building type)
+    /// ([`DemandSimulator::set_demand_cap_relief`]). Never saved; cleared when the city closes. Ordered, so each
+    /// demand's sum is the same on every run.
+    pub transient_cap_relief: BTreeMap<(u32, u32), f32>,
 }
 
 impl DemandState {
@@ -362,8 +354,7 @@ impl DemandState {
             traffic_arrived_factor: 20.0,
             airport_trip_traffic_factor: 0.1,
             seaport_trip_utilization_factor: f32::from_bits(0x41a0_0000),
-            space_port_type: None,
-            space_port_relief: 0.0,
+            applied_cap_relief: BTreeMap::new(),
             transient_cap_relief: BTreeMap::new(),
         }
     }
@@ -431,8 +422,6 @@ impl DemandSimulator {
         traffic_arrived_factor, set_traffic_arrived_factor: f32;
         airport_trip_traffic_factor, set_airport_trip_traffic_factor: f32;
         seaport_trip_utilization_factor, set_seaport_trip_utilization_factor: f32;
-        space_port_type, set_space_port_type: Option<u32>;
-        space_port_relief, set_space_port_relief: f32;
     }
 }
 
@@ -637,86 +626,78 @@ impl DemandSimulator {
                 i += 2;
             }
         }
-        // Community fix B0427: the Space Port's I-HT relief is not an agent effect (`sync_space_port_relief`).
-        let k = SPACE_PORT_EXEMPLAR;
-        if (key.type_id, key.group_id, key.instance_id) == (k.type_id, k.group_id, k.instance_id) {
-            self.set_space_port_type(self.space_port_needs_relief(&list).then_some(building_type));
-        }
         if !list.is_empty() {
             with_agent_effect_map(|m| *m.entry(building_type).or_default() = list);
         }
     }
 
-    /// The Space Port reward
-    /// (`RW80x60_launchpad_0384`, [`SPACE_PORT_EXEMPLAR`] in `SimCity_1.dat`) promises a high-tech
-    /// boost, but its exemplar has no 0x27812840 (cap relief) at all, so the original gives none
-    /// (a data bug: nothing in the code drops it). The fix gives what Cougar2004's Space Port Fix
-    /// (STEX 27340) puts in the exemplar, [`SPACE_PORT_IHT_CAP_RELIEF`] on the I-HT Cap demand
-    /// ([`DEMAND_IHT_CAP`]) per Space Port. This tells whether the Space Port, whose agent effects
-    /// are `list`, needs it: only when the I-HT Cap demand exists (the rule of `AddToAgentEffectMap`)
-    /// and the exemplar does not relieve it already (a fix mod is loaded).
-    pub fn space_port_needs_relief(&self, list: &[AgentEffect]) -> bool {
-        !list.iter().any(|e| e.demand == DEMAND_IHT_CAP && e.supply_effect != 0.0)
-            && self.demands.borrow().contains_key(&DEMAND_IHT_CAP)
-    }
-
-    /// Keeps the Space Port relief in the I-HT cap supply equal to none by default.
-    /// When a mod set a transient cap relief ([`Self::set_transient_cap_relief`]), the term is their sum instead, and
-    /// the fix's switch is not read: a mod that sets the Space Port's relief per Space Port gets the fix's term.
-    /// The relief is not an agent effect: those are added when a lot is occupied and taken out when it is emptied,
-    /// and the supply they change is saved with the city, so turning the fix on or off between the two would leave
-    /// the cap 150000 too high or too low for good. Here the term is recomputed from the lots (when a Space Port is
-    /// occupied or emptied, and monthly, which also follows a change of the switch) and left out of the save
-    /// (`write`), so a save holds the original's supply and a load starts with no relief.
-    pub fn sync_space_port_relief(&self) {
-        let transient = self.transient_cap_relief_total();
-        let want = match (transient, self.space_port_type()) {
-            (Some(total), _) => total,
-            _ => 0.0,
+    /// Keeps the cap relief in each demand's supply equal to the sum mods set for it
+    /// ([`Self::set_demand_cap_relief`]); none by default. The relief is not an agent effect: those are added when a
+    /// lot is occupied and taken out when it is emptied, and the supply they change is saved with the city. Here the
+    /// term is recomputed when a mod changes it and monthly, and left out of the save (`write`), so a save holds the
+    /// original's supply and a load starts with no relief. A demand the city does not have is skipped until it has it.
+    pub fn sync_transient_cap_relief(&self) {
+        let (want, applied) = {
+            let st = self.st.borrow();
+            let mut want: BTreeMap<u32, f32> = BTreeMap::new();
+            for (&(demand, _), &amount) in &st.transient_cap_relief {
+                let sum = want.entry(demand).or_insert(0.0);
+                *sum += amount;
+            }
+            (want, st.applied_cap_relief.clone())
         };
-        let applied = self.space_port_relief();
-        if want == applied {
-            return;
+        let ids: std::collections::BTreeSet<u32> = want.keys().chain(applied.keys()).copied().collect();
+        for id in ids {
+            let target = want.get(&id).copied().unwrap_or(0.0);
+            let current = applied.get(&id).copied().unwrap_or(0.0);
+            if target == current {
+                continue;
+            }
+            let Some(cap) = self.demands.borrow().get(&id).cloned() else { continue };
+            // The relief lives in the stored supply (not the cycle's new supply), so a save can take it out exactly.
+            cap.set_supply_value(cap.query_supply_value() + (target - current));
+            let mut st = self.st.borrow_mut();
+            if target == 0.0 {
+                st.applied_cap_relief.remove(&id);
+            } else {
+                st.applied_cap_relief.insert(id, target);
+            }
         }
-        let Some(cap) = self.demands.borrow().get(&DEMAND_IHT_CAP).cloned() else { return };
-        // The relief lives in the stored supply (not the cycle's new supply), so a save can take it out exactly.
-        cap.set_supply_value(cap.query_supply_value() + (want - applied));
-        self.set_space_port_relief(want);
     }
 
-    /// Sets a mod's cap relief of `building_type` (its whole relief, not per building): the I-HT cap supply holds the
-    /// sum of every building type's relief, at once and after each month, in place of the Space Port relief of
-    /// community fix B0427 ([`Self::sync_space_port_relief`]). An amount of 0 (or one that is no number) removes the
-    /// building type's relief. Never saved, and cleared when the city closes.
-    pub fn set_transient_cap_relief(&self, building_type: u32, amount: f32) {
+    /// Sets a mod's relief of the demand `demand` for `building_type` (its whole relief, not per building): the
+    /// demand's supply holds the sum of every building type's relief of it, at once and after each month
+    /// ([`Self::sync_transient_cap_relief`]). An amount of 0 (or one that is no number) removes the building type's
+    /// relief. Never saved, and cleared when the city closes. Reached from the `SetDemandCapRelief` command.
+    pub fn set_demand_cap_relief(&self, demand: u32, building_type: u32, amount: f32) {
         {
             let mut st = self.st.borrow_mut();
             if amount == 0.0 || !amount.is_finite() {
-                st.transient_cap_relief.remove(&building_type);
+                st.transient_cap_relief.remove(&(demand, building_type));
             } else {
-                st.transient_cap_relief.insert(building_type, amount);
+                st.transient_cap_relief.insert((demand, building_type), amount);
             }
         }
-        self.sync_space_port_relief();
+        self.sync_transient_cap_relief();
     }
 
-    /// Removes every mod's cap relief ([`Self::set_transient_cap_relief`]); the Space Port relief of community fix
-    /// B0427 follows its switch again.
+    /// [`Self::set_demand_cap_relief`] of the I-HT cap ([`DEMAND_IHT_CAP`]). Legacy: reached from the
+    /// `SetTransientCapRelief` command, which names no demand and is kept for guests built before
+    /// `SetDemandCapRelief`.
+    pub fn set_transient_cap_relief(&self, building_type: u32, amount: f32) {
+        self.set_demand_cap_relief(DEMAND_IHT_CAP, building_type, amount);
+    }
+
+    /// Removes every mod's cap relief ([`Self::set_demand_cap_relief`]).
     pub fn clear_transient_cap_relief(&self) {
         self.st.borrow_mut().transient_cap_relief.clear();
-        self.sync_space_port_relief();
+        self.sync_transient_cap_relief();
     }
 
-    /// The cap relief mods set, per building type, in building type order.
+    /// The cap relief mods set, as (demand id, building type, amount), in that order.
     #[must_use]
-    pub fn transient_cap_relief(&self) -> Vec<(u32, f32)> {
-        self.st.borrow().transient_cap_relief.iter().map(|(&ty, &amount)| (ty, amount)).collect()
-    }
-
-    /// The sum of the cap relief mods set, in building type order; `None` when no mod set any.
-    fn transient_cap_relief_total(&self) -> Option<f32> {
-        let st = self.st.borrow();
-        (!st.transient_cap_relief.is_empty()).then(|| st.transient_cap_relief.values().fold(0.0f32, |sum, v| sum + v))
+    pub fn demand_cap_relief(&self) -> Vec<(u32, u32, f32)> {
+        self.st.borrow().transient_cap_relief.iter().map(|(&(demand, ty), &amount)| (demand, ty, amount)).collect()
     }
 
     /// Reads tuning data. Every building type with a building key is passed to `add_to_agent_effect_map`, with the type list sized from the building development simulator.
@@ -1057,7 +1038,7 @@ impl DemandSimulatorInterface for DemandSimulator {
             d.shutdown();
         }
         self.demands.borrow_mut().clear();
-        self.set_space_port_relief(0.0);
+        self.st.borrow_mut().applied_cap_relief.clear();
         self.st.borrow_mut().transient_cap_relief.clear();
         self.st.borrow_mut().cell_scan = None;
         self.st.borrow_mut().map_30.clear();
@@ -1182,8 +1163,8 @@ impl DemandSimulator {
             return Err(LoadError::UnsupportedVersion { expected: 2, got: u32::from(version) });
         }
         self.set_loaded_from_save(1);
-        // Community fix B0427: a save holds no Space Port relief (`sync_space_port_relief`).
-        self.set_space_port_relief(0.0);
+        // A save holds no transient cap relief (`sync_transient_cap_relief`).
+        self.st.borrow_mut().applied_cap_relief.clear();
         if !version_read {
             return Err(LoadError::StreamError);
         }
@@ -1241,20 +1222,23 @@ impl Serializable for DemandSimulator {
         }
         let demands: Vec<(u32, Rc<dyn DemandInterface>)> =
             self.demands.borrow().iter().map(|(k, d)| (*k, d.clone())).collect();
-        // Community fix B0427: the Space Port relief is left out of the save (`sync_space_port_relief`).
-        let relief = self.space_port_relief();
-        let cap = if relief == 0.0 { None } else { self.demands.borrow().get(&DEMAND_IHT_CAP).cloned() };
-        let running = cap.as_ref().map(|cap| {
-            let supply = cap.query_supply_value();
-            cap.set_supply_value(supply - relief);
-            supply
-        });
+        // The transient cap relief is left out of the save (`sync_transient_cap_relief`).
+        let relief = self.st.borrow().applied_cap_relief.clone();
+        let running: Vec<(Rc<dyn DemandInterface>, f32)> = relief
+            .iter()
+            .filter_map(|(id, &amount)| {
+                let cap = self.demands.borrow().get(id).cloned()?;
+                let supply = cap.query_supply_value();
+                cap.set_supply_value(supply - amount);
+                Some((cap, supply))
+            })
+            .collect();
         s.set_uint32(demands.len().trunc::<u32>());
         for (id, d) in &demands {
             s.set_uint32(*id);
             write_serializable_rc(s, Some(d));
         }
-        if let (Some(cap), Some(supply)) = (&cap, running) {
+        for (cap, supply) in running {
             cap.set_supply_value(supply);
         }
         let census = self.st.borrow().census.clone();
@@ -1397,6 +1381,8 @@ fn dynamic_limit_timer_drop(t: &mut crate::land_value_simulator::DynamicLimitTim
 
 use framework::x86::cvttss2si as cvtt;
 
+use avenue_mod_api::provider::schema::{DemandBlockFacts, DemandModifiersRecord};
+
 use crate::thread_state::THREAD_STATE;
 use framework::cast::*;
 use framework::x86::cvttss2si64 as cvtt64;
@@ -1431,7 +1417,25 @@ impl DemandSimulator {
     /// Sets the demand's tax modifier to the tax curve of `b * 0.1 / floor`, plus (cumulative ordinance factor - 1).
     /// Sets the demand's economy modifier to the nation's economy modifier for its type, plus a stored value for commercial (CO) or industrial (I) demands.
     /// The out values start at 0 here; they are uninitialised in the original.
+    ///
+    /// A mod may own this update (`economy.demand@1`): its answer, already checked by the slot's rules, becomes every
+    /// block's modifiers (milli fixed point divided by 1000); a delegation runs the update above once; an owner that
+    /// faulted skips the update and the modifiers last committed stay. Without an owner the facts are never built and
+    /// the update is the original one.
     pub fn update_tax_and_economy_modifiers(&self) {
+        match av_mods::site_slots::economy_demand(|| self.modifier_facts()) {
+            av_mods::site_slots::SlotAnswer::Unclaimed | av_mods::site_slots::SlotAnswer::Delegate => {}
+            av_mods::site_slots::SlotAnswer::Paused => return,
+            av_mods::site_slots::SlotAnswer::Values(reply) => {
+                // One value per block, in block order (the slot's rules).
+                for ((_, id, ..), answer) in TAX_BLOCKS.into_iter().zip(&reply.values) {
+                    let d = self.demand_at(id);
+                    d.set_tax_modifier(answer.tax_modifier_milli.to_f32_lossy() / 1000.0f32);
+                    d.set_economy_modifier(answer.economy_modifier_milli.to_f32_lossy() / 1000.0f32);
+                }
+                return;
+            }
+        }
         let app = ctx().sc4();
         let nation = app.get_nation();
         let hw = ctx().history_warehouse();
@@ -1461,6 +1465,48 @@ impl DemandSimulator {
                 None => e,
                 Some(v) => v + e,
             });
+        }
+    }
+
+    /// The facts of `economy.demand@1` for one modifier update: what [`Self::update_tax_and_economy_modifiers`] reads,
+    /// read the same way, per block of [`TAX_BLOCKS`] in order, with each block's supply and demand. Every value is
+    /// carried times 1000 (the supply and demand as they are), rounded half to even; NaN is carried as 0.
+    fn modifier_facts(&self) -> DemandModifiersRecord {
+        let milli = |v: f32| (f64::from(v) * 1000.0).round_ties_even().trunc_sat::<i32>();
+        let whole = |v: f32| f64::from(v).round_ties_even().trunc_sat::<i32>();
+        let nation = ctx().sc4().get_nation();
+        let hw = ctx().history_warehouse();
+        let neutral = DemandSimulatorInterface::get_neutral_tax_rate(self);
+        let today = ctx().simulator().get_sim_date().expect("GetSimDate (the original does not check)");
+        let start = SharedDate::new(today.day_number().wrapping_sub(self.history_days()));
+        let floor = if 0.1f32 > neutral { 0.1f32 } else { neutral };
+        let ord = self.ordinance_sim.borrow().clone().expect("+0x88 spOrdinanceSim (the original does not check)");
+        let nation = nation.as_ref().expect("GetNation (the original does not check)");
+        let blocks = TAX_BLOCKS
+            .into_iter()
+            .map(|(history, id, ord_id, demand_type, base)| {
+                let (mut a, mut b, mut c) = (0.0f32, 0.0f32, 0.0f32);
+                hw.get_min_max_average(history, &start, &*today, &mut a, &mut b, &mut c);
+                let d = self.demand_at(id);
+                DemandBlockFacts {
+                    demand: id,
+                    demand_type,
+                    tax_min_milli: milli(a),
+                    tax_max_milli: milli(b),
+                    tax_avg_milli: milli(c),
+                    ordinance_factor_milli: milli(ord.get_cumulative_factor(ord_id, 0)),
+                    nation_economy_milli: milli(nation.get_economy_modifier(DemandSimulator_DemandType(demand_type))),
+                    stored_economy_milli: base.map_or(0, |i| milli(self.economy_modifiers()[i])),
+                    supply: whole(d.query_supply_value()),
+                    demand_value: whole(d.query_demand_value()),
+                }
+            })
+            .collect();
+        DemandModifiersRecord {
+            system: av_mods::site_slots::economy_demand_system().0,
+            date_day: today.day_number(),
+            neutral_floor_milli: milli(floor),
+            blocks,
         }
     }
 
@@ -1778,7 +1824,7 @@ impl DemandSimulator {
     /// Connections fall into six groups, each a list of connections of given types plus a set of cities on the far side: A = types 3 and 12; B = 8, excluding cities in A; C = 2, excluding cities in both A and B; D = 10, excluding cities in A, B and C at once (since B excludes A, C and D keep every city); E = 1; F = 7, 11 and 6. A group's count is its first list's size plus its set's size (F also adds the type-6 list), and is at least 1.
     /// The commercial accumulator gains the sum of log base 2 of each group's count, weighted by entries of the weight vector: A by entry 2, B by 6, C by 0, D by 11, E by 1, F by 7.
     /// Airport trips (from the city's airport developer, as u32) add trips times one airport factor to commercial and trips times another to industrial. Seaport trips add trips times a seaport factor to industrial and trips times another seaport factor to commercial.
-    /// Seaport factors are swapped relative to the intended design, kept with the community fix off (see B0430 below).
+    /// Seaport factors are swapped relative to the intended design, kept as in the original (see `seaport_trip_factors`).
     /// Finally, the change in the industrial accumulator since the start of this call is added to the supply of demands 0x4800 and 0x4900, and the change in the commercial accumulator is added to the supply of demand 0x3800.
     pub fn evaluate_connection_utilization(&self) {
         let old130 = self.f128_at(2);
@@ -1861,7 +1907,7 @@ impl DemandSimulator {
         self.set_f128_at(3, n * self.airport_trip_traffic_factor() + self.f128_at(3));
         let sea = city.get_seaport_developer().expect("GetSeaportDeveloper (the original does not check)");
         let n = sea.get_num_seaport_trips().cast_unsigned().to_f32_lossy();
-        // B0430: the seaport factors are swapped relative to the intended design, kept with the community fix off. The industrial accumulator uses seaport_trip_factor (default 2.0) and the commercial accumulator uses seaport_trip_utilization_factor (default 20.0), where the intended values are 20 for industrial and 2 for commercial.
+        // The seaport factors are swapped relative to the intended design, as in the original (a rule may reorder them). The industrial accumulator uses seaport_trip_factor (default 2.0) and the commercial accumulator uses seaport_trip_utilization_factor (default 20.0), where the intended values are 20 for industrial and 2 for commercial.
         let (industrial_factor, commercial_factor) = self.seaport_trip_factors();
         let new134 = industrial_factor * n + self.f128_at(3);
         self.set_f128_at(3, new134);
@@ -1874,11 +1920,11 @@ impl DemandSimulator {
         drop(keep);
     }
 
-    /// The (industrial, commercial) factors for a seaport trip in `evaluate_connection_utilization`. By default these are 2 for industrial and 20 for commercial, the swapped values kept as part of B0430.
+    /// The (industrial, commercial) factors for a seaport trip in `evaluate_connection_utilization`. By default these are 2 for industrial and 20 for commercial, the swapped values the original uses.
     /// The rule `seaport_trip_factor_order` orders them when a mod set it ([`crate::extension::seaport_trip_factor_order`]).
     pub fn seaport_trip_factors(&self) -> (f32, f32) {
         let factors = (self.seaport_trip_factor(), self.seaport_trip_utilization_factor());
-        let order = crate::extension::with_rules(|rules| crate::extension::seaport_trip_factor_order(rules, false));
+        let order = crate::extension::with_rules(crate::extension::seaport_trip_factor_order);
         crate::extension::ordered_pair(factors, order)
     }
 
@@ -2019,8 +2065,8 @@ impl DemandSimulator {
         if self.idle_state() == 3 {
             self.set_idle_state(0);
         }
-        // Community fix B0427: the Space Port relief follows the lots and the switch.
-        self.sync_space_port_relief();
+        // The transient cap relief follows the mods' amounts.
+        self.sync_transient_cap_relief();
     }
 
     /// Calls the simulation-begin step of every demand, by id.
@@ -2118,10 +2164,6 @@ impl DemandSimulator {
         }
         self.add_agent_effect(building_type, now, Percentage(PERCENTAGE_ONE_HUNDRED));
         self.update_capacity(building_type, BuildingOccupant_WealthType(wealth), now);
-        // Community fix B0427: a Space Port occupied or emptied changes its relief at once.
-        if self.space_port_type() == Some(building_type) {
-            self.sync_space_port_relief();
-        }
     }
 }
 
@@ -2140,5 +2182,7 @@ mod tests_links_tax;
 mod tests_census_walk;
 #[cfg(test)]
 mod tests_connections;
+#[cfg(test)]
+mod tests_demand_slot;
 #[cfg(test)]
 mod tests_export_demand;

@@ -1898,11 +1898,15 @@ mod tests_framework_tick;
 #[cfg(test)]
 mod tests_mod_hooks;
 
+/// A mod's suppressed sounds reach the sound filter the simulator installs.
+#[cfg(test)]
+mod tests_mod_sounds;
+
 /// B0535: the agents of a set run in creation order, not in the order of their addresses.
 #[cfg(test)]
 mod tests_agent_order;
 
-/// B0423: the `SimDate` cheat with and without the community fix.
+/// The `SimDate` cheat, handled by the game or by a mod that registered the cheat code.
 #[cfg(test)]
 mod tests_simdate_cheat;
 

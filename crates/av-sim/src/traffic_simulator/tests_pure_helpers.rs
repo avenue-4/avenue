@@ -101,26 +101,30 @@ fn ordinance_effects_accumulate() {
     assert_eq!(ts[3], [20, 70, 10]);
 }
 
-/// Behaviour: only the Carpool Incentive id can get a stand-in adjustment. Why: every other ordinance without the property has no effect on travel strategies.
+/// Behaviour: with no rule, no ordinance has a fallback adjustment, Carpool Incentive included. Why: the original's `UpdateTravelStrategies` only adds the ordinance's own 0x8a612fee property, which the Carpool exemplar lacks, so it changes nothing.
 #[test]
-fn community_adjustment_ignores_other_ordinances() {
-    assert_eq!(community_ordinance_travel_strategy(0), None);
-    assert_eq!(community_ordinance_travel_strategy(0xa2bf_1de5), None);
+fn no_rule_no_fallback_adjustment() {
+    let _rules = crate::extension::test_support::rules(framework::extension::rules::RuleSet::default());
+    assert_eq!(ordinance_travel_fallback_strategy(0), None);
+    assert_eq!(ordinance_travel_fallback_strategy(0xa2bf_1de5), None);
+    assert_eq!(ordinance_travel_fallback_strategy(ORDINANCE_CARPOOL_INCENTIVE), None);
 }
 
-/// Behaviour: with community fixes off, Carpool Incentive has no adjustment. Why: the original's `UpdateTravelStrategies` only adds the ordinance's own 0x8a612fee property, which the Carpool exemplar lacks, so it changes nothing.
+/// Behaviour: a fallback table with two ordinances answers each with its own strategy, and every other ordinance with none. Why: the rule `ordinance_travel_strategy_fallback` is a table over any ordinance.
 #[test]
-fn community_adjustment_legacy_is_none() {
-    assert_eq!(community_ordinance_travel_strategy(ORDINANCE_CARPOOL_INCENTIVE), None);
-}
-
-/// Behaviour: the stand-in moves 5 points per wealth group from the car strategy to transit. Why: it uses the numbers of the shipped Shuttle Service ordinance, and each group's changes sum to zero.
-#[test]
-fn carpool_stand_in_moves_points_between_strategies() {
-    for g in CARPOOL_INCENTIVE_TRAVEL_STRATEGY.chunks(3) {
-        assert_eq!(g.iter().sum::<i32>(), 0);
-    }
-    assert_eq!(CARPOOL_INCENTIVE_TRAVEL_STRATEGY, SHUTTLE);
+fn a_fallback_table_answers_each_ordinance() {
+    use framework::extension::rules::{OrdinanceTravelFallback, RuleSet};
+    let table = vec![
+        OrdinanceTravelFallback { ordinance: ORDINANCE_CARPOOL_INCENTIVE, strategy: SHUTTLE },
+        OrdinanceTravelFallback { ordinance: 7, strategy: [1; 9] },
+    ];
+    let _rules = crate::extension::test_support::rules(RuleSet {
+        ordinance_travel_strategy_fallback: table,
+        ..RuleSet::default()
+    });
+    assert_eq!(ordinance_travel_fallback_strategy(ORDINANCE_CARPOOL_INCENTIVE), Some(SHUTTLE));
+    assert_eq!(ordinance_travel_fallback_strategy(7), Some([1; 9]));
+    assert_eq!(ordinance_travel_fallback_strategy(0xa2bf_1de5), None);
 }
 
 /// Behaviour: a new timer is stopped with nothing accumulated. Why: it starts at tick 0 with no elapsed time.

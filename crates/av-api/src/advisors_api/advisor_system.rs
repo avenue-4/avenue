@@ -42,7 +42,7 @@ pub trait AdvisorSystemInterface: Object {
     fn get_advice_popup_priority_threshold(&self) -> i32;
     fn get_data_tag(&self, value: i32) -> i32;
     /// Not a method of the original's interface (exists only in Avenue): whether a saved city is being loaded, from the
-    /// system's Read to the city's post-init. Community fix B0602 keeps the restored advice then. The default is false.
+    /// system's Read to the city's post-init. An installed `AdvicesKeptOnLoad` filter may keep the restored advices then. The default is false.
     fn is_loading_city(&self) -> bool {
         false
     }

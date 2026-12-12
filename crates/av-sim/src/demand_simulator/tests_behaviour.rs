@@ -430,16 +430,15 @@ fn residential_extrapolation_ignores_other_ids() {
     assert!(growth.borrow().is_empty());
 }
 
-/// A resource manager that serves one jobs-per-unit-of-demand exemplar, for the instance `instance`.
+/// A resource manager that serves one exemplar, at the key `key`.
 struct JobsOnly {
-    instance: u32,
+    key: PersistResourceKey,
     exemplar: Rc<dyn ResExemplarInterface>,
 }
 
 impl ::av_res::exemplar_cache::PersistResourceManagerSlots for JobsOnly {
     fn get_resource(&self, k: &PersistResourceKey, _iid: u32) -> Option<framework::DynObj> {
-        let key = PersistResourceKey { type_id: JOBS_KEY_TYPE, group_id: JOBS_KEY_GROUP, instance_id: self.instance };
-        (*k == key).then(|| framework::answer!(dyn ResExemplarInterface, self.exemplar.clone()))
+        (*k == self.key).then(|| framework::answer!(dyn ResExemplarInterface, self.exemplar.clone()))
     }
     fn db_segment_keys(&self, _s: u32) -> Option<Vec<PersistResourceKey>> {
         None
@@ -496,13 +495,19 @@ impl Drop for RmGuard {
     }
 }
 
-/// Serves a jobs exemplar for `instance` whose jobs-per-demand list is `pairs` (demand id, jobs x 100).
-fn install_jobs(instance: u32, pairs: &[u32]) -> RmGuard {
+/// Serves an exemplar at `key` whose `property` is the `u32` array `values`.
+fn install_exemplar(key: PersistResourceKey, property: u32, values: &[u32]) -> RmGuard {
     let exemplar: Rc<dyn ResExemplarInterface> = ::av_lib::sc_res_exemplar::ResExemplar::new();
     let holder = exemplar.as_isc_property_holder().expect("the exemplar is a property holder");
-    ::av_lib::property::PropertyHelp::set_property_value_uint32_array(&*holder, PROP_JOBS_PER_DEMAND, pairs);
-    ctx().set_rm(Some(Rc::new(::av_res::exemplar_cache::SpRm(Rc::new(JobsOnly { instance, exemplar })))));
+    ::av_lib::property::PropertyHelp::set_property_value_uint32_array(&*holder, property, values);
+    ctx().set_rm(Some(Rc::new(::av_res::exemplar_cache::SpRm(Rc::new(JobsOnly { key, exemplar })))));
     RmGuard
+}
+
+/// Serves a jobs exemplar for `instance` whose jobs-per-demand list is `pairs` (demand id, jobs x 100).
+fn install_jobs(instance: u32, pairs: &[u32]) -> RmGuard {
+    let key = PersistResourceKey { type_id: JOBS_KEY_TYPE, group_id: JOBS_KEY_GROUP, instance_id: instance };
+    install_exemplar(key, PROP_JOBS_PER_DEMAND, pairs)
 }
 
 /// Behaviour: business extrapolation of commercial service ($) with ratio 43 / 13 and amount 0.3 adds x to the supply of 0x13111 and to the growth of 0x3111, then adds the jobs it creates (25%, 10% and 3% of x) to the demand of 0x12010, 0x12020 and 0x12030 and to their growth.
@@ -579,4 +584,30 @@ fn census_slice_budget_uses_the_limit_timer_coefficient() {
     assert_eq!(lots.0.get(), 0);
     assert_eq!(t.st.borrow().cell_scan.as_ref().unwrap().state_flags, 0);
     assert_eq!(t.idle_state(), 1);
+}
+
+/// Behaviour: the I-HT cap supply holds only the transient cap relief mods set: a building whose exemplar ships no
+/// cap relief (the Space Port's `RW80x60_launchpad_0384` key, with a demand effect only) adds nothing, a mod's relief
+/// of one building type adds its amount, a second building type adds its own, and clearing takes them all out.
+/// Why: the engine holds no relief of its own; the cap relief is the mods' (an old guest's `SetTransientCapRelief`
+/// lands on the I-HT cap).
+#[test]
+fn transient_cap_relief_is_the_only_relief() {
+    clear_effect_maps();
+    let key = PersistResourceKey { type_id: 0x6534_284a, group_id: 0x8a38_58d8, instance_id: 0x0384_0000 };
+    let _rm = install_exemplar(key, PROP_AGENT_EFFECT_F18, &[DEMAND_IHT_CAP, 5]);
+    let (t, ds) = sim_with(&[DEMAND_IHT_CAP]);
+    ds[0].set_supply_value(1000.0);
+    t.add_to_agent_effect_map(0x0384_0000, &key);
+    t.sync_transient_cap_relief();
+    assert_eq!(ds[0].query_supply_value(), 1000.0, "no mod, no relief");
+    t.set_transient_cap_relief(0x1234, 50.0);
+    assert_eq!(ds[0].query_supply_value(), 1050.0);
+    t.set_transient_cap_relief(0x5678, 25.0);
+    assert_eq!(ds[0].query_supply_value(), 1075.0, "two building types sum");
+    t.sync_transient_cap_relief();
+    assert_eq!(ds[0].query_supply_value(), 1075.0, "a sync keeps the sum");
+    t.clear_transient_cap_relief();
+    assert_eq!(ds[0].query_supply_value(), 1000.0);
+    clear_effect_maps();
 }

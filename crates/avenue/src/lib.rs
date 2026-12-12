@@ -52,10 +52,12 @@ pub mod test_hooks;
 // moved to av_api (step 3a); callers move in step 6
 /// Exists only in Avenue: the mod system's boot (docs/ARCHITECTURE.md, "Mods").
 pub mod mod_boot;
+pub mod mod_cli;
 pub mod mod_save;
 pub mod mod_world;
 /// Exists only in Avenue: region backups before mods that break original saves.
 pub mod region_backup;
+pub mod region_job;
 pub mod sl;
 
 pub mod app;

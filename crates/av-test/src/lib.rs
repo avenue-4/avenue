@@ -199,6 +199,7 @@ pub mod sim_trace;
 pub mod step_trace;
 mod thread_state;
 pub mod trace;
+pub mod transport_map;
 pub mod ui;
 
 use framework::cast::*;

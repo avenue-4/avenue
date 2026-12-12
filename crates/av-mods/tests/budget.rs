@@ -157,3 +157,90 @@ fn a_mod_without_a_declared_share_that_floods_a_hook_is_throttled() {
     assert_ne!(status(&mods, "x"), ModStatus::Loaded(RunState::Running), "2 ms of a 10 ms step is over the default");
     assert!(mods.stats("x").expect("the mod loaded").overruns > 0);
 }
+
+mod ledger {
+    //! The balanced ledger (`EconomyCommand::PostLedger`, API 1.3) seen from the runtime: a balanced transaction of a
+    //! mod with `funds` is queued for the game; an unbalanced one never reaches it and comes back as an `Unbalanced`
+    //! receipt; without `funds` nothing is queued.
+
+    use av_mods::{Linked, Timing};
+    use avenue_mod_api::ledger::{LedgerAccount, LedgerEntry, LedgerTransaction};
+    use avenue_mod_api::{
+        Command, CommandReceiptEvent, Date, EconomyCommand, Hook, Hooks, ReceiptReason, Registrar, SimHost, TickEvent,
+    };
+
+    use crate::support::{Bare, entry, load, note, orders, take_journal};
+
+    /// A levy of `amount` taken from the households, posted to `housing_levy`; `household` is their side.
+    fn levy(amount: i64, household: i64) -> Command {
+        Command::Economy(EconomyCommand::PostLedger {
+            transaction: LedgerTransaction {
+                line: "housing_levy".to_owned(),
+                entries: vec![
+                    LedgerEntry { account: LedgerAccount::CityFunds, amount },
+                    LedgerEntry { account: LedgerAccount::Mod { name: "households".to_owned() }, amount: household },
+                ],
+            },
+        })
+    }
+
+    /// Posts a balanced levy of 1200 and an unbalanced one on every tick, and journals its receipts.
+    #[derive(Default)]
+    struct Levy;
+
+    impl Hooks for Levy {
+        fn register(&self, r: &mut dyn Registrar) {
+            r.subscribe(Hook::Tick);
+            r.subscribe(Hook::CommandReceipt);
+        }
+        fn tick(&self, host: &mut dyn SimHost, _e: &mut TickEvent) {
+            host.command(levy(1200, -1200));
+            host.command(levy(1200, -1000));
+        }
+        fn command_receipt(&self, _host: &mut dyn SimHost, e: &mut CommandReceiptEvent) {
+            note(format!("receipt {:#06x} status {} reason {}", e.command, e.status, e.reason));
+        }
+    }
+
+    fn manifest(id: &str, capabilities: &str) -> &'static str {
+        let text = format!(
+            "id = \"{id}\"\nname = \"{id}\"\nversion = \"1.0.0\"\napi = \"1.3\"\nkind = \"native\"\n\
+             capabilities = {capabilities}\n[native]\nbuild = \"test\"\n"
+        );
+        Box::leak(text.into_boxed_str())
+    }
+
+    /// Behaviour: of the two levies a mod with `funds` posts, only the balanced one is queued for the game; the
+    /// unbalanced one comes back after the step as a refused receipt, op `0x060a` (economy, variant 10), reason 11
+    /// (`Unbalanced`), and nothing of it reaches the game, so the funds stay as they were. The same in live play.
+    /// Why: 6.1d: money never appears or vanishes through a mod's ledger; the mod hears why in code.
+    #[test]
+    fn an_unbalanced_transaction_is_refused_with_a_receipt() {
+        for timing in [Timing::Deterministic, Timing::Play] {
+            let dir = tempfile::tempdir().expect("a temp folder");
+            take_journal();
+            let linked = vec![Linked { locales: &[], manifest: manifest("levy", "[\"funds\"]"), entry: entry::<Levy> }];
+            let mut mods = load(dir.path(), linked, &["levy"], timing);
+            assert!(mods.problems().is_empty(), "{:?}", mods.problems());
+            let mut out = Vec::new();
+            mods.tick(&Bare, &mut TickEvent { date: Date::default(), speed: 1 }, f32::INFINITY, &mut out);
+            assert_eq!(orders(&out), [("levy", &levy(1200, -1200))], "{timing:?}");
+            let unbalanced = ReceiptReason::Unbalanced as u8;
+            assert_eq!(unbalanced, 11);
+            assert_eq!(take_journal(), [format!("receipt 0x060a status 1 reason {unbalanced}")], "{timing:?}");
+        }
+    }
+
+    /// Behaviour: a mod without `funds` (only `sim-write`) queues no ledger transaction at all.
+    /// Why: the ledger moves the city's money, which only `funds` grants.
+    #[test]
+    fn a_ledger_needs_the_funds_capability() {
+        let dir = tempfile::tempdir().expect("a temp folder");
+        take_journal();
+        let linked = vec![Linked { locales: &[], manifest: manifest("levy", "[\"sim-write\"]"), entry: entry::<Levy> }];
+        let mut mods = load(dir.path(), linked, &["levy"], Timing::Deterministic);
+        let mut out = Vec::new();
+        mods.tick(&Bare, &mut TickEvent { date: Date::default(), speed: 1 }, f32::INFINITY, &mut out);
+        assert!(out.is_empty(), "{:?}", orders(&out));
+    }
+}

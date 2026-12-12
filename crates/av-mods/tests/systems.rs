@@ -47,14 +47,24 @@ impl WorldView for World {
     }
 }
 
-/// Loads the linked mods with the given (id, version) enabled and trusted, in a fresh folder.
-fn start(dir: &Path, linked: Vec<Linked>, enabled: &[(&str, &str)], timing: Timing) -> Mods {
+/// Loads the linked mods with the given (id, version) enabled and trusted and the `trusted_off` ones only trusted, in a
+/// fresh folder.
+fn start(
+    dir: &Path,
+    linked: Vec<Linked>,
+    enabled: &[(&str, &str)],
+    trusted_off: &[(&str, &str)],
+    timing: Timing,
+) -> Mods {
     let paths = ModPaths { mods_dir: dir.join("mods"), settings_dir: dir.join("settings") };
     std::fs::create_dir_all(&paths.mods_dir).expect("the folder is made");
     std::fs::create_dir_all(&paths.settings_dir).expect("the folder is made");
     let mut choices = Choices::default();
     for (id, version) in enabled {
         choices.set_enabled(ModId::new(*id).expect("a valid id"), true);
+        choices.set_trusted(format!("{id}@{version}"), true);
+    }
+    for (id, version) in trusted_off {
         choices.set_trusted(format!("{id}@{version}"), true);
     }
     ChoiceStore::in_folder(&paths.settings_dir).save(&choices).expect("choices are saved");
@@ -68,8 +78,24 @@ use avenue_mod_api::{
 };
 
 const ADDER: &str = manifest!("adder", "1.0.0", "");
-const FIRST: &str = manifest!("first", "1.0.0", "[load]\nafter = [\"adder\"]\n");
-const SECOND: &str = manifest!("second", "1.0.0", "[load]\nafter = [\"first\"]\n");
+/// A replacer of the route slot at API 1.3: its grant, its `[[providers]]` row and a load order.
+macro_rules! replacer {
+    ($id:literal, $after:literal) => {
+        concat!(
+            "id = \"",
+            $id,
+            "\"\nname = \"",
+            $id,
+            "\"\nversion = \"1.0.0\"\napi = \"1.3\"\nkind = \"native\"\ncapabilities = [\"replace-traffic-routes\"]\n",
+            "[load]\nafter = [\"",
+            $after,
+            "\"]\n[[providers]]\nname = \"traffic\"\nreplaces = \"traffic.routes@1\"\n[native]\nbuild = \"test\"\n"
+        )
+    };
+}
+
+const FIRST: &str = replacer!("first", "adder");
+const SECOND: &str = replacer!("second", "first");
 const THIRD: &str = manifest!("third", "1.0.0", "[load]\nafter = [\"second\"]\n");
 
 struct Adder;
@@ -96,8 +122,8 @@ struct Replacer<const TARGET: u8>;
 
 impl<const TARGET: u8> Hooks for Replacer<TARGET> {
     fn register(&self, r: &mut dyn Registrar) {
-        let name = if TARGET == 0 { "traffic" } else { "ghost" };
-        r.system(SystemSpec { name, replaces: Some(name) });
+        let (name, slot) = if TARGET == 0 { ("traffic", "traffic.routes@1") } else { ("ghost", "ghost") };
+        r.system(SystemSpec { name, replaces: Some(slot) });
         r.subscribe(Hook::SystemAgent);
     }
     fn system_agent(&self, _host: &mut dyn SimHost, _e: &SystemAgentEvent) -> Option<AgentAnswer> {
@@ -123,9 +149,10 @@ fn bound() -> (tempfile::TempDir, Mods) {
         Linked { locales: &[], manifest: SECOND, entry: entry_traffic },
         Linked { locales: &[], manifest: THIRD, entry: entry_ghost },
     ];
-    let enabled = [("adder", "1.0.0"), ("first", "1.0.0"), ("second", "1.0.0"), ("third", "1.0.0")];
-    let mut mods = start(dir.path(), linked, &enabled, Timing::Deterministic);
-    mods.bind_systems(&[BaseSystem { id: SystemId(100), name: "traffic" }]);
+    // `second` claims the same slot as `first`: enabled at cold start, both would be refused (system_cascade.rs).
+    let enabled = [("adder", "1.0.0"), ("first", "1.0.0"), ("third", "1.0.0")];
+    let mut mods = start(dir.path(), linked, &enabled, &[("second", "1.0.0")], Timing::Deterministic);
+    mods.bind_systems(&[BaseSystem { id: SystemId(100), name: "traffic.routes@1" }]);
     (dir, mods)
 }
 
@@ -133,16 +160,17 @@ fn status(mods: &Mods, id: &str) -> ModStatus {
     mods.rows().into_iter().find(|row| row.id.as_str() == id).expect("the row exists").status
 }
 
+/// Behaviour: the bound replacement owns its slot, a second claimant enabled live is refused naming the owner, and a
+/// claim of a system the game does not have is refused. Why: the first claim keeps a slot against a live edit (the
+/// previous valid plan stays); competing claims at cold start are covered in system_cascade.rs.
 #[test]
-fn the_first_replacement_wins_the_second_is_taken_and_an_unknown_name_is_refused() {
-    let (_dir, mods) = bound();
+fn the_owner_keeps_its_slot_a_live_second_is_taken_and_an_unknown_name_is_refused() {
+    let (_dir, mut mods) = bound();
     assert!(mods.replaces(SystemId(100)));
     assert!(!mods.replaces(SystemId(101)));
-    let first = ModId::new("first").expect("a valid id");
-    assert_eq!(
-        status(&mods, "second"),
-        ModStatus::Refused(Refused::SystemTaken { name: "traffic".to_owned(), by: first })
-    );
+    let refused = mods.enable_live("second").expect_err("the slot is taken");
+    assert!(refused.to_string().contains("already replaced by first"), "{refused}");
+    assert!(mods.is_running("first") && !mods.is_running("second"));
     assert_eq!(status(&mods, "third"), ModStatus::Refused(Refused::UnknownSystem { name: "ghost".to_owned() }));
     assert!(!mods.wants(Hook::TrafficDraw));
 }

@@ -491,6 +491,7 @@ impl Wire for Command {
             Command::Rules(command) => tagged(command_tag::RULES, command, out),
             Command::WorldEdit(command) => tagged(command_tag::WORLD_EDIT, command, out),
             Command::Job(command) => tagged(command_tag::JOB, command, out),
+            Command::Interface(command) => tagged(command_tag::INTERFACE, command, out),
         }
     }
     /// A [`Command::Batch`] decodes only within [`MAX_BATCH_DEPTH`] and [`MAX_BATCH_OPS`] (`TooLarge` past them),
@@ -549,6 +550,7 @@ fn decode_command(input: &mut &[u8], depth: usize, ops: &mut usize) -> Result<Co
         command_tag::RULES => Ok(Command::Rules(Wire::decode(input)?)),
         command_tag::WORLD_EDIT => Ok(Command::WorldEdit(Wire::decode(input)?)),
         command_tag::JOB => Ok(Command::Job(Wire::decode(input)?)),
+        command_tag::INTERFACE => Ok(Command::Interface(Wire::decode(input)?)),
         tag => Err(WireError::BadTag(tag)),
     }
 }
@@ -729,7 +731,7 @@ wire_struct!(ToolbarButtonSpec { id, label, tooltip, icon_tgi });
 wire_struct!(KeybindingSpec { id, key, modifiers, label });
 
 /// `width`, `height`, `tract_shift`, `kind`, then the bytes as a `Vec<u8>`. The decode checks the length the
-/// header implies against [`GRID_BYTES`] and against the bytes' own prefix before it copies anything.
+/// header implies against [`MAX_GRID_BYTES`] and against the bytes' own prefix before it copies anything.
 impl Wire for GridData {
     fn encode(&self, out: &mut Vec<u8>) {
         self.width().encode(out);
@@ -977,7 +979,7 @@ mod world_tests {
         assert_eq!(from_bytes::<ZoneKind>(&[16]), Err(WireError::BadTag(16)));
         assert_eq!(from_bytes::<Command>(&[2, 0, 0, 1, 0, 0, 0]), Err(WireError::Truncated));
         assert_eq!(from_bytes::<Command>(&[1, 8, 1, 9, 0, 0, 0, 0]), Err(WireError::Truncated));
-        assert_eq!(from_bytes::<Command>(&[22]), Err(WireError::BadTag(22)));
+        assert_eq!(from_bytes::<Command>(&[23]), Err(WireError::BadTag(23)));
     }
 
     /// Behaviour: a cell is four bytes and a grid is its header and its cells; both round trip.

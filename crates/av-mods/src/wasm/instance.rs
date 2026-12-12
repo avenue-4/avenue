@@ -16,8 +16,7 @@ use crate::error::WasmError;
 use crate::manifest::SERVED;
 use crate::names::{EXPORT_ALLOC, EXPORT_API, EXPORT_CALL, EXPORT_FREE, EXPORT_JOB, EXPORT_MEMORY, EXPORT_REGISTER};
 use crate::runtime::limits::{
-    ANSWER_BYTES, CALL_DEADLINE_US, CALL_FUEL, EPOCH_DEADLINE_TICKS, JOB_DEADLINE_TICKS, JOB_DEADLINE_US, JOB_FUEL,
-    Timing,
+    ANSWER_BYTES, CALL_DEADLINE_US, CALL_FUEL, EPOCH_DEADLINE_TICKS, JOB_BOUNDS, JOB_FUEL, JobBounds, Timing,
 };
 use crate::runtime::registration::Registration;
 use avenue_mod_api::JobKind;
@@ -53,10 +52,13 @@ impl Module {
         }
     }
 
-    /// The hang guard of a job: none in a deterministic run, where only fuel may end it.
-    fn job_deadline(&self) -> Deadline {
+    /// The hang guard of a job under `bounds`: none in a deterministic run, where only fuel may end it.
+    fn job_deadline(&self, bounds: JobBounds) -> Deadline {
         match self.timing {
-            Timing::Play => Deadline::Play { ticks: JOB_DEADLINE_TICKS, wall_us: JOB_DEADLINE_US },
+            Timing::Play => Deadline::Play {
+                ticks: bounds.deadline_ticks(),
+                wall_us: u64::try_from(bounds.deadline.as_micros()).unwrap_or(u64::MAX),
+            },
             Timing::Deterministic => Deadline::None,
         }
     }
@@ -297,6 +299,12 @@ impl WasmInstance {
         self.exports.abi
     }
 
+    /// The lines the guest logged in its last calls under a read-only view lend, which has no log of its own; the
+    /// caller hands them to the host it lent the view from.
+    pub(crate) fn take_view_log(&mut self) -> Vec<String> {
+        self.store.data_mut().take_view_log()
+    }
+
     /// Whether the guest settled on [`ABI_V2`] and asked for its batchable notices gathered into one call. Its inbox
     /// must hold a full [`INBOX_BYTES`], so any batch the host gathers fits it.
     pub(crate) fn batches_notices(&self) -> bool {
@@ -466,18 +474,44 @@ fn cause_of(error: &wasmtime::Error) -> CutCause {
     }
 }
 
-/// Runs one job on a fresh instance with `JOB_FUEL` and, in play, a wall-clock deadline. The output is what the
-/// guest gave `job_output`, the last call winning. What the guest declares here is thrown away.
+/// Runs one job on a fresh instance with `JOB_FUEL` and, in play, a plain job's wall-clock deadline. The output is
+/// what the guest gave `job_output`, the last call winning. What the guest declares here is thrown away.
 pub(crate) fn run_job(module: &Module, kind: JobKind, input: &[u8]) -> Result<Vec<u8>, String> {
     run_job_with_fuel(module, kind, input, JOB_FUEL)
 }
 
+/// [`run_job`] under `bounds`: its store may hold `bounds.store_bytes`, `job_output` may take `bounds.output_bytes`
+/// and in play it may run for `bounds.deadline` (a region job's bounds; a plain job runs under [`run_job`]'s).
+/// A failure names its root cause (a refused output says the cap it passed).
+pub(crate) fn run_job_within(
+    module: &Module,
+    kind: JobKind,
+    input: &[u8],
+    bounds: JobBounds,
+) -> Result<Vec<u8>, String> {
+    run_bounded(module, kind, input, JOB_FUEL, Some(bounds))
+}
+
 /// [`run_job`] with another fuel budget (the tests give the wall clock room to end it first).
 pub(super) fn run_job_with_fuel(module: &Module, kind: JobKind, input: &[u8], fuel: u64) -> Result<Vec<u8>, String> {
+    run_bounded(module, kind, input, fuel, None)
+}
+
+/// [`run_job_with_fuel`], under `bounds` when given.
+fn run_bounded(
+    module: &Module,
+    kind: JobKind,
+    input: &[u8],
+    fuel: u64,
+    bounds: Option<JobBounds>,
+) -> Result<Vec<u8>, String> {
     let job = || -> wasmtime::Result<Vec<u8>> {
         let (mut store, exports) =
             open(module, fuel).map_err(|open_error| wasmtime::Error::msg(open_error.to_string()))?;
-        module.job_deadline().arm(&mut store);
+        if let Some(bounds) = bounds {
+            store.data_mut().bound_job(bounds.store_bytes, bounds.output_bytes);
+        }
+        module.job_deadline(bounds.unwrap_or(JOB_BOUNDS)).arm(&mut store);
         call_register(&mut store, &exports)?;
         store.data_mut().registration = Registration::default();
         let length = u32::try_from(input.len())?;
@@ -489,6 +523,82 @@ pub(super) fn run_job_with_fuel(module: &Module, kind: JobKind, input: &[u8], fu
     job().map_err(|error| match cause_of(&error) {
         CutCause::Fuel => "the job ran out of fuel".to_owned(),
         CutCause::Epoch => "the job ran out of time".to_owned(),
+        CutCause::Trap(_) if bounds.is_some() => format!("{error}: {}", error.root_cause()),
         CutCause::Trap(_) => error.to_string(),
     })
+}
+
+#[cfg(test)]
+mod deadline_tests {
+    use super::*;
+    use crate::runtime::limits::REGION_JOB_BOUNDS;
+
+    /// A play module whose engine has no ticker: its epoch moves only when the guest calls `test.advance(ticks)`,
+    /// so a job's wall clock is a fake one the guest drives. Each tick also brings the call's wall-clock end that
+    /// much closer, so the wall-clock guard sees the same fake time as the epoch. The job reads a `u32` tick count
+    /// from its input, advances the epoch by it, then runs a short loop (each loop header checks the epoch) and ends.
+    fn fake_clock_module() -> Module {
+        let engine = wasmtime::Engine::new(&super::super::engine::Engine::config(Timing::Play)).expect("the engine");
+        let clock = engine.clone();
+        let mut linker = wasmtime::Linker::<State>::new(&engine);
+        linker
+            .func_wrap("test", "advance", move |mut caller: wasmtime::Caller<'_, State>, ticks: u32| {
+                let passed = Duration::from_micros(u64::from(ticks) * crate::runtime::limits::EPOCH_TICK_US);
+                let state = caller.data_mut();
+                state.call_ends = state.call_ends.and_then(|ends| ends.checked_sub(passed));
+                for _ in 0..ticks {
+                    clock.increment_epoch();
+                }
+            })
+            .expect("the import links");
+        let text = r#"(module
+  (import "test" "advance" (func $advance (param i32)))
+  (memory (export "memory") 1)
+  (func (export "mod_alloc") (param i32) (result i32) (i32.const 1024))
+  (func (export "mod_free") (param i32 i32))
+  (func (export "mod_api") (result i32) (i32.const 0x10003))
+  (func (export "mod_register"))
+  (func (export "mod_job") (param i32) (param $at i32) (param i32)
+    (local $left i32)
+    (call $advance (i32.load (local.get $at)))
+    (local.set $left (i32.const 3))
+    (loop $on
+      (local.set $left (i32.sub (local.get $left) (i32.const 1)))
+      (br_if $on (local.get $left)))))"#;
+        let module = wasmtime::Module::new(&engine, wat::parse_str(text).expect("valid text")).expect("it compiles");
+        let pre = linker.instantiate_pre(&module).expect("it links");
+        Module::new(engine, Timing::Play, false, pre)
+    }
+
+    /// Epoch ticks a plain job may last in play.
+    const JOB_DEADLINE_TICKS: u64 = JOB_BOUNDS.deadline_ticks();
+
+    fn ticks(n: u64) -> Vec<u8> {
+        u32::try_from(n).expect("fits").to_le_bytes().to_vec()
+    }
+
+    /// Behaviour: in play a region job that runs past a plain job's 2 s, and up to just under 300 s, completes; at
+    /// 300 s it is cut and fails naming the time. A plain job keeps its 2 s. Time is a fake epoch the guest moves, so
+    /// no test sleeps.
+    /// Why: converting a whole region takes far longer than 2 s on a worker; the plain job deadline cut every real
+    /// region job, while an endless region job must still end.
+    #[test]
+    fn a_region_job_runs_past_two_seconds_and_is_cut_at_three_hundred() {
+        let module = fake_clock_module();
+        let past_plain = JOB_DEADLINE_TICKS + 1;
+        assert_eq!(run_job_within(&module, JobKind(0), &ticks(past_plain), REGION_JOB_BOUNDS), Ok(Vec::new()));
+        let just_under = 299_000_000 / crate::runtime::limits::EPOCH_TICK_US;
+        assert_eq!(run_job_within(&module, JobKind(0), &ticks(just_under), REGION_JOB_BOUNDS), Ok(Vec::new()));
+        let at_deadline = 300_000_000 / crate::runtime::limits::EPOCH_TICK_US + 1;
+        assert_eq!(
+            run_job_within(&module, JobKind(0), &ticks(at_deadline), REGION_JOB_BOUNDS),
+            Err("the job ran out of time".to_owned())
+        );
+        assert_eq!(run_job(&module, JobKind(0), &ticks(JOB_DEADLINE_TICKS - 1)), Ok(Vec::new()));
+        assert_eq!(
+            run_job(&module, JobKind(0), &ticks(JOB_DEADLINE_TICKS)),
+            Err("the job ran out of time".to_owned()),
+            "a plain job keeps its 2 s"
+        );
+    }
 }

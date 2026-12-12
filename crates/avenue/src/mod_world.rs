@@ -15,25 +15,32 @@
 //! asked for during its call and could not be done there: lot zoning ([`lots`]) and autosave ([`save`]). The rule
 //! values the mods set ([`rules`]) are merged and published for the engine once per frame, outside every mod call.
 
+pub(crate) mod bridge;
 mod build;
 mod bulk;
 mod catalog;
 mod domain;
 mod economy;
 mod grid;
+mod grid_overlay;
 mod grids;
 mod ground;
 pub mod input;
 mod lots;
+pub(crate) mod map_palette;
 mod networks;
+pub(crate) mod objects;
 mod query;
 pub mod rules;
 mod save;
 mod ui;
 mod visuals;
 
+#[cfg(test)]
+mod tests_live_commands;
+
 pub use input::{MainThreadInput, cursor_capture_wanted, install_event_pump};
-pub use visuals::{free_camera_frame, mod_cas_strength, set_mod_cas_strength, sync_mod_shaders, track_renderer};
+pub use visuals::{free_camera_frame, set_sharpen_hint, sharpen_hint, sync_mod_shaders, track_renderer};
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -78,13 +85,34 @@ fn store_render_hint(hint: RenderHint) {
     RENDER_HINTS_REVISION.fetch_add(1, Ordering::AcqRel);
 }
 
-/// The render property a hint maps to, set where it is safe. Only `ZoomLodBias` has a property with the same meaning: `kModelLODOffset` (int property 22), which the model maker reads at init and clamps to 0..=2 itself; the property has no negative rows, so a negative bias stores 0. The other hints have no property of the same unit (pool sizes, fade distance in metres, a vehicle count) and stay in [`active_render_hints`] for the renderer.
+/// The render property a hint maps to, set where it is safe. `ZoomLodBias` has a property with the same meaning:
+/// `kModelLODOffset` (int property 22), which the model maker reads at init and clamps to 0..=2 itself; the
+/// property has no negative rows, so a negative bias stores 0. `CasStrength` (percent) sets the strength of the
+/// built-in sharpening, which draws nothing under `--vanilla` and in automated runs
+/// (`visuals::wanted_sharpen_strength`). `Anisotropy` sets the sampler level of live play only: deterministic,
+/// vanilla and automated runs keep level 1, the original's pixels. The other hints have no property of the same
+/// unit (pool sizes, fade distance in metres, a vehicle count) and stay in [`active_render_hints`] for the renderer.
 fn apply_render_property(hint: RenderHint) {
-    let RenderHint::ZoomLodBias(bias) = hint else { return };
-    let Some(props) = ctx().try_render_properties() else { return };
-    let id = props.int_property_id_from_name("ModelLODOffset");
-    if let Ok(id) = u32::try_from(id) {
-        props.set_int_value(id, i32::from(bias.max(0)));
+    match hint {
+        RenderHint::ZoomLodBias(bias) => {
+            let Some(props) = ctx().try_render_properties() else { return };
+            let id = props.int_property_id_from_name("ModelLODOffset");
+            if let Ok(id) = u32::try_from(id) {
+                props.set_int_value(id, i32::from(bias.max(0)));
+            }
+        }
+        RenderHint::CasStrength(percent) => set_sharpen_hint(f32::from(percent) / 100.0),
+        RenderHint::Anisotropy(level) => {
+            if !framework::clock::deterministic() && !framework::vanilla::vanilla() && !crate::platform::automated_run()
+            {
+                graphic::wgpu_driver::render::set_live_anisotropy(u16::from(level));
+            }
+        }
+        RenderHint::VehicleFadeDistance(_)
+        | RenderHint::MaxAutomataVehicles(_)
+        | RenderHint::TexturePoolMb(_)
+        | RenderHint::LabelCacheMb(_)
+        | RenderHint::PauseSimOnScroll(_) => {}
     }
 }
 
@@ -175,6 +203,7 @@ pub fn frame_services() {
     });
     rules::publish_current();
     ground::frame();
+    grid_overlay::frame();
     let Some(toasts) = av_mods::site::with_mods(|mods| {
         if mods.dirty_settings().is_empty() {
             SETTINGS_DIRTY_SINCE.set(None);
@@ -299,10 +328,11 @@ impl WorldView for CityWorld {
         u32::try_from(zone).ok().map(ZoneType)
     }
 
-    /// No object has an id that survives a save and a load: a lot's or occupant's creation serial is a counter of
-    /// this run, given anew on every load, and the saves keep none. So attachments on objects stay in memory.
-    fn saved_id(&self, _object: ObjRef) -> Option<u64> {
-        None
+    /// The host's saved id of a lot or the building on it (`av_mods::site_objects`): given while an object mod
+    /// listens, kept in the save's `avenue.object_ids` record and matched to the lots again after a load. A
+    /// creation serial is a counter of this run, so it is never the id.
+    fn saved_id(&self, object: ObjRef) -> Option<u64> {
+        av_mods::site_objects::saved_object_id(object)
     }
 
     /// The region screen is up whenever no city is open.
@@ -401,8 +431,7 @@ impl WorldView for CityWorld {
         match command {
             Command::Economy(economy) if is_immediate(economy) => {
                 economy.check()?;
-                economy_now(economy);
-                Ok(())
+                economy_now(economy)
             }
             Command::Camera(CameraCommand::SetRenderHint(hint)) => {
                 store_render_hint(*hint);
@@ -413,10 +442,8 @@ impl WorldView for CityWorld {
                 visuals::apply_camera(camera);
                 Ok(())
             }
-            Command::System { system, command, .. } => {
-                crate::log_line!("[mods] system command {command} for {system:?} dropped: no system is wired");
-                Ok(())
-            }
+            // No system runs in the city yet: the mod hears so in its log rather than being told it was done.
+            Command::System { .. } => Err(avenue_mod_api::support::NO_SYSTEM.to_owned()),
             Command::Rules(rules_command) => rules::apply_rule_command(owner, rules_command),
             other => domain::request(owner, other, framework::clock::deterministic()),
         }
@@ -459,7 +486,9 @@ fn is_immediate(command: &EconomyCommand) -> bool {
         command,
         EconomyCommand::IssueBond { .. }
             | EconomyCommand::SetTransientCapRelief { .. }
+            | EconomyCommand::SetDemandCapRelief { .. }
             | EconomyCommand::SetYearToDate { .. }
+            | EconomyCommand::PostLedger { .. }
     )
 }
 
@@ -476,7 +505,11 @@ fn line_item(department: u32, item: u32) -> Option<BudgetLine> {
 /// Carries out one economy command that has an immediate effect on the open city's budget; with no city it does
 /// nothing. `Deposit`/`Withdraw` go to the budget simulator's deposit and withdraw, tax rates and funding are set as
 /// the budget windows do, and an ordinance is turned on only if the city has it available.
-fn economy_now(command: &EconomyCommand) {
+///
+/// # Errors
+/// The documented refusal of a line item a mod may not remove ([`remove_line`]); the other commands are not refused
+/// here.
+fn economy_now(command: &EconomyCommand) -> Result<(), String> {
     match *command {
         EconomyCommand::Deposit(Money(amount)) => {
             if let Some(budget) = ctx().try_city().and_then(|c| c.get_budget_simulator()) {
@@ -513,7 +546,7 @@ fn economy_now(command: &EconomyCommand) {
             }
         }
         EconomyCommand::SetOrdinance { id, enabled } => {
-            let Some(ordinances) = ctx().try_city().and_then(|c| c.get_ordinance_simulator()) else { return };
+            let Some(ordinances) = ctx().try_city().and_then(|c| c.get_ordinance_simulator()) else { return Ok(()) };
             if enabled && !ordinances.is_ordinance_available(id) {
                 crate::log_line!("[mods] ordinance {id:#x} is not available; it was not turned on");
             } else if !ordinances.set_ordinance_on(id, enabled) {
@@ -525,7 +558,7 @@ fn economy_now(command: &EconomyCommand) {
         // The line's current expense follows its full expense, as when the game itself changes it.
         EconomyCommand::SetLineItemFullExpenses { department, item, amount: Money(amount) } => {
             if ctx().try_city().is_none() {
-                return;
+                return Ok(());
             }
             match line_item(department, item) {
                 Some((budget, line)) => {
@@ -537,27 +570,86 @@ fn economy_now(command: &EconomyCommand) {
             }
         }
         EconomyCommand::RemoveLineItem { department, item } => {
-            if ctx().try_city().is_none() {
-                return;
-            }
-            match line_item(department, item) {
-                Some((budget, _)) => {
-                    budget.remove_line_item(item);
-                    grids::invalidate();
-                }
-                None => crate::log_line!("[mods] no line item {item:#x} in department {department:#x}; dropped"),
-            }
+            let budget = ctx().try_city().and_then(|c| c.get_budget_simulator());
+            return remove_line(budget.as_ref(), department, item);
         }
         // Queued, not immediate ([`is_immediate`]).
         EconomyCommand::IssueBond { .. }
         | EconomyCommand::SetTransientCapRelief { .. }
-        | EconomyCommand::SetYearToDate { .. } => {}
+        | EconomyCommand::SetDemandCapRelief { .. }
+        | EconomyCommand::SetYearToDate { .. }
+        | EconomyCommand::PostLedger { .. } => {}
     }
+    Ok(())
+}
+
+/// A mod's `RemoveLineItem` on the open city's `budget` (none: nothing to do). The game validates it: only a
+/// building-type line goes, and a line a simulator keeps is refused with the support table's reason, so no
+/// simulator finds its own line gone ([`av_sim::department_budget::remove_line_item_for_mod`]).
+///
+/// # Errors
+/// [`avenue_mod_api::support::SIMULATOR_LINE`] for a line a simulator keeps.
+fn remove_line(
+    budget: Option<&Rc<dyn av_iface::BudgetSimulatorInterface>>,
+    department: u32,
+    item: u32,
+) -> Result<(), String> {
+    let Some(budget) = budget else { return Ok(()) };
+    let removed = match budget.get_department_budget(department) {
+        Some(d) => av_sim::department_budget::remove_line_item_for_mod(&*d, item)?,
+        None => false,
+    };
+    if removed {
+        grids::invalidate();
+    } else {
+        crate::log_line!("[mods] no line item {item:#x} in department {department:#x}; dropped");
+    }
+    Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A building development simulator that names every building type with an empty name.
+    struct Names;
+    impl framework::Object for Names {}
+    impl av_testkit::api::FakeBuildingDevelopmentSimulatorInterface for Names {
+        fn get_building_name(&self, _building_type: u32) -> av_iface::EngineString {
+            av_iface::EngineString::new()
+        }
+    }
+
+    /// Behaviour: a mod's `RemoveLineItem` removes a building-type line of the city's budget; the power
+    /// department's own line is refused with the support table's reason and stays; an unknown department or line,
+    /// or no budget at all, removes nothing and refuses nothing.
+    /// Why: the host validates a guest's budget edit; the power pass reads its line on every cycle and panicked when
+    /// a mod had removed it.
+    #[test]
+    fn a_mod_removes_a_building_type_line_but_not_a_simulators_line() {
+        use av_iface::BudgetSimulatorInterface;
+        use av_sim::power_simulator::{DEPARTMENT_ID, LINE_ITEM_ID, LINE_ITEM_NAME};
+        let sim = av_sim::budget_simulator::BudgetSimulator::new();
+        let budget: Rc<dyn BudgetSimulatorInterface> = sim.clone();
+        let _world = av_testkit::World::builder()
+            .bus()
+            .budget_sim(budget.clone())
+            .building_development_sim(Rc::new(Names))
+            .build();
+        let power = budget.create_department_budget(DEPARTMENT_ID.0, DEPARTMENT_ID.1).expect("the power department");
+        power.create_line_item(LINE_ITEM_ID, false).expect("its line").set_name(LINE_ITEM_NAME.0, LINE_ITEM_NAME.1);
+        power.create_line_item_for_building_type(0x1234_5678, true).expect("a building-type line");
+        let budget = Some(&budget);
+        let department = DEPARTMENT_ID.0;
+        let refused = Err(avenue_mod_api::support::SIMULATOR_LINE.to_owned());
+        assert_eq!(remove_line(budget, department, LINE_ITEM_ID), refused);
+        assert!(power.get_line_item(LINE_ITEM_ID).is_some(), "the power line stays");
+        assert_eq!(remove_line(budget, department, 0x1234_5678), Ok(()));
+        assert!(power.get_line_item(0x1234_5678).is_none(), "the building-type line is gone");
+        assert_eq!(remove_line(budget, department, 0x1234_5678), Ok(()), "already gone");
+        assert_eq!(remove_line(budget, 0x0bad, LINE_ITEM_ID), Ok(()), "no such department");
+        assert_eq!(remove_line(None, department, LINE_ITEM_ID), Ok(()), "no city");
+    }
 
     /// Behaviour: the tax group and wealth pick the tax type of the taxes window.
     /// Why: the tax-type table's columns are R from index 0, C from 3, I from 9.
@@ -598,6 +690,103 @@ mod tests {
         assert!(hints.contains(&RenderHint::TexturePoolMb(1024)));
     }
 
+    /// Serialises the tests that write the process-global live anisotropy.
+    static ANISOTROPY_TEST_LOCK: Mutex<()> = Mutex::new(());
+
+    /// Behaviour: a mod's `CasStrength` render hint, carried through the command path, sets the strength the
+    /// built-in sharpening draws with (percent to `0.0..=1.0`); `CasStrength(0)` turns it back off.
+    /// Why: port-only; the hint is the generic way a mod with `render-hints` asks for sharpening.
+    #[test]
+    fn a_cas_strength_hint_reaches_the_sharpening() {
+        let _lock = visuals::SHARPEN_HINT_TEST_LOCK.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let hint = |p| Command::Camera(CameraCommand::SetRenderHint(RenderHint::CasStrength(p)));
+        CityWorld.apply_command("test-mod", &hint(50)).expect("kept");
+        assert_eq!(sharpen_hint(), 0.5);
+        CityWorld.apply_command("test-mod", &hint(0)).expect("kept");
+        assert_eq!(sharpen_hint(), 0.0);
+    }
+
+    /// Behaviour: a mod's `Anisotropy` render hint sets the sampler level live play asks for; under a deterministic
+    /// clock the hint leaves the faithful level 1. Why: port-only; automated and deterministic runs keep the
+    /// original's pixels, a live mod with `render-hints` gets the filtering it asked for.
+    #[test]
+    fn an_anisotropy_hint_reaches_the_sampler_level() {
+        use graphic::wgpu_driver::render::{live_anisotropy, set_live_anisotropy};
+        let _lock = ANISOTROPY_TEST_LOCK.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let hint = |level| Command::Camera(CameraCommand::SetRenderHint(RenderHint::Anisotropy(level)));
+        CityWorld.apply_command("test-mod", &hint(8)).expect("kept");
+        assert_eq!(live_anisotropy(), 8);
+        CityWorld.apply_command("test-mod", &hint(1)).expect("kept");
+        assert_eq!(live_anisotropy(), 1);
+        {
+            let _deterministic = framework::clock::deterministic_on_this_thread(true);
+            CityWorld.apply_command("test-mod", &hint(8)).expect("kept");
+            assert_eq!(live_anisotropy(), 1, "deterministic runs keep the faithful level");
+        }
+        set_live_anisotropy(1);
+    }
+
+    /// On the month: asks for 50 % sharpening and 8x anisotropy.
+    struct Sharpener;
+
+    impl avenue_mod_api::Hooks for Sharpener {
+        fn register(&self, r: &mut dyn avenue_mod_api::Registrar) {
+            r.subscribe(avenue_mod_api::Hook::Month);
+        }
+
+        fn month(&self, host: &mut dyn avenue_mod_api::SimHost, _e: &mut avenue_mod_api::MonthEvent) {
+            host.command(Command::Camera(CameraCommand::SetRenderHint(RenderHint::CasStrength(50))));
+            host.command(Command::Camera(CameraCommand::SetRenderHint(RenderHint::Anisotropy(8))));
+        }
+    }
+
+    /// Behaviour: a running mod's `CasStrength` and `Anisotropy` hints reach the sharpening and the sampler level
+    /// through the real runtime and `CityWorld`; disabling that mod live hands the game the renderer's own values, so
+    /// the sharpening goes back to off (0.0) and the sampler level to 1.
+    /// Why: W45 item 8: the renderer kept a disabled mod's sharpening and filtering until the game restarted.
+    #[test]
+    fn disabling_the_hint_owner_restores_the_sharpening_and_the_sampler_level() {
+        use av_mods::{ChoiceStore, Choices, Linked, LoadOptions, ModId, ModPaths, Mods, Timing, run_inline};
+        use graphic::wgpu_driver::render::{live_anisotropy, set_live_anisotropy};
+        let _sharpen = visuals::SHARPEN_HINT_TEST_LOCK.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let _anisotropy = ANISOTROPY_TEST_LOCK.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let dir = tempfile::tempdir().expect("a temp folder");
+        let paths = ModPaths { mods_dir: dir.path().join("mods"), settings_dir: dir.path().join("settings") };
+        std::fs::create_dir_all(&paths.mods_dir).expect("the folder is made");
+        let mut choices = Choices::default();
+        choices.set_enabled(ModId::new("sharpener").expect("an id"), true);
+        choices.set_trusted("sharpener@1.0.0".to_owned(), true);
+        ChoiceStore::in_folder(&paths.settings_dir).save(&choices).expect("choices are saved");
+        let manifest = "id = \"sharpener\"\nname = \"sharpener\"\nversion = \"1.0.0\"\napi = \"1.1\"\n\
+                        kind = \"native\"\ncapabilities = [\"render-hints\"]\n[native]\nbuild = \"test\"\n";
+        let entry = || avenue_mod_api::NativeMod {
+            api: avenue_mod_api::API,
+            create: || -> Box<dyn avenue_mod_api::Hooks> { Box::new(Sharpener) },
+        };
+        let mut mods = Mods::load(LoadOptions {
+            paths: Some(paths),
+            linked: vec![Linked { locales: &[], manifest, entry }],
+            build: "test".to_owned(),
+            timing: Timing::Deterministic,
+            spawn: run_inline(),
+        });
+        let carry_out = |orders: Vec<av_mods::Order>| {
+            for order in orders {
+                CityWorld.apply_command(order.owner.as_str(), &order.command).expect("carried out");
+            }
+        };
+        let mut out = Vec::new();
+        mods.month(&CityWorld, &mut avenue_mod_api::MonthEvent { date: Date::default() }, &mut out);
+        carry_out(out);
+        assert_eq!((sharpen_hint(), live_anisotropy()), (0.5, 8), "the hints are in force");
+        let mut out = Vec::new();
+        mods.disable_live_in(&CityWorld, "sharpener", &mut out).expect("disabled");
+        carry_out(out);
+        assert_eq!((sharpen_hint(), live_anisotropy()), (0.0, 1), "the renderer's own values are back");
+        set_live_anisotropy(1);
+        set_sharpen_hint(0.0);
+    }
+
     #[test]
     fn world_view_wires_queries_placed_objects_and_commands() {
         use avenue_mod_api::SimGrid;
@@ -627,13 +816,51 @@ mod tests {
         assert_eq!(apply(Command::Economy(EconomyCommand::RemoveLineItem { department: 1, item: 2 })), Ok(()));
         let relief =
             EconomyCommand::SetTransientCapRelief { building_type: avenue_mod_api::BuildingTypeId(1), amount: 1.0 };
-        assert!(apply(Command::Economy(relief)).is_err());
-        assert!(apply(Command::Economy(EconomyCommand::SetYearToDate { line: 1, values: vec![] })).is_err());
+        // With no city open (the region view) the city's own commands are refused with the table's reason.
+        let no_city = Err(avenue_mod_api::support::NEEDS_CITY.to_owned());
+        assert_eq!(apply(Command::Economy(relief)), no_city);
+        assert_eq!(apply(Command::Economy(EconomyCommand::SetYearToDate { line: 1, values: vec![] })), no_city);
         assert_eq!(apply(Command::WorldEdit(WorldEditCommand::BeginBulk)), Ok(()));
         assert_eq!(apply(Command::WorldEdit(WorldEditCommand::EndBulk)), Ok(()));
         let found = WorldEditCommand::FoundCity { name: "Town".to_owned(), funds: Money(1), date: Date::default() };
-        assert!(apply(Command::WorldEdit(found)).is_err());
+        assert_eq!(apply(Command::WorldEdit(found)), no_city);
         assert!(apply(Command::Job(JobCommand::Progress { done: 1, total: 2 })).is_err());
+        deferred_requests();
+    }
+
+    /// Behaviour: a system command the city has no system for is refused with the reason, not dropped as done.
+    /// Why: a mod told `Ok` believes its system acted; the refusal lands in its log instead.
+    #[test]
+    fn command_system_is_refused_not_dropped() {
+        use avenue_mod_api::SystemId;
+        let command = Command::System { system: SystemId(1), command: 2, arguments: vec![] };
+        let refused = CityWorld.apply_command("test-mod", &command).expect_err("refused");
+        assert_eq!(refused, avenue_mod_api::support::NO_SYSTEM);
+    }
+
+    /// Behaviour: every command the support table marks rejected is refused by the city with exactly the table's
+    /// reason. Why: the table is what authors read; the game must answer the same.
+    #[test]
+    fn rejected_commands_return_the_documented_reason() {
+        use avenue_mod_api::support::{Support, command_support};
+        use avenue_mod_api::{
+            JobCommand, RegionCommand, ResourceCommand, SystemId, TerrainCommand, Tgi, ToolCommand, ToolRef,
+        };
+        let tgi = Tgi { type_id: 1, group_id: 2, instance_id: 3 };
+        let rect = avenue_mod_api::CellRect { x0: 0, z0: 0, x1: 1, z1: 1 };
+        let samples = [
+            Command::System { system: SystemId(1), command: 2, arguments: vec![] },
+            Command::Tool(ToolCommand::Arm(ToolRef::Prop { prop: tgi })),
+            Command::Terrain(TerrainCommand::Smooth { rect, strength: 0.5 }),
+            Command::Region(RegionCommand::RefreshThumbnail),
+            Command::Resources(ResourceCommand::RegisterOrdinance { exemplar: tgi }),
+            Command::Job(JobCommand::Cancel),
+        ];
+        for command in samples {
+            let (name, support) = command_support(&command);
+            let Support::Rejected(why) = support else { panic!("{name} is not marked rejected: {support:?}") };
+            assert_eq!(CityWorld.apply_command("test-mod", &command), Err(why.to_owned()), "{name}");
+        }
         deferred_requests();
     }
 }

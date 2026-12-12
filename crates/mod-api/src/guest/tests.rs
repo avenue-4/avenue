@@ -4,15 +4,16 @@ use std::cell::RefCell;
 
 use super::fake_host;
 use super::{
-    DECLARE_DECIDE, DECLARE_IMMEDIATE, GuestSimHost, QUERY_DATE, QUERY_FUNDS, abi_v2, decide, dispatch, register,
+    DECLARE_DECIDE, DECLARE_IMMEDIATE, DECLARE_PROVIDER, DECLARE_SYSTEM, GuestSimHost, QUERY_DATE, QUERY_FUNDS, abi_v2,
+    decide, declare_provider, dispatch, register,
 };
 use crate::command::Command;
 use crate::decide::{DecisionSet, DecisionSite};
 use crate::events::{
     BridgeSpanEvent, BridgeStep, BudgetRecalculatingEvent, CitySavedEvent, CliCommandEvent, ConfirmAnsweredEvent,
-    DecideBytesEvent, DemandEvent, EdgeTableEvent, HeightOp, LocaleEvent, NetworkRulesEvent, PiecePlacement,
+    DecideBytesEvent, DemandEvent, EdgeTableEvent, HeightOp, LocaleEvent, MapColour, NetworkRulesEvent, PiecePlacement,
     PuzzlePieceEvent, RegionButtonEvent, RegionConvertedEvent, Rul2Line, SlopeCell, SlopeCellsEvent, TerrainChunkEvent,
-    TileCandidate, TileEdit, TileSubsetsEvent, WeatherEvent, WeekEvent,
+    TileCandidate, TileEdit, TileSubsetsEvent, TransportMapPaletteEvent, WeatherEvent, WeekEvent,
 };
 use crate::hooks::{Hook, Hooks};
 use crate::host::{SimHost, SimView};
@@ -195,7 +196,7 @@ struct Extended;
 
 impl Hooks for Extended {
     fn register(&self, r: &mut dyn Registrar) {
-        for hook in &Hook::ALL[62..] {
+        for hook in &Hook::ALL[62..=72] {
             r.subscribe(*hook);
         }
         r.decide(&[DecisionSite::GrowthReplaceOccupied, DecisionSite::AdvicesKeptOnLoad]);
@@ -314,6 +315,75 @@ fn the_extension_hooks_reach_their_methods() {
             "decide_bytes CursorType 1",
         ]
     );
+}
+
+/// A mod that styles network 11 of the transport map: its own colour when the setting gives one, else the
+/// fallback of the SDK.
+struct Styler(Option<u32>);
+
+impl Hooks for Styler {
+    fn register(&self, r: &mut dyn Registrar) {
+        r.subscribe(Hook::TransportMapPalette);
+    }
+    fn transport_map_palette(&self, _view: &dyn SimView, e: &TransportMapPaletteEvent) -> Vec<MapColour> {
+        seen(format!("transport_map_palette {}", e.revision));
+        e.networks()
+            .filter(|&nt| nt == 11)
+            .map(|network_type| MapColour { network_type, argb: e.colour_or_fallback(self.0) })
+            .collect()
+    }
+}
+
+/// Behaviour: a guest subscribes to the palette hook of API 1.2 by its wire id 73; the event reaches its method and
+/// its colours come back as a list; a network the event does not list gets no colour.
+/// Why: the host calls a guest only through `mod_call(hook, event)`; a hook without a dispatch arm would never run.
+#[test]
+fn the_palette_hook_reaches_its_method() {
+    let mut base = [0xff00_0000; 14];
+    base[crate::events::MAP_HIGHWAY_COLOUR] = 0x0000_0000;
+    base[crate::events::MAP_ROAD_COLOUR] = 0xff11_2233;
+    let event = TransportMapPaletteEvent { revision: 5, base, extra_networks: (1 << 7) | (1 << 11) };
+    let mut out = Vec::new();
+    let own: fn() -> Box<dyn Hooks> = || Box::new(Styler(Some(0xff00_ff00)));
+    let fallback: fn() -> Box<dyn Hooks> = || Box::new(Styler(None));
+    for (styler, want) in [(own, 0xff00_ff00), (fallback, 0xff11_2233)] {
+        register(styler);
+        let subscribed = fake_host::with(|host| std::mem::take(&mut host.subscribed));
+        assert_eq!(subscribed, [73]);
+        assert!(dispatch(Hook::TransportMapPalette.wire_id(), &to_bytes(&event), &mut out));
+        assert_eq!(out, to_bytes(&vec![MapColour { network_type: 11, argb: want }]));
+    }
+    let none = TransportMapPaletteEvent { extra_networks: 1 << 7, ..event };
+    assert!(dispatch(Hook::TransportMapPalette.wire_id(), &to_bytes(&none), &mut out));
+    assert_eq!(out, to_bytes(&Vec::<MapColour>::new()));
+    assert_eq!(take_seen(), ["transport_map_palette 5"; 3]);
+}
+
+/// A mod that listens to the receipts of its refused commands.
+struct Receiver;
+
+impl Hooks for Receiver {
+    fn register(&self, r: &mut dyn Registrar) {
+        r.subscribe(Hook::CommandReceipt);
+    }
+    fn command_receipt(&self, _host: &mut dyn SimHost, e: &mut crate::events::CommandReceiptEvent) {
+        seen(format!("command_receipt {} {} {:?} {:?}", e.system.0, e.command, e.status(), e.reason()));
+    }
+}
+
+/// Behaviour: a guest subscribes to the receipt hook of API 1.3 by its wire id 74 and the event reaches its method;
+/// a notice has no answer. Why: the host calls a guest only through `mod_call(hook, event)`.
+#[test]
+fn the_receipt_hook_reaches_its_method() {
+    use crate::events::{CommandReceiptEvent, ReceiptReason};
+    register(|| Box::new(Receiver));
+    let subscribed = fake_host::with(|host| std::mem::take(&mut host.subscribed));
+    assert_eq!(subscribed, [74]);
+    let event = CommandReceiptEvent::refused(crate::types::SystemId(9), 2, ReceiptReason::NoHandler);
+    let mut out = Vec::new();
+    assert!(!dispatch(Hook::CommandReceipt.wire_id(), &to_bytes(&event), &mut out));
+    assert!(out.is_empty());
+    assert_eq!(take_seen(), ["command_receipt 9 2 Some(Refused) Some(NoHandler)"]);
 }
 
 /// Behaviour: `Registrar::decide` reaches the host as one `declare` of kind `DECLARE_DECIDE` whose payload is the
@@ -475,4 +545,133 @@ fn call2_delivers_a_batch_of_notices_in_order() {
     assert_eq!(take_seen(), ["developed 4"]);
     let logs = fake_host::with(|host| std::mem::take(&mut host.logs));
     assert_eq!(logs, [format!("hook {} is never batched", Hook::Month.wire_id())]);
+}
+
+/// Behaviour: a provider declaration reaches the host as one `declare` of kind 6 (`DECLARE_PROVIDER`) whose payload is
+/// the encoded `ProviderDecl`.
+/// Why: the loader checks the module's own declaration against the manifest's `[[providers]]` before activation; a
+/// name alone never claims a slot.
+#[test]
+fn a_guest_declares_its_provider() {
+    use crate::provider::schema::ProviderDecl;
+    let decl = ProviderDecl {
+        slot: "traffic.routes".to_owned(),
+        major: 1,
+        contract: 1,
+        workspace_bytes: 4 << 20,
+        columns: 0b1111,
+    };
+    fake_host::with(|host| host.declared.clear());
+    declare_provider(&decl);
+    let declared = fake_host::with(|host| std::mem::take(&mut host.declared));
+    assert_eq!(DECLARE_PROVIDER, 6);
+    assert_eq!(declared, [(DECLARE_PROVIDER, to_bytes(&decl))]);
+}
+
+/// Behaviour: the provider hook never reaches `Hooks`: until the SDK's driver lands it answers nothing, and the
+/// answer buffer is cleared.
+#[test]
+fn provider_hooks_do_not_reach_hooks() {
+    register(|| Box::new(Probe));
+    let _ = take_seen();
+    let mut out = vec![1, 2, 3];
+    assert!(!dispatch(Hook::Provider.wire_id(), &[0; 68], &mut out));
+    assert!(out.is_empty() && take_seen().is_empty(), "the answer buffer is cleared");
+}
+
+/// A pricer and dashboard: adds 5 minutes to edge 400 and records each committed route.
+struct RouteMod;
+
+impl Hooks for RouteMod {
+    fn register(&self, r: &mut dyn Registrar) {
+        r.subscribe(Hook::RouteCostTransform);
+        r.subscribe(Hook::RouteCommitted);
+    }
+    fn route_cost_transform(
+        &self,
+        _view: &dyn SimView,
+        e: &crate::events::RouteCostTransformEvent,
+    ) -> Vec<crate::events::CostDelta> {
+        seen(format!("route_cost_transform {} {} {}", e.city, e.graph, e.inputs));
+        vec![crate::events::CostDelta { edge: 400, delta_ms: 300_000 }]
+    }
+    fn route_committed(&self, _host: &mut dyn SimHost, e: &mut crate::events::RouteCommittedEvent) {
+        seen(format!("route_committed {} {} {}", e.request, e.edges, e.cost_ms));
+    }
+}
+
+/// Behaviour: a guest subscribes to the two route hooks of 1.3 by their wire ids 77 and 76; the transform's list comes
+/// back as its answer and the committed route reaches its method.
+/// Why: the host calls a guest only through `mod_call(hook, event)`; a hook without a dispatch arm would never run.
+#[test]
+fn the_route_hooks_reach_their_methods() {
+    register(|| Box::new(RouteMod));
+    let subscribed = fake_host::with(|host| std::mem::take(&mut host.subscribed));
+    assert_eq!(subscribed, [77, 76]);
+    let _ = take_seen();
+    let mut out = Vec::new();
+    let transform = crate::events::RouteCostTransformEvent { city: 1, graph: 2, inputs: 3 };
+    assert!(dispatch(Hook::RouteCostTransform.wire_id(), &to_bytes(&transform), &mut out));
+    assert_eq!(out, to_bytes(&vec![crate::events::CostDelta { edge: 400, delta_ms: 300_000 }]));
+    let committed = crate::events::RouteCommittedEvent {
+        city: 1,
+        sequence: 2,
+        request: 3,
+        system: crate::types::SystemId(4),
+        edges: 5,
+        cost_ms: 6,
+        transfers: 0,
+    };
+    dispatch(Hook::RouteCommitted.wire_id(), &to_bytes(&committed), &mut out);
+    assert_eq!(take_seen(), ["route_cost_transform 1 2 3", "route_committed 3 5 6"]);
+}
+
+/// Behaviour: an interface handler reaches the host as one `declare` of kind 8 (`DECLARE_INTERFACE_HANDLER`) whose
+/// payload is the interface's name then its major, `(String, u16)` on the wire.
+/// Why: the host delivers a mod's interface messages only for the interfaces it opted in to this way.
+#[test]
+fn a_guest_declares_its_interface_handler() {
+    fake_host::with(|host| host.declared.clear());
+    super::GuestRegistrar::default().interface_handler("transit.fares", 1);
+    let declared = fake_host::with(|host| std::mem::take(&mut host.declared));
+    assert_eq!(super::DECLARE_INTERFACE_HANDLER, 8);
+    let golden = [13, 0, 0, 0, b't', b'r', b'a', b'n', b's', b'i', b't', b'.', b'f', b'a', b'r', b'e', b's', 1, 0];
+    assert_eq!(declared, [(8, golden.to_vec())]);
+}
+
+/// Behaviour: the replacement a provider module implements is registered by the SDK when the mod did not register it:
+/// a mod whose `register` declares no system gets one `declare` of kind `DECLARE_SYSTEM` naming the given system and
+/// slot, and a mod that registered a system replacing that slot by hand keeps only its own (the hand registration
+/// wins, nothing is declared twice). Why: the host takes a provider declaration only after a system of the same
+/// module replacing its slot, and `export!(Mod, economy = Model)` must boot a guest that only implements the model.
+#[test]
+fn the_sdk_registers_a_providers_replacement_once() {
+    use crate::registrar::SystemSpec;
+    #[derive(Default)]
+    struct Bare;
+    impl Hooks for Bare {
+        fn register(&self, _r: &mut dyn Registrar) {}
+    }
+    #[derive(Default)]
+    struct ByHand;
+    impl Hooks for ByHand {
+        fn register(&self, r: &mut dyn Registrar) {
+            r.system(SystemSpec { name: "router", replaces: Some("traffic.routes@1") });
+        }
+    }
+    let system = |name: &str, replaces: &str| {
+        let mut out = to_bytes(&name.to_owned());
+        out.extend(to_bytes(&replaces.to_owned()));
+        (DECLARE_SYSTEM, out)
+    };
+    fake_host::with(|host| host.declared.clear());
+    register(|| Box::new(Bare));
+    crate::provider::guest::claim_slot("flat_demand", "economy.demand@1");
+    let declared = fake_host::with(|host| std::mem::take(&mut host.declared));
+    assert_eq!(declared, [system("flat_demand", "economy.demand@1")]);
+
+    register(|| Box::new(ByHand));
+    crate::provider::guest::claim_slot("time_min", "traffic.routes@1");
+    let declared = fake_host::with(|host| std::mem::take(&mut host.declared));
+    assert_eq!(declared, [system("router", "traffic.routes@1")], "the mod's own registration wins");
 }

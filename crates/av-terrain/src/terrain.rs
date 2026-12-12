@@ -3800,7 +3800,7 @@ impl Terrain {
     }
 
     /// Returns 0 outside `LocationIsInBounds`. Otherwise finds the cell (floor of x/16 and z/16, clamped to the cell-count limits) and the triangle of the point: the (0,1) vertex if the z offset is at least the x offset, else the (1,0) vertex. The result is `((h11 - hk) * min + (hk - h00) * max) * 0.0625 + h00`.
-    /// B0425 (wontfix): every cell splits along the same diagonal, chosen by the geometry test alone and never by the heights, so steep ridges get saw-tooth edges. A community fix (sc4-djem-fix) picks the diagonal with the smaller height discontinuity. That would change the altitudes the simulation reads, and the Mac build never loaded those DLLs. Deliberately left as it is.
+    /// Every cell splits along the same diagonal, chosen by the geometry test alone and never by the heights, as in the original: the altitudes the simulation reads never depend on a drawn split.
     pub fn get_altitude(&self, x: f32, z: f32) -> f32 {
         if !self.location_is_in_bounds(x, z) {
             return 0.0;

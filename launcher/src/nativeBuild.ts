@@ -431,7 +431,9 @@ export function gateInstaller<I extends { request(m: RegistryMod): Promise<void>
 }
 
 /** The build key an installed mod shows. `here`: this window is building it now. */
-export function buildAction(m: { buildState?: NativeBuildState }, here: boolean): "build" | "rebuild" | "progress" | null {
+export function buildAction(m: { buildState?: NativeBuildState; incompatible?: string }, here: boolean): "build" | "rebuild" | "progress" | null {
+  // Refused by the profile (WASM-only): never built, so no compiler is asked for.
+  if (m.incompatible) return null;
   if (here || m.buildState === "building") return "progress";
   switch (m.buildState) {
     case "needsBuild":

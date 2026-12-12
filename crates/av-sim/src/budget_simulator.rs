@@ -464,6 +464,8 @@ pub struct BudgetSimulator {
     pub departments: RefCell<BTreeMap<u32, Rc<dyn DepartmentBudgetInterface>>>,
     /// Plain-data simulation state (`Send + Sync`); the single interior-mutability cell for it.
     pub st: RefCell<BudgetState>,
+    /// This exists only in Avenue: the mods' balanced ledger ([`ModLedger`]); never part of the simulator's record.
+    pub ledger: RefCell<ModLedger>,
 }
 
 framework::concrete_slot!(BudgetSimulator);
@@ -554,6 +556,7 @@ impl BudgetSimulator {
                 land_value_sim: RefCell::new(None),
                 ordinance_sim: RefCell::new(None),
                 departments: RefCell::new(BTreeMap::new()),
+                ledger: RefCell::new(ModLedger::default()),
             });
             BudgetSimulator::publish_concrete(&rc);
             rc
@@ -771,21 +774,6 @@ impl BudgetSimulator {
         true
     }
 
-    /// The year-to-date income and expenses of a loaded city. The save does not hold them, so the original keeps the
-    /// 0 a new simulator starts with, and the budget window's year-end estimates (`GetEstIncome`, `GetEstExpenses`)
-    /// miss the months already played this year until the January reset.
-    ///
-    /// Community fix B0601 sums them again from the monthly income and expense history the save holds: each monthly
-    /// run records its totals, and the runs after this year's January run (the one that zeroes the sums) are dated from
-    /// February 1st on. A month whose total did not fit the history (recorded as -1) counts as -1. Nothing new is
-    /// saved, so turning the fix on or off between sessions leaves nothing behind.
-    ///
-    /// The fix is [`Self::budget_history_snapshot`] fed to [`Self::set_year_to_date`], which a mod reaches through its
-    /// budget history query and year-to-date command.
-    pub fn year_to_date_after_load(&self) {
-        // The vanilla game leaves the year-to-date history empty after a load.
-    }
-
     /// This year's monthly records of the budget's income and expense lines ([`HISTORY_MONTHLY_INCOME`],
     /// [`HISTORY_MONTHLY_EXPENSE`]), oldest first: the monthly runs dated from February 1st to today, each holding the
     /// month before it, so January first. A month whose total did not fit the history reads -1.
@@ -843,11 +831,28 @@ impl BudgetSimulator {
         for d in self.department_list() {
             income = income.wrapping_add(d.get_total_income());
         }
+        // This exists only in Avenue: the mods' ledger transactions of the month, each once. Nothing is added when
+        // no mod posted one.
+        let (ledger_income, ledger_expense) = self.apply_ledger();
+        income = income.wrapping_add(ledger_income);
 
         let ord_expense = ord.get_ordinance_monthly_expense();
         self.st.borrow_mut().expense_history[idx] = ord_expense;
         self.set_ordinance_expense_ytd(self.ordinance_expense_ytd().wrapping_add(ord_expense));
         let mut expense = neighbors.get_total_monthly_neighbor_deal_expense().wrapping_add(ord_expense);
+        expense = expense.wrapping_add(ledger_expense);
+        // This exists only in Avenue: the mods hear that the department lines are about to be recalculated, so a line
+        // they change now is charged this month. The event is never built when no running mod listens.
+        av_mods::site::budget_recalculating(|| {
+            let (m, d, y) = (cur_month.cast_unsigned(), day.cast_unsigned(), cur_year.cast_unsigned());
+            let date = avenue_mod_api::Date {
+                day_number: framework::date::JulianDate::to_jday(m, d, y),
+                day: d.trunc::<u8>(),
+                month: m.trunc::<u8>(),
+                year: y,
+            };
+            avenue_mod_api::BudgetRecalculatingEvent { date, department: None }
+        });
         for d in self.department_list() {
             d.recalculate_all_line_item_current_expenses();
             let e = d.get_total_expenses();
@@ -929,6 +934,7 @@ impl BudgetSimulator {
             self.set_ordinance_expense_ytd(0);
             self.set_yearly_accum_7a0(0);
             self.set_bond_payments_ytd(0);
+            self.ledger.borrow_mut().year_to_date.clear();
         }
         if self.total_funds() > self.min_allowable_funds() {
             return;
@@ -1183,6 +1189,8 @@ impl BudgetSimulator {
     /// The typed form of [`Self::read`]: the same stream layout and side effects, with the cause of a failed
     /// load reported as a [`LoadError`].
     pub fn read_checked(&self, s: &dyn IStream) -> Result<(), LoadError> {
+        // This exists only in Avenue: the ledger record read from the same save, if any ([`stash_ledger_record`]).
+        self.restore_ledger(STASHED_LEDGER.take().as_deref());
         let mut version: u16 = 0;
         s.get_uint16(&mut version);
         if version < 4 {
@@ -1397,8 +1405,8 @@ impl BudgetSimulatorInterface for BudgetSimulator {
     /// for the difficulty, posts the funds-changed message, sets the 12 tax entries to the difficulty's initial rate,
     /// zeroes `tunable_rate_7f8` and the rest, sets the history queue length to 365 for each slot (base + i),
     /// and records history with funds and funds / 1000.
-    /// If a save was read, the year-to-date sums are left at 0, or rebuilt with community fix B0601
-    /// ([`Self::year_to_date_after_load`]).
+    /// If a save was read, the year-to-date sums are left at 0 (the save does not hold them); a mod may rebuild them
+    /// through the budget history query ([`Self::budget_history_snapshot`]) and [`Self::set_year_to_date`].
     /// If the entry-8 reset flag is set, entry 8's rate is reset to its initial value.
     /// Finally creates the "budget" node and registers the values "`total_funds`" and "`deposit_funds`" in the game data registry.
     /// Returns true.
@@ -1466,8 +1474,6 @@ impl BudgetSimulatorInterface for BudgetSimulator {
             }
             let hw = av_iface::prelude::ctx().history_warehouse();
             hw.record_history_data(HISTORY_TOTAL_FUNDS, (self.total_funds() / 1000).trunc::<i32>());
-        } else {
-            self.year_to_date_after_load();
         }
         if self.flags_6b0() != 0 {
             let d = self.city().get_difficulty_level();
@@ -2184,6 +2190,140 @@ fn wealth_factor(table: &[f32], difference: i64) -> f32 {
     table.get(i).or_else(|| table.last()).copied().unwrap_or(1.0)
 }
 
+/// This exists only in Avenue: the most ledger transactions waiting for one monthly pass.
+pub const MAX_PENDING_LEDGER: usize = 4096;
+
+/// The version byte of the ledger record ([`BudgetSimulator::ledger_record`]).
+const LEDGER_RECORD_VERSION: u8 = 1;
+
+/// This exists only in Avenue: the mods' balanced ledger (`avenue_mod_api::ledger`). A transaction waits here from
+/// the command until the next monthly pass, which applies the city's side of it once (income when positive, expense
+/// otherwise) and adds it to the year to date of its (mod, line). The year to date is cleared with the budget's own
+/// at the turn of the year.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ModLedger {
+    /// The city's side of each transaction waiting for the monthly pass: (mod, line, amount), in posting order.
+    pub pending: Vec<(String, String, i64)>,
+    /// The city's side of the year's applied transactions, by (mod, line).
+    pub year_to_date: BTreeMap<(String, String), i64>,
+}
+
+thread_local! {
+    /// The ledger record of the save being loaded, until its budget simulator is read ([`stash_ledger_record`]).
+    static STASHED_LEDGER: RefCell<Option<Vec<u8>>> = const { RefCell::new(None) };
+}
+
+/// This exists only in Avenue: hands the ledger record of the save being loaded (`None` for a save without one) to
+/// the budget simulator that save reads next, which takes it in [`BudgetSimulator::read_checked`].
+pub fn stash_ledger_record(record: Option<Vec<u8>>) {
+    STASHED_LEDGER.set(record);
+}
+
+/// Lines as the record and the query carry them: (mod, line, amount).
+fn ledger_lines_of<'a>(
+    lines: impl Iterator<Item = (&'a String, &'a String, i64)>,
+) -> Vec<avenue_mod_api::ledger::LedgerLine> {
+    lines
+        .map(|(owner, line, year_to_date)| avenue_mod_api::ledger::LedgerLine {
+            owner: owner.clone(),
+            line: line.clone(),
+            year_to_date,
+        })
+        .collect()
+}
+
+impl BudgetSimulator {
+    /// This exists only in Avenue: queues `transaction` of the mod `owner` for the next monthly pass.
+    ///
+    /// # Errors
+    /// The transaction's own refusal ([`avenue_mod_api::ledger::LedgerTransaction::check`]), or a full queue.
+    pub fn post_ledger(
+        &self,
+        owner: &str,
+        transaction: &avenue_mod_api::ledger::LedgerTransaction,
+    ) -> Result<(), String> {
+        transaction.check()?;
+        let mut ledger = self.ledger.borrow_mut();
+        if ledger.pending.len() >= MAX_PENDING_LEDGER {
+            return Err(format!("{MAX_PENDING_LEDGER} ledger transactions are already waiting for the month"));
+        }
+        ledger.pending.push((owner.to_owned(), transaction.line.clone(), transaction.city_amount()));
+        Ok(())
+    }
+
+    /// Applies the waiting ledger transactions once: their year to date grows by the city's side of each, and the
+    /// month gains it as (income, expense). (0, 0) when none waits.
+    fn apply_ledger(&self) -> (i64, i64) {
+        let mut ledger = self.ledger.borrow_mut();
+        let (mut income, mut expense) = (0i64, 0i64);
+        let ModLedger { pending, year_to_date } = &mut *ledger;
+        for (owner, line, amount) in pending.drain(..) {
+            let total = year_to_date.entry((owner, line)).or_insert(0);
+            *total = total.wrapping_add(amount);
+            if amount > 0 {
+                income = income.wrapping_add(amount);
+            } else {
+                expense = expense.wrapping_sub(amount);
+            }
+        }
+        (income, expense)
+    }
+
+    /// This exists only in Avenue: every ledger line with its year to date, by mod then line.
+    #[must_use]
+    pub fn ledger_lines(&self) -> Vec<avenue_mod_api::ledger::LedgerLine> {
+        ledger_lines_of(self.ledger.borrow().year_to_date.iter().map(|((owner, line), ytd)| (owner, line, *ytd)))
+    }
+
+    /// This exists only in Avenue: the bytes of the `avenue.ledger` record (a version byte, the year-to-date lines,
+    /// then the waiting transactions as lines); `None` when the ledger holds nothing, so a city no mod posted to
+    /// saves no record.
+    #[must_use]
+    pub fn ledger_record(&self) -> Option<Vec<u8>> {
+        use avenue_mod_api::wire::Wire as _;
+        let ledger = self.ledger.borrow();
+        if ledger.pending.is_empty() && ledger.year_to_date.is_empty() {
+            return None;
+        }
+        let mut bytes = vec![LEDGER_RECORD_VERSION];
+        ledger_lines_of(ledger.year_to_date.iter().map(|((owner, line), ytd)| (owner, line, *ytd))).encode(&mut bytes);
+        ledger_lines_of(ledger.pending.iter().map(|(owner, line, amount)| (owner, line, *amount))).encode(&mut bytes);
+        Some(bytes)
+    }
+
+    /// This exists only in Avenue: sets the ledger to the one `record` holds ([`Self::ledger_record`]); empty for
+    /// no record, and for a record that does not read (reported on stderr).
+    pub fn restore_ledger(&self, record: Option<&[u8]>) {
+        let restored = record.map_or(Ok(ModLedger::default()), decode_ledger_record);
+        *self.ledger.borrow_mut() = restored.unwrap_or_else(|why| {
+            framework::av_error!("budget", "the mod ledger record was not read: {why}");
+            ModLedger::default()
+        });
+    }
+}
+
+/// The ledger of an `avenue.ledger` record.
+fn decode_ledger_record(record: &[u8]) -> Result<ModLedger, String> {
+    use avenue_mod_api::ledger::LedgerLine;
+    use avenue_mod_api::wire::Wire as _;
+    let (&version, mut rest) = record.split_first().ok_or("the record is empty")?;
+    if version != LEDGER_RECORD_VERSION {
+        return Err(format!("version {version} is not {LEDGER_RECORD_VERSION}"));
+    }
+    let year: Vec<LedgerLine> = Vec::decode(&mut rest).map_err(|e| e.to_string())?;
+    let pending: Vec<LedgerLine> = Vec::decode(&mut rest).map_err(|e| e.to_string())?;
+    if !rest.is_empty() || pending.len() > MAX_PENDING_LEDGER {
+        return Err("the record has trailing bytes or too many transactions".to_owned());
+    }
+    Ok(ModLedger {
+        pending: pending.into_iter().map(|l| (l.owner, l.line, l.year_to_date)).collect(),
+        year_to_date: year.into_iter().map(|l| ((l.owner, l.line), l.year_to_date)).collect(),
+    })
+}
+
+#[cfg(test)]
+mod tests_ledger;
+
 #[cfg(test)]
 mod tests_tax_bounds {
     use super::*;
@@ -2217,6 +2357,9 @@ mod tests_month_end;
 
 #[cfg(test)]
 mod tests_tax_sum;
+
+#[cfg(test)]
+mod tests_mod_recalc;
 
 #[cfg(test)]
 mod tests_bond_increment {

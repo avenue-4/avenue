@@ -41,7 +41,7 @@ type TripList = Rc<RefCell<Vec<Rc<TripData>>>>;
 /// The live simulator as the trip phase sees it.
 pub struct LiveTripWorld<'a> {
     sim: &'a TrafficSimulator,
-    /// What does not depend on the simulator (tunables, community fixes, ordinances, clock, mods).
+    /// What does not depend on the simulator (tunables, rules, ordinances, clock, mods).
     globals: LiveWorld,
     /// The destinations handed out since the last [`PathWorld::enter`], indexed by [`LiveTripDest`].
     dests: RefCell<Vec<DestEntry>>,
@@ -129,6 +129,10 @@ impl PathWorld for LiveTripWorld<'_> {
 
     fn rail_prior_word(&self, cell: usize, travel_type: usize, edge: usize) -> u16 {
         PathFinderTrafficSim::rail_prior_word(self.sim, cell, travel_type, edge)
+    }
+
+    fn prior_policy(&self) -> super::prior_groups::PriorPolicy {
+        self.sim.prior_policy.get()
     }
 
     fn cell_flags(&self, cell: usize) -> u8 {

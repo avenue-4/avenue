@@ -25,9 +25,8 @@ use framework::message2::{MessageRef, MessageServer2Interface, TargetRef};
 use crate::advisor_system::TablePropertyReader;
 
 /// This exists only in Avenue: which of the advices a loaded save marked active stay active, by guid. It gets the
-/// guids of the restored advices and the game's own answer (none in the original, every one with community fix B0602
-/// on) and answers the guids kept; a guid not restored is ignored. The host installs it for the mods that decide
-/// `AdvicesKeptOnLoad`.
+/// guids of the restored advices and the game's own answer (none in the original) and answers the guids kept; a
+/// guid not restored is ignored. The host installs it for the mods that decide `AdvicesKeptOnLoad`.
 pub type AdvicesKeptOnLoadFilter = fn(restored: &[i32], kept: &[i32]) -> Vec<i32>;
 
 /// The installed kept-advices filter; none (the game's own answer) until the host installs one.
@@ -374,7 +373,7 @@ impl Advisor {
         }
     }
 
-    /// Reads the entry `advisors[index]`. The ID must match, or be 0. Loads the name (cut at "|") and personal name, and the advice type, and sends the init notification as a post. Without an `advices` table, returns false. Otherwise, it maps each advice of this type by GUID to its index and class ID, deactivates the current advices, restarts existing ones and retires those that fail, and creates the missing ones from their class IDs. With community fix B0602 on, while a saved city loads, the advices the save marked active and that are still bound are activated again. It then rebuilds the event subscriptions, calls `load_heads`, and subscribes to the four messages.
+    /// Reads the entry `advisors[index]`. The ID must match, or be 0. Loads the name (cut at "|") and personal name, and the advice type, and sends the init notification as a post. Without an `advices` table, returns false. Otherwise, it maps each advice of this type by GUID to its index and class ID, deactivates the current advices, restarts existing ones and retires those that fail, and creates the missing ones from their class IDs. While a saved city loads, the advices an installed `AdvicesKeptOnLoad` filter keeps, of those the save marked active and that are still bound, are activated again. It then rebuilds the event subscriptions, calls `load_heads`, and subscribes to the four messages.
     pub fn init(&self, this: &dyn AdvisorClass, index: i32) -> bool {
         let sys = ctx().advisor_system();
         let lua = sys.get_scripting_context().expect("GetScriptingContext");
@@ -506,8 +505,8 @@ impl Advisor {
         true
     }
 
-    /// Community fix B0602: the advices `init` keeps active. While a saved city loads (`loading`), those its save
-    /// marked active, which Read put back in the active map; none otherwise, or with the fix off. The original's `init`
+    /// This exists only in Avenue: the advices `init` keeps active. While a saved city loads (`loading`), those its
+    /// save marked active, which Read put back in the active map; none otherwise, or with no filter installed. The original's `init`
     /// clears the active map, so every load drops the advisors' messages. While a city loads, an installed
     /// [`AdvicesKeptOnLoadFilter`] then picks, by guid, which of the restored advices are kept.
     fn advices_kept_by_load(&self, loading: bool) -> Vec<Rc<dyn AdviceInterface>> {
@@ -524,7 +523,7 @@ impl Advisor {
         restored.into_iter().filter(|a| kept.contains(&a.get_guid())).collect()
     }
 
-    /// Community fix B0602: activates the kept advices again once `init` has bound the advices to the script again.
+    /// This exists only in Avenue: activates the kept advices again once `init` has bound the advices to the script again.
     /// Each one still in the advice list and valid goes back in the active map under its new index, with its active
     /// flag; an advice whose script entry is gone was retired and stays off. Then sends `AdvisorAdvicesChanged`.
     fn reactivate_kept_advices(&self, this: &dyn AdvisorClass, kept: &[Rc<dyn AdviceInterface>]) {

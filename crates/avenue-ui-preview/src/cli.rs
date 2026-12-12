@@ -493,7 +493,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let theme = dir.path().display();
         let read = run_args(&format!(
-            "--theme {theme} --no-watch --port 0 --host 127.0.0.1 --open --json --serve --scene region-giant \
+            "--theme {theme} --no-watch --port 0 --host 127.0.0.1 --open --json --serve --scene region-restore \
              --out {theme}/shots --allow-errors --width 1280 --height 720 --scale 2 --lang pt-BR --night --simulate"
         ));
         assert_eq!(read.theme, ThemeSource::Dir(dir.path().to_path_buf()));
@@ -501,7 +501,7 @@ mod tests {
             !read.watch && read.open && read.json && read.serve && read.allow_errors && read.night && read.simulate
         );
         assert_eq!(read.port, 0);
-        assert_eq!(read.scene.as_deref(), Some("mega-confirm"), "an alias reads as the scene's name");
+        assert_eq!(read.scene.as_deref(), Some("restore-list"), "an alias reads as the scene's name");
         assert_eq!((read.width, read.height, read.scale), (1280, 720, 2));
         assert_eq!(read.langs, [Locale::PtBr]);
         assert!(read.batch() && read.server());

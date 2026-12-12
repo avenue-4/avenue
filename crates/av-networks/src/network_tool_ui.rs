@@ -794,7 +794,7 @@ impl NetworkToolUI {
         }
     }
 
-    /// B0429: the ceiling gap (the bridge type's property 0x482cb468, subtracted from the cell height for the passage ceiling) and the deck model (the piece laid over the span) for bridge type `bridge` of this tool's network type.
+    /// The ceiling gap (the bridge type's property 0x482cb468, subtracted from the cell height for the passage ceiling) and the deck model (the piece laid over the span) for bridge type `bridge` of this tool's network type.
     /// Returns None for a negative index or a type the tables do not have.
     fn major_bridge_ferry_data(&self, bridge: i32) -> Option<(f32, u32)> {
         let ty = self.network_type.get() as usize;

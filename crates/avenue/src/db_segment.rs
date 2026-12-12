@@ -9,7 +9,7 @@
 
 use persist::iface::note_segment_mutation;
 use std::cell::{Cell, RefCell};
-use std::ffi::c_void;
+use std::ffi::{c_char, c_void};
 use std::rc::{Rc, Weak};
 
 use av_iface::{
@@ -692,7 +692,7 @@ pub(crate) fn get_field_variant_base<R: PersistDBSerialRecord + ?Sized>(
             if rec.get_field_uint32(&mut n) && fits(n, 1) {
                 let mut buf = vec![0u8; n as usize];
                 let ok = rec.get_field_uint8(&mut buf, n);
-                var.ref_char_2(buf.as_ptr().cast::<i8>(), n);
+                var.ref_char_2(buf.as_ptr().cast::<c_char>(), n);
                 ok
             } else {
                 false
@@ -724,7 +724,7 @@ pub(crate) fn get_field_variant_base<R: PersistDBSerialRecord + ?Sized>(
             let mut st = EngineString::default();
             let ok = rec.get_field_string(&mut st);
             let bytes = st.to_char().as_bytes().to_vec();
-            var.ref_rz_char_2(bytes.as_ptr().cast::<i8>(), bytes.len().trunc::<u32>());
+            var.ref_rz_char_2(bytes.as_ptr().cast::<c_char>(), bytes.len().trunc::<u32>());
             ok
         }
         2 => scalar!(u16, get_field_uint16, set_val_uint16),

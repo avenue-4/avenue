@@ -129,18 +129,18 @@ words!(
         ToggleNames = "toggleNames",
         ToggleBorders = "toggleBorders",
         Options = "options",
-        /// Opens the dialog that converts the region into one mega city (the Giant City mod).
-        MegaCity = "megaCity",
-        /// Backs the region up once and converts it.
-        MegaCityConfirm = "megaCityConfirm",
-        /// Closes the dialog without converting.
-        MegaCityCancel = "megaCityCancel",
         /// Opens the dialog that lists the region's backups.
         RestoreBackup = "restoreBackup",
         /// Puts the region back as the backup named by the call's id holds it.
         RestoreBackupConfirm = "restoreBackupConfirm",
         /// Closes the backups dialog without restoring.
         RestoreBackupCancel = "restoreBackupCancel",
+        /// Presses a button a mod placed on the region view; the id is `<owner>/<button id>`.
+        ModButton = "modButton",
+        /// Answers yes to the question a mod asks; the id is `<owner>/<question id>`.
+        ModConfirmYes = "modConfirmYes",
+        /// Answers no to the question a mod asks; the id is `<owner>/<question id>`.
+        ModConfirmNo = "modConfirmNo",
     }
 );
 
@@ -790,6 +790,38 @@ mod tests {
         }
         let refused = UiCall::parse("budget.loan", &[json!("propose"), json!("x")]).unwrap_err();
         assert_eq!(refused.to_string(), "budget.loan: unknown LoanAction \"propose\"");
+    }
+
+    /// The mods' region actions name their target as `<owner>/<id>`: a button press and both answers to a question
+    /// parse from the template's words and print back as the same arguments.
+    #[test]
+    fn mod_region_actions_parse_and_print() {
+        for (word, action) in [
+            ("modButton", RegionAction::ModButton),
+            ("modConfirmYes", RegionAction::ModConfirmYes),
+            ("modConfirmNo", RegionAction::ModConfirmNo),
+        ] {
+            let call = UiCall::parse("region.act", &[json!(word), json!("giant_city/mega")]);
+            assert_eq!(call, Ok(UiCall::RegionAct { action, id: "giant_city/mega".into() }), "{word}");
+            let call = call.unwrap();
+            assert_eq!(call.args(), [json!(word), json!("giant_city/mega")], "{word}");
+            let attribute = UiAction::Call(call.clone());
+            assert_eq!(UiAction::decode(&attribute.encode()), Some(attribute), "{word}");
+        }
+    }
+
+    /// The engine has no region action of its own for one mod: the words of the removed mega city dialog are
+    /// unknown, and a mod's region button (the way such a mod reaches the player) still parses.
+    #[test]
+    fn region_act_refuses_the_removed_mega_city_words() {
+        for word in ["megaCity", "megaCityConfirm", "megaCityCancel"] {
+            let refused = UiCall::parse("region.act", &[json!(word)]).unwrap_err();
+            assert_eq!(refused.to_string(), format!("region.act: unknown RegionAction \"{word}\""));
+        }
+        assert_eq!(
+            UiCall::parse("region.act", &[json!("modButton"), json!("giant_city/mega")]),
+            Ok(UiCall::RegionAct { action: RegionAction::ModButton, id: "giant_city/mega".into() })
+        );
     }
 
     /// A number written where a name goes (`map.dataView(3)`, a numeric tool id) is the name's text.

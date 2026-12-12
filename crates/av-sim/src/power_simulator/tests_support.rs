@@ -323,6 +323,8 @@ pub struct Budget {
 }
 impl Object for Budget {}
 impl FakeBudgetSimulatorInterface for Budget {
+    /// A real line item announces its new expenses; nothing here tracks them.
+    fn needed_funding_changed(&self, _d: Option<&Rc<dyn DepartmentBudgetInterface>>) {}
     fn get_budget_item_for_purpose(
         &self,
         _h: Option<&Rc<dyn PropertyHolderInterface>>,

@@ -53,11 +53,11 @@
 .s-region .mega-badge { display: inline-flex; align-items: center; gap: 5px; margin-left: 4px; padding: 1px 8px 1px 5px; border-radius: 4px;
   font-size: 12px; font-weight: 500; color: var(--label); background: rgba(255, 255, 255, 0.05);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 1px 0 rgba(0, 0, 0, 0.5); }
-/* The way to convert one: a raised key with its icon and words, after the readouts. */
-.av-root .strip.top .mega-city { height: 34px; padding: 0 12px 0 8px; gap: 8px; font-size: 14px; font-weight: 500; white-space: nowrap; }
+/* A long job's line in a dialog: what it is doing, or why it failed. */
 .dialog-body .mega-state { font-size: 14px; color: var(--label); }
 .dialog-body .mega-state.bad { color: var(--bad); }
-/* Restore a backup: the same raised key; the dialog lists one backup per row, its date, its tiles and its button. */
+/* Restore a backup: a raised key with its icon and words, after the readouts; the dialog lists one backup per row,
+   its date, its tiles and its button. */
 .av-root .strip.top .restore-backup { height: 34px; padding: 0 12px 0 8px; gap: 8px; font-size: 14px; font-weight: 500; white-space: nowrap; }
 .dialog-body .backup-list { display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow-y: auto; }
 .dialog-body .backup-row { display: flex; align-items: center; gap: 12px; padding: 4px 0; }

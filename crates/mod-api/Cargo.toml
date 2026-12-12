@@ -1,6 +1,6 @@
 [package]
 name = "avenue-mod-api"
-version = "0.0.1"
+version = "0.0.2"
 edition = "2024"
 rust-version = "1.87"
 description = "The API an Avenue 4 code mod is written against: the hooks, events, hosts, commands, Parts, attachments and the wire encoding"

@@ -503,7 +503,7 @@ fn link_use(style: u32, amount: u16) -> Option<(u16, u16)> {
 }
 
 /// Applies a compressed route of `n` travellers. Car points carry the Carpool Incentive's cut volume
-/// ([`carpool_cut`], unless community fix B0422 is on). A return route (`STYLE_RETURN`) measures its
+/// ([`carpool_cut`], unless a mod's car volume rule turns the cut off). A return route (`STYLE_RETURN`) measures its
 /// first point against the lot at (x, z) instead of `rect`. A first point next to the rectangle on
 /// exactly one axis skips the ferry check; otherwise a ferry terminal there counts the crossing on its
 /// link to the rectangle's neighbor city. The first point's entry edge is the step back into the

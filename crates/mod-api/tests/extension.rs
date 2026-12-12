@@ -10,7 +10,8 @@ use avenue_mod_api::query::{
     BudgetHistoryLine, BuildingTypeCount, LineItem, MAX_ITEMS, NetworkTypeData, OccupantFilter, OccupantInfo,
 };
 use avenue_mod_api::rules::{
-    MenuGroup, NightLookup, OrdinanceTravelFallback, PluginScan, PropertyReadOverride, StyleCheck, TravelTypeFlags,
+    MenuGroup, NightLookup, OrdinanceTravelFallback, PluginScan, PriorGroupRow, PropertyReadOverride, StyleCheck,
+    TravelTypeFlags,
 };
 use avenue_mod_api::testing::{TestHost, TestRegistrar};
 use avenue_mod_api::wire::{WireError, from_bytes, to_bytes};
@@ -73,6 +74,7 @@ fn every_rule() -> Vec<Rule> {
         Rule::RegionEdgeWalls(false),
         Rule::CityBackdrop(true),
         Rule::SeamApron(true),
+        Rule::PathPriorGroups(vec![PriorGroupRow { travel_type: 3, group: 0, rebuild_source: true }]),
     ]
 }
 
@@ -82,7 +84,7 @@ fn every_rule() -> Vec<Rule> {
 /// moved, or a mod built before would set another knob or answer another site.
 #[test]
 fn rule_and_decision_ids_are_pinned() {
-    let kinds: [(RuleKind, u8); 31] = [
+    let kinds: [(RuleKind, u8); 32] = [
         (RuleKind::NeighborCommuteEdges, 0),
         (RuleKind::PathPriorCheckTravelTypes, 1),
         (RuleKind::TripCapacityWealthSource, 2),
@@ -114,6 +116,7 @@ fn rule_and_decision_ids_are_pinned() {
         (RuleKind::RegionEdgeWalls, 28),
         (RuleKind::CityBackdrop, 29),
         (RuleKind::SeamApron, 30),
+        (RuleKind::PathPriorGroups, 31),
     ];
     assert_eq!(RuleKind::COUNT, kinds.len());
     assert_eq!(RuleKind::ALL.len(), kinds.len());
@@ -128,9 +131,9 @@ fn rule_and_decision_ids_are_pinned() {
         assert_eq!(round(rule)[0], tag, "a rule's first byte is its kind's tag: {rule:?}");
         assert_eq!(rule.check(), Ok(()), "{rule:?}");
     }
-    assert_eq!(RuleKind::from_tag(31), None);
-    assert_eq!(from_bytes::<RuleKind>(&[31]), Err(WireError::BadTag(31)));
-    assert_eq!(from_bytes::<Rule>(&[31]), Err(WireError::BadTag(31)));
+    assert_eq!(RuleKind::from_tag(32), None);
+    assert_eq!(from_bytes::<RuleKind>(&[32]), Err(WireError::BadTag(32)));
+    assert_eq!(from_bytes::<Rule>(&[32]), Err(WireError::BadTag(32)));
 
     let sites: [(DecisionSite, u16); 12] = [
         (DecisionSite::PortStageSwap, 0),
@@ -190,8 +193,13 @@ fn hooks_62_to_72_are_pinned() {
         (Hook::CliCommand, 71, "cli_command", Replacement),
         (Hook::Decide, 72, "decide_bytes", Replacement),
     ];
-    assert_eq!(Hook::COUNT, 73);
-    assert_eq!(Hook::ALL.len(), 73);
+    assert_eq!(
+        Hook::COUNT,
+        81,
+        "1.2 appends the palette hook (73), 1.3 the receipt hook (74), the provider hooks (75 to 77), the object \
+         hook (78), the reserved grid page hook (79) and the interface hook (80) after them"
+    );
+    assert_eq!(Hook::ALL.len(), 81);
     assert_eq!(Hook::ALL[61], Hook::EdgeTable, "the 1.0/1.1 hooks before stay where they are");
     for (position, (hook, id, name, kind)) in pinned.into_iter().enumerate() {
         assert_eq!(hook.wire_id(), id, "{hook:?}");
@@ -202,7 +210,7 @@ fn hooks_62_to_72_are_pinned() {
         assert!(!hook.is_native_only() && !hook.is_scoped(), "{hook:?}");
         assert!(!hook.is_batchable(), "{hook:?} is delivered at once");
     }
-    assert_eq!(Hook::from_index(73), None);
+    assert_eq!(Hook::from_index(73), Some(Hook::TransportMapPalette));
     const LAST: Option<Hook> = Hook::from_index(72);
     assert_eq!(LAST, Some(Hook::Decide));
 
@@ -238,6 +246,7 @@ fn hooks_62_to_72_are_pinned() {
         Hook::ZoneChanged,
         Hook::NetworkChanged,
         Hook::BuildingPlaced,
+        Hook::ObjectChanged,
     ];
     for hook in Hook::ALL {
         assert_eq!(hook.is_batchable(), batchable.contains(&hook), "{hook:?}");
@@ -315,7 +324,8 @@ fn every_1_1_command_round_trips() {
     );
     let batch = Command::Batch(commands.iter().map(|(command, _)| command.clone()).collect());
     round(&batch);
-    assert_eq!(from_bytes::<Command>(&[22]), Err(WireError::BadTag(22)));
+    assert_eq!(from_bytes::<Command>(&[23]), Err(WireError::BadTag(23)));
+    assert_eq!(from_bytes::<Command>(&[22, 2]), Err(WireError::BadTag(2)));
     assert_eq!(from_bytes::<Command>(&[19, 3]), Err(WireError::BadTag(3)));
     assert_eq!(from_bytes::<Command>(&[20, 3]), Err(WireError::BadTag(3)));
     assert_eq!(from_bytes::<Command>(&[21, 2]), Err(WireError::BadTag(2)));
@@ -625,6 +635,24 @@ fn out_of_bounds_rules_and_commands_are_refused() {
     assert_eq!(Command::Job(JobCommand::Progress { done: 0, total: 0 }).check(), Ok(()));
     assert_eq!(Command::Economy(EconomyCommand::SetYearToDate { line: 1, values: vec![Money(0); 12] }).check(), Ok(()));
     assert!(Command::Batch(vec![Command::Job(JobCommand::Progress { done: 3, total: 2 })]).check().is_err());
+}
+
+/// Behaviour: the demand-addressed cap relief is economy command 11 and carries the demand, the building type and the
+/// amount in that order; an amount that is no number is refused like the old relief's. Why: SCHEMA R1 (Wave 9) pins
+/// tag 11, and a guest names the demand it relieves instead of the host picking the I-HT cap.
+#[test]
+fn demand_cap_relief_is_economy_command_11() {
+    let relief = |amount| {
+        Command::Economy(EconomyCommand::SetDemandCapRelief {
+            demand: 0x4c00,
+            building_type: BuildingTypeId(0x0384_0000),
+            amount,
+        })
+    };
+    assert_eq!(round(&relief(2.5)), [6, 11, 0x00, 0x4c, 0, 0, 0, 0, 0x84, 0x03, 0x00, 0x00, 0x20, 0x40]);
+    assert_eq!(relief(2.5).check(), Ok(()));
+    assert!(relief(f32::NAN).check().is_err());
+    assert!(relief(f32::INFINITY).check().is_err());
 }
 
 /// Behaviour: the six queries of API 1.1 take the numbers 40..=45 and their replies carry the same numbers; an

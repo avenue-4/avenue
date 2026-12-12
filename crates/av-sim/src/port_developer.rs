@@ -721,8 +721,8 @@ impl PortDeveloperImpl {
                 let usage = used.to_f32_lossy() / capacity.to_f32_lossy();
                 let demand = demand.as_ref().expect("SL::spDemandSim null (the original does not check)");
                 // `old` is the usage stored by the last pass. After a stage swap the original moves it to the
-                // new stage's building type here; with the B0402 community fix `swap_lot` already retired it
-                // under the old type and cleared it.
+                // new stage's building type here; when a mod answers `PortStageSwap` yes, `swap_lot` already
+                // retired it under the old type and cleared it.
                 apply_stage_effect(&**demand, lot.get_building_type(false).cast_unsigned(), &pl, usage);
                 let condition = if cfg.efficiency_threshold >= eff
                     && lot.get_days_since_last_state_change().cast_unsigned() >= 91
@@ -939,7 +939,7 @@ impl PortDeveloperImpl {
         let lot = pl.borrow().get_lot().expect("cPortLot::GetLot null (the original dereferences it)");
         let old_building_type = lot.get_building_type(false).cast_unsigned();
         let stage = pl.borrow().stage;
-        if crate::extension::port_stage_swap_retires(old_building_type, lot_config_id, stage, false) {
+        if crate::extension::port_stage_swap_retires(old_building_type, lot_config_id, stage) {
             retire_stage_effect(&*ctx().demand_sim(), old_building_type, pl);
         }
         let lcm = ctx().lot_configuration_manager();
@@ -1094,7 +1094,7 @@ fn apply_stage_effect(demand: &dyn DemandSimulatorInterface, building_type: u32,
     l.f28 = (l.f28 & !0xffff_ffff) | u64::from(usage.to_bits());
 }
 
-/// Removes the demand effect this port lot applied (its stored usage) under `building_type`, then zeroes the stored usage. With the B0402 community fix `swap_lot` also calls this, with the old stage's building type.
+/// Removes the demand effect this port lot applied (its stored usage) under `building_type`, then zeroes the stored usage. When a mod answers `PortStageSwap` yes, `swap_lot` also calls this, with the old stage's building type.
 fn retire_stage_effect(demand: &dyn DemandSimulatorInterface, building_type: u32, pl: &PortLotRef) {
     let old = Percentage(f32::from_bits(pl.borrow().f28.trunc::<u32>()));
     demand.update_occupant_effects(building_type, &old, &Percentage(0.0));

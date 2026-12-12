@@ -2732,6 +2732,7 @@ impl LotDeveloperInterface for LotDeveloper {
         lot.set_vertices_are_locked(true);
         self.remove_building_zot_prop_kind(lot, 6);
         let mut ok = true;
+        let mut built = None;
         if building_type != 0 {
             let cfg = lot_configuration.expect("StartConstruction: configuration null (the original crashes)");
             let purpose = self.bds().get_building_profile(building_type).purpose;
@@ -2771,11 +2772,16 @@ impl LotDeveloperInterface for LotDeveloper {
                         crane.set_lot(Some(lot));
                         self.occupant_manager_rc().insert_occupant(crane.as_occupant().as_ref(), 0);
                     }
+                    built = Some(b);
                 }
             }
         }
         if !with_crane {
             lot.set_state(Lot_HabitationState(3), BuildingOccupant_WealthType(0), Lot_VacateReason(0));
+        }
+        // This exists only in Avenue: the object mods learn of the lot and the building now standing on it.
+        if let Some(b) = &built {
+            report_construction(lot, b);
         }
         ok
     }
@@ -2814,6 +2820,8 @@ impl LotDeveloperInterface for LotDeveloper {
     fn abandon_building(&self, a0: Option<&Rc<dyn LotInterface>>, vacate_reason: Lot_VacateReason) {
         let lot = a0.expect("AbandonBuilding: lot null (the original crashes)");
         lot.set_state(Lot_HabitationState(4), BuildingOccupant_WealthType(0), vacate_reason);
+        // This exists only in Avenue: the object mods learn that the lot changed.
+        report_object(avenue_mod_api::ChangeKind::Updated, &**lot, None);
     }
     /// Let d be the building profile's wealth minus `GetWealth(type)`. The condition is 2 when d is 1, 3 when d is 2, and otherwise whether the lot's [`PROP_NO_POWER_DAYS`] is nonzero (0 if absent).
     /// Sets state 3 with the wealth, applies the condition, and calls SetPopulation(type, GetAvailableCapacity(type, false)), returning its result.
@@ -2848,6 +2856,8 @@ impl LotDeveloperInterface for LotDeveloper {
     fn change_building(&self, a0: Option<&Rc<dyn LotInterface>>, building_type: u32) {
         let lot = a0.expect("ChangeBuilding: lot null (the original crashes)");
         let Some(cfg) = lot.get_lot_configuration() else { return };
+        // This exists only in Avenue: the object mods learn that the old building went and the new one came.
+        report_building_removed(&**lot);
         self.clear_lot_buildings(lot, Lot_HabitationState(1), true, 0);
         let mut pos = [0.0f32; 3];
         let mut facing = 0i32;
@@ -2858,6 +2868,7 @@ impl LotDeveloperInterface for LotDeveloper {
             if flags.trailing_zeros() >= 2 {
                 self.level_or_found_building(lot, &b, Some(&cfg), water);
             }
+            report_object(avenue_mod_api::ChangeKind::Created, &**lot, Some(&b));
         }
         lot.set_state(Lot_HabitationState(3), BuildingOccupant_WealthType(0), Lot_VacateReason(0));
     }
@@ -2875,6 +2886,8 @@ impl LotDeveloperInterface for LotDeveloper {
         }
         self.remove_lot_props(lot);
         self.remove_network_connection_nodes(&**lot);
+        // This exists only in Avenue: the object mods learn that the building is going.
+        report_building_removed(&**lot);
         self.clear_lot_buildings(lot, Lot_HabitationState(5), true, 0);
     }
     /// An initialized lot moves to state 6 and is cleared with `ClearLot`. Zone types in [`END_DEMOLISH_DELETE_ZONES`] (unsigned values up to 15) are deleted through spLotManager.
@@ -3994,8 +4007,64 @@ impl LotDeveloperInterface for LotDeveloper {
     }
 }
 
+/// This exists only in Avenue: one change of `lot`, or of `building` on it, for the object mods
+/// (`av_mods::site_objects`). Nothing is built unless a mod listens to the kind, so a game without object mods does
+/// nothing more here: no allocation, no draw, no change of order.
+pub(crate) fn report_object(
+    change: avenue_mod_api::ChangeKind,
+    lot: &dyn LotInterface,
+    building: Option<&Rc<dyn BuildingOccupantInterface>>,
+) {
+    use av_mods::site_objects;
+    use avenue_mod_api::{CellXZ, ObjRef, ObjectKind};
+    let kind = if building.is_some() { ObjectKind::Building } else { ObjectKind::Lot };
+    if !site_objects::wants_objects(kind) {
+        return;
+    }
+    site_objects::object_changed(|| {
+        let mut r = GridRect { x1: 0, y1: 0, x2: 0, y2: 0 };
+        lot.get_bounding_rect(&mut r);
+        let (live, type_id) = match building {
+            Some(b) => (b.as_occupant().creation_serial(), b.get_building_type().cast_unsigned()),
+            None => (lot.creation_serial(), lot.get_lot_configuration().map_or(0, |c| c.get_id().cast_unsigned())),
+        };
+        site_objects::ObjectChange {
+            kind,
+            change,
+            holder: ObjRef::from_raw(lot.creation_serial()),
+            live: ObjRef::from_raw(live),
+            type_id,
+            cell: CellXZ { x: r.x1.min(r.x2), z: r.y1.min(r.y2) },
+        }
+    });
+}
+
+/// This exists only in Avenue: the building on `lot` is about to go, for the object mods (nothing without one).
+pub(crate) fn report_building_removed(lot: &dyn LotInterface) {
+    if av_mods::site_objects::wants_objects(avenue_mod_api::ObjectKind::Building)
+        && let Some(b) = lot.get_building()
+    {
+        report_object(avenue_mod_api::ChangeKind::Removed, lot, Some(&b));
+    }
+}
+
+/// This exists only in Avenue: construction started a building on `lot`. The lot is `Created`, or `Updated` when it
+/// already had a saved id (a lot built again), and the building on it is `Created` with the lot's key.
+fn report_construction(lot: &Rc<dyn LotInterface>, building: &Rc<dyn BuildingOccupantInterface>) {
+    use avenue_mod_api::{ChangeKind, ObjRef, ObjectKind};
+    if !av_mods::site_objects::wants_objects(ObjectKind::Lot) {
+        return;
+    }
+    let known = av_mods::site_objects::saved_object_id(ObjRef::from_raw(lot.creation_serial())).is_some();
+    report_object(if known { ChangeKind::Updated } else { ChangeKind::Created }, &**lot, None);
+    report_object(ChangeKind::Created, &**lot, Some(building));
+}
+
 #[cfg(test)]
 mod tests {}
+
+#[cfg(test)]
+mod tests_object_events;
 
 #[cfg(test)]
 mod tests_ctor_and_boundary_rules;

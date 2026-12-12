@@ -92,6 +92,10 @@ tempfile = "3"
 serde_json = "1"
 # The example code mod, linked by the mod boot tests (mod_boot.rs): the game itself links only the official mods.
 monthly_report = { path = "../../examples/mods/monthly_report" }
+# The independent route proof (tests/route_proof.rs): av-sim's proof city, mod packages written as zips, hashes.
+av-sim = { path = "../av-sim", features = ["test-support"] }
+zip = { version = "9", default-features = false, features = ["deflate"] }
+sha2 = "0.10"
 
 [[test]]
 name = "it"

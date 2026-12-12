@@ -3,7 +3,7 @@
 //! [`PathWorld`] is every read and write the search makes outside its own node pool and queue: the
 //! traffic simulator's cell records, network grids, transit switches, tunnels, ferries, neighbor
 //! connections, destination bits and counters, the destinations' trip capacities, the tunables, the
-//! congestion curve, the community fix switches, the limit timer's clock and history, and the mod hooks.
+//! congestion curve, the rule values, the limit timer's clock and history, and the mod hooks.
 //! [`super::PathFinderState`] reaches none of these any other way, so the same search code runs over the
 //! live game ([`LiveWorld`]) or over a plain-data copy of it that may live on another thread.
 //!
@@ -23,6 +23,7 @@ use framework::cast::*;
 use super::{APPLY_TRAFFIC_ORDINANCE, PathFinderNeighborConnection, PathFinderNetworkInfo, PathFinderTrafficSim};
 use crate::thread_state::THREAD_STATE;
 use crate::traffic_simulator::TunnelInfo;
+use crate::traffic_simulator::prior_groups::PriorPolicy;
 
 /// What a ferry terminal offers the search: the travel types it carries and its links, without the
 /// links' routes and use counters.
@@ -81,8 +82,8 @@ pub trait PathWorld {
     /// 9..=17 the per travel type edge transitions, 18..=21 the previous-trip-connection words of the four
     /// entry sides, and 22 the flags byte with the byte after it.
     fn cell_word(&self, cell: usize, word: usize) -> u16;
-    /// The previous-trip-connection word of entry side `edge` that the rail travel type `travel_type`
-    /// checks (community fix B0409), from its group's own words.
+    /// The previous-trip-connection word of entry side `edge` that the grouped travel type `travel_type`
+    /// checks, from its group's own words ([`PathWorld::prior_policy`]).
     fn rail_prior_word(&self, cell: usize, travel_type: usize, edge: usize) -> u16;
     /// The flags byte of cell record `cell`: 1 = a walk/subway switch, 2 = a tunnel end, 4 = a ferry
     /// terminal.
@@ -173,19 +174,19 @@ pub trait PathWorld {
     /// (carpooling).
     fn carpool_ordinance_on(&self) -> bool;
     /// Per start edge (west, north, east, south), the destination edges a neighbour commute may use: the rule in
-    /// force, or community fix B0401's matrix ([`crate::extension::neighbor_commute_edges`]).
+    /// force ([`crate::extension::neighbor_commute_edges`]).
     fn neighbor_commute_edges(&self) -> [u8; 4] {
-        crate::extension::with_rules(|rules| crate::extension::neighbor_commute_edges(rules, false))
+        crate::extension::with_rules(crate::extension::neighbor_commute_edges)
     }
-    /// The travel types whose previous-trip connection is checked, one bit each: the rule in force, or community
-    /// fix B0409's set ([`crate::extension::path_prior_check_travel_types`]).
-    fn path_prior_check_travel_types(&self) -> u64 {
-        crate::extension::with_rules(|rules| crate::extension::path_prior_check_travel_types(rules, false))
+    /// The previous-connection policy: the travel types checked and the group of words each reads. A world
+    /// backed by the simulator reads the simulator's one revision; the default resolves the rules in force.
+    fn prior_policy(&self) -> PriorPolicy {
+        crate::extension::with_rules(PriorPolicy::resolve)
     }
-    /// Whether an enacted Carpool Incentive cuts car volume: the rule in force, or not with community fix B0422
+    /// Whether an enacted Carpool Incentive cuts car volume: the rule in force, yes in the original
     /// ([`crate::extension::carpool_cuts_car_volume`]).
     fn carpool_cuts_car_volume(&self) -> bool {
-        crate::extension::with_rules(|rules| crate::extension::carpool_cuts_car_volume(rules, false))
+        crate::extension::with_rules(crate::extension::carpool_cuts_car_volume)
     }
 
     // The limit timer.
@@ -250,7 +251,7 @@ impl Deref for SimRef<'_> {
 }
 
 /// The live game as a path search sees it: the traffic simulator the path finder belongs to, the
-/// city's lot and occupant managers and ordinances, this thread's tunables and community fix switches,
+/// city's lot and occupant managers and ordinances, this thread's tunables and the rules in force,
 /// the platform clock, and the loaded mods.
 #[derive(Default)]
 pub struct LiveWorld {
@@ -334,6 +335,10 @@ impl PathWorld for LiveWorld {
 
     fn rail_prior_word(&self, cell: usize, travel_type: usize, edge: usize) -> u16 {
         self.sim().rail_prior_word(cell, travel_type, edge)
+    }
+
+    fn prior_policy(&self) -> PriorPolicy {
+        self.sim().prior_policy()
     }
 
     fn cell_flags(&self, cell: usize) -> u8 {

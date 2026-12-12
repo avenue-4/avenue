@@ -106,6 +106,14 @@ mod landfill_takes_garbage;
 mod lot_configuration_after_load;
 #[path = "mayor_rating_services.rs"]
 mod mayor_rating_services;
+#[path = "mod_app_commands_e2e.rs"]
+mod mod_app_commands_e2e;
+#[path = "mod_input_e2e.rs"]
+mod mod_input_e2e;
+#[path = "mod_ops_city_e2e.rs"]
+mod mod_ops_city_e2e;
+#[path = "mods_perf_e2e.rs"]
+mod mods_perf_e2e;
 #[path = "mysim_and_vehicles_under_demolition.rs"]
 mod mysim_and_vehicles_under_demolition;
 #[path = "network_tool_cancel_states.rs"]
@@ -114,6 +122,8 @@ mod network_tool_cancel_states;
 mod networks_crossings_and_te;
 #[path = "official_wasm_mods_e2e.rs"]
 mod official_wasm_mods_e2e;
+#[path = "official_wasm_public_e2e.rs"]
+mod official_wasm_public_e2e;
 #[path = "ordinance_cost_month.rs"]
 mod ordinance_cost_month;
 #[path = "park_raises_land_value.rs"]
@@ -146,12 +156,18 @@ mod region_exit_reenter;
 mod road_over_zone;
 #[path = "roads.rs"]
 mod roads;
+#[path = "ruleset_scenario_e2e.rs"]
+mod ruleset_scenario_e2e;
 #[path = "save_compat_stamp.rs"]
 mod save_compat_stamp;
 #[path = "save_compat_stamp_hooks.rs"]
 mod save_compat_stamp_hooks;
+#[path = "second_author.rs"]
+mod second_author;
 #[path = "speed_keys.rs"]
 mod speed_keys;
+#[path = "station_queue_e2e.rs"]
+mod station_queue_e2e;
 #[path = "templates.rs"]
 mod templates;
 #[path = "terrain_lower_and_level.rs"]
@@ -248,3 +264,5 @@ mod sim_water_empty_city;
 mod sim_water_network;
 #[path = "soak_and_corruption.rs"]
 mod soak_and_corruption;
+#[path = "wasm_only_profile_e2e.rs"]
+mod wasm_only_profile_e2e;

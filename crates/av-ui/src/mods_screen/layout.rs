@@ -383,8 +383,8 @@ pub fn settings_rows_fit(view: &View, h: i32, titled: bool) -> usize {
     settings_rows_room(view, body_top(titled), bottom_row(h, titled))
 }
 
-/// The panel's height for a view (the generated panel, with its title and buttons). A settings page is
-/// capped at [`SETTINGS_ROWS_MAX`] rows (it scrolls past them).
+/// The panel's height for a view (the generated panel, with its title and buttons): the list has a row per mod and
+/// per thing that did not load. A settings page is capped at [`SETTINGS_ROWS_MAX`] rows (it scrolls past them).
 pub fn height(view: &View) -> i32 {
     let body = if view.is_settings {
         SETTINGS_HEAD_H
@@ -392,7 +392,7 @@ pub fn height(view: &View) -> i32 {
             + settings_notice_lines(view) * LINE_H
             + GAP
     } else {
-        HEADER_H + 1 + view.rows.len().max(1).trunc::<i32>() * ROW_H + footer_h(view)
+        HEADER_H + 1 + (view.rows.len() + view.problems.len()).max(1).trunc::<i32>() * ROW_H + footer_h(view)
     };
     body_top(true) + body + GAP + BTN_H + MARGIN
 }
@@ -461,8 +461,8 @@ fn nav(n: u32) -> u32 {
 }
 
 /// The list: column headers and their rule, then one row per mod (headline and detail on the left; the On and
-/// Trust checkboxes and, for a mod with settings, its Options button on the same row at the right), a faint
-/// rule between two rows.
+/// Trust checkboxes and, for a mod with settings, its Options button on the same row at the right), then one row
+/// per thing that did not load (headline and reason, no control), a faint rule between two rows.
 fn mod_list(s: &mut Script, view: &View, left: i32, right: i32, mut y: i32) {
     // Columns from the right: Options (only when a mod of the page has settings), Trust, On.
     let any_options = view.rows.iter().any(|r| r.has_settings);
@@ -477,7 +477,7 @@ fn mod_list(s: &mut Script, view: &View, left: i32, right: i32, mut y: i32) {
     y += HEADER_H;
     s.rule(left, right, y, RULE_COLOR);
     y += 1;
-    if view.rows.is_empty() {
+    if view.rows.is_empty() && view.problems.is_empty() {
         s.small([left, y + 14, right, y + 14 + LINE_H], "No mods installed.");
         return;
     }
@@ -495,6 +495,15 @@ fn mod_list(s: &mut Script, view: &View, left: i32, right: i32, mut y: i32) {
             let t = y + (ROW_H - SMALL_BTN_H) / 2;
             s.button(id(KIND_OPEN_SETTINGS, i), [options_l, t, right, t + SMALL_BTN_H], "Options");
         }
+        y += ROW_H;
+    }
+    // Exists only in Avenue: what did not load, after the mods, one row each with its reason and no control.
+    for (i, p) in view.problems.iter().enumerate() {
+        if i > 0 || !view.rows.is_empty() {
+            s.rule(left, right, y - 1, ROW_RULE_COLOR);
+        }
+        s.text([left, y + 5, right, y + 23], &ellipsize(&p.headline(), fit(right - left, 13)));
+        s.small([left, y + 24, right, y + 24 + LINE_H], &ellipsize(&p.reason, fit(right - left, 10)));
         y += ROW_H;
     }
 }

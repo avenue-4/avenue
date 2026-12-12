@@ -1,4 +1,4 @@
-//! Rule values (API 1.1): typed knobs a mod sets and the engine reads, each defaulting to the original game.
+//! Rule values (API 1.1, [`Rule::PathPriorGroups`] 1.2): typed knobs a mod sets and the engine reads, each defaulting to the original game.
 //!
 //! A mod sets a rule with `Command::Rules(RuleCommand::Set(rule))` (capability `rules`). The engine merges every
 //! running mod's rules in load order, the last one winning per [`RuleKind`], publishes the result at the next tick
@@ -28,6 +28,10 @@ pub const MAX_RULE_ENTRIES: usize = 64;
 pub const MAX_PROPERTY_OVERRIDES: usize = 256;
 /// The most extra transport menu groups, and the most items in one.
 pub const MAX_MENU_GROUPS: usize = 32;
+/// The travel types a path search knows: walk, car, bus, train, truck, freight train, subway, light rail, monorail.
+pub const TRAVEL_TYPES: usize = 9;
+/// The most previous-connection groups a [`Rule::PathPriorGroups`] table may use (groups `0..MAX_PRIOR_GROUPS`).
+pub const MAX_PRIOR_GROUPS: usize = 3;
 
 /// How the plugin scan picks the files it reads.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
@@ -87,6 +91,18 @@ pub struct MenuGroup {
 pub struct TravelTypeFlags {
     pub travel_type: u8,
     pub networks: u32,
+}
+
+/// One row of a [`Rule::PathPriorGroups`] table: travel type `travel_type` checks the previous-connection words of
+/// group `group`, and, when `rebuild_source`, its own paths rebuild that group's words when connections change.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct PriorGroupRow {
+    /// The travel type, `0..TRAVEL_TYPES`.
+    pub travel_type: u8,
+    /// The group whose words the travel type reads and writes, `0..MAX_PRIOR_GROUPS`.
+    pub group: u8,
+    /// Whether the travel type's paths rebuild the group's words; exactly one row per group in use says so.
+    pub rebuild_source: bool,
 }
 
 /// One rule value. Its tag on the wire is its [`RuleKind`]'s.
@@ -156,6 +172,10 @@ pub enum Rule {
     CityBackdrop(bool),
     /// Whether an apron is drawn over the seams between cities.
     SeamApron(bool),
+    /// API 1.2: which travel types share previous-connection words, and which one rebuilds each group. A travel
+    /// type without a row reads its cell's own words. Without this rule the engine maps
+    /// [`Rule::PathPriorCheckTravelTypes`] to its legacy grouping, so older mods keep their behaviour.
+    PathPriorGroups(Vec<PriorGroupRow>),
 }
 
 /// The kind of a [`Rule`], without its value. The number is the wire tag of the kind and of its rule.
@@ -194,11 +214,12 @@ pub enum RuleKind {
     RegionEdgeWalls = 28,
     CityBackdrop = 29,
     SeamApron = 30,
+    PathPriorGroups = 31,
 }
 
 impl RuleKind {
     /// The number of kinds: the tags are `0..COUNT`.
-    pub const COUNT: usize = 31;
+    pub const COUNT: usize = 32;
 
     /// Every kind once, in tag order: `ALL[tag]` is the kind of tag `tag`.
     pub const ALL: [RuleKind; RuleKind::COUNT] = [
@@ -233,6 +254,7 @@ impl RuleKind {
         RuleKind::RegionEdgeWalls,
         RuleKind::CityBackdrop,
         RuleKind::SeamApron,
+        RuleKind::PathPriorGroups,
     ];
 
     /// The kind's wire tag.
@@ -285,6 +307,7 @@ impl Rule {
             Rule::RegionEdgeWalls(_) => RuleKind::RegionEdgeWalls,
             Rule::CityBackdrop(_) => RuleKind::CityBackdrop,
             Rule::SeamApron(_) => RuleKind::SeamApron,
+            Rule::PathPriorGroups(_) => RuleKind::PathPriorGroups,
         }
     }
 
@@ -331,8 +354,37 @@ impl Rule {
                     within("menu group items", group.items.len(), MAX_MENU_GROUPS)
                 })
             }
+            Rule::PathPriorGroups(rows) => check_prior_groups(rows),
             _ => Ok(()),
         }
+    }
+}
+
+/// The structural checks of a [`Rule::PathPriorGroups`] table.
+fn check_prior_groups(rows: &[PriorGroupRow]) -> Result<(), String> {
+    within("prior group rows", rows.len(), TRAVEL_TYPES)?;
+    let mut seen = 0u16;
+    let mut sources = [0u8; MAX_PRIOR_GROUPS];
+    let mut used = [false; MAX_PRIOR_GROUPS];
+    for row in rows {
+        let travel_type = usize::from(row.travel_type);
+        if travel_type >= TRAVEL_TYPES {
+            return Err(format!("travel type {travel_type} is not 0..{TRAVEL_TYPES}"));
+        }
+        if seen & (1 << travel_type) != 0 {
+            return Err(format!("travel type {travel_type} has two rows"));
+        }
+        seen |= 1 << travel_type;
+        let group = usize::from(row.group);
+        if group >= MAX_PRIOR_GROUPS {
+            return Err(format!("prior group {group} is not 0..{MAX_PRIOR_GROUPS}"));
+        }
+        used[group] = true;
+        sources[group] += u8::from(row.rebuild_source);
+    }
+    match (0..MAX_PRIOR_GROUPS).find(|&group| used[group] && sources[group] != 1) {
+        Some(group) => Err(format!("prior group {group} has {} rebuild sources, not one", sources[group])),
+        None => Ok(()),
     }
 }
 
@@ -428,6 +480,7 @@ wire_struct!(OrdinanceTravelFallback { ordinance, strategy });
 wire_struct!(PropertyReadOverride { building_type, property, when_value, read_as });
 wire_struct!(MenuGroup { id, label, icon, items });
 wire_struct!(TravelTypeFlags { travel_type, networks });
+wire_struct!(PriorGroupRow { travel_type, group, rebuild_source });
 wire_tag!(RuleKind {
     NeighborCommuteEdges = 0,
     PathPriorCheckTravelTypes = 1,
@@ -460,6 +513,7 @@ wire_tag!(RuleKind {
     RegionEdgeWalls = 28,
     CityBackdrop = 29,
     SeamApron = 30,
+    PathPriorGroups = 31,
 });
 wire_enum!(Rule {
     0 => NeighborCommuteEdges(edges),
@@ -493,12 +547,13 @@ wire_enum!(Rule {
     28 => RegionEdgeWalls(on),
     29 => CityBackdrop(on),
     30 => SeamApron(on),
+    31 => PathPriorGroups(rows),
 });
 wire_enum!(RuleCommand { 0 => Set(rule), 1 => Reset(kind), 2 => ResetAll });
 
 #[cfg(test)]
 mod tests {
-    use super::{Rule, RuleCommand, RuleKind, RuleSet};
+    use super::{MAX_PRIOR_GROUPS, PriorGroupRow, Rule, RuleCommand, RuleKind, RuleSet};
 
     /// Behaviour: merging a later mod's set lays its kinds over the earlier one's and keeps the kinds only the
     /// earlier one set.
@@ -515,5 +570,34 @@ mod tests {
         assert_eq!(first.get(RuleKind::SeamApron), Some(&Rule::SeamApron(true)));
         assert_eq!(first.len(), 2);
         assert_eq!(second.len(), 1, "the later set is unchanged");
+    }
+
+    fn row(travel_type: u8, group: u8, rebuild_source: bool) -> PriorGroupRow {
+        PriorGroupRow { travel_type, group, rebuild_source }
+    }
+
+    /// Behaviour: a prior group table is taken when every travel type is below 9 and named once, every group is
+    /// below [`MAX_PRIOR_GROUPS`] and every group in use has exactly one rebuild source; any other table is refused
+    /// whole.
+    /// Why: the engine keeps one word set per group and rebuilds each from one source's paths; a malformed table
+    /// would index past the words or leave a group without a source.
+    #[test]
+    fn a_prior_group_table_is_checked() {
+        let legacy = vec![row(3, 0, true), row(5, 0, false), row(7, 1, true), row(8, 2, true)];
+        assert_eq!(Rule::PathPriorGroups(legacy).check(), Ok(()));
+        assert_eq!(Rule::PathPriorGroups(Vec::new()).check(), Ok(()), "no group at all");
+        assert_eq!(Rule::PathPriorGroups(vec![row(7, 0, true), row(8, 0, false)]).check(), Ok(()));
+        let refused = [
+            ("travel type 9", vec![row(9, 0, true)]),
+            ("group past the cap", vec![row(3, MAX_PRIOR_GROUPS as u8, true)]),
+            ("duplicate travel type", vec![row(3, 0, true), row(3, 1, true)]),
+            ("group without a source", vec![row(3, 0, false)]),
+            ("group with two sources", vec![row(3, 0, true), row(7, 0, true)]),
+        ];
+        for (why, rows) in refused {
+            assert!(Rule::PathPriorGroups(rows).check().is_err(), "{why}");
+        }
+        let too_many: Vec<_> = (0..10).map(|t| row(t, 0, t == 0)).collect();
+        assert!(Rule::PathPriorGroups(too_many).check().is_err(), "more rows than travel types");
     }
 }

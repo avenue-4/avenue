@@ -598,6 +598,29 @@ function Win32ParityRow() {
   );
 }
 
+/** The active profile's mods profile: WASM-only never builds or loads native code (`AVENUE_MODS_PROFILE=wasm-only`
+ *  at its launch); off is the compatibility profile. Only for a profile with mods. */
+function WasmOnlyRow() {
+  const { config, updateConfig } = useLauncher();
+  const { t } = useT();
+  const profile = config.profiles.find((x) => x.id === config.activeProfile) ?? config.profiles[0];
+  if (!profile.modsEnabled) return null;
+  return (
+    <Row label={t("settings.wasm_only")} flag="AVENUE_MODS_PROFILE=wasm-only" hint={t("settings.wasm_only_hint", { profile: profile.name })}>
+      <Toggle
+        label={t("settings.wasm_only")}
+        checked={profile.modsProfile === "wasm-only"}
+        onChange={(v) =>
+          updateConfig((c) => {
+            const p = c.profiles.find((x) => x.id === c.activeProfile) ?? c.profiles[0];
+            p.modsProfile = v ? "wasm-only" : "compatibility";
+          })
+        }
+      />
+    </Row>
+  );
+}
+
 function EngineSection() {
   const { config, updateConfig, env } = useLauncher();
   const { t } = useT();
@@ -627,6 +650,7 @@ function EngineSection() {
         }}
       />
       <Win32ParityRow />
+      <WasmOnlyRow />
       <Field label={t("settings.extra_args")} hint={t("settings.extra_args_hint")}>
         <CommitInput value={config.extraArgs} placeholder='-CPUCount:1 "-UserDir:/path with spaces"' onCommit={(v) => updateConfig((c) => (c.extraArgs = v))} mono />
       </Field>

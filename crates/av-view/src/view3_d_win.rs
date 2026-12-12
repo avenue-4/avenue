@@ -9707,13 +9707,13 @@ mod view3d_win {
         }
 
         /// Behaviour: of two buildings whose icon properties name icon 0x777 (not in the resources) and icon 0x888
-        /// (in them), the first gets no icon with community fix B0579 off and the missing-thumbnail icon (0x144161ec)
-        /// with it on; the second gets icon 0x888 either way. Why: the original's `AddBuildingsToItemList` loads the
+        /// (in them), the first gets no icon with the `missing_menu_icon` rule unset and the missing-thumbnail icon
+        /// (0x144161ec) with the rule naming it; the second gets icon 0x888 either way. Why: the original's `AddBuildingsToItemList` loads the
         /// named icon only, and `WinCatalogView::Paint` moves down a row only for an item with an icon, so a
-        /// missing icon shifts every following icon up one row; the fix (memo33's submenus DLL) uses the
-        /// missing-thumbnail icon when the icon key is not in the resource manager.
+        /// missing icon shifts every following icon up one row; the rule's fallback icon is used when the icon key
+        /// is not in the resource manager.
         #[test]
-        fn b0579_a_missing_icon_shows_the_missing_thumbnail() {
+        fn a_missing_icon_shows_the_missing_thumbnail() {
             let v = View3DWin::new_members();
             let bds = FakeBuildingDevelopmentSimulatorInterface::new("bds");
             bds.on("GetAllBuildingTypes", |c| c.out(1, 2));

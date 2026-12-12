@@ -3,10 +3,12 @@
 //! queued as an [`Order`] for the game.
 
 use avenue_mod_api::command::{MAX_BATCH_DEPTH, MAX_BATCH_OPS};
+use avenue_mod_api::support::{self, Support};
 use avenue_mod_api::world::in_city;
 use avenue_mod_api::{
-    CameraCommand, CellRect, CellXZ, CheatCommand, Command, EconomyCommand, ExportCommand, GroundCommand, Hook,
-    LotCommand, NetworkCommand, RegionCommand, ResourceCommand, StorageCommand, TerrainCommand, UiCommand,
+    CameraCommand, CellRect, CellXZ, CheatCommand, Command, CommandReceiptEvent, EconomyCommand, ExportCommand,
+    GroundCommand, Hook, LotCommand, NetworkCommand, ReceiptReason, RegionCommand, ResourceCommand, StorageCommand,
+    SystemId, TerrainCommand, UiCommand, command_op,
 };
 
 use super::limits::{ATTACHMENT_BYTES, Timing};
@@ -44,9 +46,10 @@ enum Group {
     Rules,
     WorldEdit,
     Job,
+    Interface,
 }
 
-const GROUPS: usize = 21;
+const GROUPS: usize = 22;
 
 /// The capabilities a command needs.
 #[derive(Clone, Copy, Debug)]
@@ -82,6 +85,7 @@ impl Group {
             Command::Rules(_) => Group::Rules,
             Command::WorldEdit(_) => Group::WorldEdit,
             Command::Job(_) => Group::Job,
+            Command::Interface(_) => Group::Interface,
             Command::Batch(_) => return None,
         })
     }
@@ -109,6 +113,7 @@ impl Group {
             Group::Rules => "rules",
             Group::WorldEdit => "world edit",
             Group::Job => "job",
+            Group::Interface => "interface",
         }
     }
 
@@ -124,7 +129,8 @@ impl Group {
             Group::Cheat => 8,
             Group::Region => 2,
             Group::Resources => 4096,
-            Group::Ground | Group::Camera | Group::Storage | Group::System | Group::Job => u32::MAX,
+            // Interface messages have their own per-tick quota, refused with a receipt (`runtime::interfaces`).
+            Group::Ground | Group::Camera | Group::Storage | Group::System | Group::Job | Group::Interface => u32::MAX,
         }
     }
 }
@@ -139,7 +145,10 @@ fn needs(command: &Command) -> Needs {
         Command::Network(_) => Needs::All(&[Capability::Networks]),
         Command::Terrain(_) => Needs::All(&[Capability::Terrain, Capability::WorldWrite]),
         Command::Ground(_) | Command::Overlay(_) => Needs::All(&[Capability::Terrain]),
-        Command::Economy(EconomyCommand::Deposit(_) | EconomyCommand::Withdraw(_)) => Needs::All(&[Capability::Funds]),
+        // A ledger transaction moves the city's money as a deposit does: `funds`, not `sim-write`.
+        Command::Economy(
+            EconomyCommand::Deposit(_) | EconomyCommand::Withdraw(_) | EconomyCommand::PostLedger { .. },
+        ) => Needs::All(&[Capability::Funds]),
         Command::Economy(_) => Needs::All(&[Capability::SimWrite]),
         Command::Camera(CameraCommand::SetShaderParam { .. } | CameraCommand::SetSunPath(_)) => {
             Needs::All(&[Capability::Shaders])
@@ -159,8 +168,11 @@ fn needs(command: &Command) -> Needs {
         Command::Storage(_) => Needs::All(&[Capability::Persistence]),
         Command::Rules(_) => Needs::All(&[Capability::Rules]),
         Command::WorldEdit(_) => Needs::All(&[Capability::WorldWrite, Capability::WorldEditBulk]),
-        // Only a long job's own store may send one; `route` refuses it from a hook call.
-        Command::Log(_) | Command::System { .. } | Command::Batch(_) | Command::Job(_) => Needs::Nothing,
+        // Only a long job's own store may send one; `route` refuses it from a hook call. An interface command needs
+        // no capability: the manifest's `[[interfaces]]` say where it may go, checked when it is delivered.
+        Command::Log(_) | Command::System { .. } | Command::Batch(_) | Command::Job(_) | Command::Interface(_) => {
+            Needs::Nothing
+        }
     }
 }
 
@@ -256,7 +268,15 @@ pub(super) fn apply(
         }
         return;
     }
+    // The op id is taken only for a sender that listens to receipts, before `route` takes the command; a system
+    // command makes its own receipt there.
+    let op = (loaded.registration.subscribed.contains(Hook::CommandReceipt)
+        && !matches!(command, Command::System { .. }))
+    .then(|| command_op(&command));
     if let Err(why) = route(session, loaded, world, call, command, out) {
+        if let (Some(op), Some(reason)) = (op, ReceiptReason::of_refusal(&why)) {
+            push_receipt(loaded, CommandReceiptEvent::refused(SystemId(0), op, reason));
+        }
         loaded.push_log(format!("the {name} command was dropped: {why}"));
     }
 }
@@ -286,10 +306,34 @@ fn batch(
     call.depth -= 1;
 }
 
+/// The most receipts a mod may have waiting for the next step; later ones only reach its log.
+pub(crate) const MAX_PENDING_RECEIPTS: usize = 256;
+
+/// Keeps the receipt of a refused command for delivery after the step, when the mod listens to `CommandReceipt`.
+fn push_receipt(loaded: &mut LoadedMod, receipt: CommandReceiptEvent) {
+    if loaded.registration.subscribed.contains(Hook::CommandReceipt) && loaded.receipts.len() < MAX_PENDING_RECEIPTS {
+        loaded.receipts.push(receipt);
+    }
+}
+
+/// Keeps the receipt of `command`, which is not a system command, refused for `reason` after the mod's call (by the
+/// game), when the mod listens to `CommandReceipt`. The op id is taken only then.
+pub(super) fn push_refusal(loaded: &mut LoadedMod, command: &Command, reason: ReceiptReason) {
+    if loaded.registration.subscribed.contains(Hook::CommandReceipt) {
+        push_receipt(loaded, CommandReceiptEvent::refused_command(command, reason));
+    }
+}
+
 /// Queues a checked command for the game.
 fn queue(loaded: &LoadedMod, out: &mut Vec<Order>, command: Command) -> Result<(), String> {
     out.push(Order::new(loaded.id.as_str(), command));
     Ok(())
+}
+
+/// The refusal of a command the game carries out only in live play, sent in a deterministic run: the mod is told
+/// why, with the reason the capability matrix gives, and nothing reaches the game.
+fn play_only() -> Result<(), String> {
+    Err(support::LIVE_ONLY.to_owned())
 }
 
 /// A command past its capability and quota: its bounds, then where it goes.
@@ -301,7 +345,7 @@ fn route(
     command: Command,
     out: &mut Vec<Order>,
 ) -> Result<(), String> {
-    // A deterministic run's result must not depend on what these ask.
+    // A deterministic run's result must not depend on what these ask: they are refused there, with the reason.
     let live = session.timing == Timing::Play;
     match command {
         Command::Batch(_) => Ok(()),
@@ -313,18 +357,25 @@ fn route(
         Command::Export(command) => {
             command.check()?;
             let ExportCommand::WriteFile { name, bytes } = command;
-            if live { session.domain.export(&loaded.id, &mut loaded.quota, &name, &bytes) } else { Ok(()) }
+            if live { session.domain.export(&loaded.id, &mut loaded.quota, &name, &bytes) } else { play_only() }
         }
         Command::Log(command) => {
             loaded.push_log(command.line().to_owned());
             Ok(())
         }
         Command::System { system, command, arguments } => {
-            if loaded.owned_systems.contains(&system) {
-                queue(loaded, out, Command::System { system, command, arguments })
-            } else {
-                Err(format!("the mod does not own system {}", system.0))
+            if !loaded.owned_systems.contains(&system) {
+                push_receipt(loaded, CommandReceiptEvent::refused(system, command, ReceiptReason::NotOwned));
+                return Err(format!("the mod does not own system {}", system.0));
             }
+            let routed = Command::System { system, command, arguments };
+            // The capability matrix says whether anything in this build handles system commands: when nothing does,
+            // the sender hears so in a receipt instead of the command vanishing in the game.
+            if let (_, Support::Rejected(why) | Support::DeclaredOnly(why)) = support::command_support(&routed) {
+                push_receipt(loaded, CommandReceiptEvent::refused(system, command, ReceiptReason::NoHandler));
+                return Err(why.to_owned());
+            }
+            queue(loaded, out, routed)
         }
         Command::Storage(command) => storage(session, loaded, world, command, out),
         Command::Economy(command) => economy(loaded, command, out),
@@ -356,15 +407,28 @@ fn route(
         }
         Command::Env(command) => {
             command.check()?;
-            if live { queue(loaded, out, Command::Env(command)) } else { Ok(()) }
+            if live { queue(loaded, out, Command::Env(command)) } else { play_only() }
         }
         Command::Region(command) => {
+            command.check()?;
             if let RegionCommand::OpenCity { tile } = &command
                 && tile.iter().any(|axis| *axis >= MAX_REGION_TILE)
             {
                 return Err(format!("the region tile {tile:?} is outside the {MAX_REGION_TILE} tile region limit"));
             }
-            if live { queue(loaded, out, Command::Region(command)) } else { Ok(()) }
+            if !live {
+                return play_only();
+            }
+            match command {
+                // The host does the file work from the frame's pump; the runtime keeps the request until then.
+                RegionCommand::SpawnRegionJob { kind, source, out: target, payload } => {
+                    if !loaded.registration.job_kinds.contains(&kind) {
+                        return Err(format!("job kind {} was not declared", kind.0));
+                    }
+                    session.jobs.request_region(&loaded.id, kind, source, target, payload).map(|_| ())
+                }
+                other => queue(loaded, out, Command::Region(other)),
+            }
         }
         Command::Cheat(command) => {
             command.check()?;
@@ -391,6 +455,10 @@ fn route(
             queue(loaded, out, Command::WorldEdit(command))
         }
         Command::Job(_) => Err("only a long job may send it, from its own store".to_owned()),
+        Command::Interface(command) => {
+            command.check()?;
+            session.interfaces.send(&loaded.id, session.step, command)
+        }
     }
 }
 
@@ -442,7 +510,7 @@ fn storage(
             if session.timing == Timing::Play {
                 queue(loaded, out, Command::Storage(StorageCommand::RequestAutoSave))
             } else {
-                Ok(())
+                play_only()
             }
         }
     }

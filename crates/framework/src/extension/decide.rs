@@ -121,6 +121,13 @@ thread_local! {
     static MEMO: RefCell<Memo> = const { RefCell::new(Memo { generation: 0, slots: [None; MEMO_SLOTS] }) };
 }
 
+/// Goes up whenever the handler, its subscribed sites or its answers may have changed: a site that keeps its own
+/// copy of an answer reads it again when this moves.
+#[must_use]
+pub fn generation() -> u64 {
+    MEMO_GEN.load(Ordering::Acquire)
+}
+
 /// Installs `handler` for the sites of `mask`, memoising those of `pure_mask` (only subscribed sites are memoised).
 pub fn install(handler: DecideFn, mask: u64, pure_mask: u64) {
     *HANDLER.write().unwrap_or_else(PoisonError::into_inner) = Some(handler);
@@ -266,6 +273,29 @@ mod tests {
 
     fn calls() -> usize {
         CALLS.load(Ordering::SeqCst)
+    }
+
+    /// Behaviour: the generation moves when the handler is installed, its masks change, its memo is invalidated or
+    /// it is removed, and stays put while sites are only asked.
+    /// Why: a site that keeps its own copy of an answer (the traffic prior policy) reads it again only when the
+    /// generation moved.
+    #[test]
+    fn the_generation_moves_with_every_change_of_the_handler() {
+        let _only = exclusive();
+        let start = generation();
+        install(shifting, Site::PriorRebuildCell.bit(), 0);
+        let installed = generation();
+        assert_ne!(installed, start, "install");
+        let _ = decide(Site::PriorRebuildCell, [0; 4], 1);
+        assert_eq!(generation(), installed, "asking a site changes nothing");
+        set_masks(0, 0);
+        let masked = generation();
+        assert_ne!(masked, installed, "masks");
+        invalidate_memo();
+        let invalidated = generation();
+        assert_ne!(invalidated, masked, "settings");
+        uninstall();
+        assert_ne!(generation(), invalidated, "uninstall");
     }
 
     /// Behaviour: a site nobody subscribed to answers the game's own value and the handler is not called, also

@@ -89,6 +89,17 @@ impl Engine {
         config
     }
 
+    /// The wasmtime settings of a provider engine (the persistent route instance of contract section 6): the
+    /// settings of [`Engine::config`] with fuel counted in both timings, because a store flag alone cannot add the
+    /// compiler's fuel instrumentation and a provider call is bounded by fuel in play too. Play keeps the epoch
+    /// checks as the live watchdog; a deterministic run has none. The settings differ from the hook engine's, so
+    /// compiled provider code never shares a compile-cache folder with hook code.
+    pub(crate) fn provider_config(timing: Timing) -> Config {
+        let mut config = Self::config(timing);
+        config.consume_fuel(true);
+        config
+    }
+
     /// Whether this engine reads and fills a compile cache.
     pub(crate) fn has_aot(&self) -> bool {
         self.aot.is_some()
@@ -362,6 +373,49 @@ mod tests {
         let deadline = Duration::from_micros((ticks - 1) * EPOCH_TICK_US);
         let late = Duration::from_micros(EPOCH_TICK_US) + Duration::from_millis(80);
         assert!(took >= deadline && took <= deadline + late, "cut after {took:?}");
+    }
+
+    /// Behaviour: a provider engine counts fuel in both timings, only its play engine checks the epoch, and its
+    /// settings land in a compile-cache folder of their own, apart from the play hook engine's. Why: a provider call
+    /// is bounded by fuel in play as well (contract section 6), which compiler instrumentation alone provides; the
+    /// epoch stays the live watchdog; and code compiled without fuel checks must never be loaded for a provider.
+    #[test]
+    fn provider_engine_meters_fuel_in_both_timings() {
+        for timing in [Timing::Play, Timing::Deterministic] {
+            let engine = wasmtime::Engine::new(&Engine::provider_config(timing)).expect("the engine is made");
+            let (mut store, instance) = instantiate(&engine, COUNT);
+            let given = store.get_fuel().expect("a provider store counts fuel");
+            let count = instance.get_typed_func::<i32, i32>(&mut store, "count").expect("exported");
+            assert_eq!(count.call(&mut store, 100).expect("runs"), 0);
+            assert!(store.get_fuel().expect("still counted") < given, "{timing:?}: the loop spent no fuel");
+        }
+        let play = wasmtime::Engine::new(&Engine::provider_config(Timing::Play)).expect("the engine is made");
+        let (mut store, instance) = instantiate(&play, COUNT);
+        store.set_epoch_deadline(1);
+        play.increment_epoch();
+        play.increment_epoch();
+        let count = instance.get_typed_func::<i32, i32>(&mut store, "count").expect("exported");
+        let error = count.call(&mut store, 1000).expect_err("the play provider engine checks the epoch");
+        assert_eq!(error.downcast_ref::<Trap>(), Some(&Trap::Interrupt));
+        let deterministic =
+            wasmtime::Engine::new(&Engine::provider_config(Timing::Deterministic)).expect("the engine is made");
+        let (mut store, instance) = instantiate(&deterministic, COUNT);
+        store.set_epoch_deadline(1);
+        deterministic.increment_epoch();
+        deterministic.increment_epoch();
+        let count = instance.get_typed_func::<i32, i32>(&mut store, "count").expect("exported");
+        assert_eq!(count.call(&mut store, 1000).expect("no epoch check"), 0);
+        // The compile cache names its folder after this hash (`aot::compat_dir_name`).
+        let settings = |engine: &wasmtime::Engine| {
+            let mut hasher = std::hash::DefaultHasher::new();
+            std::hash::Hash::hash(&engine.precompile_compatibility_hash(), &mut hasher);
+            std::hash::Hasher::finish(&hasher)
+        };
+        assert_ne!(
+            settings(&play),
+            settings(&raw(Timing::Play)),
+            "provider code and play hook code share a cache folder"
+        );
     }
 
     /// Behaviour: a burst of epoch ticks does not cut a call before its wall-clock deadline; the call is cut once the

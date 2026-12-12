@@ -720,8 +720,8 @@ pub fn region_thumbnail_scope_open() -> bool {
 
 /// The row end of a region thumbnail pass: the game's `original` end, folded through the
 /// [`framework::extension::decide::Site::ThumbnailRowEnd`] decision with `(row_count, vertex_count_z, row_start, 0)`.
-/// An answer outside `i32` keeps the game's end.
-fn thumbnail_row_end(row_count: i32, vz: u32, row_start: i32, original: i32) -> i32 {
+/// An answer outside `i32` keeps the game's end. Public so a mod host can read the site the way the terrain pass does.
+pub fn thumbnail_row_end(row_count: i32, vz: u32, row_start: i32, original: i32) -> i32 {
     use framework::extension::decide::{Site, decide};
     let answer = decide(
         Site::ThumbnailRowEnd,
@@ -1704,7 +1704,7 @@ pub fn set_triangle_indices_for_cell(s: &mut ViewStatics, terrain: &dyn TerrainV
     t[3..].copy_from_slice(&second);
 }
 
-/// B0425 (port-only): `set_triangle_indices_for_cell` for every cell with a corner in the vertex
+/// Port-only, for a registered chunk-diagonal provider: `set_triangle_indices_for_cell` for every cell with a corner in the vertex
 /// rectangle `r` (inclusive), clamped to the cells; nothing before sAllTriangleIndices exists.
 pub fn resplit_cells_around(s: &mut ViewStatics, terrain: &dyn TerrainViewTerrain, r: &GridRect<i32>) {
     let (cx, cz) = (s.geom.size.cell_count_x.cast_signed(), s.geom.size.cell_count_z.cast_signed());
@@ -1987,8 +1987,8 @@ impl TerrainView3D {
             }
         });
         drop(pts);
-        // B0425 (port-only): the adaptive split depends on the altitudes, so the cells touching
-        // the changed vertices are re-split. The original's split depends on the flags alone and
+        // Port-only: a registered chunk-diagonal provider may answer from the altitudes, so the cells
+        // touching the changed vertices are re-split. The original's split depends on the flags alone and
         // it re-splits only when they change.
         if crate::cell_diagonal::split_follows_altitudes() {
             crate::cell_diagonal::invalidate_chunk_diagonals();

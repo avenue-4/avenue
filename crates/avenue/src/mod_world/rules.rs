@@ -222,6 +222,17 @@ fn set_rule(rules: &mut engine::RuleSet, rule: &Rule) {
         Rule::RegionEdgeWalls(on) => rules.region_edge_walls = *on,
         Rule::CityBackdrop(on) => rules.city_backdrop = *on,
         Rule::SeamApron(on) => rules.seam_apron = *on,
+        Rule::PathPriorGroups(rows) => {
+            rules.path_prior_groups = Some(
+                rows.iter()
+                    .map(|r| engine::PriorGroupRow {
+                        travel_type: r.travel_type,
+                        group: r.group,
+                        rebuild_source: r.rebuild_source,
+                    })
+                    .collect(),
+            );
+        }
         // A kind of a newer mod API than this engine knows keeps the original.
         _ => {}
     }
@@ -275,7 +286,8 @@ pub(crate) fn publish_for_test(rules: engine::RuleSet) -> PublishedRules {
 mod tests {
     use super::*;
     use avenue_mod_api::rules::{
-        MenuGroup, NightLookup, OrdinanceTravelFallback, PluginScan, PropertyReadOverride, StyleCheck, TravelTypeFlags,
+        MenuGroup, NightLookup, OrdinanceTravelFallback, PluginScan, PriorGroupRow, PropertyReadOverride, StyleCheck,
+        TravelTypeFlags,
     };
     use avenue_mod_api::{RuleKind, Tgi};
 
@@ -323,6 +335,7 @@ mod tests {
             Rule::RegionEdgeWalls(false),
             Rule::CityBackdrop(true),
             Rule::SeamApron(true),
+            Rule::PathPriorGroups(vec![PriorGroupRow { travel_type: 7, group: 1, rebuild_source: true }]),
         ]
     }
 
@@ -384,8 +397,30 @@ mod tests {
             region_edge_walls: false,
             city_backdrop: true,
             seam_apron: true,
+            path_prior_groups: Some(vec![engine::PriorGroupRow { travel_type: 7, group: 1, rebuild_source: true }]),
         };
         assert_eq!(engine, expected);
+    }
+
+    /// Behaviour: a merge holding only an old mod's `PathPriorCheckTravelTypes(0x1be)` reaches the engine with no
+    /// group table, which the traffic simulator maps to the legacy groups; a later mod's table rides along with it.
+    /// Why: a mod built before the group table must keep its behaviour, and the table is the policy when present.
+    #[test]
+    fn an_old_guest_mask_alone_resolves_to_the_legacy_groups() {
+        use av_sim::traffic_simulator::prior_groups::PriorPolicy;
+        let mut old = avenue_mod_api::RuleSet::new();
+        old.set(Rule::PathPriorCheckTravelTypes(0x1be));
+        let rules = to_framework_rules(&old);
+        assert_eq!(rules.path_prior_groups, None);
+        assert_eq!(PriorPolicy::resolve(&rules), PriorPolicy::from_legacy_mask(0x1be));
+        assert_eq!(PriorPolicy::resolve(&rules).group_of(8), Some(2));
+        let mut new = old.clone();
+        new.set(Rule::PathPriorGroups(vec![
+            PriorGroupRow { travel_type: 7, group: 0, rebuild_source: true },
+            PriorGroupRow { travel_type: 8, group: 0, rebuild_source: false },
+        ]));
+        let rules = to_framework_rules(&new);
+        assert_eq!(PriorPolicy::resolve(&rules).group_of(8), Some(0), "the table drives the grouping");
     }
 
     /// Behaviour: the later owner wins per kind, an owner's reset brings the earlier owner's value back, and a
@@ -461,3 +496,7 @@ mod tests {
         assert!(apply_rule_command("test-mod", &RuleCommand::Set(Rule::SeaportTripFactorOrder([1, 1]))).is_err());
     }
 }
+
+#[cfg(test)]
+#[path = "tests_rule_effects.rs"]
+mod tests_rule_effects;

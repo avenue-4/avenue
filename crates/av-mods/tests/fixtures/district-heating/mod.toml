@@ -1,0 +1,11 @@
+api = "1.3"
+kind = "wasm"
+# funds: the monthly heating fees ledger; persistence: the supply field in a city record; sim-read: the zone and
+# power pages, the page change notice and the plant buildings; terrain: the supply overlay on the ground.
+capabilities = ["funds", "persistence", "sim-read", "terrain"]
+
+[runtime]
+deterministic = "run"
+
+[[interfaces]]
+provides = "utility.heat@1"

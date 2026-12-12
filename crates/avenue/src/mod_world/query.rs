@@ -6,8 +6,9 @@ use std::collections::BTreeMap;
 use av_iface::prelude::ctx;
 use av_sim::budget_simulator::BudgetSimulator;
 use av_sim::department_budget::DepartmentBudget;
+use av_sim::traffic_simulator::prior_groups::PriorPolicy;
 use avenue_mod_api::query::{BudgetHistoryLine, BuildingTypeCount, ClockInfo, LineItem, MAX_ITEMS};
-use avenue_mod_api::rules::{OrdinanceTravelFallback, Rule, RuleKind, TravelTypeFlags};
+use avenue_mod_api::rules::{OrdinanceTravelFallback, PriorGroupRow, Rule, RuleKind, TravelTypeFlags};
 use avenue_mod_api::{BuildingTypeId, Date, Money, Query, QueryReply};
 use framework::cast::ToFloat;
 use framework::extension::rules::{self as engine, RuleSet};
@@ -60,6 +61,17 @@ fn budget_history() -> QueryReply {
     let Some(budget) = ctx().try_city().and_then(|c| c.get_budget_simulator()) else { return QueryReply::Unsupported };
     let Some(concrete) = budget.role::<BudgetSimulator>() else { return QueryReply::Unsupported };
     QueryReply::BudgetHistory(history_lines(concrete.budget_history_snapshot()))
+}
+
+/// `Query::LedgerLines`: every line of the open city's mod ledger with its year to date, by mod then line.
+fn ledger_lines() -> QueryReply {
+    let Some(budget) = ctx().try_city().and_then(|c| c.get_budget_simulator()) else { return QueryReply::Unsupported };
+    let Some(concrete) = budget.role::<BudgetSimulator>() else { return QueryReply::Unsupported };
+    let lines = concrete.ledger_lines();
+    if lines.len() > MAX_ITEMS {
+        return QueryReply::TooLarge;
+    }
+    QueryReply::LedgerLines(lines)
 }
 
 /// The budget history lines of `snapshot`, each keeping its last [`avenue_mod_api::command::YEAR_MONTHS`] values.
@@ -134,6 +146,13 @@ fn traffic_rule(rules: &RuleSet, kind: RuleKind) -> Option<Rule> {
                 .map(|f| TravelTypeFlags { travel_type: f.travel_type, networks: f.networks })
                 .collect(),
         ),
+        RuleKind::PathPriorGroups => Rule::PathPriorGroups(
+            PriorPolicy::resolve(rules)
+                .rows()
+                .into_iter()
+                .map(|r| PriorGroupRow { travel_type: r.travel_type, group: r.group, rebuild_source: r.rebuild_source })
+                .collect(),
+        ),
         _ => return None,
     })
 }
@@ -144,6 +163,7 @@ pub(super) fn answer(query: &Query, date: Date) -> QueryReply {
         Query::HeightField { rect } => grids::height_field(rect),
         Query::SeaLevel => grids::sea_level(),
         Query::Grid { kind } => grids::grid(kind),
+        Query::GridRect { kind, rect } => grids::grid_rect(kind, rect),
         Query::LotAt { cell } => catalog::lot_at(cell),
         Query::LotsInRect { rect } => catalog::lots_in_rect(rect),
         Query::OccupantsInRect { rect, kinds } => catalog::occupants_in_rect(rect, kinds),
@@ -162,12 +182,14 @@ pub(super) fn answer(query: &Query, date: Date) -> QueryReply {
         Query::BudgetHistory => budget_history(),
         Query::OccupiedBuildingTypes => occupied_building_types(),
         Query::TrafficTable { kind } => traffic_table(kind),
+        Query::LedgerLines => ledger_lines(),
         // The game's menus are built straight into their windows; there is no list to read them from yet.
-        // The host asks for placed objects with the mod's name (`WorldView::placed_objects`).
+        // The host asks for placed objects with the mod's name (`WorldView::placed_objects`), and answers a read
+        // model from its own interface store (`av_mods::runtime::interfaces`): neither reaches the game.
         Query::MenuCatalog { .. }
         | Query::PlacedObjects { .. }
+        | Query::ReadModel { .. }
         | Query::Text { .. }
-        | Query::GridRect { .. }
         | Query::OccupantsIn { .. }
         | Query::NetworkTypeInfo { .. } => QueryReply::Unsupported,
     }
@@ -209,11 +231,16 @@ mod tests {
             Query::BudgetHistory,
             Query::OccupiedBuildingTypes,
             Query::TrafficTable { kind: RuleKind::TransitNetworkTypes },
+            Query::LedgerLines,
+            Query::ReadModel { provider: "p".to_owned(), interface: "a.b".to_owned(), major: 1 },
         ];
         for query in &queries {
             assert_eq!(answer(query, Date::default()), QueryReply::Unsupported, "{query:?}");
         }
         assert_eq!(answer(&Query::Grid { kind: SimGrid::Zone }, Date::default()), QueryReply::Grid(None));
+        assert_eq!(answer(&Query::GridRect { kind: SimGrid::Zone, rect }, Date::default()), QueryReply::GridRect(None));
+        let wide = CellRect { x0: 0, z0: 0, x1: 256, z1: 0 };
+        assert_eq!(answer(&Query::GridRect { kind: SimGrid::Zone, rect: wide }, Date::default()), QueryReply::TooLarge);
     }
 
     #[test]
@@ -235,5 +262,26 @@ mod tests {
         );
         assert_eq!(traffic_rule(&rules, RuleKind::OrdinanceCarVolumeCut), None);
         assert_eq!(traffic_rule(&rules, RuleKind::MaxCitySide), None);
+    }
+
+    /// Behaviour: the prior group table reads back as the game uses it: none for the original, the legacy groups
+    /// for an old mod's mask alone, a mod's own table as published, and none for a refused table.
+    /// Why: a mod reading `Query::TrafficTable` must see the policy in force, not a guess.
+    #[test]
+    fn the_prior_group_table_reads_back_as_the_game_uses_it() {
+        use avenue_mod_api::rules::PriorGroupRow;
+        let row = |travel_type, group, rebuild_source| PriorGroupRow { travel_type, group, rebuild_source };
+        let read = |rules: &RuleSet| traffic_rule(rules, RuleKind::PathPriorGroups);
+        assert_eq!(read(&RuleSet::default()), Some(Rule::PathPriorGroups(Vec::new())));
+        let mut rules = RuleSet { path_prior_check_travel_types: 0x1be, ..RuleSet::default() };
+        let legacy = vec![row(3, 0, true), row(5, 0, false), row(7, 1, true), row(8, 2, true)];
+        assert_eq!(read(&rules), Some(Rule::PathPriorGroups(legacy)));
+        rules.path_prior_groups = Some(vec![
+            engine::PriorGroupRow { travel_type: 7, group: 0, rebuild_source: true },
+            engine::PriorGroupRow { travel_type: 8, group: 0, rebuild_source: false },
+        ]);
+        assert_eq!(read(&rules), Some(Rule::PathPriorGroups(vec![row(7, 0, true), row(8, 0, false)])));
+        rules.path_prior_groups = Some(vec![engine::PriorGroupRow { travel_type: 8, group: 0, rebuild_source: false }]);
+        assert_eq!(read(&rules), Some(Rule::PathPriorGroups(Vec::new())), "refused: the original policy");
     }
 }

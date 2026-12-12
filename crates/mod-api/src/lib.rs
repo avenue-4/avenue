@@ -19,13 +19,17 @@ pub mod ground;
 pub mod guest;
 pub mod hooks;
 pub mod host;
+pub mod ledger;
 pub mod parts;
+pub mod provider;
 pub mod query;
+pub mod region_job;
 pub mod registrar;
 pub mod render;
 pub mod rules;
 pub mod settings;
 pub mod sim;
+pub mod support;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod testing;
 pub mod types;
@@ -42,8 +46,9 @@ pub use camera::{
 pub use chunked::ChunkedAttachment;
 pub use command::{
     AudioCommand, CameraCommand, CheatCommand, Command, EconomyCommand, EnvCommand, ExportCommand, GridOverlay,
-    GroundCommand, JobCommand, LogCommand, LotCommand, NetworkCommand, OverlayCommand, RegionCommand, ResourceCommand,
-    SoundScope, StorageCommand, TerrainBrush, TerrainCommand, ToolCommand, ToolRef, UiCommand, WorldEditCommand,
+    GroundCommand, InterfaceCommand, JobCommand, LogCommand, LotCommand, NetworkCommand, OverlayCommand, RegionCommand,
+    ResourceCommand, SoundScope, StorageCommand, TerrainBrush, TerrainCommand, ToolCommand, ToolRef, UiCommand,
+    WorldEditCommand,
 };
 pub use decide::{DecisionSet, DecisionSite};
 pub use events::*;
@@ -53,10 +58,10 @@ pub use hooks::{AgentAnswer, Hook, HookKind, Hooks};
 pub use host::{DrawHost, JobHost, SimHost, SimView};
 pub use parts::{BuildingPart, LotPart, NetworkPart, VehiclePart};
 pub use query::{
-    Developer, GRID_PAGE_CELLS, OccupantKind, OccupantKinds, PropertyEdit, PropertyValue, Query, QueryReply, SimGrid,
-    grid_pages,
+    Developer, GRID_PAGE_CELLS, OccupantKind, OccupantKinds, PropertyEdit, PropertyValue, Query, QueryReply,
+    ReadModelData, SimGrid, grid_pages,
 };
-pub use registrar::{Registrar, SettingKind, SettingSpec, SettingValue, SystemSpec};
+pub use registrar::{ObjectHandlerSpec, Registrar, SettingKind, SettingSpec, SettingValue, SystemSpec};
 pub use render::{RenderHint, RenderHintKind};
 pub use rules::{Rule, RuleCommand, RuleKind, RuleSet};
 pub use settings::{DESCRIBE_SETTINGS_EXPORT, LocalizedText, SettingDef, SettingOption, SettingSchema, SettingType};

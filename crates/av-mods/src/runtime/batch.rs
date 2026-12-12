@@ -35,7 +35,8 @@ pub(crate) const fn delivery(hook: Hook) -> Delivery {
         | Hook::LotDemolished
         | Hook::ZoneChanged
         | Hook::NetworkChanged
-        | Hook::BuildingPlaced => Delivery::Batched,
+        | Hook::BuildingPlaced
+        | Hook::ObjectChanged => Delivery::Batched,
         Hook::TrafficNetwork => Delivery::Latest,
         _ => Delivery::Immediate,
     }
@@ -124,6 +125,11 @@ impl Mailbox {
     #[inline]
     pub(crate) fn is_empty(&self) -> bool {
         self.pending.is_empty()
+    }
+
+    /// The loads that have records waiting.
+    pub(crate) fn keys(&self) -> impl Iterator<Item = ModKey> + '_ {
+        self.pending.iter().map(|pending| pending.key)
     }
 
     /// The bytes of records `key` has waiting.

@@ -273,8 +273,8 @@ fn missing_icon_fallback() -> Option<u32> {
     framework::extension::rules::with_current(|r| r.missing_menu_icon)
 }
 
-/// Community fix B0579: an icon instance missing from the resources is replaced by a fallback icon
-/// ([`missing_icon_fallback`]). Without it the item has no icon and the catalog view, which only advances a row for
+/// With the `missing_menu_icon` rule set, an icon instance missing from the resources is replaced by its fallback
+/// icon ([`missing_icon_fallback`]). Without it the item has no icon and the catalog view, which only advances a row for
 /// items with an icon, draws every following icon one row above its own item. With no fallback the instance is
 /// returned unchanged.
 fn fallback_icon_instance(instance: u32, exists: impl Fn(&PersistResourceKey) -> bool) -> u32 {
@@ -378,7 +378,7 @@ pub fn create_catalog_item_list(
 }
 
 /// This exists only in Avenue: an edit of the keys the catalog item list walks, which the host installs for the
-/// mods that edit the build menus (`BuildMenuItems`). It runs after the community fixes on the listed keys.
+/// mods that edit the build menus (`BuildMenuItems`). It edits the keys as the resource manager lists them ([`catalog_keys`]).
 pub type CatalogKeysEdit = fn(&mut Vec<PersistResourceKey>);
 
 /// The installed catalog keys edit; none (the original) until the host installs one.

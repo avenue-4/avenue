@@ -1,4 +1,4 @@
-//! `RecalculateAllLineItemCurrentExpenses` without the community fixes: the current expenses of the
+//! `RecalculateAllLineItemCurrentExpenses` as in the original: the current expenses of the
 //! locally funded lines from their objects' budget items, and when the department's funding slider
 //! follows the result. Expected values worked out by hand from the original's
 //! `DepartmentBudget::RecalculateAllLineItemCurrentExpenses`.

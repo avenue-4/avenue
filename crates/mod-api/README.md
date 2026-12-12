@@ -10,7 +10,7 @@ builds for the game and for `wasm32-unknown-unknown`.
 
 ```toml
 [dependencies]
-avenue-mod-api = "0.0.1"
+avenue-mod-api = "0.0.2"
 ```
 
 ```rust,ignore
@@ -29,7 +29,7 @@ avenue_mod_api::export!(MyMod);
 ```
 
 Commit your `Cargo.lock`: `avenue mod publish` builds the mod on your machine with `cargo build --locked` and
-uploads it with its source. While the crate is on `0.0.x`, a caret requirement such as `"0.0.1"` matches that exact version only, so a mod moves to a new release by editing its
+uploads it with its source. While the crate is on `0.0.x`, a caret requirement such as `"0.0.2"` matches that exact version only, so a mod moves to a new release by editing its
 `Cargo.toml`.
 
 The official mods are complete examples, each with its own repository and tests:
@@ -48,6 +48,7 @@ publishes one.
 | Crate version | API line |
 |---|---|
 | `0.0.1` | 1.1 |
+| `0.0.2` | 1.3 |
 
 A mod declares the API line it was built for in `mod.toml` (`api = "1.1"`), and the game checks it before it loads
 the mod.

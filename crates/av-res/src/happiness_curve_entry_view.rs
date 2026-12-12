@@ -42,7 +42,7 @@ fn c_atoi(s: &[u8]) -> i32 {
 
 fn buf_to_string(buf: &[c_char], n: c_int) -> String {
     let n = (n.max(0).wrap::<usize>()).min(buf.len() - 1);
-    String::from_utf8_lossy(&buf[..n].iter().map(|&c| c.cast_unsigned()).collect::<Vec<_>>()).into_owned()
+    String::from_utf8_lossy(&buf[..n].iter().map(|&c| c.to_ne_bytes()[0]).collect::<Vec<_>>()).into_owned()
 }
 
 /// Formats one double through the C library's formatter in the "C" locale, so the decimal point

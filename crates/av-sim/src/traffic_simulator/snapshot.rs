@@ -15,12 +15,21 @@ use std::collections::HashMap;
 
 use av_iface::{GridRect, PathFinder_TripDestinationFilter, TripData};
 use av_lib::response_curve::{CurveControlPoint, ResponseCurve};
-use avenue_mod_api::{CommuteTripEvent, TripGoalCostEvent};
+use avenue_mod_api::provider::graph::Edge;
+use avenue_mod_api::types::SystemId;
+use avenue_mod_api::{CommuteTripEvent, RouteCommittedEvent, TripGoalCostEvent};
 use framework::cast::*;
 
+use super::prior_groups::PriorPolicy;
+use super::projection::costs::{self, CostAnswer};
+use super::projection::pages::{Projection, entry_cost};
+use super::route_seam::encode::encode_compressed;
+use super::route_seam::validate::{ValidPath, validate};
+use super::route_seam::{self, RoutePass, SeamLink, SeamMode};
 use super::trip_engine::{
     FILTER_DESTINATION_FLAGS, FILTER_END_RECT, FREIGHT_TRAVEL_TYPES, Leg, PERSON_TRAVEL_TYPES, SETTING_CONTINUE,
-    SETTING_ONE_WAY, TripCounter, TripGoal, TripScalars, TripSearchSetup, TripTravel, TripWorld,
+    SETTING_ONE_WAY, SETTING_TRANSFER, TRIP_REROUTE, TripCounter, TripGoal, TripScalars, TripSearchSetup, TripTravel,
+    TripWorld,
 };
 use super::{
     CellPathRecord, FerryTerminal, K_TRAVEL_MODE_TO_TRANSIT_NETWORK_TS,
@@ -29,10 +38,13 @@ use super::{
 };
 use crate::extension;
 use crate::path_finder::{
-    PathFerryLink, PathFerryNeighborLink, PathFerryTerminal, PathFinderNeighborConnection, PathFinderNetworkInfo,
-    PathFinderState, PathWorld, b0409_rail_prior_group,
+    K_TRAVEL_MODE_TO_TRANSIT_NETWORK, PathFerryLink, PathFerryNeighborLink, PathFerryTerminal,
+    PathFinderNeighborConnection, PathFinderNetworkInfo, PathFinderState, PathWorld, StepCostTable, network_step_cost,
 };
+use avenue_mod_api::provider::schema::{MAX_PATH_EDGES, ResultKind, RouteRect, RouteRequest, RouteResult};
 use framework::extension::rules::RuleSet;
+use std::collections::VecDeque;
+use std::sync::Arc;
 
 /// Most sources one chunk carries.
 pub const CHUNK_MAX_SOURCES: usize = 64;
@@ -48,7 +60,7 @@ pub enum TripPhase {
     Full,
 }
 
-/// The tunables, community fixes and settings a search and the trip phase read, resolved on the main
+/// The tunables, rule values and settings a search and the trip phase read, resolved on the main
 /// thread once per batch.
 #[derive(Clone, Debug, Default)]
 pub struct TrafficTables {
@@ -94,28 +106,30 @@ pub struct TrafficTables {
 /// original game.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TrafficRules {
-    /// Per start edge (west, north, east, south), the destination edges a neighbour commute may use (B0401).
+    /// Per start edge (west, north, east, south), the destination edges a neighbour commute may use.
     pub neighbor_commute_edges: [u8; 4],
-    /// The travel types whose previous-trip connection is checked, one bit each (B0409).
-    pub path_prior_check_travel_types: u64,
-    /// Whether an enacted Carpool Incentive cuts car volume (B0422).
+    /// The previous-connection policy: the travel types checked and their groups, the simulator's revision of it
+    /// when the batch was gathered.
+    pub prior: PriorPolicy,
+    /// Whether an enacted Carpool Incentive cuts car volume.
     pub carpool_cuts_car_volume: bool,
 }
 
 impl Default for TrafficRules {
     fn default() -> Self {
-        TrafficRules::resolve(&RuleSet::default())
+        TrafficRules::resolve(&RuleSet::default(), PriorPolicy::ORIGINAL)
     }
 }
 
 impl TrafficRules {
-    /// The values `rules` give, with the original's where no mod set the rule.
+    /// The values `rules` give, with the original's where no mod set the rule, and the simulator's resolved
+    /// previous-connection policy `prior`.
     #[must_use]
-    pub fn resolve(rules: &RuleSet) -> Self {
+    pub fn resolve(rules: &RuleSet, prior: PriorPolicy) -> Self {
         TrafficRules {
-            neighbor_commute_edges: extension::neighbor_commute_edges(rules, false),
-            path_prior_check_travel_types: extension::path_prior_check_travel_types(rules, false),
-            carpool_cuts_car_volume: extension::carpool_cuts_car_volume(rules, false),
+            neighbor_commute_edges: extension::neighbor_commute_edges(rules),
+            prior,
+            carpool_cuts_car_volume: extension::carpool_cuts_car_volume(rules),
         }
     }
 }
@@ -203,6 +217,12 @@ pub struct NetworkMirror {
     /// The trip length map, by cell key.
     pub trip_length: Box<[u8]>,
     pub tables: TrafficTables,
+    /// The route provider link of the pass, with the journal marks since the last one; `None` without a bound
+    /// provider (every vanilla pass).
+    pub(crate) route: Option<RoutePass>,
+    /// The running mods' cost adjustment lists (`RouteCostTransform`) the game thread gathered for a pass with no
+    /// provider bound, in load order; `None` with no listener (every vanilla pass).
+    pub(crate) native_costs: Option<Vec<CostAnswer>>,
 }
 
 /// One traffic source of a batch: its index in the batch's pending list, its cells and a copy of its
@@ -298,6 +318,24 @@ pub struct TripChunk {
     pub stats: TripStats,
     /// The commute events the mods get, replayed in order on the main thread.
     pub commute_events: Vec<CommuteTripEvent>,
+    /// Whether the route seam lets the main thread apply the chunk.
+    pub(crate) seam: ChunkSeam,
+    /// The notices of the provider routes the chunk's trips took (`RouteCommitted`), in the order the trips took
+    /// them; the main thread queues them for observers once the chunk is committed.
+    pub(crate) routes: Vec<RouteCommittedEvent>,
+}
+
+/// What the route seam says of a chunk. Under a bound provider every chunk holds one source, so dropping a chunk
+/// drops exactly the source it holds.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) enum ChunkSeam {
+    /// Apply it.
+    #[default]
+    Clean,
+    /// The source has an eligible leg while the provider is paused: required work waits, nothing is applied.
+    Paused,
+    /// The provider faulted inside the source (the diagnostic): nothing is applied and the pass ends.
+    Fault(String),
 }
 
 /// Collects the writes of a [`SnapshotWorld`] into the chunk being built. Writes of absolute values
@@ -399,6 +437,10 @@ struct FoundPath {
     route: Vec<u8>,
     travel_types: u32,
     reversible: bool,
+    /// The travel type a provider path arrives with (a native search keeps it in its goal node).
+    goal_travel_type: Option<u8>,
+    /// The committed-route notice of a provider path, until a trip takes the route.
+    notice: Cell<Option<RouteCommittedEvent>>,
 }
 
 /// The index of `leg` in the world's per-leg tables.
@@ -451,6 +493,11 @@ pub struct SnapshotWorld {
     timer_history: [i32; 2],
     /// The commute events a search reported, until they move into the chunk.
     events: Cell<Vec<CommuteTripEvent>>,
+    /// The notices of the provider routes trips took, until they move into the chunk.
+    route_notices: Cell<Vec<RouteCommittedEvent>>,
+    /// The provider's answers to the predicted questions of the open source's later legs, in trip order: each request
+    /// as it was sent, its answer and the sequence of the solve that carried it.
+    answers: VecDeque<(RouteRequest, RouteResult, u64)>,
 }
 
 impl std::fmt::Debug for SnapshotWorld {
@@ -482,7 +529,47 @@ impl SnapshotWorld {
             debug_assert_eq!(state.cell_shift(), world.mirror.cell_shift, "the mirror's cell shift fits its map");
             Some(Box::new(state))
         });
+        // With no provider bound, the mods' cost transforms reach the game's own searches.
+        if let Some(answers) = world.mirror.native_costs.take() {
+            let table = world.native_step_cost_table(&answers);
+            for finder in world.finders.iter_mut().flatten() {
+                finder.step_costs.clone_from(&table);
+            }
+        }
+        // A bound provider gets what changed before the pass's first search.
+        if let Some(pass) = world.mirror.route.as_mut() {
+            let (link, city, marks) = (Arc::clone(&pass.link), pass.city, std::mem::take(&mut pass.marks));
+            route_seam::lock(&link).begin_pass(city, &world, &marks);
+        }
         world
+    }
+
+    /// Composes `answers` in load order against this pass's costs (as a provider publication does) into the step cost
+    /// adjustments of the game's searches: per moved `(cell, travel type)`, the composed cost minus the game's, in
+    /// search cost units. A refused list is reported and changes nothing; `None` when nothing moved.
+    fn native_step_cost_table(&self, answers: &[CostAnswer]) -> Option<Arc<StepCostTable>> {
+        let composed = costs::compose(self, answers);
+        for why in &composed.refused {
+            eprintln!("[traffic] {why}");
+        }
+        let low_bits = (1u32 << self.mirror.cell_shift) - 1;
+        let entries: Vec<((u32, u8), f32)> = composed
+            .costs
+            .iter()
+            .filter_map(|(&(key, travel), &cost)| {
+                let (x, z) = ((key >> self.mirror.cell_shift).cast_signed(), (key & low_bits).cast_signed());
+                let base = entry_cost(self, x, z, usize::from(travel))?;
+                let delta = i64::from(cost) - i64::from(base);
+                (delta != 0).then(|| ((key, travel), (delta as f64 / 1000.0) as f32))
+            })
+            .collect();
+        (!entries.is_empty()).then(|| Arc::new(StepCostTable::new(entries)))
+    }
+
+    /// The step cost tables of the outward and return searches.
+    #[cfg(test)]
+    pub(crate) fn native_step_costs(&self) -> [Option<&StepCostTable>; 2] {
+        [0, 1].map(|i| self.finders[i].as_ref().and_then(|f| f.step_costs.as_deref()))
     }
 
     /// An empty world: what a search holds until the real world lends it the mirror.
@@ -506,6 +593,8 @@ impl SnapshotWorld {
             curve: ResponseCurve::new(),
             timer_history: [0x400, 0],
             events: Cell::new(Vec::new()),
+            route_notices: Cell::new(Vec::new()),
+            answers: VecDeque::new(),
         }
     }
 
@@ -539,13 +628,15 @@ impl SnapshotWorld {
         self.search_reset = true;
     }
 
-    /// Whether the chunk being built is full and must be handed out before the next source.
+    /// Whether the chunk being built is full and must be handed out before the next source. Under a bound route
+    /// provider every source is a chunk of its own, so a source the provider faults in can be dropped whole.
     pub fn chunk_full(&self) -> bool {
-        self.recorder.full()
+        self.recorder.full() || (self.mirror.route.is_some() && !self.recorder.chunk.sources.is_empty())
     }
 
     /// Hands out the chunk being built and starts the next one.
     pub fn take_chunk(&mut self) -> TripChunk {
+        self.recorder.chunk.routes.extend(self.route_notices.take());
         self.recorder.take()
     }
 
@@ -636,6 +727,349 @@ impl SnapshotWorld {
     }
 }
 
+impl SnapshotWorld {
+    /// Runs the search over the mirror, lent to it for the call. A found route is kept for the reads that
+    /// follow (the route, whether it can be driven back), which cannot reach the mirror once it is back.
+    fn native_find_path(&mut self, leg: Leg) -> i32 {
+        let i = leg_index(leg);
+        let mut search = self.finders[i].take().expect("trip world: the search is running");
+        search.world.lend(self);
+        let status = search.find_path();
+        self.found[i] = None;
+        if status == 1 {
+            let mut found = FoundPath { reversible: search.was_trip_reversible(), ..FoundPath::default() };
+            search.get_compressed_route(&mut found.route, &mut found.travel_types);
+            self.found[i] = Some(found);
+        }
+        search.world.lend(self);
+        self.finders[i] = Some(search);
+        self.move_events_to_chunk();
+        status
+    }
+
+    /// The leg's search with a provider bound. An ineligible leg (anything but a leg to a place with both rectangles on
+    /// the map, or a continued or resumed search) is searched natively and counted. An eligible leg:
+    /// - **Shadow:** the native search decides; the provider's answer is validated, compared and dropped.
+    /// - **Authoritative:** the provider decides. A path is validated and re-encoded before it becomes the leg's
+    ///   route; `Unreachable` fails the leg; `Delegate` runs the native search once. A fault pauses the link and marks
+    ///   the source's chunk for dropping; a paused link refuses the leg without a call or a search.
+    fn seam_find_path(&mut self, link: &route_seam::SeamHandle, leg: Leg) -> i32 {
+        let i = leg_index(leg);
+        let round_trips = route_seam::lock(link).round_trips();
+        let Some(mut request) = self.route_request(leg, round_trips) else {
+            route_seam::lock(link).stats_mut().native_searches += 1;
+            return self.native_find_path(leg);
+        };
+        let mode = route_seam::lock(link).mode();
+        if mode == SeamMode::Shadow {
+            let status = self.native_find_path(leg);
+            let mut l = route_seam::lock(link);
+            if status == 2 || l.paused().is_some() {
+                return status;
+            }
+            let answer = self.answer(&mut l, leg, &mut request).map(|(result, _)| result);
+            let native = self.found[i].as_ref().filter(|_| status == 1).map(|f| f.route.as_slice());
+            let stats = l.stats_mut();
+            match answer {
+                Err(why) => {
+                    stats.invalid += 1;
+                    stats.asked += 1;
+                    l.pause(why);
+                }
+                Ok(result) if result.kind == ResultKind::Delegate => stats.delegated += 1,
+                Ok(result) => {
+                    stats.asked += 1;
+                    let agreed = match result.kind {
+                        ResultKind::Path => match validate(&self.mirror, &request, &result.edges) {
+                            Ok(path) => {
+                                let (mut route, mut types) = (Vec::new(), 0);
+                                encode_compressed(&path, &self.mirror, &mut route, &mut types);
+                                Some(native == Some(route.as_slice()))
+                            }
+                            Err(_) => None,
+                        },
+                        _ => Some(native.is_none()),
+                    };
+                    match agreed {
+                        Some(true) => stats.agreed += 1,
+                        Some(false) => stats.differed += 1,
+                        None => stats.invalid += 1,
+                    }
+                }
+            }
+            return status;
+        }
+        let mut l = route_seam::lock(link);
+        if l.paused().is_some() {
+            l.stats_mut().paused_legs += 1;
+            self.mark_chunk(ChunkSeam::Paused);
+            self.found[i] = None;
+            return 0;
+        }
+        let answer = self.answer(&mut l, leg, &mut request);
+        self.found[i] = None;
+        let fault = match answer {
+            Err(why) => why,
+            Ok((result, sequence)) => match result.kind {
+                ResultKind::Path => match validate(&self.mirror, &request, &result.edges) {
+                    Ok(path) => {
+                        let notice = RouteCommittedEvent {
+                            city: l.projection().map_or(0, Projection::city),
+                            sequence,
+                            request: request.id,
+                            system: SystemId(l.system()),
+                            edges: result.edges.len().trunc::<u32>(),
+                            cost_ms: self.published_cost_ms(&result.edges, l.projection()),
+                            transfers: path.nodes.windows(2).filter(|w| w[0].travel != w[1].travel).count().trunc(),
+                        };
+                        drop(l);
+                        self.take_provider_path(leg, &path, request.travellers, notice);
+                        return 1;
+                    }
+                    Err(fault) => {
+                        l.stats_mut().invalid += 1;
+                        format!("request {}: {fault:?}", request.id)
+                    }
+                },
+                ResultKind::Unreachable => {
+                    self.finder_mut(leg).traffic_arrived = 0;
+                    return 0;
+                }
+                ResultKind::Delegate => {
+                    let stats = l.stats_mut();
+                    stats.delegated += 1;
+                    stats.native_searches += 1;
+                    drop(l);
+                    return self.native_find_path(leg);
+                }
+            },
+        };
+        let revision = l.projection().map(|p| p.revision());
+        let diagnostic = format!("{fault} (graph/inputs {revision:?})");
+        l.pause(diagnostic.clone());
+        self.mark_chunk(ChunkSeam::Fault(diagnostic));
+        0
+    }
+
+    /// The provider request of `leg`, when the leg is eligible: the outward leg of a one-way trip; with `round_trips`
+    /// (always on outside tests), both legs of a round trip too, the return leg only once the outward one was found,
+    /// with or without a preset transfer cell.
+    fn route_request(&self, leg: Leg, round_trips: bool) -> Option<RouteRequest> {
+        if self.round_trip && !round_trips || leg == Leg::Return && !self.round_trip {
+            return None;
+        }
+        let f = self.finder(leg);
+        // A continued search (a split trip's rest) grows the previous part's open set, and a resumed one is a delegated
+        // search that ran out of time: both stay with the game's search. A preset transfer cell (a multimodal round
+        // trip's return leg) is a hint of the game's search the projection's switch rule already covers: the leg is
+        // sent like any other.
+        if f.trip_destination_filter.0 != FILTER_END_RECT || f.flags & SETTING_CONTINUE != 0 || f.resume_search != 0 {
+            return None;
+        }
+        let (start, end) = (f.start_rect, f.end_rect);
+        let on = |r: &GridRect<i32>| self.on_map(r.x1, r.y1) && self.on_map(r.x2, r.y2);
+        if !on(&start) || !on(&end) {
+            return None;
+        }
+        Some(leg_request(leg, &start, &end, f.travel_types_2, f.travel_types, f.traffic_density))
+    }
+
+    /// The provider's answer to `request`, the question of `leg`, with the sequence of the solve that carried it; the
+    /// request takes the id it was sent with.
+    ///
+    /// An answer a batch already brought for the same question is taken (the predicted questions before it were never
+    /// asked: their trips lost their destination first, and their answers are dropped). Otherwise the question is
+    /// sent; when no answer is waiting, an outward leg's `Solve` also carries the predicted questions of the open
+    /// source's later trips, up to the link's batch limit, in trip order. All of them are pinned to the pass's
+    /// revision and none depends on another's result, so grouping never changes an answer the host takes.
+    fn answer(
+        &mut self,
+        link: &mut SeamLink,
+        leg: Leg,
+        request: &mut RouteRequest,
+    ) -> Result<(RouteResult, u64), String> {
+        if let Some(k) = self.answers.iter().position(|(asked, ..)| same_question(asked, request)) {
+            self.answers.drain(..k);
+            let (asked, result, sequence) = self.answers.pop_front().expect("found above");
+            request.id = asked.id;
+            return Ok((result, sequence));
+        }
+        let mut batch = vec![request.clone()];
+        if self.answers.is_empty() && leg == Leg::Outward {
+            batch.extend(self.predicted_requests(link.batch_limit() - 1));
+        }
+        let (results, sequence) = link.solve_batch(&mut batch)?;
+        request.id = batch[0].id;
+        let mut answers = batch.into_iter().zip(results);
+        let (_, first) = answers.next().expect("one answer per request");
+        if answers.len() > 0 {
+            self.answers = answers.map(|(asked, result)| (asked, result, sequence)).collect();
+        }
+        Ok((first, sequence))
+    }
+
+    /// The questions the open source's later trips will ask, at most `n`, in trip order: the outward leg of each freight
+    /// trip still waiting for its re-route after the one being searched (the first waiting one), one way to its known
+    /// place as `setup_trip` prepares it. Only a re-route pass predicts. A wrong prediction costs a wasted answer, never
+    /// a wrong route: an answer is only taken for the very question asked.
+    fn predicted_requests(&self, n: usize) -> Vec<RouteRequest> {
+        if n == 0 || self.phase != TripPhase::ReRoute {
+            return Vec::new();
+        }
+        let Some(source) = self.source.as_ref() else { return Vec::new() };
+        let waiting = source.trips.iter().filter(|t| t.byte_37 == TRIP_REROUTE).skip(1);
+        waiting.filter_map(|t| self.freight_request(source.cells, t)).take(n).collect()
+    }
+
+    /// The outward question of a freight `trip` re-routed from `start`: one way, by freight truck, to the lot holding
+    /// its destination cell (or the cell itself); none for another purpose or off the map.
+    fn freight_request(&self, start: GridRect<i32>, trip: &TripData) -> Option<RouteRequest> {
+        if trip.byte_34 != 3 {
+            return None;
+        }
+        let (x, z) = (i32::from(trip.short_38), i32::from(trip.short_3a));
+        let mut end = GridRect { x1: x, y1: z, x2: x, y2: z };
+        if self.on_map(x, z)
+            && let Some(lot) = self.lot_at(x, z)
+        {
+            self.lot_bounding_rect(lot, &mut end);
+        }
+        let on = |r: &GridRect<i32>| self.on_map(r.x1, r.y1) && self.on_map(r.x2, r.y2);
+        let types = FREIGHT_TRAVEL_TYPES.trunc::<u16>();
+        (on(&start) && on(&end)).then(|| leg_request(Leg::Outward, &start, &end, types, types, trip.value_30))
+    }
+
+    /// Makes a validated provider path the leg's found route, as a native success leaves it: the compressed route,
+    /// reversible for a one-way trip (a round trip's return leg is a request of its own), the arrival travel type,
+    /// the end cell (the cell of the end rectangle nearest the arrival: the arrival itself
+    /// inside it, the neighbour toward it next to it), every traveller arrived, and the trip length summed from the
+    /// step costs of the cells entered.
+    fn take_provider_path(&mut self, leg: Leg, path: &ValidPath, travellers: u32, notice: RouteCommittedEvent) {
+        // A round trip's outward route is never driven back as is: its return leg is a request of its own.
+        let reversible = leg == Leg::Return || !self.round_trip;
+        let goal_travel_type = path.nodes.last().map(|n| n.travel);
+        let notice = Cell::new(Some(notice));
+        let mut found = FoundPath { reversible, goal_travel_type, notice, ..FoundPath::default() };
+        encode_compressed(path, &self.mirror, &mut found.route, &mut found.travel_types);
+        let length = self.path_length(path);
+        let (ax, az) = path.arrival();
+        let er = self.finder(leg).end_rect;
+        let end = (ax.clamp(er.x1, er.x2), az.clamp(er.y1, er.y2));
+        let f = self.finder_mut(leg);
+        (f.end_cell_x, f.end_cell_z) = end;
+        record_transfer_cell(f, path);
+        f.traffic_arrived = travellers.cast_signed();
+        f.max_trip_length = length;
+        self.found[leg_index(leg)] = Some(found);
+    }
+
+    /// The cost a provider read for `edges`: the published cost of each step edge, adjusted by the cost transforms in
+    /// force in `projection`, in integer milli-cost. Jumps have no published cost.
+    fn published_cost_ms(&self, edges: &[u32], projection: Option<&Projection>) -> u64 {
+        let shift = self.mirror.cell_shift;
+        let step_cost = |id: u32| match Edge::of(id) {
+            Edge::Step { key, travel, .. } => projection.and_then(|p| p.adjusted_cost(key, travel)).or_else(|| {
+                let (x, z) = ((key >> shift).cast_signed(), (key & ((1 << shift) - 1)).cast_signed());
+                entry_cost(self, x, z, usize::from(travel))
+            }),
+            Edge::Jump { .. } => None,
+        };
+        edges.iter().filter_map(|&id| step_cost(id)).map(u64::from).sum()
+    }
+
+    /// The cost of a validated path as the search sums it: each cell entered costs its network step cost, a switch
+    /// cell without a network its entry cost, and a jump the tunnel's travel cost.
+    fn path_length(&self, path: &ValidPath) -> f32 {
+        let mut length = 0.0f32;
+        for pair in path.nodes.windows(2) {
+            let (from, to) = (pair[0], pair[1]);
+            let t = usize::from(to.travel);
+            if (to.x - from.x).abs() + (to.z - from.z).abs() != 1 {
+                if let Some(tunnel) = self.tunnel_at(self.cell_index(from.x, from.z).trunc::<u32>()) {
+                    length += tunnel.travel_costs[t];
+                }
+                continue;
+            }
+            let net = K_TRAVEL_MODE_TO_TRANSIT_NETWORK[t];
+            if let Some(info) = self.network_info(net, to.x, to.z) {
+                length += network_step_cost(self, false, t, net, to.x, to.z, &info);
+            } else {
+                let switch = self.transit_switch_at(to.x, to.z);
+                if switch != 0 {
+                    length += self.transit_switch_entry_cost(switch);
+                }
+            }
+        }
+        length
+    }
+
+    /// Marks the chunk being built; a fault is never downgraded.
+    fn mark_chunk(&mut self, seam: ChunkSeam) {
+        if !matches!(self.recorder.chunk.seam, ChunkSeam::Fault(_)) {
+            self.recorder.chunk.seam = seam;
+        }
+    }
+}
+
+/// The provider request of a leg from `start` to `end` (both on the map). A search starts on a cell sharing a side
+/// with its start rectangle and arrives on a cell sharing a side with its end rectangle (or inside them). The request
+/// carries each rectangle grown by one cell, not clamped to the map, so its four corner cells are exactly the cells
+/// diagonal to the lot, which a path may neither leave from nor arrive on (the validator's rule).
+fn leg_request(
+    leg: Leg,
+    start: &GridRect<i32>,
+    end: &GridRect<i32>,
+    start_types: u16,
+    allowed_types: u16,
+    travellers: u32,
+) -> RouteRequest {
+    let grown = |r: &GridRect<i32>| RouteRect {
+        x1: (r.x1 - 1).trunc::<i16>(),
+        z1: (r.y1 - 1).trunc::<i16>(),
+        x2: (r.x2 + 1).trunc::<i16>(),
+        z2: (r.y2 + 1).trunc::<i16>(),
+    };
+    RouteRequest {
+        id: 0,
+        leg: u8::from(leg == Leg::Return),
+        start: grown(start),
+        goal: grown(end),
+        start_types,
+        allowed_types,
+        max_edges: MAX_PATH_EDGES.trunc::<u32>(),
+        travellers,
+        purpose: 3,
+    }
+}
+
+/// Whether two requests ask the same question: everything but the id.
+fn same_question(a: &RouteRequest, b: &RouteRequest) -> bool {
+    RouteRequest { id: b.id, ..a.clone() } == *b
+}
+
+/// Records the transfer cell of a validated path as a native success does: a search without a preset transfer starts
+/// with none, and the first step from a car (type 1) into another type marks the cell it enters and the side it was
+/// entered from.
+fn record_transfer_cell(f: &mut PathFinderState<SnapshotWorld>, path: &ValidPath) {
+    if f.flags & SETTING_TRANSFER == 0 {
+        (f.transfer_cell_x, f.transfer_cell_z) = (0xfffe, 0xfffe);
+    }
+    for pair in path.nodes.windows(2).rev() {
+        let (pn, c) = (pair[0], pair[1]);
+        if pn.travel == 1 && c.travel != 1 {
+            f.transfer_cell_x = c.x.trunc::<u16>();
+            f.transfer_cell_z = c.z.trunc::<u16>();
+            f.transfer_edge = if pn.x < c.x {
+                0
+            } else if pn.x <= c.x {
+                if pn.z >= c.z { 3 } else { 1 }
+            } else {
+                2
+            };
+        }
+    }
+}
+
 impl PathWorld for SnapshotWorld {
     type Dest = u32;
 
@@ -654,7 +1088,7 @@ impl PathWorld for SnapshotWorld {
     }
 
     fn rail_prior_word(&self, cell: usize, travel_type: usize, edge: usize) -> u16 {
-        let group = b0409_rail_prior_group(travel_type).expect("a rail travel type");
+        let group = self.mirror.tables.rules.prior.group_of(travel_type).expect("a grouped travel type");
         self.mirror.rail_prior.as_ref().expect("rail prior words in the mirror")[cell][group][edge]
     }
 
@@ -928,8 +1362,8 @@ impl PathWorld for SnapshotWorld {
         self.mirror.tables.rules.neighbor_commute_edges
     }
 
-    fn path_prior_check_travel_types(&self) -> u64 {
-        self.mirror.tables.rules.path_prior_check_travel_types
+    fn prior_policy(&self) -> PriorPolicy {
+        self.mirror.tables.rules.prior
     }
 
     fn carpool_cuts_car_volume(&self) -> bool {
@@ -1165,23 +1599,12 @@ impl TripWorld for SnapshotWorld {
         self.finder_mut(Leg::Return).max_work_time = setup.max_work_time_ms;
     }
 
-    /// Runs the search over the mirror, lent to it for the call. A found route is kept for the reads that
-    /// follow (the route, whether it can be driven back), which cannot reach the mirror once it is back.
+    /// Runs the leg's search: through the route seam when a provider is bound, the game's own search otherwise.
     fn find_path(&mut self, leg: Leg) -> i32 {
-        let i = leg_index(leg);
-        let mut search = self.finders[i].take().expect("trip world: the search is running");
-        search.world.lend(self);
-        let status = search.find_path();
-        self.found[i] = None;
-        if status == 1 {
-            let mut found = FoundPath { reversible: search.was_trip_reversible(), ..FoundPath::default() };
-            search.get_compressed_route(&mut found.route, &mut found.travel_types);
-            self.found[i] = Some(found);
+        match self.mirror.route.as_ref().map(|pass| Arc::clone(&pass.link)) {
+            Some(link) => self.seam_find_path(&link, leg),
+            None => self.native_find_path(leg),
         }
-        search.world.lend(self);
-        self.finders[i] = Some(search);
-        self.move_events_to_chunk();
-        status
     }
 
     fn end_cell(&self, leg: Leg) -> (i32, i32) {
@@ -1194,6 +1617,12 @@ impl TripWorld for SnapshotWorld {
             Some(found) => {
                 route.clone_from(&found.route);
                 *travel_types = found.travel_types;
+                // The trip takes the provider's route: its notice goes with the source's chunk, once.
+                if let Some(notice) = found.notice.take() {
+                    let mut notices = self.route_notices.take();
+                    notices.push(notice);
+                    self.route_notices.set(notices);
+                }
             }
             None => {
                 route.clear();
@@ -1243,6 +1672,9 @@ impl TripWorld for SnapshotWorld {
     }
 
     fn goal_travel_type(&self, leg: Leg) -> u8 {
+        if let Some(goal) = self.found[leg_index(leg)].as_ref().and_then(|f| f.goal_travel_type) {
+            return goal;
+        }
         let f = self.finder(leg);
         let goal = f.goal.expect("snapshot world: the search has no goal");
         f.nodes.nodes[goal as usize].travel_type
@@ -1296,6 +1728,7 @@ impl TripWorld for SnapshotWorld {
     /// Takes the staged source (none: the pass has run out of sources).
     fn next_source(&mut self) -> bool {
         let Some(source) = self.staged.take() else { return false };
+        self.answers.clear();
         self.source_routes = source.trips.iter().map(|t| (t.vec_0.clone(), t.vec_18.clone())).collect();
         self.source = Some(source);
         self.need_next_source = false;
@@ -1600,20 +2033,36 @@ mod tests {
         assert_eq!(w.cell_flags(cell), 0x05);
     }
 
-    /// Behaviour: a rail travel type reads its group's previous-trip words (train 0, lightrail 1,
-    /// monorail 2) from the rail table.
-    /// Why: community fix B0409 keeps rail trips from jumping between tracks.
+    /// Behaviour: a grouped travel type reads its group's previous-trip words from the rail table, the groups of
+    /// the batch's policy: under the legacy mapping train 0, light rail 1, monorail 2; under a table that puts
+    /// monorail with light rail, monorail reads group 1.
+    /// Why: the worker must read the policy the batch was gathered under, never a grouping of its own.
     #[test]
     fn rail_prior_words_come_from_the_travel_types_group() {
-        let mut m = blank_mirror();
-        let mut rail = vec![[[0xffffu16; 4]; 3]; KEYS].into_boxed_slice();
-        rail[key(2, 2)] = [[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12]];
-        m.rail_prior = Some(rail);
-        let w = world(m);
-        assert_eq!(w.rail_prior_word(key(2, 2), 3, 1), 2);
-        assert_eq!(w.rail_prior_word(key(2, 2), 5, 3), 4);
-        assert_eq!(w.rail_prior_word(key(2, 2), 7, 0), 5);
-        assert_eq!(w.rail_prior_word(key(2, 2), 8, 2), 11);
+        use framework::extension::rules::PriorGroupRow;
+        let mask = 0x16 | 1 << 3 | 1 << 5 | 1 << 7 | 1 << 8;
+        let alternate = [
+            PriorGroupRow { travel_type: 7, group: 1, rebuild_source: true },
+            PriorGroupRow { travel_type: 8, group: 1, rebuild_source: false },
+        ];
+        let policies = [
+            (PriorPolicy::from_legacy_mask(mask), [2, 4, 5, 11]),
+            (PriorPolicy::from_table(mask, &alternate).expect("valid"), [0, 0, 5, 7]),
+        ];
+        for (policy, expected) in policies {
+            let mut m = blank_mirror();
+            let mut rail = vec![[[0xffffu16; 4]; 3]; KEYS].into_boxed_slice();
+            rail[key(2, 2)] = [[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12]];
+            m.rail_prior = Some(rail);
+            m.tables.rules.prior = policy;
+            let w = world(m);
+            if policy.group_of(3).is_some() {
+                assert_eq!(w.rail_prior_word(key(2, 2), 3, 1), expected[0]);
+                assert_eq!(w.rail_prior_word(key(2, 2), 5, 3), expected[1]);
+            }
+            assert_eq!(w.rail_prior_word(key(2, 2), 7, 0), expected[2]);
+            assert_eq!(w.rail_prior_word(key(2, 2), 8, 2), expected[3]);
+        }
     }
 
     /// Behaviour: a network record is found by its network in the cell's range, and nowhere outside the

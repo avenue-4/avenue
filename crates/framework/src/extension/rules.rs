@@ -133,6 +133,15 @@ pub struct TravelTypeFlags {
     pub networks: u32,
 }
 
+/// One row of a previous-connection group table: travel type `travel_type` reads and writes the words of group
+/// `group`, and, when `rebuild_source`, its paths rebuild that group's words.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct PriorGroupRow {
+    pub travel_type: u8,
+    pub group: u8,
+    pub rebuild_source: bool,
+}
+
 /// Every rule value in force. [`RuleSet::default`] is the original game, field by field.
 #[derive(Clone, PartialEq, Debug)]
 pub struct RuleSet {
@@ -196,6 +205,9 @@ pub struct RuleSet {
     pub city_backdrop: bool,
     /// Whether an apron is drawn over the seams between cities.
     pub seam_apron: bool,
+    /// Which travel types share previous-connection words, and which one rebuilds each group; `None` maps
+    /// [`RuleSet::path_prior_check_travel_types`] to the legacy grouping (a mod older than the table).
+    pub path_prior_groups: Option<Vec<PriorGroupRow>>,
 }
 
 impl Default for RuleSet {
@@ -233,6 +245,7 @@ impl Default for RuleSet {
             region_edge_walls: true,
             city_backdrop: false,
             seam_apron: false,
+            path_prior_groups: None,
         }
     }
 }
@@ -443,10 +456,11 @@ mod tests {
             region_edge_walls: false,
             city_backdrop: true,
             seam_apron: true,
+            path_prior_groups: Some(vec![PriorGroupRow { travel_type: 7, group: 0, rebuild_source: true }]),
         }
     }
 
-    /// Behaviour: with no mod, every one of the 31 rules is the original game's value.
+    /// Behaviour: with no mod, every one of the 32 rules is the original game's value.
     /// Why: a kind no mod set keeps the original behaviour; the deterministic suites run with no mod.
     #[test]
     fn no_mod_means_every_rule_is_the_original() {
@@ -568,7 +582,7 @@ mod tests {
         let changed = every_rule_changed();
         let original = RuleSet::default();
         assert!(!changed.is_original());
-        let fields: [fn(&mut RuleSet, &RuleSet); 31] = [
+        let fields: [fn(&mut RuleSet, &RuleSet); 32] = [
             |r, c| r.neighbor_commute_edges = c.neighbor_commute_edges,
             |r, c| r.path_prior_check_travel_types = c.path_prior_check_travel_types,
             |r, c| r.trip_capacity_wealth_source = c.trip_capacity_wealth_source,
@@ -600,6 +614,7 @@ mod tests {
             |r, c| r.region_edge_walls = c.region_edge_walls,
             |r, c| r.city_backdrop = c.city_backdrop,
             |r, c| r.seam_apron = c.seam_apron,
+            |r, c| r.path_prior_groups = c.path_prior_groups.clone(),
         ];
         for (index, set) in fields.iter().enumerate() {
             let mut one = original.clone();

@@ -1,6 +1,7 @@
 //! The limits a mod runs under, the two ways of keeping time, and the worker hand-off.
 
 use std::collections::VecDeque;
+use std::time::Duration;
 
 /// Wall time a call may take, in microseconds. A hang guard only: fuel ([`CALL_FUEL`]) is the deterministic
 /// per-call budget and cuts a runaway loop first; the wall clock is there for a call stuck where fuel is not
@@ -48,6 +49,58 @@ pub const LARGE_COMMAND_BYTES: usize = 1 << 20;
 pub const JOB_INPUT_BYTES: usize = 1 << 20;
 /// The most bytes one job may hand back to the host.
 pub const JOB_OUTPUT_BYTES: usize = 16 << 20;
+/// The most bytes of input one region job may carry: its payload and the snapshot of a whole region folder (every
+/// file, the city saves included). A larger region is refused by name before its files are copied.
+pub const REGION_JOB_INPUT_BYTES: usize = 96 << 20;
+/// The most bytes one region job may hand back: the files of the target folder.
+pub const REGION_JOB_OUTPUT_BYTES: usize = 96 << 20;
+/// The memory the store of one region job may hold: room for its input and its output side by side, and the work
+/// between them.
+pub const REGION_JOB_STORE_BYTES: usize = 256 << 20;
+
+/// The bounds one job runs under: what it may take in, hand back, and hold while it runs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JobBounds {
+    /// The most bytes of input.
+    pub input_bytes: usize,
+    /// The most bytes of output. A wasm guest's plain job is also held to [`ANSWER_BYTES`] by `job_output`.
+    pub output_bytes: usize,
+    /// The most bytes of linear memory the job's wasm store may hold.
+    pub store_bytes: usize,
+    /// The wall time a wasm job may take in play; past it the job is cut and fails. A deterministic run has no wall
+    /// clock: only fuel ends a job there.
+    pub deadline: Duration,
+}
+
+impl JobBounds {
+    /// Epoch ticks a wasm job under these bounds may last in play: the ticks in its deadline, plus one because the
+    /// job starts part of the way through a tick.
+    #[must_use]
+    pub const fn deadline_ticks(self) -> u64 {
+        let micros = self.deadline.as_micros();
+        let ticks = micros / EPOCH_TICK_US as u128;
+        if ticks >= u64::MAX as u128 { u64::MAX } else { ticks as u64 + 1 }
+    }
+}
+
+/// The bounds of a plain job (`spawn_job`).
+pub const JOB_BOUNDS: JobBounds = JobBounds {
+    input_bytes: JOB_INPUT_BYTES,
+    output_bytes: JOB_OUTPUT_BYTES,
+    store_bytes: MEMORY_LIMIT,
+    deadline: Duration::from_micros(JOB_DEADLINE_US),
+};
+/// The wall time a region job may take in play: converting a whole region on a worker takes far longer than a plain
+/// job's [`JOB_DEADLINE_US`], and an endless one must still end.
+pub const REGION_JOB_DEADLINE: Duration = Duration::from_secs(300);
+/// The bounds of a region job (`SpawnRegionJob`): a whole region in, a whole region out, and minutes to do it. Only
+/// region jobs get them.
+pub const REGION_JOB_BOUNDS: JobBounds = JobBounds {
+    input_bytes: REGION_JOB_INPUT_BYTES,
+    output_bytes: REGION_JOB_OUTPUT_BYTES,
+    store_bytes: REGION_JOB_STORE_BYTES,
+    deadline: REGION_JOB_DEADLINE,
+};
 /// The most bytes a job or a hook may answer with.
 pub const ANSWER_BYTES: usize = 1 << 20;
 /// The most bytes one declaration or one query argument may take from a guest.
@@ -67,8 +120,6 @@ pub const CARS_PER_CALL: usize = 16_384;
 pub const COMMAND_BYTES_PER_CALL: usize = 4 << 20;
 /// The wall time a job may take in play, in microseconds. Jobs run on workers, so it is far longer than a call's.
 pub const JOB_DEADLINE_US: u64 = 2_000_000;
-/// Epoch ticks a job may last in play.
-pub const JOB_DEADLINE_TICKS: u64 = JOB_DEADLINE_US / EPOCH_TICK_US + 1;
 /// The wall time reading a module's settings schema may take on an engine that does not count fuel, in
 /// microseconds: far above what the largest schema the rules accept needs, short enough that a module looping in
 /// `avenue_describe_settings` holds up its load by a quarter of a second at most.
@@ -152,9 +203,37 @@ mod tests {
     fn the_epoch_tick_is_coarse() {
         assert!(EPOCH_TICK_US >= 5_000);
         assert!(EPOCH_DEADLINE_TICKS * EPOCH_TICK_US <= u64::from(CALL_DEADLINE_US) + EPOCH_TICK_US);
-        assert!(JOB_DEADLINE_TICKS * EPOCH_TICK_US >= JOB_DEADLINE_US);
+        assert!(JOB_BOUNDS.deadline_ticks() * EPOCH_TICK_US >= JOB_DEADLINE_US);
         assert!(DESCRIBE_DEADLINE_TICKS * EPOCH_TICK_US >= DESCRIBE_DEADLINE_US);
         assert!((DESCRIBE_DEADLINE_TICKS - 1) * EPOCH_TICK_US <= DESCRIBE_DEADLINE_US);
+    }
+
+    /// Behaviour: a region job's store holds its whole input and its whole output at once, its bounds are larger
+    /// than a plain job's on every axis, and a plain job keeps the 1 MiB / 16 MiB / 64 MiB it always had.
+    #[test]
+    #[allow(clippy::assertions_on_constants)]
+    fn a_region_job_has_room_for_a_whole_region_and_plain_jobs_keep_theirs() {
+        assert_eq!(
+            (JOB_BOUNDS.input_bytes, JOB_BOUNDS.output_bytes, JOB_BOUNDS.store_bytes),
+            (1 << 20, 16 << 20, 64 << 20)
+        );
+        assert_eq!(
+            (REGION_JOB_BOUNDS.input_bytes, REGION_JOB_BOUNDS.output_bytes, REGION_JOB_BOUNDS.store_bytes),
+            (96 << 20, 96 << 20, 256 << 20)
+        );
+        assert!(REGION_JOB_STORE_BYTES >= REGION_JOB_INPUT_BYTES + REGION_JOB_OUTPUT_BYTES);
+        assert!(REGION_JOB_BOUNDS.input_bytes > JOB_BOUNDS.input_bytes);
+        assert!(REGION_JOB_BOUNDS.output_bytes > JOB_BOUNDS.output_bytes);
+        assert!(REGION_JOB_BOUNDS.store_bytes > JOB_BOUNDS.store_bytes);
+    }
+
+    /// Behaviour: a plain job keeps its 2 s play deadline (the ticks it always had) and a region job gets 300 s.
+    #[test]
+    fn a_region_job_gets_five_minutes_and_a_plain_job_keeps_two_seconds() {
+        assert_eq!(JOB_BOUNDS.deadline, Duration::from_secs(2));
+        assert_eq!(JOB_BOUNDS.deadline_ticks(), JOB_DEADLINE_US / EPOCH_TICK_US + 1, "the ticks it always had");
+        assert_eq!(REGION_JOB_BOUNDS.deadline, Duration::from_secs(300));
+        assert_eq!(REGION_JOB_BOUNDS.deadline_ticks(), 300_000_000 / EPOCH_TICK_US + 1);
     }
 
     #[test]

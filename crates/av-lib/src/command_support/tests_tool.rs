@@ -2,6 +2,7 @@ use super::*;
 use av_iface::sl;
 use framework::Object;
 use framework::message2::StandardMessage;
+use std::ffi::c_char;
 
 thread_local! {
     /// The doubles' log of this test (libtest runs each test on its own thread).
@@ -50,7 +51,7 @@ impl CommandParameterSetInterface for InSet {
     fn set_status_parameter_value(&self, _a0: i32) -> u32 {
         unreachable!("status in")
     }
-    fn compare_parameter_string(&self, index: u32, expected: *const i8, _a2: bool) -> u32 {
+    fn compare_parameter_string(&self, index: u32, expected: *const c_char, _a2: bool) -> u32 {
         // SAFETY: the caller passes a NUL-terminated C string (arg 1), live for the call.
         let s = unsafe { std::ffi::CStr::from_ptr(expected) }.to_str().unwrap().to_string();
         note(format!("cmp {} {s}", index.cast_signed()));
@@ -109,7 +110,7 @@ impl CommandParameterSetInterface for OutSet {
         note(format!("status {status_value}"));
         1
     }
-    fn compare_parameter_string(&self, _a0: u32, _a1: *const i8, _a2: bool) -> u32 {
+    fn compare_parameter_string(&self, _a0: u32, _a1: *const c_char, _a2: bool) -> u32 {
         unreachable!("cmp out")
     }
     fn validate_parameter(&self, _a0: u32, _a1: u32) -> bool {

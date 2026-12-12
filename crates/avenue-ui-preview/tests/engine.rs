@@ -190,25 +190,17 @@ fn typed_quantity_commits_on_enter_and_digits_are_game_keys_otherwise() {
     assert_eq!(engine.state().snapshot.speed, 2);
 }
 
-/// The region: a city picked shows its card; the mega city conversion asks, works for a while and finishes; a backup
-/// restore asks twice before it runs.
+/// The region: a city picked shows its card; a backup restore asks twice before it runs. The HUD has no button or
+/// dialog of its own for one mod (a mod's region button is the generic one).
 #[test]
-fn region_pick_mega_city_and_two_step_restore() {
+fn region_pick_and_two_step_restore() {
     let mut engine = engine("region");
     let picked = click(&mut engine, "[data-city=big-city]");
     assert_eq!(picked.calls[0].name, "region.act");
     let pick = engine.state().snapshot.region.picked.clone().expect("a card");
     assert_eq!(pick.city, "big-city");
 
-    action(&mut engine, ApiAction::LargeCity { available: true });
-    assert_eq!(count(&mut engine, "[data-key=mega-city]"), 1, "the convert button");
-    click(&mut engine, "[data-key=mega-city]");
-    assert!(engine.state().snapshot.region.large_confirm_open);
-    click(&mut engine, "[data-key=mega-city-confirm]");
-    assert!(engine.state().snapshot.region.giant_working);
-    action(&mut engine, ApiAction::Tick { seconds: 2.0 });
-    let region = &engine.state().snapshot.region;
-    assert!(region.is_large_city && !region.large_confirm_open && !region.giant_working);
+    assert_eq!(count(&mut engine, "[data-key=mega-city], [data-dialog=mega-city]"), 0, "no surface for one mod");
 
     click(&mut engine, "[data-key=restore-backup]");
     assert!(engine.state().snapshot.region.restore_open);
@@ -433,7 +425,7 @@ fn hitboxes_list_the_clickable_elements_in_physical_pixels() {
     let logical = engine.query("[data-speed=\"0\"]")[0].rect;
     assert_eq!(speed.rect[2], logical.width * 2.0, "physical width");
     let Reply::Scenes(scenes) = engine.handle(Command::Scenes) else { panic!("scenes") };
-    for name in ["god", "god-new", "mayor", "mysim", "build-zones", "options-mods", "region", "mega-confirm"] {
+    for name in ["god", "god-new", "mayor", "mysim", "build-zones", "options-mods", "region", "restore-list"] {
         assert!(scenes.iter().any(|s| s.name == name), "{name}");
     }
 }

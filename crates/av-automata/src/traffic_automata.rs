@@ -1438,7 +1438,8 @@ impl TrafficAutomataManager {
     ) -> bool {
         if let Some(a) = a {
             av_mods::site::vehicle_despawn(|| crate::mod_hooks::despawn(a, immediate));
-        } // port-only mod site (no mod: not called): VehicleDespawn
+            crate::mod_hooks::vehicle_object(avenue_mod_api::ChangeKind::Removed, a);
+        } // port-only mod sites (no mod: not called): VehicleDespawn, the vehicle's ObjectChanged removal
         // port-only (live play, crate::no_fade): a soft removal of an automaton already fading out
         // re-leads nobody. Its followers were re-led when it was first marked; a car that took it
         // as leader since is re-led by the immediate removal at the end of the fade. The original
@@ -1911,6 +1912,7 @@ impl TrafficAutomataManager {
         }
         let me = self.me();
         if let Some(a) = me.create_automaton(group, &start, 2, &model, None, 0, None) {
+            crate::mod_hooks::vehicle_object(avenue_mod_api::ChangeKind::Created, &a); // port-only mod site
             let t = self.base.as_traffic(&a);
             t.set_populate_layer(layer);
             if t.start_trip(Some(occ), key, false) {
@@ -1993,6 +1995,7 @@ impl TrafficAutomataManager {
         }
         let me = self.me();
         let Some(a) = me.create_automaton(group, &start, 2, &model, None, 0, None) else { return };
+        crate::mod_hooks::vehicle_object(avenue_mod_api::ChangeKind::Created, &a); // port-only mod site
         let t = self.base.as_traffic(&a);
         t.set_populate_layer(layer);
         if t.start_trip(Some(occ), key, false) {
@@ -2071,6 +2074,7 @@ impl TrafficAutomataManager {
         }
         let me = self.me();
         let a = me.create_automaton(group, &start, flags, &model, None, 0, None)?;
+        crate::mod_hooks::vehicle_object(avenue_mod_api::ChangeKind::Created, &a); // port-only mod site
         if self.is_traffic_automaton(Some(&a)) {
             let t = self.base.as_traffic(&a);
             t.set_populate_layer(7);
@@ -2150,6 +2154,7 @@ impl TrafficAutomataManager {
             instance_id: ex.model_key.instance_id,
         };
         let Some(a) = me.create_automaton(16642, &p, 2, &model, None, 0, None) else { return false };
+        crate::mod_hooks::vehicle_object(avenue_mod_api::ChangeKind::Created, &a); // port-only mod site
         if !self.is_traffic_automaton(Some(&a)) {
             return false;
         }
@@ -5026,6 +5031,9 @@ pub fn route_cell_of_rect(rect: &GridRect<i32>) -> (u16, u16) {
 }
 
 #[cfg(test)]
+mod tests_mod_traffic_hooks;
+
+#[cfg(test)]
 mod tests_offset_path_point;
 
 #[cfg(test)]
@@ -5036,6 +5044,9 @@ mod tests_spawn;
 
 #[cfg(test)]
 mod tests_state16;
+
+#[cfg(test)]
+mod tests_vehicle_objects;
 
 #[cfg(test)]
 mod tests_wide_route_cells;

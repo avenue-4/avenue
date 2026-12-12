@@ -208,3 +208,37 @@ fn reload_reset_puts_the_regional_twin_on_the_neighbours_integer_sum() {
     assert_eq!(demand, 14_729.906, "the reset only feeds the accumulator");
     assert_eq!(demand + new_demand, 14_729.0, "demand plus new demand is the neighbours' integer sum");
 }
+
+/// Behaviour: the cap relief of each demand is left out of the save: with 300 on demand 0x4c10 and 50 on the I-HT cap
+/// the save holds their supplies without the relief (2000 and 1000), the running supplies keep it (2300 and 1050),
+/// and the save equals the one written with no relief at all. Why: the relief is never saved (`SetDemandCapRelief`),
+/// so a save holds the original's supply whichever demand a mod relieved.
+#[test]
+fn every_demands_cap_relief_is_left_out_of_the_save() {
+    let sim = |relief: bool| {
+        let t = DemandSimulator::new();
+        for (id, supply) in [(DEMAND_IHT_CAP, 1000.0), (0x4c10, 2000.0)] {
+            let d = demand(id, 0.0);
+            d.supply_value.set(supply);
+            t.demands.borrow_mut().insert(id, d as Rc<dyn DemandInterface>);
+        }
+        DemandSimulator::zero_census_info(&mut t.st.borrow_mut().census);
+        if relief {
+            t.set_demand_cap_relief(0x4c10, 0x10, 300.0);
+            t.set_demand_cap_relief(DEMAND_IHT_CAP, 0x10, 50.0);
+        }
+        t
+    };
+    let supply = |t: &DemandSimulator, id: u32| t.demands.borrow()[&id].query_supply_value();
+    let relieved = sim(true);
+    assert_eq!((supply(&relieved, DEMAND_IHT_CAP), supply(&relieved, 0x4c10)), (1050.0, 2300.0));
+    let seg = segment();
+    assert!(seg.write(&*relieved, KEY.0, KEY.1, KEY.2));
+    assert_eq!((supply(&relieved, DEMAND_IHT_CAP), supply(&relieved, 0x4c10)), (1050.0, 2300.0), "still relieved");
+    let plain = segment();
+    assert!(plain.write(&*sim(false), KEY.0, KEY.1, KEY.2));
+    assert_eq!(seg.records(), plain.records(), "the save holds no relief");
+    let back = DemandSimulator::new();
+    assert!(seg.read(&*back, KEY.0, KEY.1, KEY.2));
+    assert_eq!((supply(&back, DEMAND_IHT_CAP), supply(&back, 0x4c10)), (1000.0, 2000.0));
+}

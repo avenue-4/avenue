@@ -19,6 +19,8 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+use crate::mods_profile::ModsProfile;
+
 /// The launcher's folder under the per-user data and config folders: its bundle identifier (`tauri.conf.json`),
 /// the folder the download page's uninstall steps name.
 pub const APP_FOLDER: &str = "dev.avenue4.launcher";
@@ -72,6 +74,10 @@ pub struct Profile {
     /// where platforms differ. Off by default, and off for files written before the switch existed.
     #[serde(default)]
     pub win32_parity: bool,
+    /// Which kinds of mod this profile builds and loads ([`ModsProfile`]): `compatibility` (every kind, the
+    /// default, and the value of files written before the choice existed) or `wasm-only` (never native code).
+    #[serde(default)]
+    pub mods_profile: ModsProfile,
 }
 
 impl Profile {
@@ -93,6 +99,7 @@ impl Default for Profile {
             ui_theme: crate::mods::CLASSIC_THEME.into(),
             ui_theme_dir: None,
             win32_parity: false,
+            mods_profile: ModsProfile::default(),
         }
     }
 }
@@ -1465,6 +1472,33 @@ mod tests {
         assert_eq!(
             back.profiles.iter().map(|p| (p.id.as_str(), p.win32_parity)).collect::<Vec<_>>(),
             [("vanilla", true), ("enhanced", false), ("custom", false)]
+        );
+        assert_eq!(back, on);
+    }
+
+    /// Behaviour: a profile's mods profile starts as compatibility for every profile, an older file without it
+    /// loads as compatibility, and `wasm-only` round-trips as `modsProfile = "wasm-only"` for that profile only.
+    /// Why: the WASM-only profile is a per-profile choice, and every existing launcher file must keep building and
+    /// loading native mods exactly as before.
+    #[test]
+    fn the_mods_profile_starts_as_compatibility_and_round_trips() {
+        let cfg = LauncherConfig::default();
+        assert!(cfg.profiles.iter().all(|p| p.mods_profile == ModsProfile::Compatibility));
+        let old = "version = 3\nactiveProfile = \"custom\"\n\n[[profiles]]\nid = \"custom\"\nname = \"Custom\"\n";
+        let loaded = LauncherConfig::from_toml(old).unwrap();
+        assert_eq!(loaded.profile("custom").unwrap().mods_profile, ModsProfile::Compatibility);
+        let mut on = LauncherConfig::default();
+        on.profiles[2].mods_profile = ModsProfile::WasmOnly;
+        let text = on.to_toml().unwrap();
+        assert_eq!(text.matches("modsProfile = \"wasm-only\"").count(), 1, "{text}");
+        let back = LauncherConfig::from_toml(&text).unwrap();
+        assert_eq!(
+            back.profiles.iter().map(|p| (p.id.as_str(), p.mods_profile)).collect::<Vec<_>>(),
+            [
+                ("vanilla", ModsProfile::Compatibility),
+                ("enhanced", ModsProfile::Compatibility),
+                ("custom", ModsProfile::WasmOnly)
+            ]
         );
         assert_eq!(back, on);
     }

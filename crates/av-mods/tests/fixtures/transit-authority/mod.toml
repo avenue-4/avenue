@@ -1,0 +1,11 @@
+api = "1.3"
+kind = "wasm"
+# funds: the monthly fare ledger; persistence: the fare table and ridership in a city record; traffic: the commute
+# trips it counts; transform-traffic-costs: the bus fare as a route cost (hook 77); ui: its panel and query lines.
+capabilities = ["funds", "persistence", "traffic", "transform-traffic-costs", "ui"]
+
+[runtime]
+deterministic = "run"
+
+[[interfaces]]
+provides = "transit.fares@1"

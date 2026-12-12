@@ -55,7 +55,7 @@ impl fmt::Display for ApiLine {
 }
 
 /// The API line this crate is: what a mod built against it declares, and the newest line the game serves.
-pub const API: ApiLine = ApiLine::new(1, 1);
+pub const API: ApiLine = ApiLine::new(1, 3);
 
 #[cfg(test)]
 mod tests {
@@ -72,6 +72,17 @@ mod tests {
         }
         assert!(API.serves(API), "the crate's own line is served");
         assert!(ApiLine::new(1, 0).serves(ApiLine::new(1, 0)));
+    }
+
+    /// Behaviour: the crate is API 1.3 and still serves every guest of 1.0, 1.1 and 1.2, but not 1.4.
+    /// Why: 1.3 adds the command receipt hook (74), replacement grants and the `[[providers]]` manifest table; old
+    /// guests must keep working, and a newer one may rely on what this host does not have.
+    #[test]
+    fn the_crate_is_api_1_3_and_serves_1_0_to_1_2() {
+        assert_eq!(API, ApiLine::new(1, 3));
+        assert_eq!(API.to_string(), "1.3");
+        assert!((0..=2).all(|minor| API.serves(ApiLine::new(1, minor))));
+        assert!(!API.serves(ApiLine::new(1, 4)));
     }
 
     /// Behaviour: a guest built against a newer minor is refused.

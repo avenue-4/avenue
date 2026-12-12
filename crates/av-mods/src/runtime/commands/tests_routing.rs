@@ -3,15 +3,18 @@
 //! way a settled call does and reads what left as orders and what the mod's log says about the rest.
 
 use avenue_mod_api::command::{MAX_BATCH_DEPTH, MAX_BATCH_OPS, MAX_LOG_BYTES};
+use avenue_mod_api::support::{self, LIVE_ONLY, Support, command_support};
 use avenue_mod_api::{
     CameraCommand, CameraMode, CameraPose, CellRect, CellXZ, CheatCommand, Command, Date, EconomyCommand, Edge,
     EnvCommand, ExportCommand, Holder, Hook, LogCommand, LotCommand, LotConfigId, Money, NetworkCommand, NetworkKind,
     ObjRef, OccupantKinds, PropertyEdit, RegionCommand, ResourceCommand, StorageCommand, SunPath, SystemId,
     TerrainBrush, TerrainCommand, Tgi, ToolCommand, ToolRef, ZoneType,
 };
-use avenue_mod_api::{JobCommand, Rule, RuleCommand, RuleKind, UiCommand, WorldEditCommand};
+use avenue_mod_api::{
+    CommandReceiptEvent, JobCommand, ReceiptReason, Rule, RuleCommand, RuleKind, UiCommand, WorldEditCommand,
+};
 
-use super::{Call, apply, quota_per_frame};
+use super::{Call, MAX_PENDING_RECEIPTS, apply, quota_per_frame};
 use crate::id::ModId;
 use crate::manifest::Capability;
 use crate::runtime::ModKey;
@@ -124,16 +127,49 @@ fn a_log_line_needs_no_capability_and_stays_in_the_mods_log() {
     assert_eq!(log[2], "a".repeat(MAX_LOG_BYTES - 1), "the two-byte character over the cap is left out whole");
 }
 
-/// Behaviour: a system command goes to the game only for a system the mod itself added; for any other system it is
-/// dropped with a line naming the system.
+/// Behaviour: no system command reaches the game while the capability matrix says nothing handles them: one to a
+/// system the mod owns is refused with the matrix's reason, one to any other system with a line naming it, and a mod
+/// listening to `CommandReceipt` keeps a typed receipt of each (`NoHandler`, `NotOwned`) for after the step.
+/// Why: contract failure matrix row 1; an unsupported command returns a typed refusal instead of vanishing.
 #[test]
-fn a_system_command_goes_out_only_for_a_system_the_mod_owns() {
+fn a_system_command_is_refused_with_a_receipt_while_nothing_handles_it() {
     let mut probe = Probe::with(&[]);
     probe.loaded().owned_systems.push(SystemId(7));
+    probe.loaded().registration.subscribed.insert(Hook::CommandReceipt);
     let own = Command::System { system: SystemId(7), command: 3, arguments: vec![1, 2] };
-    let other = Command::System { system: SystemId(8), command: 3, arguments: vec![] };
-    assert_eq!(probe.send(vec![own.clone(), other]), [own]);
-    assert_eq!(probe.log(), ["the system command was dropped: the mod does not own system 8"]);
+    let other = Command::System { system: SystemId(8), command: 4, arguments: vec![] };
+    assert!(probe.send(vec![own, other]).is_empty());
+    assert_eq!(
+        probe.log(),
+        [
+            format!("the system command was dropped: {}", support::NO_SYSTEM),
+            "the system command was dropped: the mod does not own system 8".to_owned(),
+        ]
+    );
+    assert_eq!(
+        probe.loaded().receipts,
+        [
+            CommandReceiptEvent::refused(SystemId(7), 3, ReceiptReason::NoHandler),
+            CommandReceiptEvent::refused(SystemId(8), 4, ReceiptReason::NotOwned),
+        ]
+    );
+}
+
+/// Behaviour: a mod that does not listen to `CommandReceipt` keeps no receipt (its log still has the refusal), and a
+/// listening mod keeps at most [`MAX_PENDING_RECEIPTS`] until they are delivered. Why: a receipt nobody reads must
+/// not grow the mod's memory, and a flood of refused commands is bounded.
+#[test]
+fn receipts_are_kept_only_for_a_listener_and_bounded() {
+    let mut deaf = Probe::with(&[]);
+    assert!(deaf.send(vec![Command::System { system: SystemId(8), command: 1, arguments: vec![] }]).is_empty());
+    assert!(deaf.loaded().receipts.is_empty());
+    let mut flooded = Probe::with(&[]);
+    flooded.loaded().registration.subscribed.insert(Hook::CommandReceipt);
+    let many = (0..MAX_PENDING_RECEIPTS + 5)
+        .map(|n| Command::System { system: SystemId(8), command: u32::try_from(n).expect("small"), arguments: vec![] })
+        .collect();
+    assert!(flooded.send(many).is_empty());
+    assert_eq!(flooded.loaded().receipts.len(), MAX_PENDING_RECEIPTS);
 }
 
 /// Behaviour: a command that needs several capabilities is dropped when any one is missing, and the line names the
@@ -238,10 +274,11 @@ fn one_call_takes_at_most_the_batch_cap_out_of_batches() {
 }
 
 /// Behaviour: a region tile is bounded on each axis by the region limit; inside it, opening a city or saving goes to
-/// the game in play but is dropped without a word in a deterministic run, whose result must not depend on it. So
-/// are the environment commands and exports.
+/// the game in play. A deterministic run, whose result must not depend on them, does not carry out the region,
+/// environment, autosave and export commands: each is refused with a line giving the reason the capability matrix
+/// gives for it, never dropped without a word.
 #[test]
-fn live_only_commands_are_dropped_silently_in_a_deterministic_run() {
+fn live_only_commands_are_refused_with_the_matrix_reason_in_a_deterministic_run() {
     let mut probe = Probe::with(&[Capability::WorldWrite, Capability::Persistence, Capability::Export]);
     let far = Command::Region(RegionCommand::OpenCity { tile: [3, 1024] });
     assert!(probe.send(vec![far.clone()]).is_empty());
@@ -255,11 +292,24 @@ fn live_only_commands_are_dropped_silently_in_a_deterministic_run() {
         Command::Storage(StorageCommand::RequestAutoSave),
         Command::Export(ExportCommand::WriteFile { name: "out.csv".into(), bytes: vec![1] }),
     ];
-    assert!(probe.send(live.clone()).is_empty());
-    assert!(probe.log().is_empty(), "nothing is said: the mod did nothing wrong");
+    let expected: Vec<String> = live
+        .iter()
+        .zip(["region", "environment", "storage", "export"])
+        .map(|(command, group)| {
+            let (name, support) = command_support(command);
+            let Support::Mode { play: true, deterministic: false, why, .. } = support else {
+                panic!("{name} is classified {support:?}, not live play only");
+            };
+            format!("the {group} command was dropped: {why}")
+        })
+        .collect();
+    assert!(probe.send(live.clone()).is_empty(), "nothing leaves a deterministic run");
+    assert_eq!(probe.log(), expected, "each refusal names the matrix reason");
     let bad_speed = Command::Env(EnvCommand::SetSimSpeed(0));
     assert!(probe.send(vec![bad_speed]).is_empty());
-    assert_eq!(probe.log().len(), 1, "an environment command is checked before it is dropped");
+    let log = probe.log();
+    assert_eq!(log.len(), 1, "an environment command is checked before it is refused");
+    assert!(!log[0].ends_with(LIVE_ONLY), "the bounds come first: {}", log[0]);
 
     let mut playing = Probe::with(&[Capability::WorldWrite, Capability::Persistence, Capability::Export]);
     playing.mods.session.timing = Timing::Play;
@@ -527,6 +577,7 @@ fn the_1_1_economy_and_environment_commands_are_checked() {
     assert_eq!(probe.log().len(), 2);
     probe.mods.session.timing = Timing::Deterministic;
     assert!(probe.send(vec![date]).is_empty(), "a deterministic run keeps its own calendar");
+    assert_eq!(probe.log(), [format!("the environment command was dropped: {LIVE_ONLY}")]);
     let mut without = Probe::with(&[]);
     assert!(without.send(vec![Command::Env(EnvCommand::StepTimePassage)]).is_empty());
     assert_eq!(without.log(), [dropped("environment", Capability::WorldWrite)]);

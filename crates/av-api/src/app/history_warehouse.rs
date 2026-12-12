@@ -47,7 +47,7 @@ pub trait HistoryWarehouseInterface: Object {
     fn set_history_data_queue_length(&self, history_id: u32, length: u32) -> bool;
     /// Not a method of the original's interface (exists only in Avenue): the exact values of the records of
     /// `history_id` dated from day `from` to day `to` (day numbers, both included), oldest first; empty for an unknown
-    /// id. Community fix B0601 rebuilds the budget's year-to-date sums from them. The default holds no records.
+    /// id. A mod may rebuild the budget's year-to-date sums from them. The default holds no records.
     fn history_values(&self, _history_id: u32, _from: u32, _to: u32) -> Vec<i32> {
         Vec::new()
     }

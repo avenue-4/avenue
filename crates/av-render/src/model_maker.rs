@@ -2570,7 +2570,9 @@ const NIGHT_TEXTURE_TYPE: u32 = 0x7ab5_0e44;
 const NIGHT_TEXTURE_DEFAULT_GROUP: u32 = 0x1abe_787d;
 
 /// Whether a night texture is looked up in its model's group first: the `night_texture_lookup` rule asks for it. The rule values are readable from a loader thread.
-fn night_lookup_in_model_group() -> bool {
+/// Public (and hidden) only so the mod host's tests read the rule where the night texture lookup reads it.
+#[doc(hidden)]
+pub fn night_lookup_in_model_group() -> bool {
     framework::extension::rules::with_current(|r| {
         r.night_texture_lookup == framework::extension::rules::NightLookup::ModelGroupThenId
     })

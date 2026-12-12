@@ -5,6 +5,7 @@
 //! The FSH texture is av_scene3d's own `FSHTextureRes` resource, read from the record's bytes.
 
 use std::cell::RefCell;
+use std::ffi::c_char;
 use std::rc::{Rc, Weak};
 
 use av_api::*;
@@ -409,7 +410,7 @@ impl FakePersistDBSerialRecord for BytesRecord {
             let mut st = framework::string::EngineString::default();
             let ok = FakePersistDBSerialRecord::get_field_string(self, &mut st);
             let bytes = st.to_char().as_bytes().to_vec();
-            var.ref_rz_char_2(bytes.as_ptr().cast::<i8>(), bytes.len().trunc::<u32>());
+            var.ref_rz_char_2(bytes.as_ptr().cast::<c_char>(), bytes.len().trunc::<u32>());
             ok
         } else if ty & 0x8000 != 0 {
             // The count, then the elements into a buffer and the Ref* (called even when the
@@ -457,7 +458,7 @@ impl FakePersistDBSerialRecord for BytesRecord {
                 0x8011 => {
                     let mut buf = vec![0u8; n as usize];
                     let ok = FakePersistDBSerialRecord::get_field_uint8(self, &mut buf, n);
-                    var.ref_char_2(buf.as_ptr().cast::<i8>(), n);
+                    var.ref_char_2(buf.as_ptr().cast::<c_char>(), n);
                     ok
                 }
                 _ => false,

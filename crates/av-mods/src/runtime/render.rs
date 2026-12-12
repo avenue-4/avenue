@@ -24,6 +24,25 @@ impl RenderHints {
         self.revision += 1;
     }
 
+    /// Forgets the hints `id` still holds (a kind another mod set since is not its any more) and gives back, in kind
+    /// order, the value that puts the renderer back as it is with no mod for each of those kinds that has one
+    /// ([`renderer_default`]). Nothing for a mod that holds none.
+    pub(crate) fn release(&mut self, id: &ModId) -> Vec<RenderHint> {
+        let mut defaults: Vec<RenderHint> = self
+            .hints
+            .iter()
+            .filter(|(_, by)| by == id)
+            .filter_map(|(hint, _)| renderer_default(hint.kind()))
+            .collect();
+        defaults.sort_by_key(|hint| hint.kind());
+        let before = self.hints.len();
+        self.hints.retain(|(_, by)| by != id);
+        if self.hints.len() != before {
+            self.revision += 1;
+        }
+        defaults
+    }
+
     /// The current hint of a kind.
     #[must_use]
     pub fn get(&self, kind: RenderHintKind) -> Option<RenderHint> {
@@ -45,5 +64,22 @@ impl RenderHints {
     #[must_use]
     pub fn revision(&self) -> u64 {
         self.revision
+    }
+}
+
+/// The hint of `kind` that puts the renderer back as it draws with no mod: `CasStrength(0)` (no sharpening) and
+/// `Anisotropy(1)` (the original's sampler level). `None` for the kinds the renderer reads only from the store, which
+/// then holds no hint of that kind, and for `ZoomLodBias`, whose property the game may hold at a value of its own.
+#[must_use]
+pub(crate) fn renderer_default(kind: RenderHintKind) -> Option<RenderHint> {
+    match kind {
+        RenderHintKind::CasStrength => Some(RenderHint::CasStrength(0)),
+        RenderHintKind::Anisotropy => Some(RenderHint::Anisotropy(1)),
+        RenderHintKind::VehicleFadeDistance
+        | RenderHintKind::MaxAutomataVehicles
+        | RenderHintKind::TexturePoolMb
+        | RenderHintKind::LabelCacheMb
+        | RenderHintKind::PauseSimOnScroll
+        | RenderHintKind::ZoomLodBias => None,
     }
 }

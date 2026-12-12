@@ -22,29 +22,36 @@ pub(crate) mod decide;
 pub(crate) mod dispatch;
 pub(crate) mod domain;
 pub(crate) mod generator;
+pub(crate) mod grid_pages;
 pub(crate) mod ground;
 #[cfg(test)]
 mod ground_tests;
 pub(crate) mod host;
+pub(crate) mod interfaces;
 pub(crate) mod jobs;
 pub(crate) mod limits;
 pub(crate) mod live;
 #[cfg(test)]
 mod live_tests;
 pub(crate) mod mods;
+pub(crate) mod object_ids;
+pub(crate) mod objects;
 pub(crate) mod parts;
 pub(crate) mod registration;
 pub(crate) mod render;
 pub(crate) mod scratch;
+pub(crate) mod site_index;
+pub(crate) mod slot_call;
 pub(crate) mod slots;
 pub(crate) mod state;
+pub(crate) mod support;
 pub(crate) mod systems;
 pub(crate) mod ui;
 #[cfg(test)]
 mod ui_theme_tests;
 pub(crate) mod visuals;
 
-pub use attachments::{CompatEntry, ORIGINAL_MAX_CITY_CELLS, compat_stamp_key, encode_compat_stamp};
+pub use attachments::{CompatEntry, ORIGINAL_MAX_CITY_CELLS, SavedRuleset, compat_stamp_key, encode_compat_stamp};
 pub use attachments::{RECORD_TYPE, RECORD_VERSION, SavedRecord, record_key};
 pub use commands::quota_per_frame;
 pub use dispatch::GATHER_ITEMS;
@@ -56,11 +63,14 @@ pub use limits::{
     Job, LARGE_COMMAND_BYTES, LOG_LINE_BYTES, LOG_LINES, MEMORY_LIMIT, SHARE_CAP, STEP_DOWN_CLEAN_STEPS, Spawn,
     TABLE_ELEMENTS_LIMIT, Timing, run_inline,
 };
+pub use limits::{
+    JOB_BOUNDS, JobBounds, REGION_JOB_BOUNDS, REGION_JOB_INPUT_BYTES, REGION_JOB_OUTPUT_BYTES, REGION_JOB_STORE_BYTES,
+};
 pub use live::{ModControl, ModControlTx, ToggleMode};
 pub use mods::{LoadOptions, Mods, UNWIRED_HOOKS, is_wired};
 pub use render::RenderHints;
 pub use slots::ModKey;
-pub use state::{Disabled, HookSet, ModStats, Refused, RunState};
+pub use state::{Disabled, DispatchCounters, HookSet, ModStats, Refused, RunState};
 pub use systems::added_system_id;
 pub use ui::{CheatSpec, ConfirmSpec, Owned, RegionButtonSpec, RegionProgress, TabWidgets, Toast, UiInput, UiState};
 pub use visuals::{ActiveShader, ActiveShaders, SHADER_BYTES, slot_number};
@@ -114,6 +124,12 @@ pub(crate) struct Session {
     pub mailbox: batch::Mailbox,
     /// The bytes of the batch being delivered: one buffer reused flush after flush.
     pub batch: Vec<u8>,
+    /// What the dispatch loops walked and called ([`crate::Mods::dispatch_counters`]).
+    pub counters: state::DispatchCounters,
+    /// The messages on the mods' versioned interfaces, waiting for the next tick boundary.
+    pub interfaces: interfaces::Interfaces,
+    /// The maps the mods read, watched for the grid page notice.
+    pub grid_pages: grid_pages::GridPages,
 }
 
 impl Session {
@@ -274,6 +290,14 @@ pub(crate) fn may_call(session: &Session, loaded: &LoadedMod, hook: Option<Hook>
     !(hook.is_some_and(Hook::is_scoped) && !loaded.scopes.contains(&session.scope))
 }
 
+/// Hands the lines a guest logged under a read-only view lend to the host the view was lent from: a view has no
+/// log of its own, and a native mod's `log` in the same hook is kept too.
+fn keep_view_log(guest: &mut crate::wasm::WasmInstance, host: &mut impl Lender) {
+    for line in guest.take_view_log() {
+        host.keep_log(&line);
+    }
+}
+
 /// Runs the mod's hook: native inside `catch_unwind`, wasm through its instance.
 fn execute<H: Lender, T>(
     instance: &mut Instance,
@@ -293,7 +317,9 @@ fn execute<H: Lender, T>(
         }
         Instance::Wasm { instance: guest, .. } => {
             let Some(hook) = hook else { return Outcome::Skipped };
-            match guest.call_with(hook, input, host.lend(hook), decode) {
+            let result = guest.call_with(hook, input, host.lend(hook), decode);
+            keep_view_log(guest, host);
+            match result {
                 Ok((value, fuel_used)) => Outcome::Done { value, fuel: Some(fuel_used) },
                 Err(cut) => Outcome::Cut(cut),
             }
@@ -325,18 +351,33 @@ pub(crate) fn call_sim<T>(
     let started = Instant::now();
     let sim_read = loaded.allows(Capability::SimRead);
     let camera = loaded.allows(Capability::Camera);
+    let mut answered = 0;
     let outcome = {
         let LoadedMod { id, instance, values, shown, store, registration, generator, .. } = &mut *loaded;
         let shown = shown.as_ref().unwrap_or(&*values);
         let mut host = SimHostImpl {
-            view: ViewImpl { world, values: shown, store: &*store, sim_read, camera, owner: id.as_str() },
+            view: ViewImpl {
+                world,
+                values: shown,
+                store: &*store,
+                sim_read,
+                camera,
+                owner: id.as_str(),
+                read_models: &session.interfaces.models,
+                grid_pages: &session.grid_pages,
+            },
             registration: &*registration,
             generator,
             scratch: &mut session.scratch,
             next_job: &mut session.jobs.next_id,
         };
+        let decode = |bytes: &[u8]| {
+            answered = bytes.len();
+            decode(bytes)
+        };
         execute(instance, hook, input, &mut host, native, decode)
     };
+    count_call(&mut session.counters, &outcome, input.len(), answered);
     let answer = finish(session, key, loaded, Some(world), hook, outcome, started, out);
     session.flush_pending(out);
     answer
@@ -363,7 +404,16 @@ pub(crate) fn flush_mod(
             let LoadedMod { id, instance, values, shown, store, registration, generator, .. } = &mut *loaded;
             let shown = shown.as_ref().unwrap_or(&*values);
             let mut host = SimHostImpl {
-                view: ViewImpl { world, values: shown, store: &*store, sim_read, camera, owner: id.as_str() },
+                view: ViewImpl {
+                    world,
+                    values: shown,
+                    store: &*store,
+                    sim_read,
+                    camera,
+                    owner: id.as_str(),
+                    read_models: &session.interfaces.models,
+                    grid_pages: &session.grid_pages,
+                },
                 registration: &*registration,
                 generator,
                 scratch: &mut session.scratch,
@@ -371,6 +421,7 @@ pub(crate) fn flush_mod(
             };
             execute_batch(instance, &gathered, &batch, &mut host)
         };
+        count_call(&mut session.counters, &outcome, batch.len(), 0);
         session.batch = batch;
         finish(session, key, loaded, Some(world), hook, outcome, started, out);
         session.flush_pending(out);
@@ -403,7 +454,9 @@ fn execute_batch(
             // One crossing for the whole batch. The guest gets the sim host unless every record is a view-only hook.
             let view_only = gathered.records().all(|(hook, _)| hook.is_view_only());
             let lend = if view_only { crate::wasm::Lend::View(&*host) } else { crate::wasm::Lend::Sim(host) };
-            match guest.call_batch(batch, lend) {
+            let result = guest.call_batch(batch, lend);
+            keep_view_log(guest, host);
+            match result {
                 Ok(fuel) => Outcome::Done { value: (), fuel: Some(fuel) },
                 Err(cut) => Outcome::Cut(cut),
             }
@@ -411,7 +464,9 @@ fn execute_batch(
         Instance::Wasm { instance: guest, .. } => {
             let mut fuel = 0u64;
             for (hook, record) in gathered.records() {
-                match guest.call_with(hook, record, host.lend(hook), |_| ()) {
+                let result = guest.call_with(hook, record, host.lend(hook), |_| ());
+                keep_view_log(guest, host);
+                match result {
                     Ok(((), used)) => fuel = fuel.saturating_add(used),
                     Err(mut cut) => {
                         cut.fuel_used = cut.fuel_used.saturating_add(fuel);
@@ -440,15 +495,32 @@ pub(crate) fn call_draw<T>(
         return None;
     }
     let started = Instant::now();
+    let mut answered = 0;
     let outcome = {
         let mut host = DrawHostImpl { scratch: &mut session.scratch };
+        let decode = |bytes: &[u8]| {
+            answered = bytes.len();
+            decode(bytes)
+        };
         execute(&mut loaded.instance, Some(hook), input, &mut host, native, decode)
     };
+    count_call(&mut session.counters, &outcome, input.len(), answered);
     let answer = finish(session, key, loaded, None, Some(hook), outcome, started, &mut Vec::new());
     if answer.is_some() {
         cars.append(&mut session.scratch.cars);
     }
     answer
+}
+
+/// Adds a call that ran to the dispatch counters: `input` bytes went in, `answered` came back. A call that never ran
+/// adds nothing.
+fn count_call<T>(counters: &mut state::DispatchCounters, outcome: &Outcome<T>, input: usize, answered: usize) {
+    if matches!(outcome, Outcome::Skipped) {
+        return;
+    }
+    counters.calls += 1;
+    counters.bytes_in += u64::try_from(input).unwrap_or(u64::MAX);
+    counters.bytes_out += u64::try_from(answered).unwrap_or(u64::MAX);
 }
 
 /// Measures, charges and settles a call that ran. A frame hook's time is not charged to the step's share
@@ -475,7 +547,7 @@ fn finish<T>(
     loaded.stats.time_us = loaded.stats.time_us.saturating_add(elapsed_us);
     loaded.stats.max_call_us = loaded.stats.max_call_us.max(u32::try_from(elapsed_us).unwrap_or(u32::MAX));
     if !is_frame_hook(hook) {
-        loaded.charge_us = loaded.charge_us.saturating_add(budget::charge_of(session.timing, elapsed_us, fuel));
+        budget::charge(session, key, loaded, budget::charge_of(session.timing, elapsed_us, fuel));
     }
     match outcome {
         Outcome::Done { value, .. } => {

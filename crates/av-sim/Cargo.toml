@@ -33,6 +33,12 @@ script = { path = "../script" }
 sound = { path = "../sound" }
 
 rayon = "1"
+# The proof city of `traffic_simulator::test_support` (the `test-support` feature only).
+av-testkit = { path = "../av-testkit", optional = true }
+
+[features]
+# `traffic_simulator::test_support`: the independent route proof's city for integration tests outside the crate.
+test-support = ["dep:av-testkit"]
 
 [dev-dependencies]
 # The recording test fakes (::av_networks::fakes).

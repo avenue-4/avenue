@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.0.5
+
+- Code mods move to API 1.3. Mod authors build against `avenue-mod-api` 0.0.2.
+- A mod can take over how traffic picks its routes or how the city computes demand. One mod owns each of these. If two of your mods claim the same one, the game loads neither and the launcher tells you which two clash.
+- Several mods can adjust road travel costs together. The game applies their changes in load order.
+- Mods can work with each other: one mod offers a service, another uses it, and the manifest names both ends.
+- Community Fixes 0.1.0 sets which roads traffic prefers and the colours of the transport map.
+- Buttons and readouts from mods now show in the mod panels of the HTML interface.
+- A bulldozer run by a mod charges the city, as yours does.
+- Removing a mod that added a budget line no longer stops the power simulation.
+- A mod that founds a city no longer resets your starting funds.
+
 ## 0.0.4
 
 - Streets, zones and buildings you place no longer vanish and come back when you zoom, rotate or scroll the city.

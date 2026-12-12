@@ -15,7 +15,14 @@ export interface Profile {
   uiThemeDir?: string | null;
   /** Windows 32-bit parity mode: `AVENUE_WIN32_PARITY=1` at launch when on. Off by default. */
   win32Parity: boolean;
+  /** `mods_profile::ModsProfile`: which kinds of mod the profile builds and loads. Absent (an older backend or
+   *  config) is `compatibility`. */
+  modsProfile?: ModsProfile;
 }
+
+/** `mods_profile::ModsProfile`: `compatibility` builds and loads every kind of mod; `wasm-only` never builds or
+ *  loads native code (`AVENUE_MODS_PROFILE=wasm-only` at launch). */
+export type ModsProfile = "compatibility" | "wasm-only";
 
 export type Accent = "amber" | "indigo" | "slate" | "teal";
 
@@ -207,6 +214,9 @@ export interface ModInfo extends PackageManifest {
   notBuilt: boolean;
   /** Where the local build of a source-published native mod stands; absent from backends without native builds. */
   buildState?: NativeBuildState;
+  /** Why the profile's mods profile refuses this mod (WASM-only: native, or needs a native mod); absent when it may
+   *  load. */
+  incompatible?: string;
   schemaSource: "known" | "inferred" | "none" | string;
   schema: Field[];
   values: Values;
@@ -242,6 +252,8 @@ export interface ModList {
   pluginsDir: string | null;
   /** `mods::legacy_plugins`: classic plugins placed by hand in `Plugins/` (on) or `PluginsDisabled/` (off). */
   legacyPlugins: LegacyPlugin[];
+  /** The profile's mods profile; absent from backends without one (`compatibility`). */
+  modsProfile?: ModsProfile;
 }
 
 /** `mods::LegacyPlugin`: one file or folder at the top of `Plugins/` or `PluginsDisabled/`. */

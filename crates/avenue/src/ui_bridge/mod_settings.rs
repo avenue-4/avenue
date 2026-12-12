@@ -8,7 +8,11 @@
 //! tab's Recommended button puts every setting of a mod back to its declared default; Disable all turns its yes/no
 //! settings off.
 //!
-//! The list is read again every [`SLOW_FRAMES`] frames, and at once after a change.
+//! The packages the mods profile left out of the run (under `wasm-only`: native code, and what needs it) follow the
+//! loaded mods, marked `refused`, with why they are off in place of their description and no settings.
+//!
+//! The list is read again every [`SLOW_FRAMES`] frames, and at once after a change; the refused packages only when the
+//! mod host's problems change.
 
 use std::cell::RefCell;
 
@@ -25,6 +29,8 @@ struct Cache {
     frames: u32,
     fresh: bool,
     entries: Vec<ModSettingsEntry>,
+    /// The refused packages' rows, and the fingerprint of the problems they were read for ([`problems_key`]).
+    refused: Option<(u64, Vec<ModSettingsEntry>)>,
 }
 
 thread_local! {
@@ -36,7 +42,18 @@ pub(super) fn read(snap: &mut UiStateSnapshot) {
     CACHE.with_borrow_mut(|cache| {
         cache.frames = cache.frames.wrapping_add(1);
         if !cache.fresh || cache.frames % SLOW_FRAMES == 0 {
-            cache.entries = av_mods::site::with_mods(|mods| entries(mods)).unwrap_or_default();
+            let refused = &mut cache.refused;
+            cache.entries = av_mods::site::with_mods(|mods| {
+                let locale = game_locale();
+                let key = problems_key(mods);
+                if refused.as_ref().is_none_or(|(read_for, _)| *read_for != key) {
+                    *refused = Some((key, refused_entries(mods, locale)));
+                }
+                let mut entries = loaded_entries(mods, locale);
+                entries.extend(refused.iter().flat_map(|(_, rows)| rows.iter().cloned()));
+                entries
+            })
+            .unwrap_or_default();
             cache.fresh = true;
         }
         snap.mod_settings.clone_from(&cache.entries);
@@ -86,9 +103,14 @@ fn set(mod_id: &str, key: &str, value: &Value) -> bool {
     true
 }
 
-/// The loaded mods with their settings, in the Mods screen's order, labelled in the game's language.
-fn entries(mods: &Mods) -> Vec<ModSettingsEntry> {
-    entries_in(mods, game_locale())
+/// A fingerprint of the mod host's problems: the refused packages are read again only when it changes.
+fn problems_key(mods: &Mods) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    for problem in mods.problems() {
+        problem.to_string().hash(&mut hasher);
+    }
+    hasher.finish()
 }
 
 /// The game's language as a locale tag (`en`, `pt`, `de`, ...); English before the language manager is up.
@@ -99,10 +121,41 @@ fn game_locale() -> &'static str {
         .map_or("en", framework::language::Language::iso639_code)
 }
 
-/// [`entries`], with the mod's name, each setting's label and each choice's option texts in `locale` when its mod gives
-/// a translation for them (English when not).
-/// The controls are the mod's settings page, built from the settings its manifest (or its code) declares.
+/// The tab's whole list in `locale`: the loaded mods, then the packages the mods profile refused.
+#[cfg(test)]
 fn entries_in(mods: &Mods, locale: &str) -> Vec<ModSettingsEntry> {
+    let mut entries = loaded_entries(mods, locale);
+    entries.extend(refused_entries(mods, locale));
+    entries
+}
+
+/// The packages the mods profile left out of this run, in the order they were found, each with why in place of its
+/// description: refused, inactive, no settings.
+fn refused_entries(mods: &Mods, locale: &str) -> Vec<ModSettingsEntry> {
+    mods.refused_packages()
+        .into_iter()
+        .map(|(manifest, why)| {
+            let name = manifest.name_text.get(locale).to_owned();
+            ModSettingsEntry {
+                id: manifest.id.as_str().to_owned(),
+                monogram: monogram(&name),
+                name,
+                summary: why,
+                version: manifest.version.to_string(),
+                author: manifest.authors.join(", "),
+                kind: manifest.kind.to_string(),
+                badge: "refused".to_owned(),
+                running: false,
+                controls: Vec::new(),
+            }
+        })
+        .collect()
+}
+
+/// The loaded mods with their settings, in the Mods screen's order, with the mod's name, each setting's label and
+/// each choice's option texts in `locale` when its mod gives a translation for them (English when not).
+/// The controls are the mod's settings page, built from the settings its manifest (or its code) declares.
+fn loaded_entries(mods: &Mods, locale: &str) -> Vec<ModSettingsEntry> {
     mods.rows()
         .into_iter()
         .filter(|row| matches!(row.status, ModStatus::Loaded(_)))
@@ -621,5 +674,93 @@ mod tests {
         assert_eq!(values(&mods), row(true, false, 3), "every setting back to its default");
         drop(mods);
         assert_eq!(values(&open()), row(true, false, 3), "saved with the mod's settings");
+    }
+
+    /// Writes the package `file` of `dir` holding only the manifest `text`.
+    fn package(dir: &std::path::Path, file: &str, text: &str) {
+        use std::io::Write;
+        let mut zip = zip::ZipWriter::new(std::fs::File::create(dir.join(file)).unwrap());
+        zip.start_file("mod.toml", zip::write::SimpleFileOptions::default()).unwrap();
+        zip.write_all(text.as_bytes()).unwrap();
+        zip.finish().unwrap();
+    }
+
+    /// Behaviour: under the wasm-only mods profile, the Mods tab lists, after the mods that loaded, every package the
+    /// profile left out (a native package of the mods folder, a native mod linked into the game and a package that
+    /// needs a native one), each marked refused and inactive, with no settings, its own name, version and authors,
+    /// and why it is off in place of its description; under the compatibility profile none of them is listed as
+    /// refused. Why: Avenue-only; a player who installed a mod must see on the Mods screen that it is incompatible
+    /// with a WASM-only install, and why, not find it silently missing.
+    #[test]
+    fn a_package_the_profile_refuses_is_listed_with_why() {
+        let root = tempfile::tempdir().unwrap();
+        let paths =
+            av_mods::ModPaths { mods_dir: root.path().join("Mods"), settings_dir: root.path().join("Settings") };
+        std::fs::create_dir_all(&paths.mods_dir).unwrap();
+        package(
+            &paths.mods_dir,
+            "nat_tool.citymod",
+            "id = \"nat_tool\"\nname = \"Native Tool\"\nversion = \"2.1.0\"\nauthors = [\"Ana\"]\napi = \"1.0\"\n\
+             kind = \"native\"\ndescription = \"Does native things.\"\n[native]\nbuild = \"b\"\n",
+        );
+        package(
+            &paths.mods_dir,
+            "nat_user.citymod",
+            "id = \"nat_user\"\nname = \"Tool Skins\"\nversion = \"1.0.0\"\napi = \"1.0\"\nkind = \"content\"\n\
+             [dependencies]\nnat_tool = \"^2\"\n",
+        );
+        package(
+            &paths.mods_dir,
+            "pack.citymod",
+            "id = \"pack\"\nname = \"Pack\"\nversion = \"1.0.0\"\napi = \"1.0\"\nkind = \"content\"\n",
+        );
+        let open = || {
+            Mods::load(av_mods::LoadOptions {
+                paths: Some(paths.clone()),
+                linked: vec![mod_with_toggles()],
+                build: env!("CARGO_PKG_VERSION").into(),
+                timing: av_mods::Timing::Deterministic,
+                spawn: av_mods::run_inline(),
+            })
+        };
+        let mut mods = open();
+        for id in ["tinted", "nat_tool", "nat_user", "pack"] {
+            mods.set_enabled(id, true).unwrap();
+        }
+        mods.set_trusted("tinted", true).unwrap();
+        drop(mods);
+
+        let mods = av_mods::with_profile(av_mods::ModsProfile::WasmOnly, open);
+        let listed = entries_in(&mods, "en");
+        let ids: Vec<&str> = listed.iter().map(|entry| entry.id.as_str()).collect();
+        assert_eq!(ids, ["pack", "tinted", "nat_tool", "nat_user"], "the loaded mod first, then the refused ones");
+        let refused: Vec<&ModSettingsEntry> = listed.iter().filter(|entry| entry.badge == "refused").collect();
+        assert_eq!(refused.len(), 3, "{listed:#?}");
+        for entry in &refused {
+            assert!(!entry.running && entry.controls.is_empty(), "{entry:#?}");
+            assert!(entry.summary.contains("wasm-only"), "the reason names the profile: {}", entry.summary);
+        }
+        let tool = refused.iter().find(|entry| entry.id == "nat_tool").expect("the native package is listed");
+        assert_eq!(
+            (tool.name.as_str(), tool.version.as_str(), tool.author.as_str(), tool.kind.as_str()),
+            ("Native Tool", "2.1.0", "Ana", "native")
+        );
+        assert_eq!(tool.monogram, "NT");
+        assert!(
+            tool.summary.contains("native") && tool.summary.contains(av_mods::PROFILE_ENV),
+            "it says it is native code and how to load it: {}",
+            tool.summary
+        );
+        let user = refused.iter().find(|entry| entry.id == "nat_user").expect("the dependent is listed");
+        assert_eq!((user.name.as_str(), user.kind.as_str()), ("Tool Skins", "content"));
+        assert!(user.summary.contains("nat_tool"), "it names the native package it needs: {}", user.summary);
+        let linked = refused.iter().find(|entry| entry.id == "tinted").expect("the linked native mod is listed");
+        assert_eq!(linked.author, "Ana, Bo");
+
+        let compatible = open();
+        let listed = entries_in(&compatible, "en");
+        assert!(listed.iter().all(|entry| entry.badge != "refused"), "{listed:#?}");
+        let ids: Vec<&str> = listed.iter().map(|entry| entry.id.as_str()).collect();
+        assert_eq!(ids, ["tinted", "pack"], "the loaded mods only");
     }
 }

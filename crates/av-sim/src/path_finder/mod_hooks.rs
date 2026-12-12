@@ -1,6 +1,6 @@
 //! Built only when a mod is loaded, when the path search reports a found route (result 0 or 1). It is made from plain reads of the search's nodes. The commuters are the search's density, and each route cell carries its travel type, so a traffic mod drives only the car part of the trip.
 
-use avenue_mod_api::{CellXZ, CommuteTripEvent, Edge, EdgeDensityEvent, Hook, TripGoalCostEvent};
+use avenue_mod_api::{CellXZ, CommuteTripEvent, Edge, EdgeDensityEvent, EdgeTableEvent, Hook, TripGoalCostEvent};
 
 use super::{PathFinderState, PathWorld};
 use framework::cast::*;
@@ -69,11 +69,28 @@ impl<W: PathWorld> PathFinderState<W> {
 /// The travel type of cars in the traffic simulator's tables (TrafficSimulator `TravelType` 1).
 const TRAVEL_CAR: u32 = 1;
 
-/// For a traffic mod: the entry -> exit table of the car traffic of cell (x, z), with the pairs the mod answers replaced. `original` holds the entry's values. Returns `None` when nothing changes: other travel types, no mod listening to the edge density hook, or no pair answered.
-/// The gate is one relaxed load ([`av_mods::site::wants`]): a run where no mod listens to the hook sets up none of the sixteen calls of a cell.
-/// The event is raised per pair, asked with `both = false`. The reverse table swaps from and to. A pair the mod answers `None` for keeps the original's value. The answer is rounded half to even and saturated to u16.
+/// For a traffic mod: the entry -> exit table of the car traffic of cell (x, z), with what the mods answer. `original`
+/// holds the entry's values. Returns `None` when nothing changes: other travel types, no mod listening to the table or
+/// pair hook, or nothing answered.
+/// The gate is two relaxed loads ([`av_mods::site::wants`]): a run where no mod listens sets up no call at all.
+/// A whole-cell `EdgeTable` answer comes first: the first complete table in load order is the cell, taken as is for a
+/// forward read and transposed once for a reverse one, and no pair is asked. Only when every table provider declines
+/// (or none listens) are the sixteen per-pair `EdgeDensity` events raised, asked with `both = false`; the reverse table
+/// swaps from and to. A pair the mod answers `None` for keeps the original's value. A pair answer is rounded half to
+/// even and saturated to u16 (a table holds whole numbers already).
 pub fn mod_edge_density(x: u16, z: u16, travel: u32, rev: bool, original: &[[u16; 4]; 4]) -> Option<[[u16; 4]; 4]> {
-    if travel != TRAVEL_CAR || !av_mods::site::wants(Hook::EdgeDensity) {
+    if travel != TRAVEL_CAR {
+        return None;
+    }
+    let (tables, pairs) = (av_mods::site::wants(Hook::EdgeTable), av_mods::site::wants(Hook::EdgeDensity));
+    if !tables && !pairs {
+        return None;
+    }
+    let cell = CellXZ { x: i32::from(x), z: i32::from(z) };
+    if tables && let Some(table) = av_mods::site::edge_table(|| EdgeTableEvent { cell, travel: 1 }) {
+        return Some(if rev { std::array::from_fn(|from| std::array::from_fn(|to| table[to][from])) } else { table });
+    }
+    if !pairs {
         return None;
     }
     let mut table = *original;
@@ -84,7 +101,6 @@ pub fn mod_edge_density(x: u16, z: u16, travel: u32, rev: bool, original: &[[u16
         for to in 0..4 {
             let (Some(f), Some(t)) = (Edge::from_index(from), Edge::from_index(to)) else { continue };
             let (f, t) = if rev { (t, f) } else { (f, t) };
-            let cell = CellXZ { x: i32::from(x), z: i32::from(z) };
             let answer =
                 av_mods::site::edge_density(|| EdgeDensityEvent { cell, from: f, to: t, travel: 1, both: false });
             if let Some(v) = answer {
@@ -96,3 +112,9 @@ pub fn mod_edge_density(x: u16, z: u16, travel: u32, rev: bool, original: &[[u16
     }
     answered.then_some(table)
 }
+
+#[cfg(test)]
+mod tests;
+
+#[cfg(test)]
+mod tests_goal_cost;

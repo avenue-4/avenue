@@ -1,6 +1,6 @@
 use super::*;
 use framework::Object;
-use std::ffi::c_void;
+use std::ffi::{c_char, c_void};
 
 #[derive(Default)]
 pub(super) struct Log(pub(super) RefCell<Vec<String>>);
@@ -465,7 +465,7 @@ impl VariantInterface for Var {
     fn as_float64_2(&self) -> f64 {
         unreachable!("as_float64_2")
     }
-    fn as_char(&self) -> *mut i8 {
+    fn as_char(&self) -> *mut c_char {
         unreachable!("as_char")
     }
     fn as_char_2(&self) -> i8 {
@@ -477,7 +477,7 @@ impl VariantInterface for Var {
     fn as_rz_unicode_char_2(&self) -> u16 {
         unreachable!("as_rz_unicode_char_2")
     }
-    fn as_rz_char(&self) -> *mut i8 {
+    fn as_rz_char(&self) -> *mut c_char {
         unreachable!("as_rz_char")
     }
     fn as_rz_char_2(&self) -> i8 {
@@ -561,10 +561,10 @@ impl VariantInterface for Var {
     fn ref_float64_2(&self, _a0: *const f64, _a1: u32) {
         unreachable!("ref_float64_2")
     }
-    fn ref_char(&self) -> *mut i8 {
+    fn ref_char(&self) -> *mut c_char {
         unreachable!("ref_char")
     }
-    fn ref_char_2(&self, _a0: *const i8, _a1: u32) {
+    fn ref_char_2(&self, _a0: *const c_char, _a1: u32) {
         unreachable!("ref_char_2")
     }
     fn ref_rz_unicode_char(&self) -> *mut u16 {
@@ -573,10 +573,10 @@ impl VariantInterface for Var {
     fn ref_rz_unicode_char_2(&self, _a0: *const u16, _a1: u32) {
         unreachable!("ref_rz_unicode_char_2")
     }
-    fn ref_rz_char(&self) -> *mut i8 {
+    fn ref_rz_char(&self) -> *mut c_char {
         unreachable!("ref_rz_char")
     }
-    fn ref_rz_char_2(&self, _a0: *const i8, _a1: u32) {
+    fn ref_rz_char_2(&self, _a0: *const c_char, _a1: u32) {
         unreachable!("ref_rz_char_2")
     }
     fn ref_void_ptr(&self) -> *mut c_void {
@@ -628,7 +628,7 @@ impl CommandParameterSetInterface for Params {
     fn set_status_parameter_value(&self, _a0: i32) -> u32 {
         unreachable!("set_status_parameter_value")
     }
-    fn compare_parameter_string(&self, _a0: u32, _a1: *const i8, _a2: bool) -> u32 {
+    fn compare_parameter_string(&self, _a0: u32, _a1: *const c_char, _a2: bool) -> u32 {
         unreachable!("compare_parameter_string")
     }
     fn validate_parameter(&self, _a0: u32, _a1: u32) -> bool {

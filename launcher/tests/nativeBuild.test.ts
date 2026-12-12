@@ -576,6 +576,15 @@ test("an installed mod offers Build, Rebuild or its progress by its build state"
   assert.equal(buildAction({ buildState: "needsBuild" }, true), "progress", "this window is building it now");
 });
 
+// Behaviour: a mod the profile refuses (WASM-only: native, or needing a native mod) offers no build, whatever its
+// build state says. Why: a WASM-only profile never asks for a compiler.
+test("a mod incompatible with the profile offers no build", () => {
+  const incompatible = "incompatible with WASM-only: it is a native package";
+  assert.equal(buildAction({ buildState: "needsBuild", incompatible }, false), null);
+  assert.equal(buildAction({ buildState: "stale", incompatible }, false), null);
+  assert.equal(buildAction({ buildState: "needsToolchain", incompatible }, true), null);
+});
+
 // --- The preview backend, through the window's own ports -------------------------------------------------------
 
 /** The commands answered by the preview's native backend, its events sent as the desktop app sends them. */

@@ -489,6 +489,26 @@ impl UiState {
         taken
     }
 
+    /// Takes `owner`'s question `id` off the pending list, as the player answered it; `false` when no such question
+    /// of that owner is waiting (already answered, dropped, or another mod's).
+    pub(crate) fn answer_confirm(&mut self, owner: &str, id: &str) -> bool {
+        let Some(at) = self.confirms.iter().position(|entry| entry.owner.as_str() == owner && entry.spec.id == id)
+        else {
+            return false;
+        };
+        self.confirms.remove(at);
+        self.bump();
+        true
+    }
+
+    /// Whether `owner` has a region button `id` the player can press (registered and enabled).
+    #[must_use]
+    pub fn has_region_button(&self, owner: &str, id: &str) -> bool {
+        self.region_buttons
+            .iter()
+            .any(|entry| entry.owner.as_str() == owner && entry.spec.id == id && entry.spec.enabled)
+    }
+
     /// The progress of the mods' region tasks.
     #[must_use]
     pub fn region_progress(&self) -> &[Owned<RegionProgress>] {

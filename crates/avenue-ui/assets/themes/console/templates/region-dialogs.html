@@ -1,8 +1,9 @@
 <!-- The region's questions, one at a time (`local.win`). What the game asks itself (a new region's name and land,
-     abandoning a city) it asks in its own dialogs, after these. The mega city question is the game's state
-     (`region.largeConfirmOpen`): it stays up while the backup and the conversion run, and says why one failed. So is
-     the list of backups to restore (`region.restoreOpen`); a backup picked there is restored only once a second
-     question is answered (`local.win == 'restore-confirm'`), as the game's own Restore Backup asks twice. -->
+     abandoning a city) it asks in its own dialogs, after these. The list of backups to restore is the game's state
+     (`region.restoreOpen`): it stays up while the restore runs, and says why one failed. A backup picked there is restored only once a second
+     question is answered (`local.win == 'restore-confirm'`), as the game's own Restore Backup asks twice. The
+     question a running mod asks (`region.modConfirm`, the oldest one) stays up until it is answered; the answer goes
+     to that mod only. -->
 <div class="scrim" av-if="local.win == 'delete'">
   <av-cx-dialog name="delete" title="Delete {{ region.name }}?" sub="{{ region.tiles }}">
     <p>The region and every city in it are removed from your disk. This cannot be undone.</p>
@@ -32,18 +33,6 @@
       <button class="btn primary" on:click="call('game.command', 'quit')">Quit</button></av-fill>
   </av-cx-dialog>
 </div>
-<div class="scrim" av-if="region.largeConfirmOpen">
-  <av-cx-dialog name="mega-city" title="Convert {{ region.name }} to a mega city?" sub="{{ region.tiles }}">
-    <p>Converting joins the region's tiles into one mega city as wide as the whole region. Before anything changes the
-      region folder is backed up, once: converting never asks again, and loading or saving makes no more backups.</p>
-    <p class="dim">The mega city keeps the region's land; the buildings of its cities are not carried over. The backup
-      stays in your RegionBackups folder.</p>
-    <p class="mega-state" av-if="region.giantWorking">Backing up and converting the region. Please wait…</p>
-    <p class="mega-state bad" av-if="region.giantError">{{ region.giantError }}</p>
-    <av-fill slot="foot"><button class="btn" av-if="!region.giantWorking" on:click="call('region.act', 'megaCityCancel')">Cancel</button>
-      <button class="btn primary" av-if="!region.giantWorking" data-key="mega-city-confirm" on:click="call('region.act', 'megaCityConfirm')">Convert &amp; Backup Once</button></av-fill>
-  </av-cx-dialog>
-</div>
 <div class="scrim" av-if="region.restoreOpen && local.win != 'restore-confirm'">
   <av-cx-dialog name="restore-backup" title="Restore {{ region.name }}" sub="Backups, newest first">
     <p>Restoring puts the region back as the backup holds it. The region as it is now is kept as a new backup first.</p>
@@ -64,5 +53,13 @@
     <av-fill slot="foot"><button class="btn" on:click="set('win', null); call('region.act', 'restoreBackupCancel')">Cancel</button>
       <button class="btn primary" data-key="restore-confirm"
               on:click="call('region.act', 'restoreBackupConfirm', local.restorePick); set('win', null)">Restore</button></av-fill>
+  </av-cx-dialog>
+</div>
+<div class="scrim" av-if="region.modConfirm">
+  <av-cx-dialog name="mod-confirm" title="Please confirm" sub="{{ region.modConfirm.owner }}">
+    <p>{{ region.modConfirm.text }}</p>
+    <av-fill slot="foot"><button class="btn" on:click="call('region.act', 'modConfirmNo', region.modConfirm.owner + '/' + region.modConfirm.id)">No</button>
+      <button class="btn primary" data-key="mod-confirm-yes"
+              on:click="call('region.act', 'modConfirmYes', region.modConfirm.owner + '/' + region.modConfirm.id)">Yes</button></av-fill>
   </av-cx-dialog>
 </div>

@@ -1,6 +1,7 @@
 use av_iface::msg::{self, MessageId, MessageServer2Ext as _, match_msg};
 use av_iface::prelude::ctx;
 use std::cell::{Cell, RefCell};
+use std::ffi::c_char;
 use std::rc::{Rc, Weak};
 
 use av_iface::*;
@@ -2416,7 +2417,7 @@ fn regional_terrain_view_object() -> Rc<dyn ViewObject3DInterface> {
 fn set_parameter_string(p: &dyn CommandParameterSetInterface, i: u32, s: &EngineString) {
     let v = ::av_lib::property::VariantCom::new();
     let t = s.to_char();
-    v.ref_rz_char_2(t.as_ptr().cast::<i8>(), s.strlen().trunc::<u32>());
+    v.ref_rz_char_2(t.as_ptr().cast::<c_char>(), s.strlen().trunc::<u32>());
     p.set_parameter(i, &v);
 }
 /// The WinRegionScreen itself as WinInterface (target of `SetupScript`).

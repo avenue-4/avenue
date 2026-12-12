@@ -10,7 +10,7 @@ use av_mods::{ChoiceStore, Linked, LoadOptions, ModPaths, Mods, ShaderSlot, Timi
 use avenue_mod_api::CameraCommand;
 use avenue_mod_api::{
     API, CameraLens, CameraLimits, CameraMode, CameraPose, CellXZ, Command, Date, Hook, Hooks, Money, MonthEvent,
-    NativeMod, ObjRef, Registrar, SimHost, ZoneType,
+    NativeMod, ObjRef, Registrar, RenderHint, RenderHintKind, SimHost, ZoneType,
 };
 
 struct World;
@@ -397,4 +397,182 @@ fn a_sun_path_without_the_capability_is_refused() {
     assert_eq!(mods.sun_path(), None);
     let log = log(&mods, "director");
     assert_eq!(log.iter().filter(|l| l.contains("\"shaders\"")).count(), 2, "{log:?}");
+}
+
+// ---- Visual Clarity as a package shader (packet 6.5b) ---------------------------------------------------------------
+
+/// Where a built Visual Clarity package is: the env var when set, else the folder the packet's build left it in. A
+/// missing package skips the test, unless `AVENUE_NO_SKIP` is set (the merge gate), where it fails.
+fn clarity_package(var: &str, default: &str) -> Option<PathBuf> {
+    let path = std::env::var_os(var).map_or_else(|| PathBuf::from(default), PathBuf::from);
+    if path.is_file() {
+        return Some(path);
+    }
+    let gated = std::env::var("AVENUE_NO_SKIP").is_ok_and(|v| !v.is_empty() && v != "0");
+    assert!(!gated, "{} is not built and AVENUE_NO_SKIP is set: a skip would pass with nothing run", path.display());
+    eprintln!("skipped: {} is not built", path.display());
+    None
+}
+
+/// Loads a Visual Clarity package (not deterministic-skipped: a play session), enables it live as the player's switch
+/// does, and hands back the session.
+fn clarity_session(dir: &Path, package: &Path) -> Mods {
+    let paths = folders(dir);
+    std::fs::copy(package, paths.mods_dir.join(format!("visual_clarity.{}", av_mods::names::PACKAGE_EXTENSION)))
+        .expect("the package is copied");
+    std::fs::create_dir_all(&paths.settings_dir).expect("the folder is made");
+    // Trusted at its own version, as the player's first confirmation does; the switch itself is the live enable.
+    std::fs::write(paths.settings_dir.join("choices.toml"), "enabled = []\ntrusted = [\"visual_clarity@0.0.1\"]\n")
+        .expect("choices are written");
+    let mut mods = Mods::load(LoadOptions {
+        paths: Some(paths),
+        linked: Vec::new(),
+        build: "test".to_owned(),
+        timing: Timing::Play,
+        spawn: run_inline(),
+    });
+    mods.enable_live_in(&World, "visual_clarity", &mut Vec::new()).expect("enabled");
+    mods
+}
+
+/// With the new Visual Clarity package (api 1.3) the sharpening is the package's own post shader: exactly one post
+/// pass is installed, its strength parameter is the setting's 0.35, and no `CasStrength` hint is held, so the
+/// built-in route (`cas_route`: strength 0, and a mod post chain on top) is Off and the frame is not sharpened twice.
+/// Anisotropy stays a render hint.
+#[test]
+fn the_new_visual_clarity_package_sharpens_with_one_post_pass_and_no_cas_hint() {
+    let Some(package) = clarity_package("AVENUE_VC_PACKAGE", "/tmp/orch/wasm/w7/vc_dist/visual_clarity.citymod") else {
+        return;
+    };
+    let dir = tempfile::tempdir().expect("a temp folder");
+    let mods = clarity_session(dir.path(), &package);
+    let shaders = mods.active_shaders().shaders();
+    assert_eq!(shaders.len(), 1, "{shaders:?}");
+    assert_eq!((shaders[0].mod_id.as_str(), shaders[0].slot), ("visual_clarity", ShaderSlot::Post));
+    assert!(shaders[0].source.contains("f.params[0].x"), "the package's CAS reads its strength from params[0].x");
+    let post = usize::from(av_mods::slot_number(ShaderSlot::Post));
+    assert_eq!(post, 5);
+    assert_eq!(mods.shader_params().0[0], [0.35, 0.0, 0.0, 0.0]);
+    assert_eq!(mods.render_hints().get(RenderHintKind::CasStrength), None, "the built-in route has nothing to follow");
+    assert_eq!(mods.render_hints().get(RenderHintKind::Anisotropy), Some(RenderHint::Anisotropy(8)));
+}
+
+/// The old 1.1 Visual Clarity binary (no `[[shader]]`, `CasStrength` hint) still works: its hint is honoured and no
+/// post pass is installed, so the built-in route keeps sharpening for it. The hint's retirement is a later decision.
+#[test]
+fn the_old_visual_clarity_binary_still_sets_the_cas_hint() {
+    let Some(package) = clarity_package("AVENUE_VC_OLD_PACKAGE", "/tmp/orch/wasm/w3/w5_dist/visual_clarity.citymod")
+    else {
+        return;
+    };
+    let dir = tempfile::tempdir().expect("a temp folder");
+    let mods = clarity_session(dir.path(), &package);
+    assert!(mods.active_shaders().is_empty(), "{:?}", mods.active_shaders());
+    assert_eq!(mods.render_hints().get(RenderHintKind::CasStrength), Some(RenderHint::CasStrength(35)));
+    assert_eq!(mods.render_hints().get(RenderHintKind::Anisotropy), Some(RenderHint::Anisotropy(8)));
+    assert_eq!(mods.shader_params().0[0], [0.0; 4]);
+}
+
+// ---- Render hints of a mod that goes away -------------------------------------------------------------------------
+
+/// On the month: asks for sharpening, 8x anisotropy and a texture pool.
+struct Hinter;
+
+impl Hooks for Hinter {
+    fn register(&self, r: &mut dyn Registrar) {
+        r.subscribe(Hook::Month);
+    }
+
+    fn month(&self, host: &mut dyn SimHost, _e: &mut MonthEvent) {
+        host.command(Command::Camera(CameraCommand::SetRenderHint(RenderHint::CasStrength(50))));
+        host.command(Command::Camera(CameraCommand::SetRenderHint(RenderHint::Anisotropy(8))));
+        host.command(Command::Camera(CameraCommand::SetRenderHint(RenderHint::TexturePoolMb(512))));
+    }
+}
+
+/// On the month: asks for 4x anisotropy (it loads after `hinter`, so its hint is the one in force).
+struct Keeper;
+
+impl Hooks for Keeper {
+    fn register(&self, r: &mut dyn Registrar) {
+        r.subscribe(Hook::Month);
+    }
+
+    fn month(&self, host: &mut dyn SimHost, _e: &mut MonthEvent) {
+        host.command(Command::Camera(CameraCommand::SetRenderHint(RenderHint::Anisotropy(4))));
+    }
+}
+
+fn hint_manifest(id: &str) -> &'static str {
+    format!(
+        "id = \"{id}\"\nname = \"{id}\"\nversion = \"1.0.0\"\napi = \"1.1\"\nkind = \"native\"\n\
+         capabilities = [\"render-hints\"]\n[native]\nbuild = \"test\"\n"
+    )
+    .leak()
+}
+
+/// Loads `hinter` alone, or `hinter` then `keeper`, both on, and runs one month.
+fn load_hinters(dir: &Path, with_keeper: bool) -> Mods {
+    let paths = folders(dir);
+    let mut linked = vec![Linked {
+        locales: &[],
+        manifest: hint_manifest("hinter"),
+        entry: || NativeMod { api: API, create: || -> Box<dyn Hooks> { Box::new(Hinter) } },
+    }];
+    if with_keeper {
+        linked.push(Linked {
+            locales: &[],
+            manifest: hint_manifest("keeper"),
+            entry: || NativeMod { api: API, create: || -> Box<dyn Hooks> { Box::new(Keeper) } },
+        });
+    }
+    for one in &linked {
+        enable(&paths, one.manifest);
+    }
+    let mut mods = load(paths, linked);
+    month(&mut mods);
+    mods
+}
+
+/// Behaviour: disabling the mod that set the sharpening, anisotropy and texture pool hints drops them from the store
+/// and hands the game the renderer's own values for the kinds the renderer applies (`CasStrength(0)`, off, and
+/// `Anisotropy(1)`, the original's level), as orders of that mod; the texture pool, which the renderer only reads
+/// from the store, is simply gone.
+/// Why: W45 item 8: the renderer kept a mod's sharpening and filtering after the mod was disabled.
+#[test]
+fn disabling_the_hint_owner_restores_the_renderer_defaults() {
+    let dir = tempfile::tempdir().expect("a temp folder");
+    let mut mods = load_hinters(dir.path(), false);
+    assert_eq!(mods.render_hints().get(RenderHintKind::CasStrength), Some(RenderHint::CasStrength(50)));
+    let mut out = Vec::new();
+    mods.disable_live_in(&World, "hinter", &mut out).expect("disabled");
+    let orders: Vec<(&str, &Command)> = out.iter().map(|order| (order.owner.as_str(), &order.command)).collect();
+    assert_eq!(
+        orders,
+        [
+            ("hinter", &Command::Camera(CameraCommand::SetRenderHint(RenderHint::CasStrength(0)))),
+            ("hinter", &Command::Camera(CameraCommand::SetRenderHint(RenderHint::Anisotropy(1)))),
+        ]
+    );
+    assert_eq!(mods.render_hints().iter().count(), 0, "{:?}", mods.render_hints());
+}
+
+/// Behaviour: a kind another mod set later stays with that mod: disabling `hinter` resets only the sharpening, and
+/// `keeper`'s anisotropy stays in force; a reload of the owner keeps its hints (same id, as the free camera).
+/// Why: W45 item 8: the reset follows the owner of each kind, never a kind someone else holds.
+#[test]
+fn only_the_kinds_the_owner_still_holds_are_reset() {
+    let dir = tempfile::tempdir().expect("a temp folder");
+    let mut mods = load_hinters(dir.path(), true);
+    assert_eq!(mods.render_hints().set_by(RenderHintKind::Anisotropy).map(av_mods::ModId::as_str), Some("keeper"));
+    let mut out = Vec::new();
+    mods.reload_live_in(&World, "hinter", &mut out).expect("reloaded");
+    assert!(!out.iter().any(|order| matches!(order.command, Command::Camera(_))), "{out:?}");
+    assert_eq!(mods.render_hints().get(RenderHintKind::CasStrength), Some(RenderHint::CasStrength(50)));
+    let mut out = Vec::new();
+    mods.disable_live_in(&World, "hinter", &mut out).expect("disabled");
+    let commands: Vec<&Command> = out.iter().map(|order| &order.command).collect();
+    assert_eq!(commands, [&Command::Camera(CameraCommand::SetRenderHint(RenderHint::CasStrength(0)))]);
+    assert_eq!(mods.render_hints().get(RenderHintKind::Anisotropy), Some(RenderHint::Anisotropy(4)));
+    assert_eq!(mods.render_hints().get(RenderHintKind::CasStrength), None);
 }

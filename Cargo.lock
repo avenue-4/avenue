@@ -900,12 +900,14 @@ dependencies = [
  "rayon",
  "script",
  "serde_json",
+ "sha2 0.10.9",
  "sound",
  "tempfile",
  "thiserror 2.0.21",
  "tools",
  "wgpu",
  "winit",
+ "zip",
 ]
 
 [[package]]
@@ -914,7 +916,7 @@ version = "0.0.1"
 
 [[package]]
 name = "avenue-mod-api"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "serde",
 ]

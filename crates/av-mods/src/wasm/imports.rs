@@ -56,12 +56,17 @@ pub(crate) struct State {
     pub(super) queued: Queued,
     /// What the guest gave `job_output`; the last call wins.
     pub(super) job_output: Vec<u8>,
+    /// The most bytes `job_output` takes: [`ANSWER_BYTES`], or a region job's output bound ([`State::bound_job`]).
+    job_output_cap: usize,
     /// The hosts lent for the call in progress.
     pub(super) lend: Slot,
     /// Whether the store counts fuel; host imports charge fuel only then.
     pub(super) metered: bool,
     /// The guest's memory, kept once the instance is made so an import does not look it up by name.
     pub(super) memory: Option<Memory>,
+    /// The lines the guest logged under a read-only view lend, which has no log of its own: the caller hands them
+    /// to the host it lent the view from once the call returns ([`State::take_view_log`]).
+    view_log: Vec<String>,
     /// The wall-clock instant the call in progress must end by, in play; `None` in a deterministic run.
     pub(super) call_ends: Option<std::time::Instant>,
 }
@@ -77,15 +82,29 @@ impl State {
             shares: 0,
             queued: Queued::default(),
             job_output: Vec::new(),
+            job_output_cap: ANSWER_BYTES,
             lend: Slot::empty(),
             metered,
             memory: None,
+            view_log: Vec::new(),
             call_ends: None,
         }
     }
 
+    /// The lines logged under a view lend since the last take, in the order the guest wrote them.
+    pub(super) fn take_view_log(&mut self) -> Vec<String> {
+        std::mem::take(&mut self.view_log)
+    }
+
     pub(super) fn limits(&mut self) -> &mut dyn ResourceLimiter {
         &mut self.limits
+    }
+
+    /// Holds this job's store to `store_bytes` of linear memory and its `job_output` to `output_bytes`, in place of
+    /// [`MEMORY_LIMIT`] and [`ANSWER_BYTES`]: the bounds of a region job.
+    pub(super) fn bound_job(&mut self, store_bytes: usize, output_bytes: usize) {
+        self.limits.memory_cap = store_bytes;
+        self.job_output_cap = output_bytes;
     }
 }
 
@@ -128,33 +147,44 @@ fn count_declaration(count: &mut usize, what: &str) -> Result<()> {
     Ok(())
 }
 
-/// Writes one line to the log of whichever host is lent.
+/// Writes one line to the log of whichever host is lent. A read-only view has no log: the line is kept for the
+/// caller, who hands it to the host it lent the view from when the call returns.
 fn write_log(state: &mut State, line: &str) {
     if let Some(sim) = state.lend.sim() {
         sim.log(line);
     } else if let Some(draw) = state.lend.draw() {
         draw.log(line);
+    } else if state.lend.view().is_some() && state.view_log.len() < LOG_LINES_PER_CALL {
+        // Bounded even when a caller never takes them (a call whose lines nobody keeps).
+        state.view_log.push(line.to_owned());
     }
 }
 
 /// The most tables one store may hold.
 const TABLES_LIMIT: usize = 4;
 
-/// All the linear memories of one store together may not pass [`MEMORY_LIMIT`], and all its tables together
-/// may not pass [`TABLE_ELEMENTS_LIMIT`] elements; a refused growth makes `memory.grow` / `table.grow`
-/// return -1 in the guest. A store holds one instance, one memory and a few tables.
-#[derive(Default)]
+/// All the linear memories of one store together may not pass [`MEMORY_LIMIT`] (a region job's store bound for a
+/// region job), and all its tables together may not pass [`TABLE_ELEMENTS_LIMIT`] elements; a refused growth makes
+/// `memory.grow` / `table.grow` return -1 in the guest. A store holds one instance, one memory and a few tables.
 struct Limits {
     /// The bytes of linear memory the store holds now.
     memory: usize,
     /// The elements of all the tables the store holds now.
     table_elements: usize,
+    /// The most bytes of linear memory the store may hold.
+    memory_cap: usize,
+}
+
+impl Default for Limits {
+    fn default() -> Limits {
+        Limits { memory: 0, table_elements: 0, memory_cap: MEMORY_LIMIT }
+    }
 }
 
 impl ResourceLimiter for Limits {
     fn memory_growing(&mut self, current: usize, desired: usize, _maximum: Option<usize>) -> Result<bool> {
         let total = self.memory.saturating_sub(current).saturating_add(desired);
-        if total > MEMORY_LIMIT {
+        if total > self.memory_cap {
             return Ok(false);
         }
         self.memory = total;
@@ -509,7 +539,8 @@ pub(super) fn link(linker: &mut Linker<State>) -> Result<()> {
         IMPORT_MODULE,
         "job_output",
         |mut caller: Caller<'_, State>, pointer: u32, length: u32| -> Result<()> {
-            let bytes = read_capped(&mut caller, pointer, length, ANSWER_BYTES)?;
+            let cap = caller.data().job_output_cap;
+            let bytes = read_capped(&mut caller, pointer, length, cap)?;
             charge(&mut caller, bytes.len())?;
             caller.data_mut().job_output = bytes;
             Ok(())
@@ -518,6 +549,9 @@ pub(super) fn link(linker: &mut Linker<State>) -> Result<()> {
     linker.func_wrap(IMPORT_MODULE, "subscribe", |mut caller: Caller<'_, State>, hook: u32| -> Result<()> {
         let hook = avenue_mod_api::Hook::from_index(hook)
             .ok_or_else(|| Error::msg("the guest subscribed to a hook that does not exist"))?;
+        if !hook.is_subscribable() {
+            return Err(Error::msg("the provider hook is not subscribable"));
+        }
         let state = caller.data_mut();
         while_registering(state, "subscribe")?;
         count_declaration(&mut state.subscriptions, "subscription")?;

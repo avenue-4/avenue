@@ -9,8 +9,11 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use av_mods::provider::{ModsRoutePort, ProviderCache, ProviderLimits};
 use av_mods::site::{self, Session};
-use av_mods::{Linked, LiveWatcher, LoadOptions, ModControlTx, ModError, ModPaths, Mods, Spawn, Timing, run_inline};
+use av_mods::{
+    Linked, LiveWatcher, LoadOptions, ModControlTx, ModError, ModPaths, Mods, ModsProfile, Spawn, Timing, run_inline,
+};
 
 /// The folder an automated run takes its mod folders from, when one set it ([`isolate`]).
 static ISOLATED: Mutex<Option<PathBuf>> = Mutex::new(None);
@@ -88,11 +91,96 @@ pub fn sync_decision_mask(mask: u64, pure_mask: u64, revision: u64) {
     } else if revision_moved {
         framework::extension::decide::invalidate_memo();
     }
+    if mask_moved || pure_moved || revision_moved {
+        // The mods or their settings changed: the transport map asks for its palette again at its next build.
+        av_networks::extension_hooks::bump_map_palette_revision();
+    }
 }
 
-/// [`sync_decision_mask`] with what `mods` answers now.
+/// [`sync_decision_mask`] with what `mods` answers now, and the network tool's seams with the hooks they listen to
+/// ([`sync_engine_seams`]).
 pub fn sync_decisions_of(mods: &Mods) {
     sync_decision_mask(mods.decision_mask(), mods.pure_decision_mask(), mods.revision());
+    sync_engine_seams(mods);
+}
+
+/// Registers the far-abutment seam of the network tool while a running mod listens to `BridgeFarAbutment`, and
+/// removes it otherwise, so a drag nobody answers computes no step facts. Changes the slot only when it must.
+fn sync_engine_seams(mods: &Mods) {
+    use av_networks::extension_hooks::{
+        bridge_far_abutment_hooked, register_bridge_far_abutment_hook, unregister_bridge_far_abutment_hook,
+    };
+    let wanted = mods.wants(avenue_mod_api::Hook::BridgeFarAbutment);
+    if wanted && !bridge_far_abutment_hooked() {
+        register_bridge_far_abutment_hook(crate::mod_world::bridge::far_abutment_hook);
+    } else if !wanted && bridge_far_abutment_hooked() {
+        unregister_bridge_far_abutment_hook();
+    }
+    retire_route_owners(mods);
+}
+
+/// The replaceable game system the trip search runs through, as `(slot, major)`.
+const ROUTE_SLOT: (&str, u16) = ("traffic.routes", 1);
+
+thread_local! {
+    /// The route provider factories of this session ([`ProviderCache`]): made when a city first opens with the slot
+    /// claimed, then kept, so a reopened city reuses the compiled provider.
+    static ROUTE_PROVIDERS: std::cell::RefCell<Option<ProviderCache>> = const { std::cell::RefCell::new(None) };
+}
+
+/// This exists only in Avenue. At city open: offers the new city's simulator the route port of the mod holding
+/// `traffic.routes@1` ([`av_mods::provider::offer_route_port`]), or withdraws any offer when nothing holds it. A slot
+/// claimed by a provider that cannot run (refused factory, owner switched off or gone this session) gets a paused
+/// port: the claimed work pauses, the game's own search does not silently resume. A vanilla session makes nothing.
+pub(crate) fn offer_route_provider(mods: &Mods) {
+    let (slot, major) = ROUTE_SLOT;
+    let port = ROUTE_PROVIDERS.with(|cell| {
+        let mut cell = cell.borrow_mut();
+        let owner = mods.route_provider_owner(slot, major);
+        if cell.is_none() && owner.is_none() {
+            return None;
+        }
+        let timing = if framework::clock::deterministic() { Timing::Deterministic } else { Timing::Play };
+        let cache = cell.get_or_insert_with(|| ProviderCache::new(timing, ProviderLimits::default()));
+        match cache.route_port(mods, slot, major)? {
+            Ok(port) => Some(port),
+            Err(fault) => {
+                crate::log_line!("[mods] the route provider cannot run, its work pauses: {fault}");
+                owner.map(|owner| ModsRoutePort::paused(owner.system))
+            }
+        }
+    });
+    av_mods::provider::offer_route_port(port);
+}
+
+/// Pauses the route ports of an owner that was reloaded, disabled, unloaded or switched off since its port was made
+/// ([`ProviderCache::sync`]). Nothing to do in a session that never claimed the slot.
+fn retire_route_owners(mods: &Mods) {
+    ROUTE_PROVIDERS.with(|cell| {
+        if let Some(cache) = cell.borrow_mut().as_mut()
+            && cache.sync(mods) > 0
+        {
+            crate::log_line!("[mods] the route provider's owner changed; its work pauses");
+        }
+    });
+}
+
+/// This exists only in Avenue. The opened city (loaded or new) finished its init: the route provider offered to its
+/// simulator ([`offer_route_provider`]), then `CityReady` to the mods that listen to it. Nothing is called when none
+/// does.
+pub fn city_ready() {
+    site::with_mods(|mods| offer_route_provider(mods));
+    if site::wants(avenue_mod_api::Hook::CityReady) {
+        site::city_ready();
+    }
+}
+
+/// This exists only in Avenue. A save of the open city was attempted and `ok` says whether it was written:
+/// `CitySaved` to the mods that listen to it. Nothing is called when none does.
+pub fn city_saved(ok: bool) {
+    if site::wants(avenue_mod_api::Hook::CitySaved) {
+        site::city_saved(ok);
+    }
 }
 
 /// Points the engine's decision sites and rules at a freshly loaded runtime.
@@ -106,6 +194,8 @@ fn hook_engine(mods: &Mods) {
     PURE_DECISION_MASK.store(pure_mask, Ordering::Relaxed);
     DECISION_REVISION.store(mods.revision(), Ordering::Relaxed);
     framework::extension::decide::install(decide_with_mods, mask, pure_mask);
+    av_networks::extension_hooks::register_map_palette_hook(crate::mod_world::map_palette::palette_hook);
+    sync_engine_seams(mods);
 }
 
 /// One test at a time installs a handler at the engine's decision sites: they are the process's.
@@ -120,6 +210,8 @@ pub fn release_engine_hooks() {
     DECISION_MASK.store(0, Ordering::Relaxed);
     PURE_DECISION_MASK.store(0, Ordering::Relaxed);
     framework::extension::decide::uninstall();
+    av_networks::extension_hooks::unregister_map_palette_hook();
+    av_networks::extension_hooks::unregister_bridge_far_abutment_hook();
     crate::mod_world::rules::forget_session();
     crate::mod_world::rules::publish_current();
 }
@@ -265,6 +357,25 @@ impl JobPool {
 /// logged) the game runs with no session and so no mod. Returns the folders and the control queue a live file
 /// watch needs, when there are folders.
 pub fn boot_with(linked: Vec<Linked>, paths: Result<ModPaths, ModError>) -> Option<(ModPaths, ModControlTx)> {
+    boot_with_profile(linked, paths, profile_from_env())
+}
+
+/// The mods profile `AVENUE_MODS_PROFILE` chooses (the launcher sets it from its own setting); the default
+/// (compatibility) one when it is unset, or, logged, when it names no profile.
+fn profile_from_env() -> ModsProfile {
+    ModsProfile::from_env().unwrap_or_else(|why| {
+        crate::log_line!("[mods] {why}; the {} profile is used", ModsProfile::default().name());
+        ModsProfile::default()
+    })
+}
+
+/// [`boot_with`] under the mods `profile`: a profile that refuses native code leaves every native package, and every
+/// package that needs one, off before any of it is built or loaded, each with a problem on the Mods screen.
+pub fn boot_with_profile(
+    linked: Vec<Linked>,
+    paths: Result<ModPaths, ModError>,
+    profile: ModsProfile,
+) -> Option<(ModPaths, ModControlTx)> {
     let timing = if framework::clock::deterministic() { Timing::Deterministic } else { Timing::Play };
     let options = LoadOptions {
         paths: paths.ok(),
@@ -273,7 +384,10 @@ pub fn boot_with(linked: Vec<Linked>, paths: Result<ModPaths, ModError>) -> Opti
         timing,
         spawn: spawner(timing),
     };
-    let Ok(mut mods) = catch_unwind(AssertUnwindSafe(|| Mods::load(options))) else {
+    if profile != ModsProfile::default() {
+        crate::log_line!("[mods] mods profile: {} (native packages are refused)", profile.name());
+    }
+    let Ok(mut mods) = catch_unwind(AssertUnwindSafe(|| av_mods::with_profile(profile, || Mods::load(options)))) else {
         crate::log_line!("[mods] the mod system failed to start; every mod is off");
         site::uninstall();
         release_engine_hooks();
@@ -287,6 +401,8 @@ pub fn boot_with(linked: Vec<Linked>, paths: Result<ModPaths, ModError>) -> Opti
         let ids: Vec<&str> = order.iter().map(av_mods::ModId::as_str).collect();
         crate::log_line!("[mods] loaded in order: {}", ids.join(", "));
     }
+    // The mods own their systems (added and replaced, against the game's catalogue) before their first hook.
+    mods.bind_base_catalogue();
     let mut boot_orders = Vec::new();
     mods.notify_enabled(&crate::mod_world::CityWorld, &mut boot_orders);
     let watch = mods.paths().cloned().map(|paths| (paths, mods.control()));
@@ -334,12 +450,15 @@ pub fn register_data_mod_folders() {
         crate::res::read_directory_file_entries_recursive(&dir, "*", &mut list);
         for f in &list {
             if !crate::res::get_path_extension(f).eq_ignore_ascii_case(".dat") {
-                crate::app::reg::setup_plugin_file_segment(f); // B0420
+                crate::app::reg::setup_plugin_file_segment(f);
             }
         }
         crate::app::reg::setup_packed_file_segment(&dir, true, false);
     }
 }
+
+#[cfg(test)]
+mod tests_decision_sites;
 
 #[cfg(test)]
 mod tests {
@@ -523,6 +642,135 @@ mod tests {
         site::uninstall();
     }
 
+    /// A code mod that adds the system `counter`; when enabled it sends a command to it, and it logs every step.
+    struct CounterTest;
+
+    impl avenue_mod_api::Hooks for CounterTest {
+        fn register(&self, r: &mut dyn avenue_mod_api::Registrar) {
+            r.system(avenue_mod_api::SystemSpec { name: "counter", replaces: None });
+            r.subscribe(avenue_mod_api::Hook::Enabled);
+            r.subscribe(avenue_mod_api::Hook::SystemStep);
+        }
+
+        fn enabled(&self, host: &mut dyn avenue_mod_api::SimHost) {
+            let own = av_mods::added_system_id(&av_mods::ModId::new("counter_test").unwrap(), "counter");
+            host.command(avenue_mod_api::Command::System { system: own, command: 1, arguments: vec![] });
+        }
+
+        fn system_step(&self, host: &mut dyn avenue_mod_api::SimHost, e: &mut avenue_mod_api::SystemStepEvent) {
+            host.log(&format!("step {}", e.system.0));
+        }
+    }
+
+    /// Behaviour: the boot binds the mods' systems against the game's catalogue before they hear `Enabled`: a
+    /// command sent from `Enabled` to the mod's own system is refused as unhandled (not as "does not own"), and one
+    /// tick steps the added system exactly once. Why: contract section 3 item 6; a mod owns its systems from its
+    /// first hook on, and an added system steps.
+    #[test]
+    fn boot_binds_systems_before_enabled() {
+        let dir = tempfile::tempdir().unwrap();
+        let text = format!(
+            "id = \"counter_test\"\nname = \"counter test\"\nversion = \"1.0.0\"\napi = \"1.1\"\nkind = \"native\"\n\
+             [native]\nbuild = \"{}\"\n",
+            env!("CARGO_PKG_VERSION")
+        );
+        let manifest: &'static str = Box::leak(text.into_boxed_str());
+        let linked = || {
+            vec![Linked {
+                locales: &[],
+                manifest,
+                entry: || avenue_mod_api::NativeMod {
+                    api: avenue_mod_api::API,
+                    create: || -> Box<dyn avenue_mod_api::Hooks> { Box::new(CounterTest) },
+                },
+            }]
+        };
+        let mut mods = Mods::load(LoadOptions {
+            paths: Some(paths(dir.path())),
+            linked: linked(),
+            build: env!("CARGO_PKG_VERSION").into(),
+            timing: Timing::Deterministic,
+            spawn: run_inline(),
+        });
+        mods.set_enabled("counter_test", true).unwrap();
+        mods.set_trusted("counter_test", true).unwrap();
+        drop(mods);
+        let _ = boot_with(linked(), Ok(paths(dir.path())));
+        let date = avenue_mod_api::Date { day_number: 1, day: 1, month: 1, year: 2001 };
+        site::tick(|| avenue_mod_api::TickEvent { date, speed: 1 }, 10.0);
+        let lines =
+            site::with_mods(|m| m.log_lines("counter_test").iter().map(|l| (*l).to_owned()).collect::<Vec<_>>());
+        site::uninstall();
+        let lines = lines.unwrap();
+        let own = av_mods::added_system_id(&av_mods::ModId::new("counter_test").unwrap(), "counter");
+        assert!(!lines.iter().any(|l| l.contains("does not own")), "bound after Enabled: {lines:?}");
+        assert!(lines.iter().any(|l| l.contains(avenue_mod_api::support::NO_SYSTEM)), "{lines:?}");
+        let steps = lines.iter().filter(|l| **l == format!("step {}", own.0)).count();
+        assert_eq!(steps, 1, "{lines:?}");
+    }
+
+    /// How many times the entry of the `native_profile_test` mod ran: each run is the native loader calling its code.
+    static PROFILE_ENTRIES: AtomicU64 = AtomicU64::new(0);
+
+    struct Silent;
+
+    impl avenue_mod_api::Hooks for Silent {
+        fn register(&self, r: &mut dyn avenue_mod_api::Registrar) {
+            r.subscribe(avenue_mod_api::Hook::Month);
+        }
+    }
+
+    fn profile_test_linked() -> Vec<Linked> {
+        let text = format!(
+            "id = \"native_profile_test\"\nname = \"native profile test\"\nversion = \"1.0.0\"\napi = \"1.1\"\n\
+             kind = \"native\"\n[native]\nbuild = \"{}\"\n",
+            env!("CARGO_PKG_VERSION")
+        );
+        let manifest: &'static str = Box::leak(text.into_boxed_str());
+        vec![Linked {
+            locales: &[],
+            manifest,
+            entry: || {
+                PROFILE_ENTRIES.fetch_add(1, Ordering::SeqCst);
+                avenue_mod_api::NativeMod {
+                    api: avenue_mod_api::API,
+                    create: || -> Box<dyn avenue_mod_api::Hooks> { Box::new(Silent) },
+                }
+            },
+        }]
+    }
+
+    /// Behaviour: a boot under the wasm-only profile never calls an enabled, trusted native mod's entry, loads nothing,
+    /// installs no live hook and lists why the mod is off; the same boot under the compatibility profile runs the entry
+    /// once and loads the mod. Why: Avenue-only (WASM modding plan, packet 7); a WASM-only install must never run
+    /// native code, and the player must see why.
+    #[test]
+    fn a_wasm_only_boot_refuses_native_code_before_it_runs() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut choices = av_mods::Choices::default();
+        choices.set_enabled(av_mods::ModId::new("native_profile_test").unwrap(), true);
+        choices.set_trusted("native_profile_test@1.0.0".to_owned(), true);
+        av_mods::ChoiceStore::in_folder(&paths(dir.path()).settings_dir).save(&choices).unwrap();
+
+        let _ = boot_with_profile(profile_test_linked(), Ok(paths(dir.path())), ModsProfile::WasmOnly);
+        let seen = site::with_mods(|m| (m.load_order(), m.problems().iter().map(ToString::to_string).collect()));
+        let active = site::active();
+        site::uninstall();
+        let (order, problems): (Vec<av_mods::ModId>, Vec<String>) = seen.unwrap();
+        assert_eq!(PROFILE_ENTRIES.load(Ordering::SeqCst), 0, "the native entry never ran");
+        assert!(order.is_empty() && !active, "{order:?}");
+        assert!(
+            problems.iter().any(|p| p.starts_with("native_profile_test:") && p.contains("wasm-only")),
+            "{problems:?}"
+        );
+
+        let _ = boot_with_profile(profile_test_linked(), Ok(paths(dir.path())), ModsProfile::Compatibility);
+        let order = site::with_mods(|m| m.load_order()).unwrap();
+        site::uninstall();
+        assert_eq!(PROFILE_ENTRIES.load(Ordering::SeqCst), 1, "the compatibility profile runs it once");
+        assert_eq!(order, [av_mods::ModId::new("native_profile_test").unwrap()]);
+    }
+
     /// A code mod that answers the cursor site: the game's cursor plus one.
     struct CursorTest;
 
@@ -582,5 +830,165 @@ mod tests {
         assert_eq!(without_session, 5, "no session on the thread: the game's answer");
         assert_eq!(released, 5);
         assert!(!framework::extension::decide::has_subscriber(Site::CursorType));
+    }
+    /// A code mod that logs `CityReady` and `CitySaved` and listens to the far abutment (declining it).
+    #[derive(Default)]
+    struct LifeTest;
+
+    impl avenue_mod_api::Hooks for LifeTest {
+        fn register(&self, r: &mut dyn avenue_mod_api::Registrar) {
+            r.subscribe(avenue_mod_api::Hook::CityReady);
+            r.subscribe(avenue_mod_api::Hook::CitySaved);
+            r.subscribe(avenue_mod_api::Hook::BridgeFarAbutment);
+        }
+
+        fn city_ready(&self, host: &mut dyn avenue_mod_api::SimHost) {
+            host.log("ready");
+        }
+
+        fn city_saved(&self, host: &mut dyn avenue_mod_api::SimHost, e: &mut avenue_mod_api::CitySavedEvent) {
+            host.log(&format!("saved {}", e.ok));
+        }
+    }
+
+    /// Boots the native mod `id` of hooks `H`, on and trusted, in `dir`.
+    fn boot_native<H: avenue_mod_api::Hooks + Default + 'static>(dir: &std::path::Path, id: &str) {
+        let text = format!(
+            "id = \"{id}\"\nname = \"{id}\"\nversion = \"1.0.0\"\napi = \"1.1\"\nkind = \"native\"\n[native]\n\
+             build = \"{}\"\n",
+            env!("CARGO_PKG_VERSION")
+        );
+        let manifest: &'static str = Box::leak(text.into_boxed_str());
+        let linked = || {
+            vec![Linked {
+                locales: &[],
+                manifest,
+                entry: || avenue_mod_api::NativeMod {
+                    api: avenue_mod_api::API,
+                    create: || -> Box<dyn avenue_mod_api::Hooks> { Box::new(H::default()) },
+                },
+            }]
+        };
+        let mut choices = av_mods::Choices::default();
+        choices.set_enabled(av_mods::ModId::new(id).unwrap(), true);
+        choices.set_trusted(format!("{id}@1.0.0"), true);
+        av_mods::ChoiceStore::in_folder(&paths(dir).settings_dir).save(&choices).unwrap();
+        let _ = boot_with(linked(), Ok(paths(dir)));
+        assert!(site::with_mods(|m| m.is_running(id)).unwrap(), "{id} runs");
+    }
+
+    impl Default for Silent {
+        fn default() -> Silent {
+            Silent
+        }
+    }
+
+    /// Behaviour: with a mod that listens, `city_ready` and each `city_saved` reach it once, in order and with the
+    /// save's outcome, and the boot registers the far-abutment seam, which the released hooks remove; with a running
+    /// mod that listens to none of them, nothing reaches it and no seam is registered. Why: the game calls these
+    /// once per opened city and per save attempt; a bridge drag nobody answers must stay the original game's walk.
+    #[test]
+    fn the_city_hooks_and_the_bridge_seam_follow_the_listening_mods() {
+        use av_networks::extension_hooks::bridge_far_abutment_hooked;
+        let _turn = decide_turn();
+        let dir = tempfile::tempdir().unwrap();
+        boot_native::<LifeTest>(&dir.path().join("life"), "life_test");
+        assert!(bridge_far_abutment_hooked(), "a listening mod: the seam is registered");
+        city_ready();
+        city_saved(false);
+        city_saved(true);
+        let lines = site::with_mods(|m| m.log_lines("life_test").iter().map(|l| (*l).to_owned()).collect::<Vec<_>>());
+        release_engine_hooks();
+        let released = bridge_far_abutment_hooked();
+        site::uninstall();
+        assert_eq!(lines.unwrap(), ["ready", "saved false", "saved true"]);
+        assert!(!released, "released hooks remove the seam");
+
+        boot_native::<Silent>(&dir.path().join("silent"), "silent_test");
+        let hooked = bridge_far_abutment_hooked();
+        city_ready();
+        city_saved(true);
+        let calls = site::with_mods(|m| m.stats("silent_test").unwrap().calls).unwrap();
+        release_engine_hooks();
+        site::uninstall();
+        assert!(!hooked, "nobody answers the far abutment: no seam");
+        assert_eq!(calls, 0);
+    }
+
+    /// Takes over `traffic.routes@1` from native code: it holds the slot, but its provider cannot run as a metered
+    /// wasm instance.
+    #[derive(Default)]
+    struct RouteClaim;
+
+    impl avenue_mod_api::Hooks for RouteClaim {
+        fn register(&self, r: &mut dyn avenue_mod_api::Registrar) {
+            r.system(avenue_mod_api::SystemSpec { name: "router", replaces: Some("traffic.routes@1") });
+        }
+    }
+
+    /// Boots the trusted native mod `id` of type `H` with its grant and provider row for the route slot.
+    fn boot_route_claim(dir: &std::path::Path, id: &str) {
+        let text = format!(
+            "id = \"{id}\"\nname = \"{id}\"\nversion = \"1.0.0\"\napi = \"1.3\"\nkind = \"native\"\n\
+             capabilities = [\"replace-traffic-routes\"]\n[[providers]]\nname = \"router\"\n\
+             replaces = \"traffic.routes@1\"\n[native]\nbuild = \"{}\"\n",
+            env!("CARGO_PKG_VERSION")
+        );
+        let manifest: &'static str = Box::leak(text.into_boxed_str());
+        let linked = vec![Linked {
+            locales: &[],
+            manifest,
+            entry: || avenue_mod_api::NativeMod {
+                api: avenue_mod_api::API,
+                create: || -> Box<dyn avenue_mod_api::Hooks> { Box::new(RouteClaim) },
+            },
+        }];
+        let mut choices = av_mods::Choices::default();
+        choices.set_enabled(av_mods::ModId::new(id).unwrap(), true);
+        choices.set_trusted(format!("{id}@1.0.0"), true);
+        av_mods::ChoiceStore::in_folder(&paths(dir).settings_dir).save(&choices).unwrap();
+        let _ = boot_with(linked, Ok(paths(dir)));
+        assert!(site::with_mods(|m| m.is_running(id)).unwrap(), "{id} runs");
+    }
+
+    /// Behaviour: a vanilla city open offers the simulator no route port; a city opened while a mod holds
+    /// `traffic.routes@1` is offered a port for that game system, and one whose provider cannot run is a paused port,
+    /// never none; after the owner is disabled the next city open is still offered the paused port, and the session's
+    /// factories are not made again. Why: the seam is bound only for a claimed slot, and a claimed slot whose
+    /// provider cannot run pauses instead of silently running the game's own search (integrator decision for 3A/5A).
+    #[test]
+    fn city_open_offers_a_port_only_for_a_claimed_route_slot_and_never_falls_back() {
+        let _turn = decide_turn();
+        let dir = tempfile::tempdir().unwrap();
+        boot_native::<Silent>(&dir.path().join("silent"), "silent_test");
+        av_mods::provider::offer_route_port(Some(ModsRoutePort::paused(1)));
+        city_ready();
+        let vanilla = av_mods::provider::take_route_port();
+        release_engine_hooks();
+        site::uninstall();
+        assert!(vanilla.is_none(), "a vanilla city open withdraws any offer and makes nothing");
+        assert!(ROUTE_PROVIDERS.with(|cell| cell.borrow().is_none()), "no cache in a vanilla session");
+
+        boot_route_claim(&dir.path().join("claim"), "router_test");
+        let system = site::with_mods(|m| m.route_provider_owner("traffic.routes", 1).map(|owner| owner.system));
+        city_ready();
+        let offered = av_mods::provider::take_route_port();
+        site::with_mods(|m| m.disable_live("router_test").unwrap());
+        frame_sync();
+        city_ready();
+        let reopened = av_mods::provider::take_route_port();
+        release_engine_hooks();
+        site::uninstall();
+        let offered = offered.expect("the claimed slot is offered a port");
+        assert_eq!(Some(offered.system()), system.flatten(), "the port drives the claimed game system");
+        assert!(offered.is_paused(), "a native holder's provider cannot run: paused, not vanilla");
+        let reopened = reopened.expect("the owner went away: the slot stays paused");
+        assert!(reopened.is_paused());
+        assert_eq!(ROUTE_PROVIDERS.with(|cell| cell.borrow().as_ref().map(ProviderCache::factories_made)), Some(0));
+    }
+
+    /// One drawn frame's mod sync, as `mod_world::frame_services` runs it.
+    fn frame_sync() {
+        site::with_mods(|mods| sync_decisions_of(mods));
     }
 }

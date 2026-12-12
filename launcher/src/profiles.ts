@@ -16,9 +16,9 @@ export const ENHANCED_PRESET: readonly string[] = ["autosave", "community_fixes"
 /** `LauncherConfig::default().profiles`. */
 export function defaultProfiles(): Profile[] {
   return [
-    { id: VANILLA_PROFILE, name: "Vanilla 1:1", description: "The original game, no mods. Behaviour identical to SimCity 4 Deluxe.", modsEnabled: false, accent: "slate", uiTheme: CLASSIC_THEME, win32Parity: false },
-    { id: DEFAULT_PROFILE, name: "Enhanced", description: "Your mod set, shared with the in-game Mods screen.", modsEnabled: true, accent: "amber", uiTheme: CLASSIC_THEME, win32Parity: false },
-    { id: "custom", name: "Custom", description: "A separate mod set with its own choices and settings.", modsEnabled: true, accent: "indigo", uiTheme: CLASSIC_THEME, win32Parity: false },
+    { id: VANILLA_PROFILE, name: "Vanilla 1:1", description: "The original game, no mods. Behaviour identical to SimCity 4 Deluxe.", modsEnabled: false, accent: "slate", uiTheme: CLASSIC_THEME, win32Parity: false, modsProfile: "compatibility" },
+    { id: DEFAULT_PROFILE, name: "Enhanced", description: "Your mod set, shared with the in-game Mods screen.", modsEnabled: true, accent: "amber", uiTheme: CLASSIC_THEME, win32Parity: false, modsProfile: "compatibility" },
+    { id: "custom", name: "Custom", description: "A separate mod set with its own choices and settings.", modsEnabled: true, accent: "indigo", uiTheme: CLASSIC_THEME, win32Parity: false, modsProfile: "compatibility" },
   ];
 }
 
@@ -41,6 +41,8 @@ export function normalizeProfiles(profiles: Profile[], active: string): { profil
     p.modsEnabled = p.id !== VANILLA_PROFILE;
     // Off unless turned on: a config saved before the switch existed has no field, and only `true` turns it on.
     p.win32Parity = p.win32Parity === true;
+    // `config.rs` `ModsProfile`: compatibility unless the profile chose WASM-only.
+    p.modsProfile = p.modsProfile === "wasm-only" ? "wasm-only" : "compatibility";
     if (!p.name.trim()) p.name = p.id;
     // The classic UI is the original game's only one, so Vanilla always uses it; Enhanced starts on the default HUD
     // theme also when its file never named one, and an older launcher's `console` is that theme.

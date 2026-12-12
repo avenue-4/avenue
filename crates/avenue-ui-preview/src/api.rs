@@ -343,11 +343,7 @@ pub enum ApiAction {
     Tick {
         seconds: f32,
     },
-    /// Whether the Giant City mod counts as running (the region offers the mega city conversion).
-    LargeCity {
-        available: bool,
-    },
-    /// The next mega city conversion or backup restore fails.
+    /// The next backup restore or compatibility backup fails.
     FailNextJob {
         on: bool,
     },

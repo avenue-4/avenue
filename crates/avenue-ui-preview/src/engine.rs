@@ -811,7 +811,6 @@ impl Engine {
                 }
                 self.pass_time(seconds.min(MAX_TICK_SECONDS));
             }
-            ApiAction::LargeCity { available } => self.state.set_large_city(available),
             ApiAction::FailNextJob { on } => self.state.world.fail_next = on,
             ApiAction::Reload => {
                 self.reload();
@@ -865,7 +864,7 @@ impl EngineApi for Engine {
         self.since_input += dt;
         let world = &self.state.world;
         let running = world.sim.on && self.state.snapshot.speed > 0;
-        let jobs = world.mega.running() || world.restore.running() || world.compat.running();
+        let jobs = world.restore.running() || world.compat.running();
         moving || changed || running || jobs || !world.toasts.is_empty() || self.since_input < BUSY_AFTER_INPUT
     }
 

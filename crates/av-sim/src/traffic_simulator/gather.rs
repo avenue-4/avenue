@@ -13,6 +13,7 @@ use av_iface::{GridRect, LotInterface, NeighborConnectionInterface, PropertyHold
 use framework::cast::*;
 use framework::libcxx::UnorderedMap;
 
+use super::projection::journal::Marks;
 use super::snapshot::{
     DestLite, NetworkMirror, SourceLite, SwitchLite, TrafficRules, TrafficTables, TripBatch, TripPhase, TripStats,
 };
@@ -56,6 +57,9 @@ impl PendingDest {
 pub struct PendingBatch {
     /// The network epoch when the gather began.
     pub epoch: u64,
+    /// The previous-connection policy revision when the gather began
+    /// ([`TrafficSimulator::prior_policy_rev`]).
+    pub prior_rev: u64,
     /// Each source sent, with the trip records it had then (to tell whether the source changed before
     /// its results come back).
     pub sources: Vec<(Weak<dyn TrafficSource>, Vec<Rc<TripData>>)>,
@@ -69,6 +73,10 @@ pub struct PendingBatch {
     /// absolute counters; the apply adds their growth, so the main thread's own changes (the daily
     /// pacing counter, the lot bucket key) survive.
     pub counters: [u32; 24],
+    /// The projection marks drained from the journal when the gather began, before any cell was copied: every
+    /// change they name is in this batch's mirror or later. A consumer that drops the batch unused hands them back
+    /// with [`TrafficSimulator::restore_projection_marks`].
+    pub(crate) marks: Marks,
 }
 
 /// The part of the mirror Gather A copies next.
@@ -131,6 +139,11 @@ pub fn gather_a_slice(
     pending: &mut PendingBatch,
     out_of_time: &mut dyn FnMut() -> bool,
 ) -> Option<TripBatch> {
+    if cursor.step == GatherStep::Cells && cursor.next == 0 && cursor.mirror.cells.is_empty() {
+        // Before the first cell is copied: a change marked later may or may not be in this mirror, and is
+        // rescanned by the next pass.
+        pending.marks.append(sim.drain_projection_marks());
+    }
     loop {
         let step_done = match cursor.step {
             GatherStep::Cells => gather_cells(sim, cursor, out_of_time),
@@ -139,6 +152,12 @@ pub fn gather_a_slice(
             GatherStep::Switches => gather_switches(sim, cursor, out_of_time),
             GatherStep::Edges => gather_edges(sim, cursor, out_of_time),
             GatherStep::Destinations => gather_destinations(sim, cursor, pending, out_of_time),
+            GatherStep::Done if pending.prior_rev != sim.prior_policy_rev() => {
+                // The policy changed under the gather: words copied earlier pair with the old policy, so the
+                // batch is gathered again from the start under the new one.
+                restart(sim, cursor, pending);
+                return None;
+            }
             GatherStep::Done => return Some(finish(sim, cursor, pending)),
         };
         if step_done {
@@ -156,6 +175,15 @@ pub fn gather_a_slice(
             return None;
         }
     }
+}
+
+/// Puts Gather A back at its start for the same phase, under the simulator's current epoch and policy revision.
+/// Gather A sends nothing, so no source is lost.
+fn restart(sim: &TrafficSimulator, cursor: &mut GatherACursor, pending: &mut PendingBatch) {
+    *cursor = GatherACursor { phase: cursor.phase, ..GatherACursor::default() };
+    let marks = std::mem::take(&mut pending.marks);
+    *pending =
+        PendingBatch { epoch: sim.world_epoch(), prior_rev: sim.prior_policy_rev(), marks, ..PendingBatch::default() };
 }
 
 /// The number of cell keys of the city (every key `x << shift | z` is below it).
@@ -188,7 +216,11 @@ fn gather_cells(sim: &TrafficSimulator, cursor: &mut GatherACursor, out_of_time:
         m.highway_return_bounds = (sim.max_cell_x(), sim.max_cell_z());
         let count = key_count(m.cell_shift);
         m.cells = vec![CellPathRecord::INIT; count].into_boxed_slice();
-        m.rail_prior = sim.rail_prior_bits.borrow().as_ref().map(|_| vec![[[0xffff; 4]; 3]; count].into_boxed_slice());
+        m.rail_prior = sim
+            .rail_prior_bits
+            .borrow()
+            .as_ref()
+            .map(|_| vec![[[0xffff; 4]; super::prior_groups::MAX_PRIOR_GROUPS]; count].into_boxed_slice());
     }
     let records = sim.cell_path_records.borrow();
     let rail = sim.rail_prior_bits.borrow();
@@ -537,7 +569,7 @@ fn gather_destinations(
 }
 
 /// The tunables, fixes and settings of the batch.
-fn gather_tables(sim: &TrafficSimulator) -> TrafficTables {
+pub(super) fn gather_tables(sim: &TrafficSimulator) -> TrafficTables {
     let (inverse_maximum_speed, travel_type_affected_by_traffic) =
         THREAD_STATE.with(|tls| (*tls.inverse_maximum_speed.borrow(), *tls.travel_type_affected_by_traffic.borrow()));
     let congestion_curve = CONGESTION_TO_INVERSE_SPEED_CURVE
@@ -561,7 +593,7 @@ fn gather_tables(sim: &TrafficSimulator) -> TrafficTables {
         trip_scale: sim.trip_scale(),
         ferry_use_factor: sim.ferry_use_factor(),
         carpool_ordinance_on: ctx().try_ordinance_sim().is_some_and(|o| o.is_ordinance_on(APPLY_TRAFFIC_ORDINANCE)),
-        rules: crate::extension::with_rules(|rules| TrafficRules::resolve(rules)),
+        rules: crate::extension::with_rules(|rules| TrafficRules::resolve(rules, sim.prior_policy())),
         road_driving_side: match ::av_win::controls::value_support::language_utility() {
             Some(u) => u.get_language_road_driving_side(),
             None => true,

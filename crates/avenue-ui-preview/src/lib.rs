@@ -8,9 +8,9 @@
 //! The pieces:
 //!
 //! - [`state`]: the state the HUD shows, and replicas of the game's hidden state machines (the Establish dialog, the
-//!   mega city conversion, the backup restore, the compatibility prompt, a running city).
+//!   backup restore, the compatibility prompt, a running city).
 //! - [`engine`]: one [`Engine`] owns the UI session, the state and the frame; it answers [`api::Command`]s.
-//! - [`scenes`]: named moments of play (`god`, `mayor`, `build-zones`, `options-mods`, `region`, `mega-confirm`...).
+//! - [`scenes`]: named moments of play (`god`, `mayor`, `build-zones`, `options-mods`, `region`, `restore-list`...).
 //! - [`frame`]: the backdrop (day or night), the stand-ins for the game's pictures, compositing and PNG encoding.
 //! - [`server`], [`watcher`], [`cli`]: the local HTTP inspector, the theme folder watcher and the command line.
 //!

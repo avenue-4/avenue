@@ -153,3 +153,55 @@ fn the_app_window_writes_nothing_so_the_clean_panels_inside_it_are_skipped() {
     assert_eq!(win.get_frame_count(), frames + 3, "the app window still counts every frame");
     teardown();
 }
+
+/// Behaviour: the region screen announces itself to the mods: installing it sends `RegionOpened` once, and taking it
+/// down sends `RegionClosed` once; taking down another screen (or none) sends nothing. Why: a mod offers its region
+/// buttons when the region opens (Giant City's Mega City button) and must hear each change of the region screen
+/// exactly once, from the screen lifecycle itself. (The region screen's own constructor needs the game's resources,
+/// so a plain window stands in for it.)
+#[test]
+fn the_region_screen_announces_itself() {
+    use crate::mod_cli::test_mod;
+    let _turn = crate::mod_boot::decide_turn();
+    let dir = tempfile::tempdir().expect("a temp folder");
+    test_mod::install(dir.path());
+    let (_wm, win, _log, _rec) = setup();
+    let screen = || -> WinRef { av_win::win::finish_new(Counted { win: Window::new(), presents: Cell::new(0) }) };
+    win.install_region_screen(&screen());
+    let while_up = test_mod::lines("a");
+    let closed = win.destroy_current_screen();
+    let after_close = test_mod::lines("a");
+    let nothing_to_close = win.destroy_current_screen();
+    win.install_screen(&screen());
+    let other_screen_closed = win.destroy_current_screen();
+    let lines = test_mod::lines("a");
+    av_mods::site::uninstall();
+    teardown();
+    assert!(closed && !nothing_to_close && other_screen_closed);
+    assert_eq!(while_up, ["region opened"]);
+    assert_eq!(after_close, ["region opened", "region closed"]);
+    assert_eq!(lines, after_close, "only the region screen's changes are announced");
+}
+
+/// Behaviour: each paint of the game window is the region jobs' turn: a job the mod asked for on the region screen
+/// (no city, so no tick) is packed and its `JobDone` delivered by the next paint. The named source does not exist, so
+/// the job ends as `Failed` with the reason and nothing is read or written.
+#[test]
+fn each_paint_runs_the_region_jobs_turn() {
+    use crate::mod_cli::test_mod;
+    let _turn = crate::mod_boot::decide_turn();
+    let dir = tempfile::tempdir().expect("a temp folder");
+    test_mod::install_region_maker(dir.path());
+    let (_wm, win, _log, _rec) = setup();
+    let args = ["region", "W22 no such region", "W22 never written", "x"].map(str::to_owned).to_vec();
+    let answer = av_mods::site::cli_command("maker", args);
+    let before = test_mod::lines("maker");
+    win.on_paint();
+    let after = test_mod::lines("maker");
+    av_mods::site::uninstall();
+    teardown();
+    assert_eq!(answer, Ok(0));
+    assert!(before.is_empty(), "{before:?}");
+    let [line] = after.as_slice() else { panic!("one JobDone line: {after:?}") };
+    assert!(line.starts_with("job done: failed "), "{line}");
+}

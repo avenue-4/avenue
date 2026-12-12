@@ -277,8 +277,12 @@ fn the_lifecycle_notices_reach_only_subscribers_and_their_commands_leave_in_orde
             _ => None,
         })
         .collect();
-    for hook in [Hook::PluginsLoaded, Hook::RegionOpened, Hook::RegionClosed, Hook::NetworkChanged, Hook::QueryLines] {
+    for hook in [Hook::PluginsLoaded, Hook::NetworkChanged, Hook::QueryLines] {
         assert!(unwired.contains(&hook), "{}", hook.name());
+    }
+    // The region screen's lifecycle is wired: no warning.
+    for hook in [Hook::RegionOpened, Hook::RegionClosed] {
+        assert!(!unwired.contains(&hook), "{}", hook.name());
     }
 }
 

@@ -34,12 +34,18 @@ mod res_back_f11;
 mod res_plugin_count;
 #[path = "res_real.rs"]
 mod res_real;
+#[path = "route_proof.rs"]
+mod route_proof;
 #[path = "services.rs"]
 mod services;
 #[path = "skeleton.rs"]
 mod skeleton;
 #[path = "sl.rs"]
 mod sl;
+#[path = "support_evidence.rs"]
+mod support_evidence;
+#[path = "support_sites.rs"]
+mod support_sites;
 #[path = "tutorial_signpost.rs"]
 mod tutorial_signpost;
 #[path = "win_app_splash.rs"]

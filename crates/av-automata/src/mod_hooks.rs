@@ -290,6 +290,26 @@ pub fn spawn_cancelled(event: impl FnOnce() -> avenue_mod_api::VehicleSpawnEvent
     cancel
 }
 
+/// The vehicle object site (`av_mods::site_objects`): `a` was made (called once the automaton exists) or is leaving
+/// (called at its despawn). Nothing is read from the automaton unless a mod listens to vehicles.
+pub fn vehicle_object(change: avenue_mod_api::ChangeKind, a: &Rc<dyn AutomatonInterface>) {
+    use avenue_mod_api::{ObjRef, ObjectKind};
+    if !av_mods::site_objects::wants_objects(ObjectKind::Vehicle) {
+        return;
+    }
+    av_mods::site_objects::object_changed(|| {
+        let live = ObjRef::from_raw(vehicle_id(Rc::as_ptr(a)).0);
+        av_mods::site_objects::ObjectChange {
+            kind: ObjectKind::Vehicle,
+            change,
+            holder: live,
+            live,
+            type_id: a.get_automata_group(),
+            cell: cell_of(&**a),
+        }
+    });
+}
+
 /// Traffic spawns the mods cancelled on this thread (tests and tools).
 pub fn spawns_cancelled() -> u64 {
     THREAD_STATE.with(|tls| Cell::get(&tls.spawns_cancelled))
@@ -316,7 +336,7 @@ pub fn take_mod_cars() -> Vec<CarInstance> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     #[test]
@@ -429,5 +449,178 @@ mod tests {
         assert!(!crosses_border(&along_z, 64, 64), "runs along the border, not across it");
         let inner = RoadTile { cell: CellXZ { x: 5, z: 5 }, ..along_x };
         assert!(!crosses_border(&inner, 64, 64));
+    }
+
+    pub(crate) mod vehicle_objects {
+        use std::sync::Mutex;
+
+        use av_mods::site::Session;
+        use av_mods::{
+            ChoiceStore, Choices, Linked, LoadOptions, ModId, ModPaths, Mods, Timing, WorldView, run_inline,
+        };
+        use avenue_mod_api::registrar::ObjectHandlerSpec;
+        use avenue_mod_api::{
+            API, ChangeKind, Date, Hooks, Money, NativeMod, ObjRef, ObjectChangeEvent, ObjectKind, Registrar, SimHost,
+            ZoneType, object_events,
+        };
+
+        use super::*;
+
+        /// The site's `ACTIVE` flag is the process's: one session test at a time.
+        static TURN: Mutex<()> = Mutex::new(());
+
+        /// What the mods were handed, in order.
+        static JOURNAL: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+        pub(crate) fn journal() -> std::sync::MutexGuard<'static, Vec<String>> {
+            JOURNAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+        }
+
+        struct NoWorld;
+
+        impl WorldView for NoWorld {
+            fn date(&self) -> Date {
+                Date::default()
+            }
+            fn funds(&self) -> Money {
+                Money(0)
+            }
+            fn residential_population(&self) -> u32 {
+                0
+            }
+            fn city_cells(&self) -> (u32, u32) {
+                (64, 64)
+            }
+            fn zone_at(&self, _cell: CellXZ) -> Option<ZoneType> {
+                None
+            }
+            fn saved_id(&self, _object: ObjRef) -> Option<u64> {
+                None
+            }
+        }
+
+        /// Every vehicle change; journals `<change> <saved>.<generation> #<live> type <type> at <x>,<z>`.
+        #[derive(Default)]
+        pub(crate) struct Buses;
+
+        impl Hooks for Buses {
+            fn register(&self, r: &mut dyn Registrar) {
+                let events = object_events::ALL;
+                r.object_handler(ObjectHandlerSpec {
+                    handler: 1,
+                    kind: ObjectKind::Vehicle,
+                    type_filter: None,
+                    events,
+                });
+            }
+            fn object_changed(&self, _host: &mut dyn SimHost, e: &mut ObjectChangeEvent) {
+                let change = format!("{:?}", e.change_kind().expect("a known change")).to_lowercase();
+                let (key, live, at) = (e.key, e.live.raw(), e.cell);
+                let line = format!(
+                    "{change} {}.{} #{live} type {:#x} at {},{}",
+                    key.saved, key.generation, e.type_id, at.x, at.z
+                );
+                journal().push(line);
+            }
+        }
+
+        /// Lots only: a mod that does not listen to vehicles.
+        #[derive(Default)]
+        pub(crate) struct Lots;
+
+        impl Hooks for Lots {
+            fn register(&self, r: &mut dyn Registrar) {
+                let events = object_events::ALL;
+                r.object_handler(ObjectHandlerSpec { handler: 1, kind: ObjectKind::Lot, type_filter: None, events });
+            }
+        }
+
+        /// Runs `body` with the native mod `H` installed (capabilities sim-read and traffic).
+        pub(crate) fn with_mod<H: Hooks + Default + 'static>(id: &str, body: impl FnOnce()) {
+            let _turn = TURN.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+            let dir = std::env::temp_dir().join(format!("av-automata-vehicle-objects-{}-{id}", std::process::id()));
+            let paths = ModPaths { mods_dir: dir.join("Mods"), settings_dir: dir.join("Settings") };
+            std::fs::create_dir_all(&paths.mods_dir).unwrap();
+            std::fs::create_dir_all(&paths.settings_dir).unwrap();
+            let mut choices = Choices::default();
+            choices.set_enabled(ModId::new(id).unwrap(), true);
+            choices.set_trusted(format!("{id}@0.1.0"), true);
+            ChoiceStore::in_folder(&paths.settings_dir).save(&choices).unwrap();
+            let manifest = format!(
+                "id = \"{id}\"\nname = \"{id}\"\nversion = \"0.1.0\"\napi = \"1.0\"\nkind = \"native\"\n\
+                 capabilities = [\"sim-read\", \"traffic\"]\n[native]\nbuild = \"test\"\n"
+            );
+            let entry = || NativeMod { api: API, create: || -> Box<dyn Hooks> { Box::new(H::default()) } };
+            let mods = Mods::load(LoadOptions {
+                paths: Some(paths),
+                linked: vec![Linked { manifest: manifest.leak(), entry, locales: &[] }],
+                build: "test".to_owned(),
+                timing: Timing::Deterministic,
+                spawn: run_inline(),
+            });
+            assert!(mods.problems().is_empty(), "{:?}", mods.problems());
+            av_mods::site::install(Session { mods, world: Box::new(NoWorld) });
+            journal().clear();
+            body();
+            av_mods::site::uninstall();
+            let _ = std::fs::remove_dir_all(&dir);
+        }
+
+        /// A vehicle of automata group 0x4242 at (40, 0, 72), cell (2, 4); counts what is read from it.
+        #[derive(Default)]
+        struct Bus {
+            reads: Cell<u32>,
+        }
+        impl Object for Bus {}
+        impl FakeAutomatonInterface for Bus {
+            fn get_automata_group(&self) -> u32 {
+                self.reads.set(self.reads.get() + 1);
+                0x4242
+            }
+            fn get_position(&self, out: &mut [f32; 3]) {
+                self.reads.set(self.reads.get() + 1);
+                *out = [40.0, 0.0, 72.0];
+            }
+        }
+
+        /// Behaviour: a vehicle made then leaving reaches a vehicle handler as `created` then `removed`, with the
+        /// same key (saved 0, the spawn number as generation), its live id, its automata group as the type and its
+        /// cell; a second vehicle gets the next spawn number.
+        /// Why: a vehicle handler's state per vehicle must start when the vehicle exists and end when it leaves.
+        #[test]
+        fn a_vehicle_handler_gets_the_spawn_and_the_despawn() {
+            with_mod::<Buses>("buses", || {
+                let (first, second): (Rc<dyn AutomatonInterface>, Rc<dyn AutomatonInterface>) =
+                    (Rc::new(Bus::default()), Rc::new(Bus::default()));
+                let id = |a: &Rc<dyn AutomatonInterface>| vehicle_id(Rc::as_ptr(a)).0;
+                vehicle_object(ChangeKind::Created, &first);
+                vehicle_object(ChangeKind::Created, &second);
+                vehicle_object(ChangeKind::Removed, &first);
+                let (one, two) = (id(&first), id(&second));
+                assert_eq!(
+                    *journal(),
+                    [
+                        format!("created 0.1 #{one} type 0x4242 at 2,4"),
+                        format!("created 0.2 #{two} type 0x4242 at 2,4"),
+                        format!("removed 0.1 #{one} type 0x4242 at 2,4"),
+                    ]
+                );
+            });
+        }
+
+        /// Behaviour: with mods loaded but none listening to vehicles, the vehicle site reads nothing from the
+        /// automaton and hands nothing to anybody.
+        /// Why: every spawn and despawn passes the site; a game without vehicle mods must not pay for it.
+        #[test]
+        fn no_vehicle_object_without_a_vehicle_listener() {
+            with_mod::<Lots>("lots", || {
+                let bus = Rc::new(Bus::default());
+                let a: Rc<dyn AutomatonInterface> = bus.clone();
+                vehicle_object(ChangeKind::Created, &a);
+                vehicle_object(ChangeKind::Removed, &a);
+                assert_eq!(bus.reads.get(), 0, "nothing was read");
+                assert!(journal().is_empty());
+            });
+        }
     }
 }

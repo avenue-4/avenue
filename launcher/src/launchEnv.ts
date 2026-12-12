@@ -18,11 +18,17 @@ export function displayEnv(d: Display): [string, string][] {
   return env;
 }
 
+/** `mods_profile::PROFILE_ENV`. */
+export const MODS_PROFILE_ENV = "AVENUE_MODS_PROFILE";
+
 /** `launch::WIN32_PARITY_ENV`. */
 export const WIN32_PARITY_ENV = "AVENUE_WIN32_PARITY";
 
 /** The variables a profile's own switches add, after the display flags and before the player's extra variables, as
- *  `launch.rs` `command_line` adds them: `AVENUE_WIN32_PARITY=1` only when Windows 32-bit parity is on. */
+ *  `launch.rs` `command_line` adds them: `AVENUE_WIN32_PARITY=1` only when Windows 32-bit parity is on, then
+ *  `AVENUE_MODS_PROFILE=wasm-only` only for a WASM-only profile. */
 export function profileEnv(p: Profile): [string, string][] {
-  return p.win32Parity === true ? [[WIN32_PARITY_ENV, "1"]] : [];
+  const env: [string, string][] = p.win32Parity === true ? [[WIN32_PARITY_ENV, "1"]] : [];
+  if (p.modsProfile === "wasm-only") env.push([MODS_PROFILE_ENV, "wasm-only"]);
+  return env;
 }

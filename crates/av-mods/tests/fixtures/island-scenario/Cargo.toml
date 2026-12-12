@@ -1,0 +1,19 @@
+[package]
+name = "island-scenario"
+version = "1.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+avenue-mod-api = { path = "../../../../mod-api" }
+
+# Standalone: not a member of the game workspace.
+[workspace]
+
+[profile.release]
+opt-level = "s"
+lto = true
+panic = "abort"

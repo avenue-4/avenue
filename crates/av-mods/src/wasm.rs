@@ -18,7 +18,7 @@ pub use describe::{
     SettingsExtractError, describe_wasm_settings, extract_wasm_settings,
 };
 pub(crate) use engine::{Engine, Precompiler};
-pub(crate) use instance::{Cut, CutCause, Module, WasmInstance, run_job};
+pub(crate) use instance::{Cut, CutCause, Module, WasmInstance, run_job, run_job_within};
 pub(crate) use lend::Lend;
 
 #[cfg(test)]

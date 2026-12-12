@@ -3,7 +3,7 @@
 //! (tools/sc4skel.py --rust-iface, returns from tools/sc4ret.py) where it does not yet.
 //! Conventions: docs/reference/av-iface.md.
 
-use std::ffi::c_void;
+use std::ffi::{c_char, c_void};
 use std::rc::Rc;
 
 pub use framework::cmdline::CmdLine;
@@ -265,7 +265,7 @@ pub trait CommandParameterSetInterface: Object {
     fn append_parameter(&self, variant: &dyn VariantInterface) -> u64;
     fn remove_parameter(&self, id: u32) -> bool;
     fn set_status_parameter_value(&self, status_parameter_value: i32) -> u32;
-    fn compare_parameter_string(&self, id: u32, value: *const i8, case_sensitive: bool) -> u32;
+    fn compare_parameter_string(&self, id: u32, value: *const c_char, case_sensitive: bool) -> u32;
     fn validate_parameter(&self, id: u32, kind: u32) -> bool;
     fn get_first_parameter_id(&self) -> u32;
     fn get_next_parameter_id(&self, id: u32) -> u32;

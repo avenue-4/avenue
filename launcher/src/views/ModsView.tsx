@@ -400,8 +400,9 @@ function Note({ tone, children }: { tone?: "bad"; children: ComponentChildren })
   return <div className={cx("mb-4 rounded-md border px-3.5 py-2.5 text-xs", tone === "bad" ? "border-bad/30 text-bad" : "border-line-2 text-ink-2")}>{children}</div>;
 }
 
-/** Why the engine will refuse this mod, if it will (`av_mods::Refused`). */
+/** Why the engine will refuse this mod, if it will (`av_mods::Refused`, or the WASM-only mods profile). */
 function attention(m: ModInfo, { t }: I18n): string | null {
+  if (m.incompatible) return t(m.kind === "native" ? "mods.wasm_only_native" : "mods.wasm_only_needs");
   if (m.buildState === "stale") return t("native.build.stale");
   if (m.buildState === "needsBuild" || m.buildState === "needsToolchain" || m.buildState === "failed") return t("native.build.needed");
   if (m.notBuilt) return t("mods.not_built");

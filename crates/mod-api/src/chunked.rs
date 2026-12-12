@@ -74,7 +74,8 @@ impl ChunkedAttachment {
         }
     }
 
-    /// Queues saving the payload.
+    /// Queues saving the payload. As with [`crate::AttachmentType::set`], the host commits it after the call
+    /// returns, so a `get` in the same call still reads the old payload.
     ///
     /// # Errors
     /// The payload is over [`ChunkedAttachment::capacity`]; nothing is queued.

@@ -1,7 +1,7 @@
 use super::*;
 use av_iface::msg::{self, MessageId};
 use framework::Object;
-use std::ffi::c_void;
+use std::ffi::{c_char, c_void};
 
 pub(super) type Log = Rc<RefCell<Vec<String>>>;
 
@@ -267,7 +267,7 @@ impl VariantInterface for Var {
     fn as_float64_2(&self) -> f64 {
         unreachable!("as_float64_2")
     }
-    fn as_char(&self) -> *mut i8 {
+    fn as_char(&self) -> *mut c_char {
         unreachable!("as_char")
     }
     fn as_char_2(&self) -> i8 {
@@ -279,7 +279,7 @@ impl VariantInterface for Var {
     fn as_rz_unicode_char_2(&self) -> u16 {
         unreachable!("as_rz_unicode_char_2")
     }
-    fn as_rz_char(&self) -> *mut i8 {
+    fn as_rz_char(&self) -> *mut c_char {
         unreachable!("as_rz_char")
     }
     fn as_rz_char_2(&self) -> i8 {
@@ -363,10 +363,10 @@ impl VariantInterface for Var {
     fn ref_float64_2(&self, _a0: *const f64, _a1: u32) {
         unreachable!("ref_float64_2")
     }
-    fn ref_char(&self) -> *mut i8 {
+    fn ref_char(&self) -> *mut c_char {
         unreachable!("ref_char")
     }
-    fn ref_char_2(&self, _a0: *const i8, _a1: u32) {
+    fn ref_char_2(&self, _a0: *const c_char, _a1: u32) {
         unreachable!("ref_char_2")
     }
     fn ref_rz_unicode_char(&self) -> *mut u16 {
@@ -375,10 +375,10 @@ impl VariantInterface for Var {
     fn ref_rz_unicode_char_2(&self, _a0: *const u16, _a1: u32) {
         unreachable!("ref_rz_unicode_char_2")
     }
-    fn ref_rz_char(&self) -> *mut i8 {
+    fn ref_rz_char(&self) -> *mut c_char {
         unreachable!("ref_rz_char")
     }
-    fn ref_rz_char_2(&self, _a0: *const i8, _a1: u32) {
+    fn ref_rz_char_2(&self, _a0: *const c_char, _a1: u32) {
         unreachable!("ref_rz_char_2")
     }
     fn ref_void_ptr(&self) -> *mut c_void {
@@ -435,7 +435,7 @@ impl CommandParameterSetInterface for PSet {
         self.1.borrow_mut().push(format!("status {status_value}"));
         1
     }
-    fn compare_parameter_string(&self, index: u32, expected: *const i8, _a2: bool) -> u32 {
+    fn compare_parameter_string(&self, index: u32, expected: *const c_char, _a2: bool) -> u32 {
         // SAFETY: the caller passes a NUL-terminated C string (arg 1), live for the call.
         let s = unsafe { std::ffi::CStr::from_ptr(expected) }.to_str().unwrap().to_string();
         let hit = |v: &String| v.eq_ignore_ascii_case(&s);

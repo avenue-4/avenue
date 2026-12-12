@@ -7,6 +7,8 @@ use avenue_mod_api::{
 
 use super::attachments::{Store, holder_key};
 use super::generator::Generator;
+use super::grid_pages::GridPages;
+use super::interfaces::ReadModels;
 use super::limits::{CARS_PER_CALL, COMMANDS_PER_CALL, JOB_INPUT_BYTES, JOB_OUTPUT_BYTES, JOBS_PER_MOD, fit_line};
 use super::registration::Registration;
 use super::scratch::{JobRequest, Scratch};
@@ -25,13 +27,21 @@ pub(crate) struct ViewImpl<'a> {
     pub camera: bool,
     /// The mod asking.
     pub owner: &'a str,
+    /// The interfaces' read models, which `Query::ReadModel` reads.
+    pub read_models: &'a ReadModels,
+    /// The watch of the maps the mods read, for the grid page notice.
+    pub grid_pages: &'a GridPages,
 }
 
 impl ViewImpl<'_> {
     /// The reply of the world, with the maps the v0.1 read already serves filled in.
     fn ask_world(&self, q: &Query) -> QueryReply {
-        if let Query::PlacedObjects { request } = q {
-            return self.world.placed_objects(self.owner, *request);
+        match q {
+            Query::PlacedObjects { request } => return self.world.placed_objects(self.owner, *request),
+            Query::ReadModel { provider, interface, major } => {
+                return self.read_models.reply(provider, interface, *major);
+            }
+            _ => self.grid_pages.note_read(self.world, q),
         }
         let reply = self.world.query(q);
         if reply == QueryReply::Unsupported
@@ -341,16 +351,26 @@ impl JobHost for JobHostImpl<'_> {
 /// A host that can be lent to a wasm guest for one call.
 pub(crate) trait Lender {
     fn lend(&mut self, hook: Hook) -> Lend<'_>;
+    /// Keeps a line the guest logged while it was lent only a read-only view, which has no log of its own.
+    fn keep_log(&mut self, line: &str);
 }
 
 impl Lender for SimHostImpl<'_> {
     fn lend(&mut self, hook: Hook) -> Lend<'_> {
         if hook.is_view_only() { Lend::View(&*self) } else { Lend::Sim(self) }
     }
+
+    fn keep_log(&mut self, line: &str) {
+        SimHost::log(self, line);
+    }
 }
 
 impl Lender for DrawHostImpl<'_> {
     fn lend(&mut self, _hook: Hook) -> Lend<'_> {
         Lend::Draw(self)
+    }
+
+    fn keep_log(&mut self, line: &str) {
+        DrawHost::log(self, line);
     }
 }

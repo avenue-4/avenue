@@ -222,11 +222,77 @@ fn paging_and_broken_mods_are_shown() {
     act(&mut m, &mut mods, Action::NextPage);
     let v = m.view(&mods);
     assert_eq!(v.rows.len(), 10 - ROWS_PER_PAGE);
-    assert!(v.has_prev && !v.has_next);
+    assert!(v.has_prev && v.has_next && v.problems.is_empty(), "the broken manifest's line is after the mods");
     act(&mut m, &mut mods, Action::NextPage);
-    assert_eq!(m.view(&mods).rows.len(), 10 - ROWS_PER_PAGE, "no page past the last");
+    let v = m.view(&mods);
+    assert!(v.rows.is_empty() && v.problems.len() == 1 && !v.has_next, "{v:?}");
+    act(&mut m, &mut mods, Action::NextPage);
+    assert_eq!(m.view(&mods).problems.len(), 1, "no page past the last");
+    act(&mut m, &mut mods, Action::PrevPage);
     act(&mut m, &mut mods, Action::PrevPage);
     assert!(!m.view(&mods).has_prev);
+}
+
+/// Behaviour: the list shows, after the mods, one line for each thing that did not load and has no row: a folder
+/// that is not a package, a manifest that does not parse, and, under the wasm-only profile, each native mod the
+/// profile left out (with its own name and version). Each line gives the reason, not only the count, and has no
+/// checkbox. Under the compatibility profile the native mod is a normal row and is not listed again.
+/// Why: Avenue-only; a player must see on the Mods screen which package did not load and why, not find it missing.
+#[test]
+fn each_problem_is_listed_with_its_reason() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(dir.path().join("Mods").join("a folder")).unwrap();
+    let list = || {
+        vec![
+            Linked { manifest: PLAIN, entry: plain, locales: &[] },
+            Linked { manifest: "id = \"Bad Id\"", entry: plain, locales: &[] },
+        ]
+    };
+    let m = ScreenModel::new();
+
+    let mods = load(Some(paths(dir.path())), list());
+    let v = m.view(&mods);
+    let ids: Vec<&str> = v.rows.iter().map(|r| r.id.as_str()).collect();
+    assert_eq!(ids, ["better_roads"]);
+    let names: Vec<&str> = v.problems.iter().map(|p| p.name.as_str()).collect();
+    assert_eq!(names.len(), 2, "{:?}", v.problems);
+    assert!(names.contains(&"a folder") && names.contains(&"a linked mod"), "{names:?}");
+    let folder = v.problems.iter().find(|p| p.name == "a folder").unwrap();
+    assert!(folder.reason.contains("a mod is a .citymod file") && !folder.reason.contains("Mods"), "{folder:?}");
+    let manifest = v.problems.iter().find(|p| p.name == "a linked mod").unwrap();
+    assert!(manifest.reason.contains("Bad Id") && manifest.version.is_empty(), "{manifest:?}");
+    assert_eq!(v.warning.as_deref(), Some("1 non-package item ignored in the mods folder; 1 mod could not be loaded."));
+
+    let refused = av_mods::with_profile(av_mods::ModsProfile::WasmOnly, || load(Some(paths(dir.path())), list()));
+    let v = m.view(&refused);
+    assert!(v.rows.is_empty(), "{:?}", v.rows);
+    assert_eq!(v.problems.len(), 3, "{:?}", v.problems);
+    let roads = v.problems.iter().find(|p| p.name == "Better Roads").expect("the left-out native mod is listed");
+    assert_eq!(roads.version, "v1.2.0");
+    assert!(roads.reason.contains("wasm-only"), "the reason names the profile: {}", roads.reason);
+    assert!(!roads.reason.starts_with("better_roads:"), "the id prefix is the headline's job: {}", roads.reason);
+    assert_eq!(roads.headline(), "Better Roads  v1.2.0  [Not loaded]");
+
+    // Drawn: each line's headline and the start of its reason, and no checkbox for any of them.
+    let ws = windows_of(&layout::script_sized(&v, 478, 354));
+    let captions: Vec<String> = ws.iter().filter_map(|w| w.caption.clone()).collect();
+    for p in &v.problems {
+        assert!(captions.contains(&p.headline()), "{} is drawn: {captions:?}", p.headline());
+        let start: String = p.reason.chars().take(12).collect();
+        assert!(captions.iter().any(|c| c.starts_with(&start)), "{start} is drawn: {captions:?}");
+    }
+    let toggles = ws.iter().filter(|w| matches!(action_for(w.id, |_| None), Some(Action::ToggleMod(_)))).count();
+    assert_eq!(toggles, 0, "a line that did not load has no checkbox");
+    assert!(ws.iter().all(|w| area(w)[3] <= 354), "everything inside the retail content area");
+    // The generated panel (no retail frame) is tall enough for the lines: no two texts overlap.
+    let ws = windows_of(&layout::script(&v));
+    let texts: Vec<_> = ws.iter().filter(|w| w.caption.is_some() && w.clsid != GZWIN_BTN).map(area).collect();
+    for (i, a) in texts.iter().enumerate() {
+        for b in &texts[i + 1..] {
+            let apart = a[3] <= b[1] || b[3] <= a[1] || a[2] <= b[0] || b[2] <= a[0];
+            assert!(apart, "{a:?} overlaps {b:?}");
+        }
+    }
 }
 
 /// Behaviour: with no user folder the screen says so, the Enabled and Trusted boxes do not change (each

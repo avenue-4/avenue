@@ -25,8 +25,9 @@ use super::parts::Parts;
 use super::registration::{Collector, DeclaredParts, Registration};
 use super::render::RenderHints;
 use super::scratch::Scratch;
+use super::site_index::SiteIndex;
 use super::slots::{ModKey, SlotVec};
-use super::state::{HookSet, ModStats, Refused, RunState};
+use super::state::{DispatchCounters, HookSet, ModStats, Refused, RunState};
 use super::systems::{OwnedBase, System};
 use super::ui::UiState;
 use super::visuals::{ActiveShader, ActiveShaders, Visuals, load_shaders};
@@ -43,43 +44,11 @@ use crate::settings::{Schema, SettingsSource, Values, field_of, unified_settings
 use crate::wasm::{AotCache, Engine, Module, WasmInstance};
 use crate::world::WorldView;
 
-/// The hooks the game has no call site for yet. A mod may subscribe to them (they stay in the API so they can be
-/// wired later without breaking compiled mods), but the subscription never runs; the load warns about it.
-/// `CameraInput` is raised by the app's frame (`site::frame`), `Key`, `MouseInput` and the key bindings' `UiAction`
-/// by the app's input (avenue `mod_world::input`), and the other `UiAction`s by the windows the app draws from the
-/// mods' UI (avenue `mod_world::ui`); `CheatCode` is raised by the cheat box and `CitySaveBegin` / `CitySaveEnd`
-/// around a save.
-pub const UNWIRED_HOOKS: [Hook; 22] = [
-    Hook::DayReady,
-    Hook::PlaceLot,
-    Hook::ScriptCommand,
-    Hook::SystemAgent,
-    Hook::SystemMessage,
-    // These hooks have their dispatch methods on `Mods`; the game does not call them yet.
-    Hook::LotAbandoned,
-    Hook::LotDemolished,
-    Hook::ZoneChanged,
-    Hook::NetworkChanged,
-    Hook::DisasterStarted,
-    Hook::BudgetClosed,
-    Hook::RegionOpened,
-    Hook::QueryOpened,
-    Hook::QueryLines,
-    Hook::BuildMenuItems,
-    Hook::PluginsLoaded,
-    Hook::ExemplarLoaded,
-    Hook::ResourceOverride,
-    Hook::PlacementConflict,
-    Hook::RegionClosed,
-    Hook::NetworkTilePair,
-    Hook::BuildingPlaced,
-];
-
-/// Whether the game calls the hook somewhere.
-#[must_use]
-pub fn is_wired(hook: Hook) -> bool {
-    !UNWIRED_HOOKS.contains(&hook)
-}
+// The hooks the game has no call site for, derived from the API's support table. `CameraInput` is raised by the
+// app's frame (`site::frame`), `Key`, `MouseInput` and the key bindings' `UiAction` by the app's input (avenue
+// `mod_world::input`), and the other `UiAction`s by the windows the app draws from the mods' UI (avenue
+// `mod_world::ui`); `CheatCode` is raised by the cheat box and `CitySaveBegin` / `CitySaveEnd` around a save.
+pub use super::support::{UNWIRED_HOOKS, is_wired};
 
 /// The capability a subscription to a v0.2 `hook` needs.
 fn v2_hook_capability(hook: Hook) -> Option<Capability> {
@@ -93,9 +62,11 @@ fn v2_hook_capability(hook: Hook) -> Option<Capability> {
         | Hook::DisasterStarted
         | Hook::BudgetClosed
         | Hook::OrdinanceChanged
-        | Hook::QueryOpened => Some(Capability::SimRead),
+        | Hook::QueryOpened
+        | Hook::ObjectChanged
+        | Hook::GridPagesChanged => Some(Capability::SimRead),
         Hook::GrowthCandidate | Hook::OrdinanceMonthly | Hook::OrdinanceAvailable => Some(Capability::SimWrite),
-        Hook::QueryLines | Hook::BuildMenuItems => Some(Capability::Ui),
+        Hook::QueryLines | Hook::BuildMenuItems | Hook::TransportMapPalette => Some(Capability::Ui),
         Hook::ExemplarLoaded | Hook::ResourceOverride => Some(Capability::Resources),
         Hook::PlacementConflict => Some(Capability::WorldWrite),
         Hook::NetworkTilePair => Some(Capability::Networks),
@@ -104,13 +75,14 @@ fn v2_hook_capability(hook: Hook) -> Option<Capability> {
 }
 
 /// The hooks a mod needs the `traffic` capability for.
-const TRAFFIC_HOOKS: [Hook; 10] = [
+const TRAFFIC_HOOKS: [Hook; 11] = [
     Hook::VehicleDespawn,
     Hook::CommuteTrip,
     Hook::TrafficNetwork,
     Hook::VehicleSpawn,
     Hook::VehicleKeepAlive,
     Hook::EdgeDensity,
+    Hook::EdgeTable,
     Hook::TripGoalCost,
     Hook::VehiclePath,
     Hook::TrafficFrame,
@@ -143,6 +115,8 @@ fn hook_capability(hook: Hook) -> Option<Capability> {
         Hook::Key | Hook::MouseInput => Some(Capability::Input),
         Hook::CameraInput => Some(Capability::Camera),
         _ if TRAFFIC_HOOKS.contains(&hook) => Some(Capability::Traffic),
+        Hook::RouteCommitted => Some(Capability::Traffic),
+        Hook::RouteCostTransform => Some(Capability::TransformTrafficCosts),
         _ => v2_hook_capability(hook),
     }
 }
@@ -213,6 +187,11 @@ pub(crate) struct LoadedMod {
     pub log: VecDeque<String>,
     /// The systems the mod owns, in declaration order; set by `bind_systems`.
     pub owned_systems: Vec<avenue_mod_api::SystemId>,
+    /// The systems the mod adds, the ones `SystemStep` runs; a replacement it owns is never stepped.
+    pub stepped_systems: Vec<avenue_mod_api::SystemId>,
+    /// Receipts of the mod's refused commands, delivered as `CommandReceipt` after the step (only kept while the mod
+    /// subscribes to that hook, at most `MAX_PENDING_RECEIPTS`).
+    pub(crate) receipts: Vec<avenue_mod_api::CommandReceiptEvent>,
     /// The mod's package, for a wasm or content mod and a native one that ships content.
     pub package: Option<Package>,
     /// The `[[shader]]` files of the mod, read at load (empty without the `shaders` capability).
@@ -231,6 +210,11 @@ pub(crate) struct LoadedMod {
     /// hooks it asked to get one by one (`Registration::immediate`). Only a wasm guest whose `mod_abi` carries
     /// `ABI_FLAG_BATCHED_NOTICES` may; a native mod and a v1 guest get every notice at once.
     pub(crate) batching: bool,
+    /// Listed for the next budget settlement ([`super::budget::Budget::list`]).
+    pub(crate) settle_due: bool,
+    /// Where the load stood in `Mods::order` when the order was last ranked: a hint, checked against the order before
+    /// it is used ([`Mods::sort_in_load_order`]).
+    pub(crate) rank: usize,
 }
 
 impl LoadedMod {
@@ -263,6 +247,8 @@ impl LoadedMod {
             store: Store::default(),
             log: VecDeque::new(),
             owned_systems: Vec::new(),
+            stepped_systems: Vec::new(),
+            receipts: Vec::new(),
             package,
             shaders: Vec::new(),
             settings_dirty: false,
@@ -270,7 +256,17 @@ impl LoadedMod {
             pins: Pins::new(),
             shown: None,
             batching,
+            settle_due: false,
+            rank: usize::MAX,
         }
+    }
+
+    /// Whether the budget settlement would change anything: a charge to compare and clear, a last step to clear, or
+    /// a throttle whose clean steps count. Any other load comes out of a settlement as it went in.
+    pub(crate) fn needs_settling(&self) -> bool {
+        self.charge_us != 0
+            || self.stats.last_step_us != 0
+            || matches!(self.status, ModStatus::Loaded(RunState::Throttled(_)))
     }
 
     /// The settings as the mod reads them: the player's values with the pins over them.
@@ -347,14 +343,20 @@ pub struct Mods {
     pub(crate) applied: Choices,
     /// Every load of a mod this run, refused and failed ones included, under a stable key.
     pub(crate) loaded: SlotVec<LoadedMod>,
-    /// The keys of `loaded`, in load order: what every site walks.
+    /// The keys of `loaded`, in load order: what the subscriber lists ([`SiteIndex`]) are built from.
     pub(crate) order: Vec<ModKey>,
+    /// Moves on every change of `order` (a load pushed at boot, a live enable, disable, unload or reload), so what is
+    /// derived from the order is checked against a number instead of the whole order.
+    pub(crate) order_revision: u64,
     /// The key of each id's load (the first in load order), so `find` does not walk the order. Rebuilt with the
     /// subscriptions; a key it gives is checked against `loaded`, so a load removed since is never returned.
     pub(crate) index: HashMap<ModId, ModKey>,
     pub(crate) subscribed: HookSet,
     /// The decision sites any running mod answers; rebuilt with the subscriptions.
     pub(crate) decisions: avenue_mod_api::DecisionSet,
+    /// The subscribers of each hook and decision site, in load order: what the dispatch loops walk. Rebuilt with the
+    /// subscriptions and on a scope change.
+    pub(crate) site_index: SiteIndex,
     pub(crate) parts: Parts,
     pub(crate) systems: Vec<System>,
     /// The game's systems, once `bind_systems` gave them; a mod enabled live binds against these.
@@ -364,6 +366,8 @@ pub struct Mods {
     pub(crate) kept: Vec<SavedRecord>,
     /// The save-breaking mods the open city's save names, kept so a re-save still names them after the mod is off.
     pub(crate) compat_stamp: Vec<super::attachments::CompatEntry>,
+    /// The ruleset the open city's save names, kept so a re-save still names it after the ruleset is off.
+    pub(crate) saved_ruleset: Option<super::attachments::SavedRuleset>,
     /// Save-breaking mods whose saves the original game only fails to open for cities larger than its own: the
     /// stamp names them only when the saved city is past [`super::attachments::ORIGINAL_MAX_CITY_CELLS`] cells on
     /// an axis. The game declares them (`stamp_when_city_exceeds_original_size`).
@@ -435,9 +439,11 @@ impl Mods {
             applied: Choices::default(),
             loaded: SlotVec::default(),
             order: Vec::new(),
+            order_revision: 0,
             index: HashMap::new(),
             subscribed: HookSet::default(),
             decisions: avenue_mod_api::DecisionSet::default(),
+            site_index: SiteIndex::default(),
             parts: Parts::default(),
             systems: Vec::new(),
             base_systems: None,
@@ -461,9 +467,13 @@ impl Mods {
                 wire: Vec::new(),
                 mailbox: super::batch::Mailbox::default(),
                 batch: Vec::new(),
+                counters: DispatchCounters::default(),
+                interfaces: super::interfaces::Interfaces::default(),
+                grid_pages: super::grid_pages::GridPages::default(),
             },
             kept: Vec::new(),
             compat_stamp: Vec::new(),
+            saved_ruleset: None,
             size_bound_stamps: BTreeSet::new(),
             parked: BTreeMap::new(),
             problems: Vec::new(),
@@ -483,6 +493,13 @@ impl Mods {
         let id = loaded.id.clone();
         let key = self.loaded.insert(loaded);
         self.order.push(key);
+        self.order_revision += 1;
+        if let Some(loaded) = self.loaded.get_mut(key) {
+            loaded.rank = self.order.len() - 1;
+            if loaded.needs_settling() {
+                self.session.budget.list(key, loaded);
+            }
+        }
         // An earlier load of the id that still lives keeps the entry: `find` gives the first in load order.
         if self.index.get(&id).is_none_or(|old| self.loaded.get(*old).is_none()) {
             self.index.insert(id, key);
@@ -681,6 +698,8 @@ impl Mods {
         if self.session.scope != scope {
             self.session.scope = scope;
             self.session.revision += 1;
+            // The scoped hooks list only the mods that run on this screen.
+            self.site_index = SiteIndex::build(&self.order, &self.loaded, scope);
         }
     }
 
@@ -712,6 +731,17 @@ impl Mods {
         self.session.revision
     }
 
+    /// What the dispatch loops walked and called since the last [`Mods::reset_dispatch_counters`].
+    #[must_use]
+    pub fn dispatch_counters(&self) -> DispatchCounters {
+        self.session.counters
+    }
+
+    /// Starts the dispatch counters again from zero.
+    pub fn reset_dispatch_counters(&mut self) {
+        self.session.counters = DispatchCounters::default();
+    }
+
     /// The mods that loaded and are not disabled, in load order.
     #[must_use]
     pub fn load_order(&self) -> Vec<ModId> {
@@ -738,6 +768,40 @@ impl Mods {
     #[must_use]
     pub fn problems(&self) -> &[ModError] {
         &self.problems
+    }
+
+    /// The packages the mods profile left out of this run (under `wasm-only`: the native ones, and the ones that need
+    /// one), each with the manifest it was found with and why it is off, in the order the mods were found (linked
+    /// mods, then the mods folder's packages by path). A left-out package is the only one with a problem but no place
+    /// in the catalog. Empty, and nothing read, when the profile left nothing out; otherwise the mods folder's
+    /// manifests are read again, so a caller keeps the answer.
+    #[must_use]
+    pub fn refused_packages(&self) -> Vec<(Manifest, String)> {
+        let left_out = |id: &ModId| self.catalog.get(id.as_str()).is_none();
+        let reasons: BTreeMap<&ModId, String> = self
+            .problems
+            .iter()
+            .filter_map(|problem| match problem {
+                ModError::Declaration { id, message } if left_out(id) => Some((id, message.clone())),
+                ModError::DependencyDown { id, dep, why } if left_out(id) => {
+                    Some((id, format!("it needs {dep}, which is off for this run ({why})")))
+                }
+                _ => None,
+            })
+            .collect();
+        if reasons.is_empty() {
+            return Vec::new();
+        }
+        let mods_dir = self.paths.as_ref().map(|paths| paths.mods_dir.as_path());
+        let everything = crate::discovery::discover_with(mods_dir, &self.linked, crate::ModsProfile::Compatibility);
+        everything
+            .mods
+            .into_iter()
+            .filter_map(|available| {
+                let why = reasons.get(&available.manifest.id)?.clone();
+                Some((available.manifest, why))
+            })
+            .collect()
     }
 
     /// What the load noticed that does not keep a mod off (a subscription to a hook the game does not call yet).
@@ -884,6 +948,56 @@ impl Mods {
         self.find(id).map(|(key, _)| key)
     }
 
+    /// The compiled provider module of the wasm mod that holds the game system `slot@major`, as a factory the owner
+    /// of the persistent instance opens sessions with; `None` when no loaded mod holds the slot (the game's own
+    /// algorithm runs). The package's code is compiled with `engine` (the metered provider engine) and instantiated
+    /// once to read its declaration.
+    ///
+    /// # Errors
+    /// Inside the `Some`: the holder is not a wasm module, its code cannot be read, it never declared the provider
+    /// (`DECLARE_PROVIDER`), or the preflight refuses it (ABI v2, forbidden imports, admission).
+    pub fn route_provider(
+        &self,
+        engine: &Arc<crate::provider::ProviderEngine>,
+        slot: &str,
+        major: u16,
+        limits: crate::provider::ProviderLimits,
+    ) -> Option<Result<crate::provider::ProviderFactory, crate::provider::ProviderFault>> {
+        use crate::provider::{ProviderFactory, ProviderFault, check_declared};
+        let claim = format!("{slot}@{major}");
+        let system = self.systems.iter().find(|system| system.replaced && system.claim.as_deref() == Some(&claim))?;
+        let loaded = self.loaded.get(system.owner)?;
+        let start = |why: String| Some(Err(ProviderFault::Start(why)));
+        let (Instance::Wasm { .. }, Some(package)) = (&loaded.instance, &loaded.package) else {
+            return start(format!("{} holds {claim} but is not a wasm module", loaded.id));
+        };
+        if let Err(fault) = check_declared(slot, major, &loaded.registration.providers) {
+            return Some(Err(fault));
+        }
+        let code = match package.read_code() {
+            Ok(code) => code,
+            Err(error) => return start(error.to_string()),
+        };
+        let load = (system.owner.slot(), system.owner.generation());
+        Some(ProviderFactory::from_wasm(engine, &code, loaded.id.clone(), load, slot, major, system.id.0, limits))
+    }
+
+    /// Who holds the game system `slot@major`, without compiling anything: the owner, its load, the system's id and
+    /// whether its hooks still run (an owner switched off for a fault keeps its claim). `None` when no loaded mod
+    /// holds the slot.
+    #[must_use]
+    pub fn route_provider_owner(&self, slot: &str, major: u16) -> Option<crate::provider::ProviderOwner> {
+        let claim = format!("{slot}@{major}");
+        let system = self.systems.iter().find(|system| system.replaced && system.claim.as_deref() == Some(&claim))?;
+        let loaded = self.loaded.get(system.owner)?;
+        Some(crate::provider::ProviderOwner {
+            owner: loaded.id.clone(),
+            load: (system.owner.slot(), system.owner.generation()),
+            system: system.id.0,
+            running: loaded.is_active(),
+        })
+    }
+
     /// Whether the mod `id` is loaded and its hooks are still called (a host-side feature of a linked mod asks this).
     #[must_use]
     pub fn is_running(&self, id: &str) -> bool {
@@ -921,6 +1035,15 @@ impl Mods {
         // Called whenever the running set changed: a load, an unload, a live enable or reload, a mod switched off.
         self.session.revision += 1;
         self.reindex();
+        self.site_index = SiteIndex::build(&self.order, &self.loaded, self.session.scope);
+        self.rerank();
+        // A load that came in with something to settle (a reload carries its old stats over) is listed for the next
+        // settlement; the charges and the settlement list the rest themselves.
+        for &key in &self.order {
+            if let Some(loaded) = self.loaded.get_mut(key).filter(|loaded| loaded.needs_settling()) {
+                self.session.budget.list(key, loaded);
+            }
+        }
         self.refresh_shaders();
         self.session.rules.invalidate();
         self.publish_rules();
@@ -1042,6 +1165,51 @@ impl Mods {
         if self.session.dirty {
             self.refresh_subscribed();
         }
+    }
+
+    /// Writes each load's place in the load order into its [`LoadedMod::rank`].
+    fn rerank(&mut self) {
+        for (at, &key) in self.order.iter().enumerate() {
+            if let Some(loaded) = self.loaded.get_mut(key) {
+                loaded.rank = at;
+            }
+        }
+    }
+
+    /// The place of `key` in the load order, read from its rank hint; `None` when the hint is stale or the key
+    /// names no live load.
+    fn ranked(&self, key: ModKey) -> Option<usize> {
+        self.loaded.get(key).map(|loaded| loaded.rank).filter(|&at| self.order.get(at) == Some(&key))
+    }
+
+    /// Ranks the order again when a live load among `keys` has a stale hint (the order changed since it was ranked).
+    fn rank_fresh(&mut self, keys: impl Iterator<Item = ModKey>) {
+        let mut keys = keys;
+        if keys.any(|key| self.loaded.get(key).is_some() && self.ranked(key).is_none()) {
+            self.rerank();
+        }
+    }
+
+    /// Sorts `keys` (each at most once) into load order, dropping those that name no load in the order: what a walk
+    /// of the whole order would have met of them, at the cost of the keys alone.
+    pub(crate) fn sort_in_load_order(&mut self, keys: &mut Vec<ModKey>) {
+        self.rank_fresh(keys.iter().copied());
+        keys.retain(|&key| self.ranked(key).is_some());
+        keys.sort_unstable_by_key(|&key| self.ranked(key).unwrap_or(usize::MAX));
+    }
+
+    /// The first load after the place `after` in load order (from the start with `None`) that has notices waiting,
+    /// with its place.
+    pub(crate) fn next_with_mail(&mut self, after: Option<usize>) -> Option<(usize, ModKey)> {
+        let mailbox = std::mem::take(&mut self.session.mailbox);
+        self.rank_fresh(mailbox.keys());
+        let next = mailbox
+            .keys()
+            .filter_map(|key| self.ranked(key).map(|at| (at, key)))
+            .filter(|&(at, _)| after.is_none_or(|after| at > after))
+            .min_by_key(|&(at, _)| at);
+        self.session.mailbox = mailbox;
+        next
     }
 }
 
@@ -1175,6 +1343,9 @@ fn boot_wasm(context: &mut BootContext<'_>, available: &Available) -> Result<Boo
     };
     match WasmInstance::start(&module) {
         Ok((instance, mut registration)) => {
+            if let Some(refused) = undeclared_provider(&available.manifest, &registration) {
+                return Err(ModStatus::Refused(refused));
+            }
             registration.declared_settings = declared_settings;
             Ok(Booted {
                 instance: Instance::Wasm { module, instance: Box::new(instance) },
@@ -1186,6 +1357,20 @@ fn boot_wasm(context: &mut BootContext<'_>, available: &Available) -> Result<Boo
         }
         Err(source) => Err(wasm_failure(context, mod_id, source)),
     }
+}
+
+/// The first `[[providers]]` row of a wasm module's manifest that the module never declared (`DECLARE_PROVIDER`):
+/// such a module is refused at boot, before it runs, as the row and the module do not match.
+fn undeclared_provider(manifest: &Manifest, registration: &Registration) -> Option<Refused> {
+    manifest.providers.iter().find_map(|provider| {
+        let declared = provider.replaces.rsplit_once('@').and_then(|(slot, major)| {
+            let major = major.parse::<u16>().ok()?;
+            crate::provider::check_declared(slot, major, &registration.providers).ok()
+        });
+        declared
+            .is_none()
+            .then(|| Refused::ProviderMismatch { name: provider.name.clone(), replaces: provider.replaces.clone() })
+    })
 }
 
 /// Checks what the mod declared, against its manifest. Recorded as problems and dropped (the mod still loads): an
@@ -1217,6 +1402,16 @@ pub(crate) fn check_declarations(
             declaration(format!("the hook {} needs the capability \"{needed}\"", hook.name()));
         }
     }
+    // A hook that changes routes is part of the deterministic outcome: a mod left out of replays may not take it.
+    let transform = Hook::RouteCostTransform;
+    if manifest.deterministic == DeterministicMode::Skip && loaded.registration.subscribed.contains(transform) {
+        loaded.registration.subscribed.remove(transform);
+        declaration(format!(
+            "the hook {} changes routes, so it needs [runtime] deterministic = \"run\"",
+            transform.name()
+        ));
+    }
+    super::objects::refuse_handlers(loaded).into_iter().for_each(&mut declaration);
     if matches!(loaded.instance, Instance::Wasm { .. }) {
         for hook in Hook::ALL.into_iter().filter(|hook| hook.is_native_only()) {
             if loaded.registration.subscribed.contains(hook) {
@@ -1275,12 +1470,8 @@ pub(crate) fn check_declarations(
             }
         }
     }
-    for hook in UNWIRED_HOOKS {
-        if loaded.registration.subscribed.contains(hook) {
-            // A structured warning only: the mod's own log stays for what the mod itself did.
-            warnings.push(ModWarning::UnwiredHook { id: own.clone(), hook });
-        }
-    }
+    // Structured warnings only: the mod's own log stays for what the mod itself did.
+    super::support::warn_unsupported(&loaded.registration, &own, warnings);
     for table in unwired_tables(manifest) {
         warnings.push(ModWarning::NotWired { id: own.clone(), table });
     }

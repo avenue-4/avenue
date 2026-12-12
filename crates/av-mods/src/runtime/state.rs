@@ -20,6 +20,10 @@ pub enum Disabled {
     JobFailed(String),
     #[error("a decision failed: {0}")]
     DecideFailed(String),
+    /// A light slot call to the mod failed (`Mods::slot_call`): a trap, a cut, a refused reply or an answer the
+    /// slot's rules refuse. The mod keeps its claim on the slot, so the game's algorithm does not resume.
+    #[error("its slot {slot} failed: {why}")]
+    SlotFailed { slot: String, why: String },
 }
 
 /// The level of a mod that is running. An overrun moves it one level up; [`STEP_DOWN_CLEAN_STEPS`] clean steps in
@@ -53,6 +57,50 @@ pub enum Refused {
     /// the load order is refused.
     #[error("its save-record key {key:#010x} is already taken by {with}")]
     RecordKeyCollision { key: u32, with: ModId },
+    /// One registration names the same system, or claims the same game system, twice.
+    #[error("the system {name} is declared twice")]
+    DuplicateSystem { name: String },
+    /// The numeric id derived for a system the mod adds is already a game system's or another mod's system's.
+    #[error("the system {name}'s id {id:#010x} is already used by {with}")]
+    SystemIdCollision { name: String, id: u32, with: String },
+    /// A replacement of a game system needs its own grant in the manifest's `capabilities`.
+    #[error("replacing {name} needs the capability \"{needed}\"")]
+    MissingSystemGrant { name: String, needed: String },
+    /// The manifest's `[[providers]]` and the module's registered replacements do not match one to one.
+    #[error("the provider {name} for {replaces} is not declared in both the manifest and the module")]
+    ProviderMismatch { name: String, replaces: String },
+    /// At cold start more than one mod replaces the same game system: every claimant is refused, each naming the
+    /// others in load order, and the game keeps its own system. No order or priority picks a winner.
+    #[error("the system {name} is also replaced by {}; none of them takes it over", join_ids(.with))]
+    SystemContested { name: String, with: Vec<ModId> },
+    /// A mod listening to the synchronous `TripGoalCost` hook and a mod replacing the game's route search cannot run
+    /// together: the provider's search would have to call the subscriber back on the game thread. At boot the
+    /// replacement is refused (the game keeps its own search and the hook keeps working); live, the mod being enabled
+    /// is refused. Both are named.
+    #[error(
+        "{subscriber} listens to trip_goal_cost and {provider} replaces traffic.routes@1; they cannot run together \
+         (use a route cost transform instead of trip_goal_cost)"
+    )]
+    TripGoalCostWithRouteProvider { subscriber: ModId, provider: ModId },
+    /// A mod it needs (not optionally) was refused when the systems were bound.
+    #[error("it needs {dep}, which was refused: {why}")]
+    DependencyRefused { dep: ModId, why: String },
+    /// Its `[ruleset]` pins the game system `slot` to `wanted`, which does not own it once the systems are bound:
+    /// `bound` does, or nobody. Host-only, never on the wire.
+    #[error(
+        "its ruleset pins {slot} to {wanted}, but {} owns it",
+        .bound.as_ref().map_or("no mod", ModId::as_str)
+    )]
+    RulesetProviderMissing { slot: String, wanted: ModId, bound: Option<ModId> },
+    /// More than one package with a `[ruleset]` runs: every one is refused, each naming its ruleset and the other
+    /// packages in load order. Host-only, never on the wire.
+    #[error("its ruleset {ruleset} cannot run next to the ruleset of {}; only one ruleset runs", join_ids(.with))]
+    RulesetConflict { ruleset: String, with: Vec<ModId> },
+}
+
+/// The ids, comma separated, for a reason text.
+fn join_ids(ids: &[ModId]) -> String {
+    ids.iter().map(ModId::as_str).collect::<Vec<_>>().join(", ")
 }
 
 /// Counters of one mod.
@@ -66,6 +114,26 @@ pub struct ModStats {
     pub cuts: u32,
     pub late_jobs: u32,
     pub late_ticks: u32,
+}
+
+/// What the dispatch loops did since the counters were last reset: plain sums, no allocation, cheap enough to keep in a
+/// release build. A benchmark or a test reads them to tell the cost of walking the subscribers from the cost of the
+/// calls themselves.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct DispatchCounters {
+    /// Loads a dispatch loop looked at (a key that still named a live load), whatever the hook or decision site.
+    pub visited: u64,
+    /// Hook calls that ran (finished, panicked or were cut); a batch of notices delivered in one go counts once.
+    pub calls: u64,
+    /// Numeric decisions that ran, kept apart from `calls`.
+    pub decide_calls: u64,
+    /// Bytes written into guests: encoded events and batches.
+    pub bytes_in: u64,
+    /// Bytes the guests answered with; a zero-length reply adds nothing.
+    pub bytes_out: u64,
+    /// Loads the budget settlement at the start of a tick looked at: the ones charged since the previous one, the
+    /// throttled ones and the ones with a last step to clear, never the idle rest.
+    pub settled: u64,
 }
 
 /// A set of hooks, one bit each: bit `n` is the hook whose wire id is `n`, so ids 0..=127 fit.

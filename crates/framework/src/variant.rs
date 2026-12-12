@@ -720,7 +720,7 @@ impl From<&str> for VariantValue {
 
 use crate::Object;
 use crate::string::EngineString;
-use std::ffi::c_void;
+use std::ffi::{c_char, c_void};
 use std::rc::Rc;
 
 /// Declares the typed array reader and writer pairs of [`VariantInterface`] for one element type each:
@@ -864,7 +864,7 @@ pub trait VariantInterface: Object {
     /// Vtable slot 88: const accessor returning the stored value as an `f64`.
     fn as_float64_2(&self) -> f64;
     /// Vtable slot 89: returns a mutable `i8` pointer to the stored value as a char.
-    fn as_char(&self) -> *mut i8;
+    fn as_char(&self) -> *mut c_char;
     /// Vtable slot 90: const accessor returning the stored value as a char (`i8`).
     fn as_char_2(&self) -> i8;
     /// Vtable slot 91: returns a mutable `u16` pointer to the stored Unicode character.
@@ -872,7 +872,7 @@ pub trait VariantInterface: Object {
     /// Vtable slot 92: const accessor returning the stored value as a Unicode character (`u16`).
     fn as_rz_unicode_char_2(&self) -> u16;
     /// Vtable slot 93: returns a mutable `i8` pointer to the stored character.
-    fn as_rz_char(&self) -> *mut i8;
+    fn as_rz_char(&self) -> *mut c_char;
     /// Vtable slot 94: const accessor returning the stored value as an character (`i8`).
     fn as_rz_char_2(&self) -> i8;
     /// Vtable slot 95: returns a mutable raw void pointer to the stored value.
@@ -910,12 +910,12 @@ pub trait VariantInterface: Object {
     fn ref_float32_2(&self, values: *const f32, count: u32);
     fn ref_float64(&self) -> *mut f64;
     fn ref_float64_2(&self, values: *const f64, count: u32);
-    fn ref_char(&self) -> *mut i8;
-    fn ref_char_2(&self, values: *const i8, count: u32);
+    fn ref_char(&self) -> *mut c_char;
+    fn ref_char_2(&self, values: *const c_char, count: u32);
     fn ref_rz_unicode_char(&self) -> *mut u16;
     fn ref_rz_unicode_char_2(&self, values: *const u16, count: u32);
-    fn ref_rz_char(&self) -> *mut i8;
-    fn ref_rz_char_2(&self, values: *const i8, count: u32);
+    fn ref_rz_char(&self) -> *mut c_char;
+    fn ref_rz_char_2(&self, values: *const c_char, count: u32);
     fn ref_void_ptr(&self) -> *mut c_void;
     fn ref_void_ptr_2(&self, out_ptr: *mut *const c_void, count: u32);
     fn ref_void(&self) -> *mut c_void;

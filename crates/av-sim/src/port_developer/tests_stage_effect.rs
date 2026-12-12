@@ -1,4 +1,4 @@
-//! B0402: with the community fix, a staged port (airport, seaport) takes out of the demand simulator exactly what each stage put in. When a lot changes stage, the usage applied by the old stage is removed under the old stage's building type. The original removes it under the new type, leaving the old type's jobs and capacity relief in place and driving the new type negative.
+//! With a mod answering `PortStageSwap` yes, a staged port (airport, seaport) takes out of the demand simulator exactly what each stage put in. When a lot changes stage, the usage applied by the old stage is removed under the old stage's building type. The original removes it under the new type, leaving the old type's jobs and capacity relief in place and driving the new type negative.
 //! The fake demand simulator keeps the net effect per building type, matching how occupant effects are applied per type.
 use super::*;
 use av_iface::prelude::{Ctx, enter};
@@ -70,7 +70,7 @@ fn upgrade_retires_old_stage_effect_under_old_type() {
     let usages = [0.25f32, 0.5, 0.75];
     for (stage, (&ty, &usage)) in STAGE_TYPES.iter().zip(&usages).enumerate() {
         if stage > 0 {
-            // swap_lot with the fix: the previous stage's effect leaves under the previous stage's type.
+            // swap_lot with the mod's yes: the previous stage's effect leaves under the previous stage's type.
             retire_stage_effect(&demand, STAGE_TYPES[stage - 1], &pl);
             assert_eq!(demand.of(STAGE_TYPES[stage - 1]), 0.0, "old stage {stage} left an effect behind");
             assert_eq!(pl.borrow().f28 & 0xffff_ffff, 0);
@@ -168,12 +168,12 @@ fn swap_with_stored_usage() -> (Vec<(u32, f32, f32)>, u64) {
     (calls, stored)
 }
 
-/// Behaviour: with the community fixes off, a stage swap leaves the demand effects alone and keeps the stored
+/// Behaviour: with no mod answering `PortStageSwap`, a stage swap leaves the demand effects alone and keeps the stored
 /// usage, so the next monthly pass moves the old usage under the NEW building type.
 /// Why: the original `PortDeveloperImpl::swapLot` only sets the swap flag, demolishes the lot and creates the
-/// next stage's lot; it never calls `UpdateOccupantEffects` nor clears the stored usage (B0402).
+/// next stage's lot; it never calls `UpdateOccupantEffects` nor clears the stored usage.
 #[test]
-fn swap_lot_keeps_the_stored_effect_without_the_fix() {
+fn swap_lot_keeps_the_stored_effect_without_a_mod() {
     let (calls, stored) = swap_with_stored_usage();
     assert!(calls.is_empty(), "no UpdateOccupantEffects in swapLot: {calls:?}");
     assert_eq!(stored, u64::from(0.5f32.to_bits()), "stored usage unchanged");

@@ -1,0 +1,135 @@
+[mod]
+name = "Correcciones de la comunidad"
+summary = "Correcciones de errores del juego original, una opción para cada una."
+
+[settings.b0401_no_commute_loop]
+label = "Sin desplazamientos infinitos entre vecinos"
+description = "Los viajeros ya no buscan más allá de la esquina del mapa, así que los viajes entre los vecinos del norte y del oeste ya no entran en un bucle sin fin."
+
+[settings.b0402_port_upgrade_effects]
+label = "Las mejoras de puertos retiran los efectos de la fase anterior"
+description = "Mejorar un aeropuerto o un puerto marítimo elimina el efecto de demanda de la fase anterior, y los empleos del aeropuerto y el alivio del límite del puerto dejan de desviarse."
+
+[settings.b0406_lot_side_scores]
+label = "Puntuación de redes para parcelas comerciales"
+description = "Los nuevos edificios comerciales también valoran las redes junto a la parcela (el original solo comprueba el peso del ferrocarril)."
+
+[settings.b0407_region_thumbnail_rows]
+label = "Las miniaturas de la región dibujan todas las filas de terreno"
+description = "La imagen de una ciudad grande en la vista de región dibuja todas sus filas de terreno."
+
+[settings.b0409_rail_level_jumping]
+label = "Los trenes se mantienen en su nivel en los cruces"
+description = "Trenes, trenes de mercancías, tren ligero y monorraíl ya no saltan entre niveles donde las vías se cruzan a distinta altura. Surte pleno efecto al volver a cargar la ciudad."
+
+[settings.b0410_funding_slider]
+label = "Sin desvío de financiación"
+description = "La financiación cívica deja de desviarse cada mes cuando cambia el coste de un tipo de edificio mientras existen edificios de ese tipo."
+
+[settings.b0411_phantom_budget_items]
+label = "Quitar líneas fantasma del presupuesto"
+description = "Las líneas vacías del presupuesto de tipos de edificio cuyo plugin se eliminó se borran cada mes; las líneas de tipos instalados se mantienen."
+
+[settings.b0414_trip_capacity_wealth]
+label = "Capacidad de empleos por riqueza"
+description = "Los empleos de cada nivel de riqueza se comparan con su propia capacidad, de modo que la capacidad de riqueza media y alta siempre queda definida."
+
+[settings.b0420_fast_plugin_loading]
+label = "Carga de plugins más rápida"
+description = "Solo se abren los archivos de plugin, reconocidos por su extensión y cabecera, en lugar de examinar archivos enteros."
+
+[settings.b0422_carpool_incentive]
+label = "El incentivo al uso compartido del coche cambia los viajes"
+description = "La ordenanza de incentivo al uso compartido del coche desplaza 5 puntos el reparto de modos de viaje hacia el coche compartido. Sustituye el recorte oculto del 20 % del volumen de coches del original, que solo cobraba a la ciudad sin cambiar cómo viajan los sims."
+
+[settings.b0423_simdate_cheat]
+label = "Fecha del truco SimDate"
+description = "El truco SimDate establece la fecha escrita (el original establece el día siguiente)."
+
+[settings.b0424_network_tool_keys]
+label = "Teclas para cuatro herramientas de red"
+description = "Control Y: monorraíl, Control E: camino de tierra, Shift E: calle de sentido único, Alt E: autopista a nivel del suelo; una tecla que hayas asignado tú se conserva. Desactivado por defecto: son teclas nuevas, no un error del original."
+
+[settings.b0425_adaptive_terrain_split]
+label = "Terreno más suave"
+description = "Cada celda del terreno se divide por la diagonal de menor diferencia de altura. Desactivado por defecto: es un cambio de aspecto, no un error del original."
+
+[settings.b0426_opera_house_capacity]
+label = "Capacidad escolar de la Ópera"
+description = "La Ópera cuenta con una capacidad escolar de 25000 en lugar de 1200, así que ya no reduce la educación en una ciudad grande."
+
+[settings.b0427_space_port_cap_relief]
+label = "Alivio del límite de alta tecnología del Puerto espacial"
+description = "El Puerto espacial eleva el límite de la industria de alta tecnología. El alivio sigue a los Puertos espaciales de la ciudad y nunca se guarda, así que activarlo o desactivarlo también corrige una ciudad existente."
+
+[settings.b0428_left_hand_rail_paths]
+label = "Trayectos ferroviarios con conducción por la izquierda"
+description = "Con conducción por la izquierda, los trayectos ferroviarios se reflejan igual que los de las carreteras."
+
+[settings.b0429_bridge_ferry_indicator]
+label = "Indicador de ferris en los puentes"
+description = "El cuadro de diálogo del puente indica que sirve para ferris cuando estos pueden pasar realmente por debajo."
+
+[settings.b0430_seaport_trip_factors]
+label = "Factores de viaje del puerto marítimo"
+description = "Un viaje de puerto marítimo da 20 de alivio del límite industrial y 2 del comercial (el original los intercambia)."
+
+[settings.b0431_all_styles]
+label = "«Todos los estilos a la vez» usa todos los estilos"
+description = "Con «Construir todos los estilos a la vez», el crecimiento usa todos los estilos activos, no solo los del año actual."
+
+[settings.b0434_bat_night_textures]
+label = "Luces nocturnas de edificios personalizados"
+description = "Los edificios personalizados muestran las texturas nocturnas guardadas en sus propios archivos."
+
+[settings.b0435_tab_steps_once]
+label = "Una pulsación de Tab avanza una vez"
+description = "En la herramienta de intersecciones, una pulsación de Tab pasa a la siguiente pieza una sola vez."
+
+[settings.b0436_bridge_obstruction_value]
+label = "Valor de obstrucción del puente"
+description = "Una pieza de puente solo bloquea barcos cuando su propiedad «Bridge Obstruction» es verdadera (en el original: siempre que tiene la propiedad)."
+
+[settings.b0561_bridge_abutments]
+label = "Estribos de puente en ambas orillas"
+description = "Arrastrar un puente hasta la primera casilla seca de la orilla opuesta construye el puente, con el estribo lejano en la orilla igual que el cercano, y una carretera justo detrás de la orilla opuesta ya no lo bloquea."
+
+[settings.b0576_viewport_accidents]
+label = "Tasa de accidentes independiente del tamaño de pantalla"
+description = "En una pantalla mayor que 1024x768, los accidentes son tan frecuentes como en esa pantalla."
+
+[settings.b0579_missing_menu_icons]
+label = "Iconos de menú ausentes"
+description = "Un elemento de menú sin icono muestra un marcador, y los iconos siguientes permanecen junto a sus propios elementos."
+
+[settings.b0580_duplicate_menu_items]
+label = "Sin elementos de menú duplicados"
+description = "Un edificio o red que tus plugins cargan dos veces muestra su elemento de menú una sola vez."
+
+[settings.b0581_underground_view_holes]
+label = "Sin agujeros tras la vista subterránea"
+description = "Las parcelas con textura superpuesta y sin textura base ya no dejan un agujero en el suelo al salir de la vista subterránea."
+
+[settings.b0593_rail_rebuild_tunnels]
+label = "Túneles ferroviarios con la corrección de nivel"
+description = "Con «Los trenes se mantienen en su nivel en los cruces» activado, los trenes siguen pasando por los túneles ferroviarios."
+
+[settings.b0601_budget_year_to_date]
+label = "Estimaciones del presupuesto tras cargar"
+description = "Tras cargar una ciudad, las estimaciones de fin de año de la ventana de presupuesto cuentan los meses ya jugados este año."
+
+[settings.b0602_advice_kept_on_load]
+label = "Mensajes de los asesores conservados al cargar"
+description = "Los mensajes actuales de los asesores siguen ahí después de cargar una ciudad."
+
+[settings.no_kick_out]
+label = "Sin desalojos (protege edificios de menor riqueza)"
+description = "Impide que los edificios de mayor riqueza demuelan y sustituyan automáticamente edificios ocupados de menor riqueza. Las mejoras de densidad de la misma riqueza y la reurbanización de parcelas abandonadas siguen ocurriendo con normalidad. Desactivado por defecto: es un cambio de jugabilidad, no un error del original."
+
+[settings.orphan_power_poles]
+label = "Sin postes eléctricos huérfanos"
+description = "Un poste eléctrico cuya línea fue demolida o tapada por una construcción se elimina en lugar de quedarse solo."
+
+[settings.cursors_full_color]
+label = "Cursores del ratón a todo color"
+description = "Los cursores del ratón se dibujan a todo color en lugar de con la paleta reducida del original."

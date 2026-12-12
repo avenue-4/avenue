@@ -124,7 +124,8 @@ const BUNDLED_LINKED: &[(&str, &str)] = &[];
 /// Left out: `giant_city` (larger cities do not open in the original game) and `nam` (it changes how you build).
 pub const ENHANCED_PRESET: &[&str] = &["autosave", "community_fixes", "visual_clarity"];
 
-/// `mod_api::Capability`, as `capabilities` in `mod.toml` names them.
+/// `av_mods::manifest::Capability::ALL`, as `capabilities` in `mod.toml` names them, in the engine's order. A test
+/// (`tests/official_manifests.rs`) keeps this list equal to the engine's.
 pub const CAPABILITIES: &[&str] = &[
     "funds",
     "traffic",
@@ -145,7 +146,24 @@ pub const CAPABILITIES: &[&str] = &[
     "world-write",
     "resources",
     "export",
+    "rules",
+    "world-edit-bulk",
 ];
+
+/// The other spellings the engine accepts for a capability (`#[serde(alias)]` of `Capability`), with the name
+/// [`CAPABILITIES`] gives it.
+pub const CAPABILITY_ALIASES: &[(&str, &str)] =
+    &[("world_write", "world-write"), ("world_edit_bulk", "world-edit-bulk")];
+
+/// The name [`CAPABILITIES`] gives `name`, written as the engine accepts it, or `None` for a name the engine does
+/// not know.
+pub fn canonical_capability(name: &str) -> Option<&'static str> {
+    CAPABILITIES
+        .iter()
+        .copied()
+        .find(|c| *c == name)
+        .or_else(|| CAPABILITY_ALIASES.iter().find(|(alias, _)| *alias == name).map(|(_, c)| *c))
+}
 
 /// The renderer slots a `[[shader]]` can replace.
 pub const SHADER_SLOTS: &[&str] = &["lighting", "fog", "water", "sky", "shadow", "post"];
@@ -298,10 +316,29 @@ struct RawUi {
 #[derive(Deserialize, Default)]
 struct RawCompatibility {
     #[serde(default)]
-    breaks_original_saves: bool,
+    breaks_original_saves: RawBreaks,
     #[serde(default)]
     reason: String,
 }
+
+/// `breaks_original_saves` as written: a flag, or (API 1.1) the word [`BEYOND_ORIGINAL_SIZE`], which also breaks
+/// some saves (`av_mods::manifest::RawBreaks`).
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum RawBreaks {
+    Flag(bool),
+    Word(String),
+}
+
+impl Default for RawBreaks {
+    fn default() -> Self {
+        RawBreaks::Flag(false)
+    }
+}
+
+/// The word `breaks_original_saves` takes besides `true` and `false`: only cities larger than the original sizes
+/// are affected.
+const BEYOND_ORIGINAL_SIZE: &str = "beyond-original-size";
 
 /// The longest `[compatibility] reason` kept, in characters.
 const REASON_LIMIT: usize = 500;
@@ -521,15 +558,17 @@ pub fn parse_manifest(text: &str) -> Result<Manifest, String> {
             pinned.insert(id.clone(), pins);
         }
     }
-    if let Some(caps) = &raw.capabilities {
-        if let Some(bad) = caps.iter().find(|c| !CAPABILITIES.contains(&c.as_str())) {
-            return Err(format!("syntax: unknown capability {bad:?}"));
-        }
-    }
     let mut capabilities: Vec<String> = Vec::new();
     for c in raw.capabilities.iter().flatten() {
-        if !capabilities.contains(c) {
-            capabilities.push(c.clone());
+        let Some(name) = canonical_capability(c) else {
+            return Err(format!(
+                "syntax: unknown capability {c:?}; this launcher knows {}. A mod written for a newer Avenue needs \
+                 a newer launcher",
+                CAPABILITIES.join(", ")
+            ));
+        };
+        if !capabilities.iter().any(|known| known == name) {
+            capabilities.push(name.to_owned());
         }
     }
     let granted = |name: &str| capabilities.iter().any(|c| c == name);
@@ -594,6 +633,15 @@ pub fn parse_manifest(text: &str) -> Result<Manifest, String> {
     .to_owned();
     let has_save_data = granted("persistence");
     let compat = raw.compatibility.unwrap_or_default();
+    let breaks_original_saves = match &compat.breaks_original_saves {
+        RawBreaks::Flag(flag) => *flag,
+        RawBreaks::Word(word) if word == BEYOND_ORIGINAL_SIZE => true,
+        RawBreaks::Word(word) => {
+            return Err(format!(
+                "compatibility.breaks_original_saves: expected true, false or \"{BEYOND_ORIGINAL_SIZE}\", found {word:?}"
+            ));
+        }
+    };
     let storage_scope = vec![format!("Mods/{}.{PACKAGE_EXTENSION}", raw.id), format!("ModSettings/{}.toml", raw.id)];
     let mut manifest = Manifest {
         id: raw.id,
@@ -615,7 +663,7 @@ pub fn parse_manifest(text: &str) -> Result<Manifest, String> {
         settings,
         shaders,
         ui_fragments: raw.ui.as_ref().map_or(0, |u| u.fragment.len()),
-        breaks_original_saves: compat.breaks_original_saves,
+        breaks_original_saves,
         compatibility_reason: clean_text(&compat.reason, REASON_LIMIT),
         consent_key: String::new(),
         name_i18n: BTreeMap::new(),

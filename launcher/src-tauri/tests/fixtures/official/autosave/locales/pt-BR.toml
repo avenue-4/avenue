@@ -1,0 +1,15 @@
+[mod]
+name = "Salvamento automático"
+summary = "Salva a cidade aberta a cada alguns meses de jogo."
+
+[settings.interval_months]
+label = "Meses entre salvamentos automáticos"
+description = "Quantos meses de jogo passam entre dois salvamentos."
+
+[settings.show_toast]
+label = "Avisar ao salvar automaticamente"
+description = "Mostra uma mensagem curta quando a cidade é salva."
+
+[strings]
+"toast.saved" = "Cidade salva automaticamente"
+"toast.failed" = "Falha no salvamento automático"

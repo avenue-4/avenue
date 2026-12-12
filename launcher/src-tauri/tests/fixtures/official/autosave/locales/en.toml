@@ -1,0 +1,15 @@
+[mod]
+name = "Auto-Save"
+summary = "Saves the open city every few game months."
+
+[settings.interval_months]
+label = "Months between auto-saves"
+description = "How many game months pass between two saves."
+
+[settings.show_toast]
+label = "Show notification on auto-save"
+description = "Shows a short message when the city is saved."
+
+[strings]
+"toast.saved" = "City auto-saved"
+"toast.failed" = "Auto-save failed"

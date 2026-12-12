@@ -1,0 +1,15 @@
+[mod]
+name = "画面清晰度（锐化与各向异性过滤）"
+summary = "可选的现代画面清晰度增强：对比度自适应锐化（CAS）和各向异性纹理过滤（最高 16x）。默认关闭，因此原版 Avenue 的画面与原游戏一致。"
+
+[settings.cas_sharpen]
+label = "对比度自适应锐化"
+description = "对最终画面进行锐化。"
+
+[settings.cas_strength]
+label = "锐化强度（%）"
+description = "画面锐化的力度。"
+
+[settings.anisotropy]
+label = "各向异性过滤"
+description = "让以陡峭角度观看的纹理保持清晰。取值会对齐到 1、2、4、8 或 16。"

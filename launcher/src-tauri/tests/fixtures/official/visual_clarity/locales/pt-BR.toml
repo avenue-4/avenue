@@ -1,0 +1,15 @@
+[mod]
+name = "Nitidez visual (nitidez e filtragem anisotrópica)"
+summary = "Melhorias modernas opcionais de nitidez: Nitidez Adaptativa ao Contraste (CAS) e filtragem anisotrópica de texturas (até 16x). Desativado por padrão, para que o Avenue puro tenha o visual do jogo original."
+
+[settings.cas_sharpen]
+label = "Nitidez adaptativa ao contraste"
+description = "Deixa a imagem final mais nítida."
+
+[settings.cas_strength]
+label = "Intensidade da nitidez (%)"
+description = "Quão forte é o ajuste de nitidez da imagem."
+
+[settings.anisotropy]
+label = "Filtragem anisotrópica"
+description = "Mantém nítidas as texturas vistas em ângulo fechado. Ajustado para 1, 2, 4, 8 ou 16."

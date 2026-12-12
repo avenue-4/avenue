@@ -652,6 +652,8 @@ export const en = {
   "perm.cap_world_write": "Change the world: terrain, environment and regions",
   "perm.cap_resources": "Load and use game resources",
   "perm.cap_export": "Export city data to files",
+  "perm.cap_rules": "Change the game's rules, such as the city size limits",
+  "perm.cap_world_edit_bulk": "Make large world edits at once and found new cities",
   "perm.cap_other": "An unrecognized permission",
   "perm.native_warning": "Nobody verified this native code.",
   "perm.native_unlimited": "Native code ignores these limits. It can do anything your user account can.",

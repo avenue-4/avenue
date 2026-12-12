@@ -1,0 +1,135 @@
+[mod]
+name = "Community-Korrekturen"
+summary = "Korrekturen von Fehlern des Originalspiels, je eine Einstellung pro Korrektur."
+
+[settings.b0401_no_commute_loop]
+label = "Keine endlose Pendelfahrt zwischen Nachbarn"
+description = "Pendler suchen nicht mehr über die Kartenecke hinaus, sodass Fahrten zwischen dem nördlichen und dem westlichen Nachbarn nicht mehr endlos kreisen."
+
+[settings.b0402_port_upgrade_effects]
+label = "Hafen-Ausbau beendet die Effekte der alten Stufe"
+description = "Der Ausbau eines Flughafens oder Seehafens entfernt den Nachfrageeffekt der alten Stufe, sodass Flughafen-Arbeitsplätze und die Entlastung der Seehafen-Obergrenze nicht mehr abdriften."
+
+[settings.b0406_lot_side_scores]
+label = "Netzwertung für Gewerbegrundstücke"
+description = "Neue Gewerbegebäude berücksichtigen auch die Netze neben einem Grundstück (das Original prüft nur das Schienengewicht)."
+
+[settings.b0407_region_thumbnail_rows]
+label = "Regionsvorschau zeichnet jede Geländezeile"
+description = "Das Bild einer großen Stadt in der Regionsansicht zeichnet alle ihre Geländezeilen."
+
+[settings.b0409_rail_level_jumping]
+label = "Züge bleiben an Kreuzungen auf ihrer Ebene"
+description = "Züge, Güterzüge, Stadtbahn und Monorail springen nicht mehr zwischen Ebenen, wo sich Gleise auf unterschiedlicher Höhe kreuzen. Wirkt vollständig erst nach dem erneuten Laden der Stadt."
+
+[settings.b0410_funding_slider]
+label = "Keine Finanzierungsabweichung"
+description = "Die städtische Finanzierung driftet nicht mehr jeden Monat, wenn sich die Kosten eines Gebäudetyps ändern, während Gebäude dieses Typs existieren."
+
+[settings.b0411_phantom_budget_items]
+label = "Phantom-Haushaltszeilen entfernen"
+description = "Leere Haushaltszeilen von Gebäudetypen, deren Plugin entfernt wurde, werden jeden Monat gelöscht; Zeilen installierter Gebäudetypen bleiben."
+
+[settings.b0414_trip_capacity_wealth]
+label = "Arbeitsplatzkapazität je Wohlstand"
+description = "Die Arbeitsplätze jeder Wohlstandsstufe werden mit ihrer eigenen Kapazität verglichen, sodass die Kapazität für mittleren und hohen Wohlstand immer gesetzt ist."
+
+[settings.b0420_fast_plugin_loading]
+label = "Schnelleres Laden von Plugins"
+description = "Es werden nur Plugin-Dateien geöffnet, erkannt an Endung und Kopfzeile, statt ganze Dateien zu durchsuchen."
+
+[settings.b0422_carpool_incentive]
+label = "Fahrgemeinschaftsanreiz ändert den Verkehr"
+description = "Die Verordnung für Fahrgemeinschaften verschiebt den Anteil der Verkehrsmittel um 5 Punkte zugunsten von Fahrgemeinschaften. Das ersetzt die versteckte 20-%-Kürzung des Autoverkehrs im Original, die die Stadt nur Geld kostete, ohne das Reiseverhalten der Sims zu ändern."
+
+[settings.b0423_simdate_cheat]
+label = "Datum beim SimDate-Cheat"
+description = "Der SimDate-Cheat setzt das eingegebene Datum (das Original setzt den Tag danach)."
+
+[settings.b0424_network_tool_keys]
+label = "Tastenkürzel für vier Netzwerkwerkzeuge"
+description = "Control Y: Monorail, Control E: Feldweg, Shift E: Einbahnstraße, Alt E: ebenerdige Autobahn; eine selbst belegte Taste bleibt erhalten. Standardmäßig aus: neue Tasten, kein Fehler des Originals."
+
+[settings.b0425_adaptive_terrain_split]
+label = "Glatteres Gelände"
+description = "Jede Geländezelle wird entlang der Diagonale mit dem kleineren Höhenunterschied geteilt. Standardmäßig aus: eine Änderung der Optik, kein Fehler des Originals."
+
+[settings.b0426_opera_house_capacity]
+label = "Schulkapazität des Opernhauses"
+description = "Das Opernhaus zählt mit einer Schulkapazität von 25000 statt 1200, sodass es die Bildung in einer großen Stadt nicht mehr senkt."
+
+[settings.b0427_space_port_cap_relief]
+label = "Entlastung der Hightech-Obergrenze durch den Raumhafen"
+description = "Der Raumhafen hebt die Obergrenze der Hightech-Industrie an. Die Entlastung folgt den Raumhäfen der Stadt und wird nie gespeichert, sodass das Ein- oder Ausschalten auch eine bestehende Stadt korrigiert."
+
+[settings.b0428_left_hand_rail_paths]
+label = "Schienenpfade bei Linksverkehr"
+description = "Bei Linksverkehr werden Schienenpfade wie Straßenpfade gespiegelt."
+
+[settings.b0429_bridge_ferry_indicator]
+label = "Fährenhinweis bei Brücken"
+description = "Der Brückendialog meldet, dass eine Brücke für Fähren geeignet ist, wenn Fähren wirklich darunter hindurchfahren können."
+
+[settings.b0430_seaport_trip_factors]
+label = "Fahrtfaktoren des Seehafens"
+description = "Eine Seehafen-Fahrt bringt 20 Entlastung bei der Industrie-Obergrenze und 2 beim Gewerbe (das Original vertauscht sie)."
+
+[settings.b0431_all_styles]
+label = "„Alle Stile auf einmal“ nutzt jeden Stil"
+description = "Mit „Alle Stile auf einmal bauen“ nutzt das Wachstum jeden aktiven Stil, nicht nur die des aktuellen Jahres."
+
+[settings.b0434_bat_night_textures]
+label = "Nachtbeleuchtung eigener Gebäude"
+description = "Eigene Gebäude zeigen die Nachttexturen aus ihren eigenen Dateien."
+
+[settings.b0435_tab_steps_once]
+label = "Ein Tab-Druck schaltet einmal weiter"
+description = "Im Kreuzungswerkzeug springt ein Tab-Druck nur ein Mal zum nächsten Teil."
+
+[settings.b0436_bridge_obstruction_value]
+label = "Wert für Brückenhindernis"
+description = "Ein Brückenteil blockiert Schiffe nur, wenn seine Eigenschaft „Bridge Obstruction“ wahr ist (im Original: sobald es die Eigenschaft hat)."
+
+[settings.b0561_bridge_abutments]
+label = "Brückenwiderlager an beiden Ufern"
+description = "Zieht man eine Brücke bis zum ersten trockenen Feld des gegenüberliegenden Ufers, wird sie gebaut, mit dem fernen Widerlager am Ufer wie dem nahen, und eine Straße direkt hinter dem fernen Ufer blockiert sie nicht mehr."
+
+[settings.b0576_viewport_accidents]
+label = "Unfallrate unabhängig von der Bildschirmgröße"
+description = "Auf einem Bildschirm über 1024x768 treten Unfälle so häufig auf wie auf diesem Bildschirm."
+
+[settings.b0579_missing_menu_icons]
+label = "Fehlende Menüsymbole"
+description = "Ein Menüeintrag ohne Symbol zeigt einen Platzhalter, sodass die folgenden Symbole bei ihren eigenen Einträgen bleiben."
+
+[settings.b0580_duplicate_menu_items]
+label = "Keine doppelten Menüeinträge"
+description = "Ein Gebäude oder Netz, das deine Plugins doppelt laden, zeigt seinen Menüeintrag nur einmal."
+
+[settings.b0581_underground_view_holes]
+label = "Keine Löcher nach der Untergrundansicht"
+description = "Grundstücke mit Überlagerungstextur und ohne Basistextur hinterlassen nach dem Verlassen der Untergrundansicht kein Loch mehr im Boden."
+
+[settings.b0593_rail_rebuild_tunnels]
+label = "Eisenbahntunnel mit der Ebenenkorrektur"
+description = "Ist „Züge bleiben an Kreuzungen auf ihrer Ebene“ eingeschaltet, fahren Züge weiterhin durch Eisenbahntunnel."
+
+[settings.b0601_budget_year_to_date]
+label = "Haushaltsschätzungen nach dem Laden"
+description = "Nach dem Laden einer Stadt zählen die Jahresendschätzungen im Haushaltsfenster die in diesem Jahr bereits gespielten Monate mit."
+
+[settings.b0602_advice_kept_on_load]
+label = "Berichte der Berater bleiben beim Laden erhalten"
+description = "Die aktuellen Meldungen der Berater sind nach dem Laden einer Stadt weiterhin vorhanden."
+
+[settings.no_kick_out]
+label = "Kein Verdrängen (schützt Gebäude niedrigeren Wohlstands)"
+description = "Verhindert, dass Gebäude höheren Wohlstands bewohnte Gebäude niedrigeren Wohlstands automatisch abreißen und ersetzen. Dichte-Upgrades bei gleichem Wohlstand und die Neubebauung verlassener Grundstücke finden weiterhin normal statt. Standardmäßig aus: eine Änderung des Spielablaufs, kein Fehler des Originals."
+
+[settings.orphan_power_poles]
+label = "Keine verwaisten Strommasten"
+description = "Ein Strommast, dessen Leitung abgerissen oder überbaut wurde, wird entfernt, statt allein stehen zu bleiben."
+
+[settings.cursors_full_color]
+label = "Mauszeiger in voller Farbe"
+description = "Mauszeiger werden in voller Farbe gezeichnet statt in der reduzierten Palette des Originals."

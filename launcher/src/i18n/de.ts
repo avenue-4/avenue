@@ -656,6 +656,8 @@ export const de: Messages = {
   "perm.cap_world_write": "Die Welt ändern: Gelände, Umgebung und Regionen",
   "perm.cap_resources": "Spielressourcen laden und verwenden",
   "perm.cap_export": "Stadtdaten in Dateien exportieren",
+  "perm.cap_rules": "Spielregeln ändern, etwa die Grenzen der Stadtgröße",
+  "perm.cap_world_edit_bulk": "Große Änderungen an der Welt auf einmal vornehmen und neue Städte gründen",
   "perm.cap_other": "Eine unbekannte Berechtigung",
   "perm.native_warning": "Niemand hat diesen nativen Code geprüft.",
   "perm.native_unlimited": "Nativer Code ignoriert diese Grenzen. Er darf alles, was dein Benutzerkonto darf.",

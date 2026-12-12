@@ -1,0 +1,15 @@
+[mod]
+name = "自动存档"
+summary = "每隔几个游戏月自动保存当前打开的城市。"
+
+[settings.interval_months]
+label = "自动存档间隔（月）"
+description = "两次存档之间相隔的游戏月数。"
+
+[settings.show_toast]
+label = "自动存档时显示通知"
+description = "城市保存时显示一条简短的提示。"
+
+[strings]
+"toast.saved" = "城市已自动保存"
+"toast.failed" = "自动存档失败"

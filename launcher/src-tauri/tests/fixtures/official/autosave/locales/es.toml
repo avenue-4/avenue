@@ -1,0 +1,15 @@
+[mod]
+name = "Guardado automático"
+summary = "Guarda la ciudad abierta cada cierto número de meses de juego."
+
+[settings.interval_months]
+label = "Meses entre guardados automáticos"
+description = "Cuántos meses de juego pasan entre un guardado y el siguiente."
+
+[settings.show_toast]
+label = "Mostrar aviso al guardar automáticamente"
+description = "Muestra un mensaje breve cuando se guarda la ciudad."
+
+[strings]
+"toast.saved" = "Ciudad guardada automáticamente"
+"toast.failed" = "Error en el guardado automático"

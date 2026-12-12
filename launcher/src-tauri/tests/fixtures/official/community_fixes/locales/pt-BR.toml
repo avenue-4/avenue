@@ -1,0 +1,135 @@
+[mod]
+name = "Correções da Comunidade"
+summary = "Correções de bugs do jogo original, uma opção para cada."
+
+[settings.b0401_no_commute_loop]
+label = "Sem deslocamento infinito entre vizinhos"
+description = "Os viajantes não procuram mais além do canto do mapa, então as viagens entre os vizinhos norte e oeste não entram mais em laço infinito."
+
+[settings.b0402_port_upgrade_effects]
+label = "Melhorias de porto retiram os efeitos da fase antiga"
+description = "Melhorar um aeroporto ou porto marítimo remove o efeito de demanda da fase anterior, e os empregos do aeroporto e o alívio do limite do porto deixam de se desviar."
+
+[settings.b0406_lot_side_scores]
+label = "Pontuação de redes para lotes comerciais"
+description = "Novos edifícios comerciais também consideram as redes ao lado do lote (o original só verifica o peso da ferrovia)."
+
+[settings.b0407_region_thumbnail_rows]
+label = "Miniaturas da região mostram todas as linhas do terreno"
+description = "A imagem de uma cidade grande na vista da região desenha todas as linhas de terreno."
+
+[settings.b0409_rail_level_jumping]
+label = "Trens permanecem no nível nos cruzamentos"
+description = "Trens, trens de carga, metrô leve e monotrilho não pulam mais entre níveis onde os trilhos se cruzam em alturas diferentes. Só tem efeito total depois de recarregar a cidade."
+
+[settings.b0410_funding_slider]
+label = "Sem desvio de verba"
+description = "O financiamento cívico deixa de se desviar a cada mês quando o custo de um tipo de edifício muda enquanto existem edifícios dele."
+
+[settings.b0411_phantom_budget_items]
+label = "Remover linhas fantasma do orçamento"
+description = "Linhas vazias do orçamento de tipos de edifício cujo plugin foi removido são apagadas a cada mês; as linhas de tipos instalados permanecem."
+
+[settings.b0414_trip_capacity_wealth]
+label = "Capacidade de empregos por riqueza"
+description = "Os empregos de cada nível de riqueza são comparados com a sua própria capacidade, de modo que a capacidade de riqueza média e alta sempre seja definida."
+
+[settings.b0420_fast_plugin_loading]
+label = "Carregamento de plugins mais rápido"
+description = "Só os arquivos de plugin são abertos, reconhecidos pela extensão e pelo cabeçalho, em vez de examinar arquivos inteiros."
+
+[settings.b0422_carpool_incentive]
+label = "Incentivo à Carona muda as viagens"
+description = "A ordenança Incentivo à Carona desloca em 5 pontos a divisão dos modos de viagem para a carona. Isso substitui o corte oculto de 20% do volume de carros do original, que apenas cobrava da cidade sem mudar como os sims viajam."
+
+[settings.b0423_simdate_cheat]
+label = "Data do truque SimDate"
+description = "O truque SimDate define a data digitada (o original define o dia seguinte)."
+
+[settings.b0424_network_tool_keys]
+label = "Teclas para quatro ferramentas de rede"
+description = "Control Y: monotrilho, Control E: estrada de terra, Shift E: rua de mão única, Alt E: rodovia no nível do solo; uma tecla que você mesmo atribuiu é mantida. Desativado por padrão: são teclas novas, não um bug do original."
+
+[settings.b0425_adaptive_terrain_split]
+label = "Terreno mais suave"
+description = "Cada célula do terreno é dividida pela diagonal de menor diferença de altura. Desativado por padrão: é uma mudança visual, não um bug do original."
+
+[settings.b0426_opera_house_capacity]
+label = "Capacidade escolar da Casa de Ópera"
+description = "A Casa de Ópera conta com capacidade escolar de 25000 em vez de 1200, e deixa de reduzir a educação em uma cidade grande."
+
+[settings.b0427_space_port_cap_relief]
+label = "Alívio do limite de alta tecnologia do Espaçoporto"
+description = "O Espaçoporto eleva o limite da indústria de alta tecnologia. O alívio acompanha os Espaçoportos da cidade e nunca é salvo, então ativá-lo ou desativá-lo também corrige uma cidade existente."
+
+[settings.b0428_left_hand_rail_paths]
+label = "Trilhos de ferrovia em mão inglesa"
+description = "Com a mão inglesa, os caminhos das ferrovias são espelhados como os das ruas."
+
+[settings.b0429_bridge_ferry_indicator]
+label = "Indicador de balsas nas pontes"
+description = "A janela da ponte informa que a ponte serve para balsas quando elas realmente passam por baixo."
+
+[settings.b0430_seaport_trip_factors]
+label = "Fatores de viagem do porto marítimo"
+description = "Uma viagem de porto marítimo dá 20 de alívio do limite industrial e 2 do comercial (o original os troca)."
+
+[settings.b0431_all_styles]
+label = "\"Todos os estilos de uma vez\" usa todos os estilos"
+description = "Com \"Construir todos os estilos de uma vez\", o crescimento usa todos os estilos ativos, não só os do ano atual."
+
+[settings.b0434_bat_night_textures]
+label = "Luzes noturnas de edifícios personalizados"
+description = "Edifícios personalizados mostram as texturas noturnas guardadas em seus próprios arquivos."
+
+[settings.b0435_tab_steps_once]
+label = "Um toque de Tab avança uma vez"
+description = "Na ferramenta de cruzamentos, um toque de Tab passa para a próxima peça apenas uma vez."
+
+[settings.b0436_bridge_obstruction_value]
+label = "Valor de Obstrução de ponte"
+description = "Uma peça de ponte só bloqueia navios quando sua propriedade \"Bridge Obstruction\" é verdadeira (no original: sempre que tem a propriedade)."
+
+[settings.b0561_bridge_abutments]
+label = "Encontros de ponte nas duas margens"
+description = "Arrastar uma ponte até o primeira célula seca da margem oposta constrói a ponte, com o encontro distante na margem como o mais próximo, e uma rua logo atrás da margem oposta não a bloqueia mais."
+
+[settings.b0576_viewport_accidents]
+label = "Taxa de acidentes independente do tamanho da tela"
+description = "Em uma tela maior que 1024x768, os acidentes ocorrem com a mesma frequência que nessa tela."
+
+[settings.b0579_missing_menu_icons]
+label = "Ícones de menu ausentes"
+description = "Um item de menu sem ícone mostra um substituto, e os ícones seguintes continuam ao lado dos seus próprios itens."
+
+[settings.b0580_duplicate_menu_items]
+label = "Sem itens de menu duplicados"
+description = "Um edifício ou rede que seus plugins carregam duas vezes mostra o item de menu uma só vez."
+
+[settings.b0581_underground_view_holes]
+label = "Sem buracos após a vista subterrânea"
+description = "Lotes com textura de sobreposição e sem textura de base não deixam mais um buraco no chão depois de sair da vista subterrânea."
+
+[settings.b0593_rail_rebuild_tunnels]
+label = "Túneis ferroviários com a correção de nível"
+description = "Com \"Trens permanecem no nível nos cruzamentos\" ativado, os trens continuam passando pelos túneis ferroviários."
+
+[settings.b0601_budget_year_to_date]
+label = "Estimativas do orçamento após carregar"
+description = "Depois de carregar uma cidade, as estimativas de fim de ano da janela de orçamento contam os meses já jogados no ano."
+
+[settings.b0602_advice_kept_on_load]
+label = "Mensagens dos conselheiros mantidas ao carregar"
+description = "As mensagens atuais dos conselheiros continuam lá depois de carregar uma cidade."
+
+[settings.no_kick_out]
+label = "Sem expulsão (protege edifícios de menor riqueza)"
+description = "Impede que edifícios de maior riqueza demolam e substituam automaticamente edifícios ocupados de menor riqueza. Melhorias de densidade na mesma riqueza e a reconstrução de lotes abandonados continuam normalmente. Desativado por padrão: é uma mudança de jogabilidade, não um bug do original."
+
+[settings.orphan_power_poles]
+label = "Sem postes de energia órfãos"
+description = "Um poste de energia cuja linha foi demolida ou coberta por uma construção é removido em vez de ficar sozinho."
+
+[settings.cursors_full_color]
+label = "Cursores do mouse em cores completas"
+description = "Os cursores do mouse são desenhados em cores completas em vez da paleta reduzida do original."

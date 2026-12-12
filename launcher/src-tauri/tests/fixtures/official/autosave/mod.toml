@@ -1,0 +1,32 @@
+# Auto-Save: asks the game to save the open city every few game months. The save is the game's own.
+id = "autosave"
+name = "Auto-Save"
+version = "0.0.1"
+authors = ["Avenue"]
+description = "Saves the open city every few game months."
+api = "1.1"
+kind = "wasm"
+# `persistence` to ask for the save; `ui` for the notification.
+capabilities = ["persistence", "ui"]
+
+# It only asks for saves, and the game saves only in live play, so a deterministic run (replays, scenarios) is the
+# same with it: it may run there.
+[runtime]
+deterministic = "run"
+
+[compatibility]
+breaks_original_saves = false
+
+[settings.interval_months]
+kind = "int"
+default = 6
+min = 1
+max = 120
+label = "Months between auto-saves"
+description = "How many game months pass between two saves."
+
+[settings.show_toast]
+kind = "bool"
+default = true
+label = "Show notification on auto-save"
+description = "Shows a short message when the city is saved."

@@ -1,0 +1,135 @@
+[mod]
+name = "Community Fixes"
+summary = "Fixes of bugs of the original game, one setting each."
+
+[settings.b0401_no_commute_loop]
+label = "No endless commute between neighbours"
+description = "Commuters no longer search past the map corner, so trips between the north and west neighbours no longer loop forever."
+
+[settings.b0402_port_upgrade_effects]
+label = "Port upgrades retire the old stage's effects"
+description = "An airport or seaport upgrade removes the old stage's demand effect, so airport jobs and seaport cap relief no longer drift."
+
+[settings.b0406_lot_side_scores]
+label = "Network score for commercial lots"
+description = "New commercial buildings also weigh the networks beside a lot (the original checks the rail weight only)."
+
+[settings.b0407_region_thumbnail_rows]
+label = "Region thumbnails draw every terrain row"
+description = "The region view's picture of a large city draws all of its terrain rows."
+
+[settings.b0409_rail_level_jumping]
+label = "Trains stay on their level at crossings"
+description = "Trains, freight trains, light rail and monorail no longer jump between levels where tracks cross at different heights. Takes full effect once the city is reloaded."
+
+[settings.b0410_funding_slider]
+label = "No funding drift"
+description = "Civic funding no longer drifts each month when a building type's cost changes while buildings of it exist."
+
+[settings.b0411_phantom_budget_items]
+label = "Remove phantom budget lines"
+description = "Empty budget lines of building types whose plugin was removed are removed each month; lines of installed building types stay."
+
+[settings.b0414_trip_capacity_wealth]
+label = "Job capacity per wealth"
+description = "Each wealth level's jobs are compared with its own capacity, so medium and high wealth capacity is always set."
+
+[settings.b0420_fast_plugin_loading]
+label = "Faster plugin loading"
+description = "Only plugin files are opened, recognised by their extension and header, instead of scanning whole files."
+
+[settings.b0422_carpool_incentive]
+label = "Carpool Incentive changes travel"
+description = "The Carpool Incentive ordinance shifts the travel mode share by 5 points toward carpooling. This replaces the original's hidden 20% cut of car volume, which only charged the city without changing how sims travel."
+
+[settings.b0423_simdate_cheat]
+label = "SimDate cheat date"
+description = "The SimDate cheat sets the date typed (the original sets the day after)."
+
+[settings.b0424_network_tool_keys]
+label = "Keys for four network tools"
+description = "Control Y: monorail, Control E: dirt road, Shift E: one-way road, Alt E: ground highway; a key you bound yourself is kept. Off by default: new keys, not a bug of the original."
+
+[settings.b0425_adaptive_terrain_split]
+label = "Smoother terrain"
+description = "Each terrain cell is split along the diagonal with the smaller height difference. Off by default: a change of look, not a bug of the original."
+
+[settings.b0426_opera_house_capacity]
+label = "Opera House school capacity"
+description = "The Opera House counts with a school capacity of 25000 instead of 1200, so it no longer lowers education in a large city."
+
+[settings.b0427_space_port_cap_relief]
+label = "Space Port high-tech cap relief"
+description = "The Space Port raises the high-tech industry cap. The relief follows the Space Ports in the city and is never saved, so turning it on or off also fixes an existing city."
+
+[settings.b0428_left_hand_rail_paths]
+label = "Left-hand-drive rail paths"
+description = "With left-hand drive, rail paths are mirrored like road paths."
+
+[settings.b0429_bridge_ferry_indicator]
+label = "Bridge ferry indicator"
+description = "The bridge dialog says a bridge suits ferries when ferries can really pass under it."
+
+[settings.b0430_seaport_trip_factors]
+label = "Seaport trip factors"
+description = "A seaport trip gives 20 of industrial and 2 of commercial cap relief (the original swaps them)."
+
+[settings.b0431_all_styles]
+label = "'All styles at once' uses every style"
+description = "With 'Build all styles at once', growth uses every active style, not only the current year's."
+
+[settings.b0434_bat_night_textures]
+label = "Night lights of custom buildings"
+description = "Custom buildings show the night textures kept in their own files."
+
+[settings.b0435_tab_steps_once]
+label = "One Tab press steps once"
+description = "In the intersection tool, one Tab press moves to the next piece once."
+
+[settings.b0436_bridge_obstruction_value]
+label = "Bridge Obstruction value"
+description = "A bridge piece blocks ships only when its 'Bridge Obstruction' property is true (the original: whenever it has the property)."
+
+[settings.b0561_bridge_abutments]
+label = "Bridge abutments on both banks"
+description = "A bridge drag that ends on the far bank's first dry tile builds the bridge, with the far abutment on the shore like the near one, and a road right behind the far bank no longer blocks it."
+
+[settings.b0576_viewport_accidents]
+label = "Accident rate independent of screen size"
+description = "On a screen larger than 1024x768, accidents are as frequent as on that screen."
+
+[settings.b0579_missing_menu_icons]
+label = "Missing menu icons"
+description = "A menu item whose icon is missing shows a placeholder, so the icons after it stay next to their own items."
+
+[settings.b0580_duplicate_menu_items]
+label = "No duplicate menu items"
+description = "A building or network that your plugins load twice shows its menu item once."
+
+[settings.b0581_underground_view_holes]
+label = "No holes after the underground view"
+description = "Lots with an overlay texture and no base texture no longer leave a hole in the ground after you leave the underground view."
+
+[settings.b0593_rail_rebuild_tunnels]
+label = "Rail tunnels with the level fix"
+description = "With 'Trains stay on their level at crossings' on, trains still go through rail tunnels."
+
+[settings.b0601_budget_year_to_date]
+label = "Budget estimates after loading"
+description = "After you load a city, the budget window's year-end estimates count the months already played this year."
+
+[settings.b0602_advice_kept_on_load]
+label = "Advisor messages kept on load"
+description = "The advisors' current messages are still there after you load a city."
+
+[settings.no_kick_out]
+label = "No Kick Out (protect lower-wealth buildings)"
+description = "Prevents higher-wealth buildings from automatically demolishing and replacing occupied lower-wealth buildings. Same-wealth density upgrades and redevelopment of abandoned lots still happen normally. Off by default: gameplay change, not a bug of the original."
+
+[settings.orphan_power_poles]
+label = "No orphan power poles"
+description = "A power pole whose line was demolished or built over is removed instead of left standing alone."
+
+[settings.cursors_full_color]
+label = "Full-colour mouse cursors"
+description = "Mouse cursors are drawn in full colour instead of the original's reduced palette."

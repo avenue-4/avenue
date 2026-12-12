@@ -1,0 +1,15 @@
+[mod]
+name = "Bildschärfe (Schärfen und anisotrope Filterung)"
+summary = "Optionale moderne Verbesserungen der Bildschärfe: kontrastadaptives Schärfen (CAS) und anisotrope Texturfilterung (bis zu 16x). Standardmäßig aus, damit Avenue ohne Mods wie das Originalspiel aussieht."
+
+[settings.cas_sharpen]
+label = "Kontrastadaptives Schärfen"
+description = "Schärft das fertige Bild."
+
+[settings.cas_strength]
+label = "Schärfestärke (%)"
+description = "Wie stark das Bild geschärft wird."
+
+[settings.anisotropy]
+label = "Anisotrope Filterung"
+description = "Hält Texturen scharf, die in einem steilen Winkel zu sehen sind. Wird auf 1, 2, 4, 8 oder 16 gerundet."

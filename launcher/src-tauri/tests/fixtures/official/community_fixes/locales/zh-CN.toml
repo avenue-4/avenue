@@ -1,0 +1,135 @@
+[mod]
+name = "社区修复"
+summary = "修复原版游戏中的错误，每项修复对应一个选项。"
+
+[settings.b0401_no_commute_loop]
+label = "修复邻城之间无尽通勤"
+description = "通勤者不再越过地图角落继续搜索，因此北侧与西侧邻城之间的行程不再无限循环。"
+
+[settings.b0402_port_upgrade_effects]
+label = "港口升级时撤销旧阶段的效果"
+description = "升级机场或海港时会移除旧阶段的需求影响，机场就业和海港上限缓解量不再漂移。"
+
+[settings.b0406_lot_side_scores]
+label = "商业地块的网络评分"
+description = "新建商业建筑也会考虑地块旁的各类网络（原版只检查铁路权重）。"
+
+[settings.b0407_region_thumbnail_rows]
+label = "区域缩略图绘制所有地形行"
+description = "区域视图中大型城市的缩略图会绘制全部地形行。"
+
+[settings.b0409_rail_level_jumping]
+label = "火车在交叉处保持原层级"
+description = "火车、货运列车、轻轨和单轨在轨道于不同高度交叉的地方不再跳层。重新加载城市后完全生效。"
+
+[settings.b0410_funding_slider]
+label = "修复资金漂移"
+description = "当某类建筑的造价变化而该类建筑仍然存在时，市政拨款不再每月漂移。"
+
+[settings.b0411_phantom_budget_items]
+label = "移除幽灵预算项"
+description = "插件已被移除的建筑类型所留下的空预算项会在每月清除；已安装的建筑类型的预算项保留。"
+
+[settings.b0414_trip_capacity_wealth]
+label = "按财富等级计算就业容量"
+description = "每个财富等级的就业岗位与自身的容量比较，因此中等和高等财富的容量始终会被设置。"
+
+[settings.b0420_fast_plugin_loading]
+label = "更快的插件加载"
+description = "只打开插件文件，并按扩展名和文件头识别，而不是扫描整个文件。"
+
+[settings.b0422_carpool_incentive]
+label = "拼车激励改变出行方式"
+description = "拼车激励法令会使出行方式占比向拼车偏移 5 个百分点。这取代了原版隐藏的 20% 车流削减，后者只会向城市收费，并不会改变市民的出行方式。"
+
+[settings.b0423_simdate_cheat]
+label = "SimDate 作弊日期"
+description = "SimDate 作弊码会设置为输入的日期（原版设置为其后一天）。"
+
+[settings.b0424_network_tool_keys]
+label = "四种网络工具的快捷键"
+description = "Control Y：单轨，Control E：土路，Shift E：单行道，Alt E：地面高速公路；你自己绑定的按键会保留。默认关闭：这是新增按键，不是原版的错误。"
+
+[settings.b0425_adaptive_terrain_split]
+label = "更平滑的地形"
+description = "每个地形格沿高度差较小的对角线分割。默认关闭：这是外观上的改动，不是原版的错误。"
+
+[settings.b0426_opera_house_capacity]
+label = "歌剧院的学校容量"
+description = "歌剧院按 25000 的学校容量计算，而不是 1200，因此它不再拉低大城市的教育水平。"
+
+[settings.b0427_space_port_cap_relief]
+label = "太空港的高科技上限缓解"
+description = "太空港会提高高科技产业的上限。缓解量随城市中的太空港数量而定，且不会被保存，因此开启或关闭该选项也会修复已有的城市。"
+
+[settings.b0428_left_hand_rail_paths]
+label = "左行驾驶时的铁路路径"
+description = "左行驾驶时，铁路路径会像道路路径一样镜像。"
+
+[settings.b0429_bridge_ferry_indicator]
+label = "桥梁渡轮提示"
+description = "当渡轮确实能从桥下通过时，桥梁对话框会提示该桥适合渡轮。"
+
+[settings.b0430_seaport_trip_factors]
+label = "海港出行系数"
+description = "一次海港出行会提供 20 点工业上限缓解和 2 点商业上限缓解（原版把两者弄反了）。"
+
+[settings.b0431_all_styles]
+label = "“一次建造所有风格”使用每种风格"
+description = "使用“一次建造所有风格”时，城市发展会采用所有启用的风格，而不只是当年的风格。"
+
+[settings.b0434_bat_night_textures]
+label = "自定义建筑的夜间灯光"
+description = "自定义建筑会显示其自身文件中保存的夜间纹理。"
+
+[settings.b0435_tab_steps_once]
+label = "按一次 Tab 只前进一步"
+description = "在路口工具中，按一次 Tab 只会切换到下一个部件一次。"
+
+[settings.b0436_bridge_obstruction_value]
+label = "桥梁阻挡属性值"
+description = "只有当桥梁部件的“Bridge Obstruction”属性为真时，它才会阻挡船只（原版：只要有该属性就会阻挡）。"
+
+[settings.b0561_bridge_abutments]
+label = "两岸的桥台"
+description = "将桥梁拖到对岸第一个干燥格时即可建成，远端桥台和近端一样建在岸上，对岸紧后方的道路也不再阻碍建桥。"
+
+[settings.b0576_viewport_accidents]
+label = "事故率与屏幕大小无关"
+description = "在大于 1024x768 的屏幕上，事故的发生频率与该分辨率下一致。"
+
+[settings.b0579_missing_menu_icons]
+label = "缺失的菜单图标"
+description = "图标缺失的菜单项会显示占位图标，因此后面的图标仍留在各自的菜单项旁。"
+
+[settings.b0580_duplicate_menu_items]
+label = "不再出现重复的菜单项"
+description = "被你的插件重复加载的建筑或网络，其菜单项只显示一次。"
+
+[settings.b0581_underground_view_holes]
+label = "退出地下视图后不再出现空洞"
+description = "只有叠加纹理而没有基础纹理的地块，在你离开地下视图后不再在地面上留下空洞。"
+
+[settings.b0593_rail_rebuild_tunnels]
+label = "修复层级后的铁路隧道"
+description = "开启“火车在交叉处保持原层级”后，火车仍可通过铁路隧道。"
+
+[settings.b0601_budget_year_to_date]
+label = "加载后的预算估算"
+description = "加载城市后，预算窗口中的年末估算会计入今年已经玩过的月份。"
+
+[settings.b0602_advice_kept_on_load]
+label = "加载时保留顾问消息"
+description = "加载城市后，顾问当前的消息仍然保留。"
+
+[settings.no_kick_out]
+label = "禁止强拆（保护低财富建筑）"
+description = "阻止高财富建筑自动拆除并取代有人居住的低财富建筑。同财富等级的密度升级以及废弃地块的重建仍会正常进行。默认关闭：这是玩法上的改动，不是原版的错误。"
+
+[settings.orphan_power_poles]
+label = "不再有孤立的电线杆"
+description = "线路被拆除或被建筑覆盖的电线杆会被移除，而不是孤零零地留在原地。"
+
+[settings.cursors_full_color]
+label = "全彩鼠标光标"
+description = "鼠标光标以全彩绘制，而不是原版缩减的调色板。"

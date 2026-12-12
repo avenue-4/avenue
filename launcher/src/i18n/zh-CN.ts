@@ -653,6 +653,8 @@ export const zhCN: Messages = {
   "perm.cap_world_write": "修改世界：地形、环境和区域",
   "perm.cap_resources": "加载和使用游戏资源",
   "perm.cap_export": "将城市数据导出到文件",
+  "perm.cap_rules": "修改游戏规则，例如城市大小上限",
+  "perm.cap_world_edit_bulk": "一次性大规模编辑世界并建立新城市",
   "perm.cap_other": "无法识别的权限",
   "perm.native_warning": "没有人验证过这段原生代码。",
   "perm.native_unlimited": "原生代码不受这些限制。你的用户账户能做的事，它都能做。",

@@ -1011,8 +1011,79 @@ pub fn set_port_static_scene_driver(driver: Option<Rc<dyn PortStaticSceneDriver>
     PORT_STATIC_SCENE_DRIVER.with(|d| *d.borrow_mut() = driver);
 }
 
+/// Exists only in Avenue: the driver of the city's retained static scenes, None while the scene
+/// cache is off ([`port_scene_cache_enabled`]): every frame of the city is then drawn live.
 pub(crate) fn port_static_scene_driver() -> Option<Rc<dyn PortStaticSceneDriver>> {
+    if !port_scene_cache_enabled() {
+        return None;
+    }
+    port_static_scene_driver_any()
+}
+
+/// Exists only in Avenue: the installed driver whatever the scene cache switch says (the region
+/// scene's other cities, which the switch does not cover).
+pub(crate) fn port_static_scene_driver_any() -> Option<Rc<dyn PortStaticSceneDriver>> {
     PORT_STATIC_SCENE_DRIVER.with(|d| d.borrow().clone())
+}
+
+/// Exists only in Avenue: the environment variable that turns the city's retained static scenes
+/// off when set to `0` (`AVENUE_SCENE_CACHE=0`): every frame is drawn live from the grid, as the
+/// original draws it. The reference of the pixel tests and of a frame by frame QA comparison.
+pub const PORT_SCENE_CACHE_ENV: &str = "AVENUE_SCENE_CACHE";
+
+thread_local! {
+    /// Exists only in Avenue: [`set_port_scene_cache_enabled`]'s value; None: from
+    /// [`PORT_SCENE_CACHE_ENV`].
+    static PORT_SCENE_CACHE: std::cell::Cell<Option<bool>> = const { std::cell::Cell::new(None) };
+}
+
+/// Exists only in Avenue: whether the city's retained static scenes are used: unless
+/// [`PORT_SCENE_CACHE_ENV`] is `0` or [`set_port_scene_cache_enabled`] turned them off.
+pub fn port_scene_cache_enabled() -> bool {
+    PORT_SCENE_CACHE.with(|c| match c.get() {
+        Some(on) => on,
+        None => {
+            let on = std::env::var(PORT_SCENE_CACHE_ENV).map_or(true, |v| v.trim() != "0");
+            c.set(Some(on));
+            on
+        }
+    })
+}
+
+/// Exists only in Avenue: turns the city's retained static scenes on or off at run time (the
+/// pixel tests draw the same view both ways). Turning them off forgets nothing: the scenes stay
+/// in VRAM and their bookkeeping goes on, so turning them back on is exact.
+pub fn set_port_scene_cache_enabled(on: bool) {
+    PORT_SCENE_CACHE.with(|c| c.set(Some(on)));
+}
+
+thread_local! {
+    /// Exists only in Avenue: the time (ms) of every static draw since
+    /// [`port_record_static_draws`] turned the record on; None while off.
+    static PORT_STATIC_DRAWS: RefCell<Option<Vec<f64>>> = const { RefCell::new(None) };
+}
+
+/// Exists only in Avenue (tests and measurements): starts (`true`, empty) or stops recording the
+/// time of every static draw of the city view ([`port_take_static_draws`]).
+pub fn port_record_static_draws(on: bool) {
+    PORT_STATIC_DRAWS.with(|d| *d.borrow_mut() = on.then(Vec::new));
+}
+
+/// Exists only in Avenue: the static draw times (ms) recorded since the last call, in order.
+pub fn port_take_static_draws() -> Vec<f64> {
+    PORT_STATIC_DRAWS.with(|d| d.borrow_mut().as_mut().map(std::mem::take).unwrap_or_default())
+}
+
+fn port_static_draws_recorded() -> bool {
+    PORT_STATIC_DRAWS.with(|d| d.borrow().is_some())
+}
+
+fn port_record_static_draw(ms: f64) {
+    PORT_STATIC_DRAWS.with(|d| {
+        if let Some(v) = d.borrow_mut().as_mut() {
+            v.push(ms);
+        }
+    });
 }
 
 thread_local! {
@@ -1325,62 +1396,6 @@ fn port_perspective_eye(view_proj: &[f32; 16]) -> Option<[f32; 3]> {
     e.iter().all(|v| v.is_finite()).then_some(e)
 }
 
-/// Exists only in Avenue: the most city edits a slot remembers the place of ([`PortEditBoxes`]).
-pub const PORT_EDIT_BOX_CAP: usize = 256;
-
-/// Exists only in Avenue: the most rectangles a settled replay redraws for the city edits made
-/// since its scene's capture; with more on screen the view is captured again instead. Below the
-/// count at which the dirty rectangle queue starts merging distant rectangles into large ones.
-pub const PORT_EDIT_PATCH_RECTS: usize = 12;
-
-/// Exists only in Avenue: how many edit rectangles one draw queues for redraw; the rest wait
-/// for the next draws, so no single frame of a standing view pays for all of them.
-pub const PORT_EDIT_PATCH_RECTS_PER_DRAW: usize = 3;
-
-/// Exists only in Avenue: the world boxes (`[min_x, min_y, min_z, max_x, max_y, max_z]`)
-/// of the city edits made since a slot's capture. A settled replay of the slot redraws only those
-/// places ([`Render3D::port_refresh_replayed_edit`]) instead of capturing the whole view again.
-/// Past [`PORT_EDIT_BOX_CAP`] edits, or after one of unknown extent, the places are no longer known
-/// and the whole view is captured.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct PortEditBoxes {
-    boxes: [[f32; 6]; PORT_EDIT_BOX_CAP],
-    len: usize,
-    unknown: bool,
-}
-
-impl Default for PortEditBoxes {
-    fn default() -> Self {
-        Self { boxes: [[0.0; 6]; PORT_EDIT_BOX_CAP], len: 0, unknown: false }
-    }
-}
-
-impl PortEditBoxes {
-    /// Remembers one edit: its world box, or None when its extent is not known. A box inside one
-    /// already kept (a prop toggling in place) is not kept twice.
-    pub fn push(&mut self, world: Option<[f32; 6]>) {
-        let Some(b) = world.filter(|b| b.iter().all(|v| v.is_finite())) else {
-            self.unknown = true;
-            return;
-        };
-        let inside = |o: &[f32; 6]| (0..3).all(|i| o[i] <= b[i] && b[i + 3] <= o[i + 3]);
-        if self.unknown || self.boxes[..self.len].iter().any(inside) {
-            return;
-        }
-        if self.len == PORT_EDIT_BOX_CAP {
-            self.unknown = true;
-            return;
-        }
-        self.boxes[self.len] = b;
-        self.len += 1;
-    }
-
-    /// The boxes of every edit, or None when some (or all) are not known.
-    pub fn known(&self) -> Option<&[[f32; 6]]> {
-        (!self.unknown && self.len > 0).then(|| &self.boxes[..self.len])
-    }
-}
-
 /// Exists only in Avenue: the bookkeeping of one retained static scene slot
 /// ([`port_static_slot_key`]); a slot without an entry has never been captured (it needs a
 /// capture).
@@ -1402,13 +1417,12 @@ pub struct PortStaticSlotState {
     /// Slightly stale (minor): fewer than [`PORT_STATIC_MAJOR_HITS`] static model changes inside
     /// its region, or a small dirty rectangle.
     pub minor_dirty: bool,
-    /// The city itself changed since the capture (a static model inserted or removed outside any
-    /// zoom swap, or terrain redisplayed), unlike an animated prop's redraw or a zoom swap's own
-    /// model changes: a replay shows the city from before the edit, so the view is brought up to
-    /// date as soon as it settles ([`Render3D::port_refresh_replayed_edit`]).
+    /// The city itself changed since the capture (a static model inserted, removed, moved or
+    /// redrawn outside any zoom swap, terrain redisplayed, nightfall or dawn), unlike a zoom swap's
+    /// own model changes: the scene shows a city that no longer is, so it is never replayed
+    /// ([`Render3D::port_draw_static`]) until captured again. For a split scene, set while any
+    /// part is in [`Self::parts_changed`].
     pub edit_dirty: bool,
-    /// Where those edits are, when known and few ([`PortEditBoxes`]).
-    pub edits: PortEditBoxes,
     /// The last capture was refused (VRAM cap, no GPU): draw normally until the slot is dirty
     /// again, instead of paying a capture every frame.
     pub capture_failed: bool,
@@ -1443,6 +1457,10 @@ pub struct PortStaticSlotState {
     /// Bit `p`: part `p` no longer matches the city (a change reached it): replayed as it is while
     /// the camera moves, captured again once it stands still.
     pub parts_dirty: u64,
+    /// Bit `p`: a city change ([`Self::edit_dirty`]) reached part `p` since its capture: unlike a
+    /// part only in [`Self::parts_dirty`] it is never replayed, but captured again (or drawn from
+    /// the grid while a zoom swap is pending) on the next draw.
+    pub parts_changed: u64,
     /// Bit `p`: part `p` drew nothing when captured (a tile without static models): the driver keeps
     /// no scene for it and it is left out of the replays.
     pub parts_empty: u64,
@@ -1465,7 +1483,6 @@ impl PortStaticSlotState {
             dirty: false,
             minor_dirty: false,
             edit_dirty: false,
-            edits: PortEditBoxes::default(),
             capture_failed: !ok,
             last_minor_capture: Some(std::time::Instant::now()),
             swap_pending: false,
@@ -1476,6 +1493,7 @@ impl PortStaticSlotState {
             tiles: None,
             parts_unbuilt: 0,
             parts_dirty: 0,
+            parts_changed: 0,
             parts_empty: 0,
             parts_next: 0,
         }
@@ -1498,6 +1516,16 @@ impl PortStaticSlotState {
     fn mark_parts(&mut self, bits: u64) {
         if self.tiles.is_some() {
             self.parts_dirty |= bits & !self.parts_unbuilt;
+        }
+    }
+
+    /// Marks the parts `bits` of a split scene changed by the city ([`Self::parts_changed`]) and
+    /// the scene changed ([`Self::edit_dirty`]).
+    fn mark_parts_changed(&mut self, bits: u64) {
+        self.edit_dirty = true;
+        if self.tiles.is_some() {
+            self.parts_dirty |= bits & !self.parts_unbuilt;
+            self.parts_changed |= bits & !self.parts_unbuilt;
         }
     }
 }
@@ -2037,13 +2065,11 @@ pub struct RenderState {
     /// static scenes were last captured or relit; None before the first static draw of a city.
     /// [`Render3D::port_lighting_full_view_update`] marks every slot stale when it flips.
     pub port_last_static_night: Option<bool>,
-    /// Exists only in Avenue, for live play: the slot whose last static draw replayed a scene
-    /// captured before a city edit ([`PortStaticSlotState::edit_dirty`]): the screen shows the city
-    /// without the edit until [`Render3D::port_refresh_replayed_edit`] refreshes it.
+    /// Exists only in Avenue, for live play: the slot whose last static draw was drawn from the grid
+    /// because its scene predates a city change ([`PortStaticSlotState::edit_dirty`]) and could not
+    /// be captured then (a zoom swap pending, a split under way): the settled view has it captured
+    /// again ([`Render3D::port_refresh_replayed_edit`]).
     pub port_edit_replayed: Option<u64>,
-    /// The world region `[min_x, min_z, max_x, max_z]` of the last edit overlay drawn on top of a
-    /// replayed scene ([`Render3D::port_draw_edit_overlay`]); None before the first.
-    pub port_edit_overlay_region: Option<[f32; 4]>,
     /// Exists only in Avenue, for live play: the slot the next static draw captures again instead
     /// of replaying (set by [`Render3D::port_refresh_replayed_edit`]).
     pub port_edit_refresh: Option<u64>,
@@ -2117,9 +2143,6 @@ pub struct RenderState {
     /// Exists only in Avenue: queued model changes made inside a zoom model swap (the model's
     /// address), with the swap's slot, classified by `process_model_change_queue` as swaps.
     pub port_swap_queued: std::collections::HashMap<usize, u64>,
-    /// Exists only in Avenue: edit rectangles (viewport pixels) of the standing view still to be
-    /// queued for redraw, [`PORT_EDIT_PATCH_RECTS_PER_DRAW`] per draw.
-    pub port_edit_patch_pending: Vec<[i32; 4]>,
     /// Exists only in Avenue: the slots whose whole-city capture was refused
     /// ([`port_classic_whole_city_on_pan`]).
     pub port_whole_city_refused: std::collections::BTreeSet<u64>,
@@ -2186,7 +2209,6 @@ impl Default for RenderState {
             port_last_static_camera: None,
             port_last_static_night: None,
             port_edit_replayed: None,
-            port_edit_overlay_region: None,
             port_edit_refresh: None,
             port_swap_stats: PortSwapStats::default(),
             port_swap_grace: 0,
@@ -2213,7 +2235,6 @@ impl Default for RenderState {
             shakes: Vec::new(),
             shake_timer: crate::timer::Timer::new(5),
             port_swap_queued: std::collections::HashMap::new(),
-            port_edit_patch_pending: Vec::new(),
             port_whole_city_refused: Default::default(),
             port_split_refused: Default::default(),
             cleanup_timer: crate::timer::Timer::new(4),
@@ -3139,12 +3160,13 @@ impl Render3D {
     /// Exists only in Avenue: one static model change whose world bounds are any of `boxes`,
     /// counted for every slot whose region it reaches. `swap`: the change belongs to the zoom model
     /// swap building that slot, which alone counts it in `swap_hits` (not while its swap is
-    /// pending); None: a world change, counted in `hits` by every slot. `edit`: the change adds or
-    /// removes a static model (not a redraw or a move of one already there); as a world change it
-    /// marks the slot edited ([`PortStaticSlotState::edit_dirty`]). True when a slot counted it.
-    fn port_static_record(&self, boxes: &[BoundingBox], swap: Option<u64>, edit: bool) -> bool {
+    /// pending); None: a world change, counted in `hits` by every slot, which it marks changed
+    /// ([`PortStaticSlotState::edit_dirty`], and the parts it reached of a split scene,
+    /// [`PortStaticSlotState::parts_changed`]). True when a slot counted it.
+    fn port_static_record(&self, boxes: &[BoundingBox], swap: Option<u64>) -> bool {
         let mut any = false;
         let proxy_target = self.st.rd(|s| s.port_proxy_swap).map(|ps| ps.target_key);
+        let suppressed = swap.is_none() && self.port_terrain_redisplays_dropped();
         // order-free: each slot counts the change on its own, and the result is whether any slot did.
         for (key, st) in self.port_static_slots.borrow_mut().iter_mut() {
             if swap.is_some_and(|t| t != *key || st.swap_pending || proxy_target == Some(*key)) {
@@ -3157,20 +3179,24 @@ impl Render3D {
                     && (swap.is_none() || !st.own_models)
                 {
                     let bits = boxes.iter().filter(|b| st.reaches(b)).fold(0, |m, b| m | layout.box_bit(b));
-                    st.mark_parts(bits);
+                    if swap.is_none() {
+                        // The model's shadow, lot base and decals are ground overlays, whose terrain
+                        // redisplay marks the ground parts ([`Self::port_terrain_edit`]); while
+                        // those are dropped ([`Self::port_terrain_redisplay_suppressed`]) the
+                        // ground parts are marked here.
+                        let ground = if suppressed { layout.ground_mask() } else { 0 };
+                        st.mark_parts_changed(bits | ground);
+                    } else {
+                        st.mark_parts(bits);
+                    }
                 }
                 if swap.is_some() {
                     st.swap_hits = st.swap_hits.saturating_add(1);
                 } else {
+                    // Any change to the city's static models (an insert, a removal, a move or a
+                    // redraw) makes the scene show a city that no longer is: never replayed again.
                     st.hits = st.hits.saturating_add(1);
-                    if edit {
-                        st.edit_dirty = true;
-                        for b in boxes {
-                            if st.reaches(b) {
-                                st.edits.push(Some([b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z]));
-                            }
-                        }
-                    }
+                    st.edit_dirty = true;
                 }
                 any = true;
             }
@@ -3179,20 +3205,20 @@ impl Render3D {
     }
 
     /// Only in Avenue: [`Self::port_static_record`] of `m`'s current world bounds.
-    fn port_static_record_model(&self, m: &dyn ModelInstanceInterface, swap: Option<u64>, edit: bool) -> bool {
+    fn port_static_record_model(&self, m: &dyn ModelInstanceInterface, swap: Option<u64>) -> bool {
         if self.port_static_slots.borrow().is_empty() {
             return false;
         }
         let mut b = empty_bounds();
         m.get_world_bounds(&mut b);
-        self.port_static_record(&[b], swap, edit)
+        self.port_static_record(&[b], swap)
     }
 
     /// Only in Avenue: counts queued change `change` (0..=4) of `m` for the retained static scenes:
     /// an insert (0) always, a remove (1, `old` bounds), move (2, old or new bounds) or redraw
     /// (3/4) only for a model in the backing store (the flags before the change, bit 8), and only
-    /// for the slots whose region it reaches. An insert or a remove is a city edit, a move or a
-    /// redraw is not. True when a slot counted it.
+    /// for the slots whose region it reaches. Outside a zoom swap each one is a city change. True
+    /// when a slot counted it.
     fn port_static_change_hit(
         &self,
         m: &dyn ModelInstanceInterface,
@@ -3202,14 +3228,14 @@ impl Render3D {
         swap: Option<u64>,
     ) -> bool {
         match change {
-            0 => self.port_static_record_model(m, swap, true),
-            1 => flags & 8 != 0 && self.port_static_record(&[*old], swap, true),
+            0 => self.port_static_record_model(m, swap),
+            1 => flags & 8 != 0 && self.port_static_record(&[*old], swap),
             2 if flags & 8 != 0 => {
                 let mut b = empty_bounds();
                 m.get_world_bounds(&mut b);
-                self.port_static_record(&[*old, b], swap, false)
+                self.port_static_record(&[*old, b], swap)
             }
-            3 | 4 => flags & 8 != 0 && self.port_static_record_model(m, swap, false),
+            3 | 4 => flags & 8 != 0 && self.port_static_record_model(m, swap),
             _ => false,
         }
     }
@@ -3278,10 +3304,10 @@ impl Render3D {
 
     /// Only in Avenue (live play): whether `(zoom, rotation)` in the current camera mode has a resident
     /// scene covering the view the frame needs: the slot was captured, is neither major-dirty nor
-    /// refused, the driver still holds it, and its region covers
-    /// [`Self::port_static_needed_region`]. A `minor_dirty` slot (1..63 animated props in a living
-    /// city) still serves Frame 0 instantly from VRAM and refreshes once the background grid swap
-    /// finishes and the camera stands still. The model background loader then skips the zoom's
+    /// refused nor from before a city change ([`PortStaticSlotState::edit_dirty`]: never replayed),
+    /// the driver still holds it, and its region covers [`Self::port_static_needed_region`]. A
+    /// `minor_dirty` slot (a zoom swap's own models) still serves Frame 0 instantly from VRAM and
+    /// refreshes once the background grid swap finishes and the camera stands still. The model background loader then skips the zoom's
     /// blocking commit ([`crate::model_background_loader::ModelBackgroundLoader::port_dry_cut_zoom_commit`]).
     /// Never in deterministic runs.
     pub fn port_has_cached_zoom_scene(&self, zoom: i32, rotation: i32) -> bool {
@@ -3296,7 +3322,8 @@ impl Render3D {
         }
         let key = port_static_slot_key(self.port_camera_mode(), zoom, rotation);
         let Some(st) = self.port_static_slot(key) else { return false };
-        if st.dirty || st.capture_failed {
+        // A scene from before a city change is never replayed: the zoom loads as without a scene.
+        if st.dirty || st.capture_failed || st.edit_dirty {
             return false;
         }
         port_region_contains_eps(&st.region, needed, PORT_STATIC_REGION_EPSILON)
@@ -3317,6 +3344,7 @@ impl Render3D {
         let whole = [0.0, 0.0, city[0], city[1]];
         st.own_models
             && !st.dirty
+            && !st.edit_dirty
             && !st.minor_dirty
             && !st.capture_failed
             && !st.swap_pending
@@ -3354,7 +3382,8 @@ impl Render3D {
             if k == target_key || (k >> 16) != mode_tag || (!any_rotation && (k & 0xff) != rot_byte) {
                 continue;
             }
-            if st.dirty || st.capture_failed || !port_slot_resident(&*drv, k, st) {
+            // A scene from before a city change is never replayed, not even as a proxy.
+            if st.dirty || st.capture_failed || st.edit_dirty || !port_slot_resident(&*drv, k, st) {
                 continue;
             }
             let contains = port_region_contains_eps(&st.region, needed, PORT_STATIC_REGION_EPSILON);
@@ -3436,23 +3465,20 @@ impl Render3D {
         }
     }
 
-    /// Only in Avenue (live play): refreshes a standing view that shows a scene captured before a
-    /// city edit. A zoom, rotation or camera move replays the slot's scene at once even when the
-    /// city was edited since its capture ([`PortStaticSlotState::edit_dirty`]); the screen then
-    /// lacks the edit (a road just placed, a tree's shadow) and no dirty rectangle will ever bring
-    /// it back. Once no zoom swap is pending, the camera stands where that replay drew it and the
-    /// slot is past [`PORT_STATIC_MINOR_COOLDOWN`], the edits are brought to the screen: a few at
-    /// known places ([`PortStaticSlotState::edits`]) each as a dirty rectangle the original's
-    /// partial view update redraws; otherwise by one full view update (every resident scene kept)
-    /// whose static draw captures the slot again instead of replaying it. Called once per draw;
-    /// true when it queued or scheduled that. Slightly stale scenes that are not edits (animated
-    /// props, a zoom swap's own models) are never refreshed this way, and deterministic runs never
-    /// replay a scene at all.
+    /// Only in Avenue (live play): brings up to date the scene of a standing view drawn from the
+    /// grid because its scene predates a city change ([`PortStaticSlotState::edit_dirty`]): such a
+    /// scene is never replayed ([`Self::port_draw_static`]), so the screen already shows the city as
+    /// it is, but the next camera move would have to capture it. Once no zoom swap is pending, the
+    /// camera stands where that draw left it and the slot is past [`PORT_STATIC_MINOR_COOLDOWN`],
+    /// one full view update (every resident scene kept) has the static draw capture the slot again.
+    /// Called once per draw; true when it scheduled that (or the next step of a split). Slightly
+    /// stale scenes that are not city changes (a zoom swap's own models) are never refreshed this
+    /// way, and deterministic runs never replay a scene at all.
     pub fn port_refresh_replayed_edit(&self) -> bool {
         if framework::clock::deterministic() {
             return false;
         }
-        if self.port_queue_pending_edit_patches() || self.port_continue_split() {
+        if self.port_continue_split() {
             return true;
         }
         let Some(key) = self.st.rd(|s| s.port_edit_replayed) else { return false };
@@ -3475,13 +3501,6 @@ impl Render3D {
             return false;
         }
         self.st.borrow_mut().port_edit_replayed = None;
-        if let Some(rects) = self.port_edit_patch_rects(&st.edits) {
-            // Few edits at known places: only those rectangles are redrawn from the city as it is
-            // now (the original's partial view update), far cheaper than a capture. The slot's
-            // scene keeps its mark: its next replay is patched the same way.
-            self.st.borrow_mut().port_edit_patch_pending = rects;
-            return self.port_queue_pending_edit_patches();
-        }
         self.st.borrow_mut().port_edit_refresh = Some(key);
         self.port_camera_full_view_update(|| self.do_full_view_update(4));
         true
@@ -3515,39 +3534,6 @@ impl Render3D {
         true
     }
 
-    /// Only in Avenue: the world region `[min_x, min_z, max_x, max_z]` covering the known city
-    /// edits `edits`, clipped to the city; None when their places are not all known, there are more
-    /// than [`PORT_EDIT_PATCH_RECTS`], or the region is empty.
-    fn port_edit_overlay_world_region(&self, edits: &PortEditBoxes) -> Option<[f32; 4]> {
-        let boxes = edits.known()?;
-        if boxes.len() > PORT_EDIT_PATCH_RECTS {
-            return None;
-        }
-        let city = self.st.rd(|s| s.city_size);
-        let mut r = [f32::MAX, f32::MAX, -f32::MAX, -f32::MAX];
-        for b in boxes {
-            r = [r[0].min(b[0]), r[1].min(b[2]), r[2].max(b[3]), r[3].max(b[5])];
-        }
-        if city[0] > 0.0 && city[1] > 0.0 {
-            r = [r[0].max(0.0), r[1].max(0.0), r[2].min(city[0]), r[3].min(city[1])];
-        }
-        (r[0] <= r[2] && r[1] <= r[3]).then_some(r)
-    }
-
-    /// Only in Avenue: right after a replay of a scene captured before a city edit, draws the
-    /// city as it is now inside the few recorded edit boxes ([`PortStaticSlotState::edits`]) on top
-    /// of the replay, in the same frame. Without it a road just placed vanishes on every pan, zoom
-    /// or rotation (the replayed scene predates it) and blinks back only once the view settles
-    /// ([`Self::port_refresh_replayed_edit`]). Draws only that small region, so the replay stays
-    /// fast; with unknown or too many edits nothing is drawn and the settled-view refresh
-    /// recaptures the view as before.
-    fn port_draw_edit_overlay(&self, dc: &dyn RenderDrawContext, edits: &PortEditBoxes) {
-        let Some(region) = self.port_edit_overlay_world_region(edits) else { return };
-        if self.port_with_edit_region(region, || self.draw_static_with_objects(dc)) {
-            self.st.borrow_mut().port_edit_overlay_region = Some(region);
-        }
-    }
-
     /// Only in Avenue: runs `draw` with every culling test held to the world region `region`. The
     /// culling reads a region only with a port camera, so Classic lends the view utilities its
     /// camera's `proj * view` and altitude slab for the draw, as its static capture does. False,
@@ -3572,65 +3558,6 @@ impl Render3D {
         self.view_frustum_rect_valid.set(0);
         self.draw_frustum_rect_valid.set(0);
         true
-    }
-
-    /// Only in Avenue: queues this draw's share ([`PORT_EDIT_PATCH_RECTS_PER_DRAW`]) of the edit
-    /// rectangles still waiting for redraw; true when it queued any. They are dropped once the
-    /// camera has moved or the whole view is being redrawn: that draw replays or captures the
-    /// scene and the refresh starts over from it.
-    fn port_queue_pending_edit_patches(&self) -> bool {
-        if self.st.rd(|s| s.port_edit_patch_pending.is_empty()) {
-            return false;
-        }
-        if self.full_view_update.get() || self.port_camera_view_and_proj() != self.st.rd(|s| s.port_last_static_camera)
-        {
-            self.st.borrow_mut().port_edit_patch_pending.clear();
-            return false;
-        }
-        let now: Vec<[i32; 4]> = self.st.wr(|s| {
-            let n = s.port_edit_patch_pending.len().min(PORT_EDIT_PATCH_RECTS_PER_DRAW);
-            s.port_edit_patch_pending.drain(..n).collect()
-        });
-        // The edits are recorded in the scenes: a patch never makes one capture again whole.
-        self.port_with_located_dirty(|| {
-            for r in &now {
-                self.add_dirty_rectangle(3, *r, None, 0);
-            }
-        });
-        true
-    }
-
-    /// Only in Avenue: the viewport rectangles of the city edits `edits` as the camera sees them
-    /// now, those off the viewport left out. None when the places are not all known, a full view
-    /// update is already under way, more than [`PORT_EDIT_PATCH_RECTS`] are on screen, or together
-    /// they cover [`PORT_STATIC_MAJOR_RECT_PERCENT`] of the viewport or more: the view is then
-    /// captured again whole.
-    fn port_edit_patch_rects(&self, edits: &PortEditBoxes) -> Option<Vec<[i32; 4]>> {
-        let boxes = edits.known()?;
-        if self.full_view_update.get() {
-            return None;
-        }
-        let (w, h) = (self.st.rd(|s| s.viewport_width), self.st.rd(|s| s.viewport_height));
-        let mut rects = Vec::with_capacity(boxes.len());
-        let mut area = 0i64;
-        for b in boxes {
-            let (mut lo, mut hi) = ([0i32; 2], [0i32; 2]);
-            self.vu().project_bounding_box_to_viewport_rectangle(
-                &[b[0], b[1], b[2]],
-                &[b[3], b[4], b[5]],
-                &mut lo,
-                &mut hi,
-            );
-            if !port_rect_in_viewport(lo, hi, w, h) {
-                continue;
-            }
-            let cw = i64::from(hi[0].min(w)) - i64::from(lo[0].max(0));
-            let ch = i64::from(hi[1].min(h)) - i64::from(lo[1].max(0));
-            area += cw.max(0) * ch.max(0);
-            rects.push([lo[0], lo[1], hi[0], hi[1]]);
-        }
-        let small = area * 100 < i64::from(w) * i64::from(h) * PORT_STATIC_MAJOR_RECT_PERCENT;
-        (small && rects.len() <= PORT_EDIT_PATCH_RECTS).then_some(rects)
     }
 
     /// Only in Avenue: the dirty rectangle `r` (viewport pixels) of redisplayed terrain (terrain
@@ -3659,11 +3586,10 @@ impl Render3D {
                 let in_margin = !on_screen && bounds.as_ref().is_some_and(|b| st.reaches(b));
                 if on_screen || in_margin {
                     st.edit_dirty = true;
-                    st.edits.push(world);
                     st.minor_dirty |= in_margin;
                     // The terrain and its overlays are the two ground parts of a split scene.
                     if let Some(layout) = st.tiles {
-                        st.mark_parts(layout.ground_mask());
+                        st.mark_parts_changed(layout.ground_mask());
                     }
                 }
             });
@@ -3689,6 +3615,15 @@ impl Render3D {
         !framework::clock::deterministic()
             && (self.st.rd(|s| s.port_proxy_swap).is_some()
                 || self.port_static_slots.borrow().values().any(|s| s.swap_pending))
+    }
+
+    /// Only in Avenue: whether terrain redisplays are being dropped now
+    /// ([`Self::port_terrain_redisplay_suppressed`]), without extending the quiet window.
+    fn port_terrain_redisplays_dropped(&self) -> bool {
+        !framework::clock::deterministic()
+            && (self.st.rd(|s| s.port_swap_grace) > 0
+                || self.port_any_swap_pending()
+                || self.st.rd(|s| s.port_swap_grace_window).is_some_and(|(until, _)| std::time::Instant::now() < until))
     }
 
     /// Only in Avenue (live play): whether a `TerrainRedisplayed` (0x870bc918) rectangle is dropped
@@ -3785,7 +3720,7 @@ impl Render3D {
         self.st.borrow_mut().port_swap_queued.clear();
         self.st.borrow_mut().port_proxy_swap = None;
         self.st.borrow_mut().port_last_static_night = None;
-        if let Some(d) = port_static_scene_driver() {
+        if let Some(d) = port_static_scene_driver_any() {
             d.invalidate_static_scene();
         }
     }
@@ -3872,13 +3807,15 @@ impl Render3D {
 
     /// Exists only in Avenue (live play): nightfall or dawn makes every resident scene stale once (see
     /// [`Self::port_for_changed_slots`]). A scene that refreshes by parts ([`Self::port_slot_tileable`]) is marked
-    /// slightly stale with every part stale: its budgeted refresh captures the parts a few per draw while the others
-    /// replay relit, as the city lights up in a gradual wave. Any other scene is captured again whole.
+    /// changed with every part changed ([`PortStaticSlotState::parts_changed`]): its next draw captures every part
+    /// again, never replaying one lit for the other time of day. Any other scene is captured again whole.
     fn port_mark_static_night_flip(&self) {
         self.port_for_changed_slots(|key, st| {
             if self.port_slot_tileable(key, st) {
+                // Lit differently: never replayed again, every part captured again.
+                st.edit_dirty = true;
                 if let Some(layout) = st.tiles {
-                    st.mark_parts(layout.all_mask());
+                    st.mark_parts_changed(layout.all_mask());
                 }
                 st.minor_dirty = true;
             } else {
@@ -5419,7 +5356,7 @@ impl Render3D {
                         let cleared = if flag_bit { is_backing | 8 } else { is_backing & 0xfff7 };
                         elem.set_fa(cleared);
                         if live && (is_backing & 8) != (cleared & 8) {
-                            self.port_static_record_model(&*m, swap, false);
+                            self.port_static_record_model(&*m, swap);
                         }
                         if dirty {
                             if is_backing & 8 == 0 && cleared & 8 != 0 {
@@ -5961,7 +5898,7 @@ impl Render3D {
     /// ([`Self::port_full_view_bypass`]).
     fn port_insert_bypass(&self, ge: &GridElement3DData, model: &dyn ModelInstanceInterface) {
         ge.set_fa((ge.fa() & 0xffef) | 8);
-        self.port_static_record_model(model, self.st.rd(|s| s.port_zoom_model_swap), true);
+        self.port_static_record_model(model, self.st.rd(|s| s.port_zoom_model_swap));
     }
 
     /// This exists only in Avenue: change 1 of `process_model_change_queue` (flags 8 and 0x10 off,
@@ -5970,7 +5907,7 @@ impl Render3D {
     /// the custom data) applied
     /// at once ([`Self::port_full_view_bypass`]). The result is `RemoveElement`'s.
     fn port_remove_bypass(&self, ge: &Rc<GridElement3DData>, model: &dyn ModelInstanceInterface) -> bool {
-        self.port_static_record(&[ge.bounds.get()], self.st.rd(|s| s.port_zoom_model_swap), true);
+        self.port_static_record(&[ge.bounds.get()], self.st.rd(|s| s.port_zoom_model_swap));
         ge.set_fa(ge.fa() & 0xffe7);
         let er: ::av_lib::quad_grid::GridElementRef = ge.clone();
         let r = self.quad_grid.borrow_mut().as_mut().expect("cSC43DRender +0x188 is null").remove_element(&er);
@@ -6512,13 +6449,15 @@ impl Render3D {
     /// otherwise it is captured again. A Free / Orthographic camera captures the visible region
     /// grown by [`port_static_capture_pad`] (culling against that region instead of the frustum, so
     /// the scene holds what other poses will see); Classic captures its frustum's ground rectangle.
-    /// A minor change still replays while the camera moves and within
-    /// [`PORT_STATIC_MINOR_COOLDOWN`] of the last capture, except in Classic with the backing store
-    /// (its saved pixels would keep the stale scene). A refused replay (readback scope, a texture
-    /// dropped) captures again (a pending zoom swap draws normally: its grid is half swapped); a
-    /// refused capture (VRAM cap) draws normally until the slot is dirty again. A replay of a scene
-    /// captured before a city edit is noted, and [`Self::port_refresh_replayed_edit`] has the
-    /// settled view captured again. A large scene due for such a refresh is split into tiles
+    /// A scene (or a part of a split one) from before a city change
+    /// ([`PortStaticSlotState::edit_dirty`]) is never replayed, on any frame: it is captured again,
+    /// or drawn from the grid while a zoom swap is pending (the grid is half swapped) or a split is
+    /// being built, and [`Self::port_refresh_replayed_edit`] has the settled view captured again.
+    /// A minor change that is not a city change (a zoom swap's own models) still replays while the
+    /// camera moves and within [`PORT_STATIC_MINOR_COOLDOWN`] of the last capture. A refused replay
+    /// (readback scope, a texture dropped) captures again (a pending zoom swap draws normally: its
+    /// grid is half swapped); a refused capture (VRAM cap) draws normally until the slot is dirty
+    /// again. A large scene due for a refresh is split into tiles
     /// instead ([`Self::port_split_step`]): from then on a change captures again only the parts it
     /// reached ([`Self::port_draw_split_scene`]). A Free / Orthographic view that left its scene
     /// takes the whole city when the VRAM budget holds it. The retained scenes are not drawn past
@@ -6580,7 +6519,18 @@ impl Render3D {
                 && port_region_contains_eps(&st.region, &needed, PORT_STATIC_REGION_EPSILON)
                 && drv.has_retained_static_scene_slot(key)
         }) {
+            // A scene from before a city change is never replayed: the frame shows the city as it
+            // is. While the zoom's swap is pending the grid is half swapped, so it is drawn from it
+            // without a capture (the settled view captures it again); otherwise it is captured
+            // again below (or split, on a still view).
+            if st.edit_dirty && !refresh && st.swap_pending {
+                self.st.borrow_mut().port_edit_replayed = Some(key);
+                self.port_probe_static_draw(key, true, "changed-swap");
+                self.port_draw_static_from_grid(dc);
+                return;
+            }
             let mut replay = !refresh
+                && !st.edit_dirty
                 && port_static_replay_allowed(
                     st.minor_dirty,
                     camera_moving || st.swap_pending,
@@ -6588,8 +6538,13 @@ impl Render3D {
                 );
             // A large scene due for a refresh is split into parts instead of being captured again
             // whole; while its parts are captured, a few per still draw, the single scene stays on
-            // screen.
-            if (!replay || st.tiles.is_some()) && !camera_moving && !st.swap_pending && prebuild.is_none() {
+            // screen unless the city changed since its capture.
+            if (!replay || st.tiles.is_some())
+                && !camera_moving
+                && !st.swap_pending
+                && !self.port_swap_pending(Some(key))
+                && prebuild.is_none()
+            {
                 match self.port_split_step(dc, &drv, key, &view) {
                     PortSplitStep::Done => {
                         if let Some(st) = self.port_static_slot(key) {
@@ -6597,17 +6552,22 @@ impl Render3D {
                             return;
                         }
                     }
-                    PortSplitStep::Building => replay = true,
+                    PortSplitStep::Building => {
+                        // The single scene from before a city change: the city is drawn as it is
+                        // instead, for the few still draws the split takes.
+                        if self.port_static_slot(key).is_some_and(|st| st.edit_dirty) {
+                            self.st.borrow_mut().port_edit_replayed = Some(key);
+                            self.port_probe_static_draw(key, true, "split-building");
+                            self.port_draw_static_from_grid(dc);
+                            return;
+                        }
+                        replay = true;
+                    }
                     PortSplitStep::Declined => {}
                 }
             }
             let st = self.port_static_slot(key).unwrap_or(st);
             if replay && drv.replay_static_scene_slot(key, port_columns(&view), port_columns(&proj)) {
-                // A scene from before a city edit is on screen: refreshed once the view settles.
-                self.st.borrow_mut().port_edit_replayed = st.edit_dirty.then_some(key);
-                if st.edit_dirty {
-                    self.port_draw_edit_overlay(dc, &st.edits);
-                }
                 self.port_probe_static_draw(key, true, "replay");
                 return;
             }
@@ -6629,6 +6589,14 @@ impl Render3D {
             let proxy = self
                 .port_static_slot(ps.proxy_key)
                 .filter(|st| !st.dirty && !st.capture_failed && port_slot_resident(&*drv, ps.proxy_key, st));
+            if proxy.is_some_and(|st| st.edit_dirty) {
+                // The other zoom's scene predates a city change: never replayed. The half-swapped
+                // grid is drawn as it is, without a capture, until the swap's end captures the
+                // zoom ([`Self::port_end_proxy_zoom_swap`]).
+                self.port_probe_static_draw(key, false, "changed-proxy");
+                self.port_draw_static_from_grid(dc);
+                return;
+            }
             if proxy.is_some_and(|st| self.port_replay_resident(&*drv, ps.proxy_key, &st, (&view, &proj))) {
                 self.port_probe_static_draw(key, false, "proxy");
                 return;
@@ -6812,15 +6780,15 @@ impl Render3D {
 
     /// Exists only in Avenue (live play): the static draw of slot `key`, split into parts
     /// ([`PortTileLayout`], state `st`). Parts the driver lost are captured at once (from the grid
-    /// while a zoom swap is pending); a major change captures every part. Stale parts
-    /// ([`PortStaticSlotState::parts_dirty`]) are replayed while the camera moves and captured
-    /// again, within [`PORT_TILE_REFRESH_BUDGET`], once it stands still past
-    /// [`PORT_STATIC_MINOR_COOLDOWN`] since their last capture and the background loader's last
-    /// swap (or when a settled edit refresh asks for it, `refresh`). The
+    /// while a zoom swap is pending); a major change captures every part, and so are the parts a
+    /// city change reached ([`PortStaticSlotState::parts_changed`]), never replayed. Parts only
+    /// slightly stale ([`PortStaticSlotState::parts_dirty`], a zoom swap's own models) are replayed
+    /// while the camera moves and captured again, within [`PORT_TILE_REFRESH_BUDGET`], once it
+    /// stands still past [`PORT_STATIC_MINOR_COOLDOWN`] since their last capture and the background
+    /// loader's last swap (or when a settled edit refresh asks for it, `refresh`). The
     /// parts are then replayed in one batch in draw order; a part the driver refuses is drawn from
     /// the grid and marked stale, and when it refuses every part (a readback) the whole view is drawn
-    /// from the grid. City edits on stale parts are drawn over the replay
-    /// ([`Self::port_draw_edit_overlay`]) until those parts are captured again.
+    /// from the grid.
     #[allow(clippy::too_many_arguments)]
     fn port_draw_split_scene(
         &self,
@@ -6848,13 +6816,18 @@ impl Render3D {
         let due = refresh
             || (!camera_moving
                 && st.last_minor_capture.max(st.last_swap).is_none_or(|t| t.elapsed() >= PORT_STATIC_MINOR_COOLDOWN));
-        let (mut must, mut may) =
-            if st.dirty { (layout.all_mask(), 0) } else { (missing, if due { st.parts_dirty } else { 0 }) };
+        // Parts a city change reached are never replayed: captured again now, whatever the camera.
+        let (mut must, mut may) = if st.dirty {
+            (layout.all_mask(), 0)
+        } else {
+            (missing | st.parts_changed, if due { st.parts_dirty & !st.parts_changed } else { 0 })
+        };
         let mut from_grid = 0u64;
-        if st.swap_pending {
-            // Never captured from a half-swapped grid: a lost part (every part of a stale scene) is
-            // drawn from it this time; the scene stays stale until the swap's end schedules its
-            // capture ([`Self::port_end_zoom_swap`]).
+        if st.swap_pending || self.port_swap_pending(Some(key)) {
+            // Never captured from a half-swapped grid (a resident or proxy zoom swap into this
+            // slot): a lost or changed part (every part of a stale scene) is drawn from it this
+            // time; the scene stays stale until the swap's end schedules its capture
+            // ([`Self::port_end_zoom_swap`], [`Self::port_end_proxy_zoom_swap`]).
             from_grid = must;
             st.parts_dirty |= must;
             (must, may) = (0, 0);
@@ -6879,6 +6852,7 @@ impl Render3D {
                 PortPartsCapture::Refused => from_grid |= must,
                 PortPartsCapture::Captured(bits) => {
                     st.parts_dirty &= !bits;
+                    st.parts_changed &= !bits;
                     st.dirty = false;
                     st.last_minor_capture = Some(std::time::Instant::now());
                     if framework::perf::enabled() {
@@ -6903,10 +6877,7 @@ impl Render3D {
             m | (0..parts).find(|&p| port_scene_part_key(key, p, tiles) == r.slot).map_or(0, |p| 1 << p)
         });
         st.parts_dirty |= refused;
-        if st.parts_dirty == 0 {
-            st.edit_dirty = false;
-            st.edits = PortEditBoxes::default();
-        }
+        st.edit_dirty = st.parts_changed != 0;
         self.port_static_slots.borrow_mut().insert(key, st);
         let grid = from_grid | refused;
         if grid != 0 {
@@ -6915,12 +6886,9 @@ impl Render3D {
                 self.port_draw_scene_part(dc, &layout, p);
             }
         }
-        // Stale parts from before a city edit are on screen: the edits are drawn over them, and
-        // the settled view has them captured again.
+        // Parts from before a city change drawn from the grid (a zoom swap pending): the settled
+        // view has them captured again.
         self.st.borrow_mut().port_edit_replayed = st.edit_dirty.then_some(key);
-        if st.edit_dirty {
-            self.port_draw_edit_overlay(dc, &st.edits);
-        }
         self.port_probe_static_draw(key, true, "replay");
     }
 
@@ -6959,6 +6927,7 @@ impl Render3D {
                 return PortSplitStep::Declined;
             };
             (st.tiles, st.parts_unbuilt, st.parts_dirty, st.parts_empty) = (Some(l), l.all_mask(), 0, 0);
+            st.parts_changed = 0;
             l
         };
         let t0 = std::time::Instant::now();
@@ -6968,6 +6937,7 @@ impl Render3D {
                 port_forget_parts(&**drv, key, &st);
                 self.st.borrow_mut().port_split_refused.insert(key);
                 (st.tiles, st.parts_unbuilt, st.parts_dirty, st.parts_empty) = (None, 0, 0, 0);
+                st.parts_changed = 0;
                 self.port_static_slots.borrow_mut().insert(key, st);
                 return PortSplitStep::Declined;
             }
@@ -6991,10 +6961,8 @@ impl Render3D {
         }
         drv.invalidate_static_scene_slot(key);
         (st.minor_dirty, st.hits, st.swap_hits) = (false, 0, 0);
-        if st.parts_dirty == 0 {
-            st.edit_dirty = false;
-            st.edits = PortEditBoxes::default();
-        }
+        // The single scene is gone: the scene is as changed as its parts.
+        st.edit_dirty = st.parts_changed != 0;
         self.port_static_slots.borrow_mut().insert(key, st);
         PortSplitStep::Done
     }
@@ -7020,7 +6988,7 @@ impl Render3D {
 
     /// Exists only in Avenue (live play): captures offscreen the parts `must` of slot `key`'s scene
     /// split as `layout`, then those of `may` while the draw stays within
-    /// [`PORT_TILE_REFRESH_BUDGET`] (at least one). Parts are visited in draw order starting at
+    /// [`PORT_TILE_REFRESH_BUDGET`] (at least one of `may`, however long `must` took). Parts are visited in draw order starting at
     /// [`PortStaticSlotState::parts_next`], which then moves past the last part of `may` captured:
     /// a part changed again before every refresh (a tile whose buildings the night lighting wave
     /// keeps lighting) takes its turn instead of starving the parts after it. Each capture may take
@@ -7045,15 +7013,15 @@ impl Render3D {
         let (mut kept, mut empty) = (0u64, 0u64);
         let parts = layout.parts();
         let (start, mut next) = (st.parts_next % parts, st.parts_next % parts);
+        let mut may_taken = false;
         for p in (start..parts).chain(0..start) {
             let bit = 1u64 << p;
-            if (must | may) & bit == 0
-                || (must & bit == 0 && kept | empty != 0 && t0.elapsed() >= PORT_TILE_REFRESH_BUDGET)
-            {
+            if (must | may) & bit == 0 || (must & bit == 0 && may_taken && t0.elapsed() >= PORT_TILE_REFRESH_BUDGET) {
                 continue;
             }
             if must & bit == 0 {
                 next = (p + 1) % parts;
+                may_taken = true;
             }
             let part = port_scene_part_key(key, p, layout.tiles());
             drv.invalidate_static_scene_slot(part);
@@ -7392,11 +7360,12 @@ impl Render3D {
         let mut perf_static_ms = 0.0f64;
         if backing() && !self.backing_store_valid.get() {
             if props().bool_value(2) {
-                let st0 = perf_t0.map(|_| std::time::Instant::now());
+                let st0 = (perf_t0.is_some() || port_static_draws_recorded()).then(std::time::Instant::now);
                 let _perf = crate::port_zoom_perf::span(crate::port_zoom_perf::Bucket::DrawStatic);
                 self.port_draw_static(&*dc);
                 if let Some(st0) = st0 {
                     perf_static_ms = st0.elapsed().as_secs_f64() * 1000.0;
+                    port_record_static_draw(perf_static_ms);
                 }
             }
             if self.port_skip_backing_store_save() {
@@ -7414,11 +7383,12 @@ impl Render3D {
             self.full_view_update.set(false);
             Render3DInterface::set_3d_camera_view(self);
             if props().bool_value(2) {
-                let st0 = perf_t0.map(|_| std::time::Instant::now());
+                let st0 = (perf_t0.is_some() || port_static_draws_recorded()).then(std::time::Instant::now);
                 let _perf = crate::port_zoom_perf::span(crate::port_zoom_perf::Bucket::DrawStatic);
                 self.port_draw_static(&*dc);
                 if let Some(st0) = st0 {
                     perf_static_ms = st0.elapsed().as_secs_f64() * 1000.0;
+                    port_record_static_draw(perf_static_ms);
                 }
             }
         }
@@ -8955,8 +8925,8 @@ impl Render3D {
     /// Exists only in Avenue (live play): whether this frame's Classic pan redraws the whole view by
     /// replaying the current slot's retained scene instead of shifting the backing store and drawing
     /// the uncovered strips from the grid (`DoTranslatedViewUpdate`). It does when that scene may be
-    /// replayed while the camera moves (not major-dirty, not failed, no zoom swap or prebuild under
-    /// way), the driver holds it and it covers the region the moved camera needs. Measured on a dense
+    /// replayed while the camera moves (not major-dirty, not failed, not a single scene from before
+    /// a city change, no zoom swap or prebuild under way), the driver holds it and it covers the region the moved camera needs. Measured on a dense
     /// 4 km city at a far zoom: a keyboard scroll's strips walked thousands of models from the grid
     /// (28-47 ms frames), while a replay takes a few milliseconds. The picture is the same: the
     /// replay shows the static city the strips would draw, and the dynamic view is drawn over both.
@@ -8971,6 +8941,9 @@ impl Render3D {
         if st.dirty
             || st.capture_failed
             || st.swap_pending
+            // A single scene from before a city change is never replayed: the backing store, which
+            // shows the city as it is, is shifted instead of capturing the whole scene again.
+            || (st.edit_dirty && st.split().is_none())
             || self.st.rd(|s| s.port_proxy_swap).is_some()
             || self.st.rd(|s| s.port_prebuild_request).is_some()
         {
@@ -9246,7 +9219,6 @@ mod tests_edit_region {
         r.port_terrain_edit(off_screen, 0, Some([900.0, 0.0, 900.0, 916.0, 10.0, 916.0]));
         let st = r.port_static_slot(1).unwrap();
         assert!(st.edit_dirty && st.minor_dirty && !st.dirty);
-        assert_eq!(st.edits.known().map(<[_]>::len), Some(1));
     }
 }
 
@@ -9477,7 +9449,7 @@ mod tests_render_state {
         assert_eq!(s.viewport_rect, [0; 4]);
         assert_eq!(s.stats, [0; 19]);
         assert!(s.shakes.is_empty() && s.dirty_rects.is_empty() && s.port_swap_queued.is_empty());
-        assert!(s.port_edit_patch_pending.is_empty() && s.port_whole_city_refused.is_empty());
+        assert!(s.port_whole_city_refused.is_empty());
         assert_eq!(s.port_swap_stats, PortSwapStats::default());
         assert!(s.port_pushed_camera_states.is_none() && s.port_proxy_swap.is_none());
     }

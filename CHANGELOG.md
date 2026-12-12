@@ -12,6 +12,11 @@
 - Removing a mod that added a budget line no longer stops the power simulation.
 - A mod that founds a city no longer resets your starting funds.
 
+## 0.0.4
+
+- Streets, zones and buildings you place no longer vanish and come back when you zoom, rotate or scroll the city.
+- Bulldozing no longer closes the game.
+
 ## 0.0.3
 
 - On macOS, the engine bundled with the 0.0.2 launcher closed as soon as it loaded a mod. It now starts with mods on.

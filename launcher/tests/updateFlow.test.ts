@@ -14,7 +14,7 @@ import { clearMocks } from "@tauri-apps/api/mocks";
 
 import { api } from "../src/api";
 import type { ModUpdate, StartupUpdateSummary, UpdateSelection, UpdateSettings } from "../src/types";
-import { applyBlock, applyPicked, initialPick, pendingCount, skipShown, toSelection, type UpdatePick } from "../src/updateFlow";
+import { applyBlock, applyPicked, engineDone, initialPick, pendingCount, skipShown, startupActions, toSelection, type UpdatePick } from "../src/updateFlow";
 import { recordIpc } from "./ipc";
 import { launcherFile } from "./source";
 
@@ -37,6 +37,7 @@ function summary(from: string | null, to: string | null, extra: Partial<StartupU
     canRollbackEngine: false,
     previousEngineVersion: null,
     engineMissing: false,
+    engineAutoInstall: false,
     ...extra,
   };
 }
@@ -157,4 +158,32 @@ test("a failed skip still applies the prefs saved before it", async () => {
   assert.deepEqual(applied, [{ ...PREFS, skippedEngineVersion: "0.2.0" }], "the engine's skip was saved: its prefs are applied");
   assert.equal(r.summary.engineOffer, null, "the skipped engine is no longer pending");
   assert.equal(pendingCount(r.summary), 2, "the launcher and the mod still wait");
+});
+
+// Behaviour: at start a plain engine release installs on its own (no dialog, no pill), a breaking one is asked about
+// first while automatic engine updates are on, and with them off the release only shows in the pill; the update
+// dialog opens on its own only for the launcher or mods. Asked by hand, an engine release that waits opens it too.
+// Why: the owner found the dialog's list of checks too much for an engine update that needs nothing from them.
+test("the startup check's engine release installs, asks or waits in the pill; the dialog is for the rest", () => {
+  const plain = summary("0.0.1", "0.0.2", { engineAutoInstall: true });
+  assert.deepEqual(startupActions(plain, true), { installEngine: true, confirmEngine: false, openDialog: false });
+  assert.equal(pendingCount(plain), 0, "nothing waits for the player");
+  assert.equal(initialPick(plain).engine, false, "the dialog never installs it a second time");
+
+  const breaking = summary("0.0.1", "1.0.0", { engineNeedsConfirm: true, engineBreakingReasons: [{ kind: "breakingChange", text: "New saves" }] });
+  assert.deepEqual(startupActions(breaking, true), { installEngine: false, confirmEngine: true, openDialog: false });
+  assert.deepEqual(startupActions(breaking, false), { installEngine: false, confirmEngine: false, openDialog: false }, "auto off: the pill only");
+  assert.equal(pendingCount(breaking), 1);
+
+  const off = summary("0.0.1", "0.0.2");
+  assert.deepEqual(startupActions(off, false), { installEngine: false, confirmEngine: false, openDialog: false });
+  assert.deepEqual(startupActions(off, false, true), { installEngine: false, confirmEngine: false, openDialog: true }, "asked by hand");
+
+  const mods = summary("0.0.1", null, { launcherOffer: { version: "0.0.2", currentVersion: "0.0.1", notes: "" } });
+  assert.equal(startupActions(mods, true).openDialog, true);
+
+  const done = engineDone(plain, "0.0.2");
+  assert.equal(done.engineOffer, null);
+  assert.equal(done.currentEngineVersion, "0.0.2");
+  assert.equal(pendingCount(done), 0);
 });

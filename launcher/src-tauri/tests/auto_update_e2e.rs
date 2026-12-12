@@ -259,6 +259,7 @@ impl Sandbox {
             game_running: false,
             launcher_version: "0.1.0".into(),
             engine_missing: false,
+            defer_engine_install: false,
         }
     }
 
@@ -291,8 +292,9 @@ impl Drop for Sandbox {
     }
 }
 
+/// Automatic mod updates on, the engine's off (these tests serve no engine anyway).
 fn auto_on() -> Updates {
-    Updates { auto_update_mods: true, ..Updates::default() }
+    Updates { auto_update_mods: true, auto_update_engine: false, ..Updates::default() }
 }
 
 fn run(inputs: &CheckInputs) -> StartupUpdateSummary {
@@ -902,12 +904,13 @@ fn automatic_engine_updates_off_still_offer_the_update_in_the_dialog() {
     preinstall(&sb.engine_root, "0.1.0", b"engine 0.1.0");
     let zip = engine_zip(b"engine 0.2.0");
     let (host, _) = engine_host(|url| signed_manifest(&sk, "0.2.0", &zip, url, ReleaseGate::default()), &zip);
-    let s = run(&engine_inputs(&sb, &host, &pk, Updates::default()));
+    let off = Updates { auto_update_engine: false, ..Updates::default() };
+    let s = run(&engine_inputs(&sb, &host, &pk, off.clone()));
     assert!(s.should_show_modal && !s.engine_needs_confirm);
     assert_eq!(s.engine_offer.as_ref().map(|o| o.version.as_str()), Some("0.2.0"));
     assert_eq!(read_current(&sb.engine_root), "0.1.0");
     // A skipped version is not offered at start.
-    let skipped = Updates { skipped_engine_version: Some("0.2.0".into()), ..Updates::default() };
+    let skipped = Updates { skipped_engine_version: Some("0.2.0".into()), ..off };
     let s = run(&engine_inputs(&sb, &host, &pk, skipped));
     assert!(s.engine_offer.is_none() && !s.should_show_modal);
 }
@@ -1120,4 +1123,35 @@ fn a_missing_archive_fails_the_first_run_install_and_installs_nothing() {
     let elsewhere = EngineManifest { platforms: BTreeMap::new(), ..m };
     let err = auto_update::first_install_offer(&elsewhere, &updates::target(), None, &pk).unwrap_err();
     assert!(err.contains("no download for this computer"), "{err}");
+}
+
+/// Behaviour: in the launcher the startup check holds a release that may install on its own and says so
+/// (`engine_auto_install`) instead of installing it, so the window installs it with its progress on the Play key;
+/// a release with a breaking change is never marked to install alone: it waits for the player's yes.
+/// Why: the engine updates on its own by default, visibly, and asks only when the release breaks something.
+#[test]
+fn the_launcher_installs_a_safe_engine_release_itself_and_asks_only_for_a_breaking_one() {
+    let (sk, pk) = release_key();
+    for (name, gate, auto) in [
+        ("safe", ReleaseGate::default(), true),
+        ("breaking", ReleaseGate { breaking_changes: vec!["New save format".into()], ..ReleaseGate::default() }, false),
+    ] {
+        let sb = Sandbox::new(&format!("engine-deferred-{name}"));
+        preinstall(&sb.engine_root, "0.1.0", b"engine 0.1.0");
+        let zip = engine_zip(b"engine 0.2.0");
+        let (host, _) = engine_host(|url| signed_manifest(&sk, "0.2.0", &zip, url, gate.clone()), &zip);
+        let inputs = CheckInputs { defer_engine_install: true, ..engine_inputs(&sb, &host, &pk, Updates::default()) };
+        let lock = avenue_launcher_lib::launch::UpdateLock::default();
+        let (s, state) = block_on(check_all(&inputs, &lock));
+        assert_eq!(s.failures, [], "{name}");
+        assert_eq!(s.engine_auto_install, auto, "{name}");
+        assert_eq!(s.engine_needs_confirm, !auto, "{name}");
+        assert_eq!(s.auto_applied_engine, None, "{name}: nothing installed by the check itself");
+        assert_eq!(s.engine_offer.as_ref().map(|o| o.version.as_str()), Some("0.2.0"), "{name}");
+        assert_eq!(read_current(&sb.engine_root), "0.1.0", "{name}");
+        // The held offer is what the window's install takes; its notes come back for the "what changed" notice.
+        let offer = state.engine_offer.expect("held");
+        let done = block_on(auto_update::install_engine_offer(&sb.engine_root, &offer, &pk, true, &lock)).unwrap();
+        assert_eq!((done.version.as_str(), done.notes.as_str()), ("0.2.0", "Avenue 0.2.0"));
+    }
 }

@@ -3,7 +3,7 @@
 import { createContext } from "preact";
 import { useContext } from "preact/hooks";
 
-import type { EngineSetup } from "./engineSetup";
+import type { EngineJob, EngineNotice, EngineSetup } from "./engineSetup";
 import type { Lang } from "./i18n";
 import type {
   ConsentKind,
@@ -63,10 +63,16 @@ export interface Launcher {
   setUpdatePrefs: (mutate: (u: UpdateSettings) => void) => Promise<void>;
   /** The update preferences a pin, a skip or a rollback returned. */
   applyUpdatePrefs: (u: UpdateSettings) => void;
-  /** The first-run engine install: started on its own when no engine is found, shown on the Play page. */
+  /** The engine install or update running now (or how the last one failed): the first install when no engine is
+   *  found, an automatic update at start. Shown on the Play page; Play waits for it. */
   engineSetup: EngineSetup;
-  /** Starts (or retries) the first-run engine install; a second call while one runs joins it. */
+  /** What `engineSetup` is about. */
+  engineJob: EngineJob;
+  /** Retries the last engine job (the first install, or the update); a second call while one runs joins it. */
   installEngine: () => Promise<void>;
+  /** "The engine was updated to vX": shown on the Play page until the player closes it. */
+  engineNotice: EngineNotice | null;
+  dismissEngineNotice: () => void;
 }
 
 export const LauncherCtx = createContext<Launcher | null>(null);

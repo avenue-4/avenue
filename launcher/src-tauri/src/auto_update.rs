@@ -598,6 +598,9 @@ pub struct LauncherUpdateInfo {
 pub struct EngineInstalled {
     pub version: String,
     pub removed: Vec<String>,
+    /// The release's notes (what changed), for the "the engine was updated" notice; empty when it has none.
+    #[serde(default)]
+    pub notes: String,
 }
 
 /// Downloads, checks and installs `offer` into `root`; with `keep_two`, then keeps only the active and the
@@ -689,7 +692,7 @@ pub async fn install_downloaded(
         let _turn = turn;
         updates::install(&root, &o, &updates::target(), &key, &bytes)?;
         let removed = if keep_two { updates::prune_inactive(&root) } else { Vec::new() };
-        Ok(EngineInstalled { version: o.version.clone(), removed })
+        Ok(EngineInstalled { version: o.version.clone(), removed, notes: o.notes.clone() })
     })
     .await
     .map_err(|e| e.to_string())?
@@ -717,6 +720,10 @@ pub struct CheckInputs {
     pub repo: Option<PathBuf>,
     pub game_running: bool,
     pub launcher_version: String,
+    /// An engine release that may install on its own is held (in [`CheckState::engine_offer`]) and announced
+    /// with [`StartupUpdateSummary::engine_auto_install`] instead of installed here, so the window installs it
+    /// with its progress on the Play key.
+    pub defer_engine_install: bool,
     /// No engine program is installed (nor configured, bundled or built): the first-run install owns the engine,
     /// with its own progress and Retry, so this check leaves it alone.
     pub engine_missing: bool,
@@ -743,6 +750,9 @@ pub struct StartupUpdateSummary {
     pub should_show_modal: bool,
     pub can_rollback_engine: bool,
     pub previous_engine_version: Option<String>,
+    /// The engine release in `engine_offer` installs on its own ([`CheckInputs::defer_engine_install`]): the
+    /// window runs `install_engine_update` now, without asking.
+    pub engine_auto_install: bool,
     /// No engine is installed: the window installs one itself ([`CheckInputs::engine_missing`]), so no engine
     /// release is offered here.
     pub engine_missing: bool,
@@ -807,6 +817,12 @@ pub async fn check_all(inputs: &CheckInputs, lock: &UpdateLock) -> (StartupUpdat
                     // Not shown at start, but still held: Settings > Updates offers a skipped version too, and its
                     // Install takes the held offer.
                     EngineDecision::Skipped => state.engine_offer = offer,
+                    EngineDecision::AutoInstall if inputs.defer_engine_install => {
+                        let offer = offer.expect("an offer to install");
+                        summary.engine_auto_install = true;
+                        summary.engine_offer = Some((&offer).into());
+                        state.engine_offer = Some(offer);
+                    }
                     EngineDecision::AutoInstall => {
                         let offer = offer.expect("an offer to install");
                         match install_engine_offer(root, &offer, key, prefs.keep_two_engines, lock).await {
@@ -1169,7 +1185,8 @@ mod tests {
         assert_eq!(engine_decision(None, &gate, &auto, false), EngineDecision::UpToDate);
         assert_eq!(engine_decision(Some(&plain), &gate, &auto, false), EngineDecision::AutoInstall);
         assert_eq!(engine_decision(Some(&plain), &gate, &auto, true), EngineDecision::Ask, "the game is running");
-        assert_eq!(engine_decision(Some(&plain), &gate, &Updates::default(), false), EngineDecision::Ask);
+        let off = Updates { auto_update_engine: false, ..Updates::default() };
+        assert_eq!(engine_decision(Some(&plain), &gate, &off, false), EngineDecision::Ask);
         let skipped = Updates { skipped_engine_version: Some("0.2.0".into()), ..auto.clone() };
         assert_eq!(engine_decision(Some(&plain), &gate, &skipped, false), EngineDecision::Skipped);
 

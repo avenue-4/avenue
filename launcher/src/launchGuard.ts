@@ -22,6 +22,8 @@ export interface ShortcutState {
   env: { gameData: { valid: boolean }; binary: { path: string | null } } | null;
   /** A modal dialog is open ([`modalOpen`]). */
   modalOpen: boolean;
+  /** The engine is being installed or updated (Play waits for it). */
+  engineBusy?: boolean;
 }
 
 /** The Play page's "fix first": the game data or the engine is missing (or the environment not read yet). */
@@ -32,7 +34,7 @@ export function playBlocked(env: ShortcutState["env"]): boolean {
 /** Whether ⌘/Ctrl+Enter may launch: only when the Play key would (the game not running, nothing to fix first) and
  *  no dialog is open, where the keys belong to the dialog. */
 export function canLaunchFromShortcut(now: ShortcutState): boolean {
-  return !now.running && !playBlocked(now.env) && !now.modalOpen;
+  return !now.running && !now.engineBusy && !playBlocked(now.env) && !now.modalOpen;
 }
 
 /** Whether a modal dialog (`aria-modal="true"`, as the launcher's `Dialog` renders it) is open. */

@@ -42,12 +42,45 @@ export function setupProgress(s: EngineSetup): number | null {
 /** The install is running (Retry and a second start are off). */
 export const setupBusy = (s: EngineSetup): boolean => s.phase === "checking" || s.phase === "downloading" || s.phase === "installing";
 
-/** Why Play is off: the game data, then the engine (being installed, failed, or missing for good); `null` when
- *  it may start. The engine reason only counts while no engine is found. */
-export type PlayBlock = "noGameData" | "engineInstalling" | "engineFailed" | "noEngine";
+/** Which engine job the setup state is about: the first install (no engine found) or an update of the engine
+ *  there (Play waits for it; a failure leaves the old engine playable). */
+export type EngineJob = "install" | "update";
+
+/** Why Play is off: the engine being installed or updated, the game data, then a missing engine; `null` when it
+ *  may start. */
+export type PlayBlock = "noGameData" | "engineInstalling" | "engineUpdating" | "engineFailed" | "noEngine";
 
 export function playBlockReason(env: Pick<Environment, "binary" | "gameData"> | null, setup: EngineSetup): PlayBlock | null {
-  if (engineMissing(env)) return setupBusy(setup) ? "engineInstalling" : setup.phase === "failed" ? "engineFailed" : "noEngine";
+  if (setupBusy(setup)) return engineMissing(env) ? "engineInstalling" : "engineUpdating";
+  if (engineMissing(env)) return setup.phase === "failed" ? "engineFailed" : "noEngine";
   if (!(env?.gameData.valid ?? false)) return "noGameData";
   return env?.binary.path ? null : "noEngine";
+}
+
+/** The "the engine was updated" notice: the version and its release notes, kept until the player closes it. */
+export interface EngineNotice {
+  version: string;
+  notes: string;
+}
+
+const NOTICE_KEY = "avenue-engine-updated";
+
+/** The notice waiting from an earlier update (this run's or a run before), if any. */
+export function loadNotice(store: Pick<Storage, "getItem"> | null = globalThis.localStorage ?? null): EngineNotice | null {
+  try {
+    const v = JSON.parse(store?.getItem(NOTICE_KEY) ?? "null") as EngineNotice | null;
+    return v && typeof v.version === "string" ? { version: v.version, notes: typeof v.notes === "string" ? v.notes : "" } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Keeps `notice` for the next time the Play page shows, or forgets it (`null`, the player closed it). */
+export function saveNotice(notice: EngineNotice | null, store: Pick<Storage, "setItem" | "removeItem"> | null = globalThis.localStorage ?? null): void {
+  try {
+    if (notice) store?.setItem(NOTICE_KEY, JSON.stringify(notice));
+    else store?.removeItem(NOTICE_KEY);
+  } catch {
+    /* a full or missing storage only loses the notice */
+  }
 }

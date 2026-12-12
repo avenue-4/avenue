@@ -21,7 +21,8 @@ export function UpdateModal({ summary, onClose, onSkipped }: { summary: StartupU
   const i18n = useT();
   const { t, tn } = i18n;
   const toast = useToast();
-  const engine = summary.engineOffer;
+  // An engine release that installs on its own is already being installed (its progress is on the Play key).
+  const engine = summary.engineAutoInstall ? null : summary.engineOffer;
   const launcher = summary.launcherOffer;
   const mods = summary.modPlan.needsConfirmation;
   const engineBlocked = !!summary.engineBlocked;

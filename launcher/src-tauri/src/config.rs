@@ -207,9 +207,9 @@ pub enum WhilePlaying {
     Hide,
 }
 
-/// Settings > Updates, also changed from the startup update dialog. Every switch starts off: nothing updates on
-/// its own until the player says yes. An update that changes what a mod may do, the mod API, or the save format
-/// is never applied on its own, whatever these switches say (`auto_update.rs`).
+/// Settings > Updates, also changed from the startup update dialog. The engine updates on its own unless the
+/// player turns it off; every other switch starts off. An update that changes what a mod may do, the mod API, or
+/// the save format is never applied on its own, whatever these switches say (`auto_update.rs`).
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Updates {
@@ -225,7 +225,8 @@ pub struct Updates {
     pub auto_update_mods: bool,
     /// With `auto_update_mods`: only mods the Avenue team verified update on their own.
     pub auto_update_mods_verified_only: bool,
-    /// Install a signed engine update at start when it has no breaking change and keeps the mod API line.
+    /// Install a signed engine update at start when it has no breaking change and keeps the mod API line. On by
+    /// default; a file that has the switch keeps its value.
     pub auto_update_engine: bool,
     /// Install a signed launcher update at start (it takes effect at the next start).
     pub auto_update_launcher: bool,
@@ -249,7 +250,7 @@ impl Default for Updates {
             keep_two_engines: true,
             auto_update_mods: false,
             auto_update_mods_verified_only: true,
-            auto_update_engine: false,
+            auto_update_engine: true,
             auto_update_launcher: false,
             pinned_mods: BTreeSet::new(),
             skipped_engine_version: None,
@@ -263,9 +264,14 @@ impl Updates {
     /// Folds the old single switch into the per-part ones and drops values that cannot be right: ids that are not
     /// mod ids and versions that are not semver.
     pub fn normalize(&mut self) {
-        if self.auto_install.take() == Some(true) {
-            self.auto_update_engine = true;
-            self.auto_update_launcher = true;
+        match self.auto_install.take() {
+            Some(true) => {
+                self.auto_update_engine = true;
+                self.auto_update_launcher = true;
+            }
+            // A file from before the per-part switches, with the old switch off: the engine stays off too.
+            Some(false) => self.auto_update_engine = false,
+            None => {}
         }
         self.pinned_mods.retain(|id| crate::mods::valid_id(id));
         self.skipped_mod_versions.retain(|id, v| crate::mods::valid_id(id) && semver::Version::parse(v).is_ok());
@@ -1193,9 +1199,12 @@ mod tests {
     }
 
     #[test]
-    fn update_switches_start_off_and_an_old_file_loads_with_them() {
+    fn engine_updates_start_on_the_other_switches_off_and_a_saved_file_keeps_them() {
         let d = Updates::default();
-        assert!(!d.auto_update_mods && !d.auto_update_engine && !d.auto_update_launcher);
+        assert!(d.auto_update_engine, "the engine updates on its own unless the player turns it off");
+        assert!(!d.auto_update_mods && !d.auto_update_launcher);
+        let off = LauncherConfig::from_toml("version = 3\n[updates]\nautoUpdateEngine = false\n").unwrap();
+        assert!(!off.updates.auto_update_engine, "a saved choice is kept");
         assert!(d.auto_update_mods_verified_only && d.keep_two_engines && d.pinned_mods.is_empty());
         // A file written before the update switches: the section loads with every switch off.
         let cfg = LauncherConfig::from_toml("version = 3\n[updates]\nkeepTwoEngines = false\n").unwrap();

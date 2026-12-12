@@ -488,6 +488,15 @@ export interface StartupUpdateSummary {
   previousEngineVersion: string | null;
   /** No engine is installed: the first-run install downloads it (`install_engine`), so no engine is offered here. */
   engineMissing: boolean;
+  /** `engineOffer` installs on its own: the window runs `install_engine_update` at once, with its progress on Play. */
+  engineAutoInstall: boolean;
+}
+
+/** `auto_update::EngineInstalled`: the engine now active, the versions removed, and the release's notes. */
+export interface EngineInstalled {
+  version: string;
+  removed: string[];
+  notes: string;
 }
 
 /** `auto_update::EngineInstallProgress`, sent as `avenue://engine-install` by `install_engine`: the download

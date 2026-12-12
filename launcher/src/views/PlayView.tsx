@@ -9,6 +9,7 @@ import { ChevronRight, Play, ShieldAlert, Square, SquareTerminal } from "../comp
 
 import { api, errText } from "../api";
 import { AvenueWordmark } from "../components/AvenueLogo";
+import { safeText } from "../components/Permissions";
 import { Button, Status, cx, useToast } from "../components/ui";
 import { engineMissing, playBlockReason, setupBusy, setupProgress, type EngineSetup, type PlayBlock } from "../engineSetup";
 import { useT, type Key } from "../i18n";
@@ -17,7 +18,7 @@ import { formatBytes, uptime, useLauncher } from "../state";
 import type { LaunchPreview, ViewId } from "../types";
 
 export function PlayView() {
-  const { config, env, mods, game, updateConfig, launch, stop, navigate, engineSetup } = useLauncher();
+  const { config, env, mods, game, updateConfig, launch, stop, navigate, engineSetup, engineJob, engineNotice, dismissEngineNotice } = useLauncher();
   const toast = useToast();
   const { t, tn } = useT();
   const [preview, setPreview] = useState<LaunchPreview | null>(null);
@@ -44,12 +45,16 @@ export function PlayView() {
   const binOk = Boolean(env?.binary.path);
   const enabled = mods?.profileModsEnabled ? mods.mods.filter((m) => m.enabled) : [];
   const d = config.display;
-  const blocked = playBlocked(env);
-  // Why Play is off (the same cases as `playBlocked`, which the ⌘↵ shortcut reads too).
+  // Off while something is missing, and while the engine installs or updates (the ⌘↵ shortcut reads the same).
+  const blocked = playBlocked(env) || setupBusy(engineSetup);
   const block = playBlockReason(env, engineSetup);
   const percent = setupProgress(engineSetup);
+  const updating = setupBusy(engineSetup);
+  const percentText = percent === null || engineSetup.phase === "installing" ? null : Math.round(percent * 100);
 
   const go = async () => {
+    // The "engine was updated" notice has been seen once Play is pressed.
+    if (engineNotice) dismissEngineNotice();
     setBusy(true);
     await launch(active.id);
     setBusy(false);
@@ -95,13 +100,19 @@ export function PlayView() {
               </div>
             ) : (
               <>
-                <Button size="lg" variant="brand" onClick={go} disabled={busy || blocked} title={block ? t(BLOCK_TEXT[block]) : t("play.play_title")} className="h-[52px] min-w-[170px] text-[17px]">
-                  <Play className="fill-current" /> {t("common.play")}
-                  <kbd className="ml-1.5 rounded bg-brand-ink/10 px-1.5 py-px font-mono text-[10.5px] font-semibold">{MOD}↵</kbd>
+                <Button size="lg" variant="brand" onClick={go} disabled={busy || blocked} title={block ? t(BLOCK_TEXT[block]) : t("play.play_title")} className="h-[52px] min-w-[170px] text-[17px]" data-play-state={updating ? engineJob : undefined}>
+                  {updating ? (
+                    <span className="tabular-nums">{percentText === null ? t("play.updating") : t("play.updating_percent", { n: percentText })}</span>
+                  ) : (
+                    <>
+                      <Play className="fill-current" /> {t("common.play")}
+                      <kbd className="ml-1.5 rounded bg-brand-ink/10 px-1.5 py-px font-mono text-[10.5px] font-semibold">{MOD}↵</kbd>
+                    </>
+                  )}
                 </Button>
                 <span className="text-xs text-ink-3">
                   {block ? (
-                    <Status tone={block === "engineInstalling" ? "warn" : "bad"}>{t(BLOCK_TEXT[block])}</Status>
+                    <Status tone={block === "engineInstalling" || block === "engineUpdating" ? "warn" : "bad"}>{t(BLOCK_TEXT[block])}</Status>
                   ) : active.modsEnabled ? (
                     tn("play.mods_on", enabled.length, { profile: active.name })
                   ) : (
@@ -111,7 +122,8 @@ export function PlayView() {
               </>
             )}
           </div>
-          {engineMissing(env) && <EngineSetupPanel />}
+          {(engineMissing(env) || engineSetup.phase === "failed") && <EngineSetupPanel />}
+          {engineNotice && !updating && engineSetup.phase !== "failed" && <EngineNoticePanel />}
         </div>
         <div className="panel flex flex-col self-center overflow-hidden">
             <Line label={t("play.gamedata")} to="data" onGo={navigate}>
@@ -212,6 +224,7 @@ export function PlayView() {
 const BLOCK_TEXT: Record<PlayBlock, Key> = {
   noGameData: "play.no_gamedata",
   engineInstalling: "play.engine_installing",
+  engineUpdating: "play.engine_updating",
   engineFailed: "play.engine_failed",
   noEngine: "play.no_binary",
 };
@@ -219,10 +232,15 @@ const BLOCK_TEXT: Record<PlayBlock, Key> = {
 /** The first-run engine install, under the Play key while no engine is found: its progress, or why it failed with
  *  a Retry, or (a build that cannot download) the way to Settings. */
 export function EngineSetupPanel() {
-  const { engineSetup: s, installEngine, navigate } = useLauncher();
+  const { engineSetup: s, engineJob, installEngine, navigate } = useLauncher();
   const { t } = useT();
   const failed = s.phase === "failed";
-  const title = failed ? t("engine_setup.title_failed") : s.phase === "unavailable" ? t("engine_setup.title_unavailable") : t("engine_setup.title");
+  const update = engineJob === "update";
+  const title = failed
+    ? t(update ? "engine_setup.update_failed_title" : "engine_setup.title_failed")
+    : s.phase === "unavailable"
+      ? t("engine_setup.title_unavailable")
+      : t("engine_setup.title");
   return (
     <div className="panel mt-6 max-w-[520px] p-4" role="status" aria-live="polite" data-engine-setup={s.phase}>
       <div className="flex items-start gap-2.5">
@@ -230,7 +248,7 @@ export function EngineSetupPanel() {
         <div className="min-w-0 flex-1">
           <h2 className="text-[13px] font-semibold text-ink">{title}</h2>
           <p className="mt-1 text-xs leading-relaxed text-ink-3">
-            {failed ? t("engine_setup.failed_body") : s.phase === "unavailable" ? t("engine_setup.unavailable_body") : t("engine_setup.body")}
+            {failed ? t(update ? "engine_setup.update_failed_body" : "engine_setup.failed_body") : s.phase === "unavailable" ? t("engine_setup.unavailable_body") : t("engine_setup.body")}
           </p>
         </div>
       </div>
@@ -252,6 +270,32 @@ export function EngineSetupPanel() {
       ) : (
         <SetupProgress s={s} />
       )}
+    </div>
+  );
+}
+
+/** "The engine was updated to vX: what changed?", after an update, until the player closes it or plays. */
+export function EngineNoticePanel() {
+  const { engineNotice: n, dismissEngineNotice } = useLauncher();
+  const { t } = useT();
+  if (!n) return null;
+  return (
+    <div className="panel mt-6 max-w-[520px] p-4" role="status" data-engine-notice>
+      <div className="flex items-start gap-3">
+        <h2 className="min-w-0 flex-1 text-[13px] font-semibold text-ink">{t("engine_notice.title", { version: n.version })}</h2>
+        <Button size="sm" variant="ghost" onClick={dismissEngineNotice}>
+          {t("engine_notice.dismiss")}
+        </Button>
+      </div>
+      <details className="group mt-1" open>
+        <summary className="flex cursor-default list-none items-center gap-1.5 text-xs text-ink-3 hover:text-ink-2 [&::-webkit-details-marker]:hidden">
+          <ChevronRight className="size-3.5 transition-transform group-open:rotate-90" />
+          {t("engine_notice.changes")}
+        </summary>
+        <p className="mt-2 max-h-40 overflow-auto text-xs leading-relaxed whitespace-pre-line text-ink-2" data-selectable>
+          {n.notes.trim() ? safeText(n.notes, 2000) : t("engine_notice.no_notes")}
+        </p>
+      </details>
     </div>
   );
 }

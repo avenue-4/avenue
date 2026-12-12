@@ -15,10 +15,10 @@ import { h } from "preact";
 import { render } from "preact-render-to-string";
 
 import { api } from "../src/api";
-import { IDLE_SETUP, engineMissing, onProgress, playBlockReason, setupBusy, setupProgress, type EngineSetup } from "../src/engineSetup";
+import { IDLE_SETUP, engineMissing, loadNotice, onProgress, playBlockReason, saveNotice, setupBusy, setupProgress, type EngineSetup } from "../src/engineSetup";
 import { playBlocked } from "../src/launchGuard";
 import { LauncherCtx, type Launcher } from "../src/state";
-import { EngineSetupPanel } from "../src/views/PlayView";
+import { EngineNoticePanel, EngineSetupPanel } from "../src/views/PlayView";
 import { recordIpc } from "./ipc";
 import { launcherFile } from "./source";
 
@@ -56,14 +56,29 @@ test("Play is off with the engine's reason while no engine is found, and only th
   assert.equal(playBlockReason(withEngine, { phase: "failed", error: "x" }), null, "an engine found: Play");
   assert.equal(playBlockReason({ ...(withEngine as object), gameData: { valid: false } } as never, IDLE_SETUP), "noGameData");
   assert.equal(playBlockReason(null, IDLE_SETUP), "noGameData");
-  // The same cases as `playBlocked`, which the shortcut reads.
-  const setups: EngineSetup[] = [IDLE_SETUP, { phase: "checking" }, { phase: "failed", error: "x" }];
+  // An update in progress holds Play with an engine there; a failed update leaves the old engine playable.
+  assert.equal(playBlockReason(withEngine, { phase: "downloading", received: 1, total: 2 }), "engineUpdating");
+  assert.equal(playBlockReason(withEngine, { phase: "installing" }), "engineUpdating");
+  // The same cases as the Play key and the shortcut: `playBlocked`, or an engine job running.
+  const setups: EngineSetup[] = [IDLE_SETUP, { phase: "checking" }, { phase: "failed", error: "x" }, { phase: "installing" }];
   for (const env of [noEngine, withEngine, null, { binary: { path: null }, gameData: { valid: false } } as never])
-    for (const s of setups) assert.equal(playBlockReason(env, s) !== null, playBlocked(env));
+    for (const s of setups) assert.equal(playBlockReason(env, s) !== null, playBlocked(env) || setupBusy(s));
 });
 
-const panel = (engineSetup: EngineSetup, installEngine = async () => {}) =>
-  render(h(LauncherCtx.Provider, { value: { engineSetup, installEngine, navigate: () => {} } as unknown as Launcher }, h(EngineSetupPanel, {})));
+test("the 'engine was updated' notice is kept until the player closes it", () => {
+  const box = new Map<string, string>();
+  const store = { getItem: (k: string) => box.get(k) ?? null, setItem: (k: string, v: string) => void box.set(k, v), removeItem: (k: string) => void box.delete(k) };
+  assert.equal(loadNotice(store), null);
+  saveNotice({ version: "0.0.3", notes: "Faster roads." }, store);
+  assert.deepEqual(loadNotice(store), { version: "0.0.3", notes: "Faster roads." }, "it survives a restart");
+  saveNotice(null, store);
+  assert.equal(loadNotice(store), null);
+  box.set("avenue-engine-updated", "{not json");
+  assert.equal(loadNotice(store), null, "a damaged entry is no notice");
+});
+
+const panel = (engineSetup: EngineSetup, engineJob = "install") =>
+  render(h(LauncherCtx.Provider, { value: { engineSetup, engineJob, installEngine: async () => {}, navigate: () => {} } as unknown as Launcher }, h(EngineSetupPanel, {})));
 
 test("the panel shows the download's progress, and a failure with its error and Retry", () => {
   const busy = panel({ phase: "downloading", received: 12 * 1024 * 1024, total: 48 * 1024 * 1024 });
@@ -81,6 +96,23 @@ test("the panel shows the download's progress, and a failure with its error and 
 
   const unavailable = panel({ phase: "unavailable" });
   assert.match(unavailable, /Open Settings/);
+
+  const update = panel({ phase: "failed", error: "the update's signature does not match the Avenue release key" }, "update");
+  assert.match(update, /The engine update failed/);
+  assert.match(update, /keep playing on the current engine/);
+  assert.match(update, /signature does not match/);
+  assert.match(update, /Retry/);
+});
+
+test("after an update the Play page says what changed", () => {
+  const notice = (n: { version: string; notes: string }) =>
+    render(h(LauncherCtx.Provider, { value: { engineNotice: n, dismissEngineNotice: () => {} } as unknown as Launcher }, h(EngineNoticePanel, {})));
+  const html = notice({ version: "0.0.3", notes: "Roads under bridges no longer flicker." });
+  assert.match(html, /The engine was updated to 0\.0\.3/);
+  assert.match(html, /What changed\?/);
+  assert.match(html, /Roads under bridges no longer flicker\./);
+  assert.match(html, /Got it/);
+  assert.match(notice({ version: "0.0.3", notes: " " }), /This release has no notes\./);
 });
 
 test("the first-run install is the install_engine command, and App starts it when no engine is found", async () => {
@@ -89,7 +121,7 @@ test("the first-run install is the install_engine command, and App starts it whe
   assert.deepEqual(seen, [{ cmd: "install_engine", args: {} }]);
   const app = launcherFile("src/App.tsx");
   assert.match(app, /if \(engineMissing\(first\)\)/);
-  assert.match(app, /installEngine\(\)\.finally\(\(\) => void checkUpdates\(\)\)/, "the update check waits for the engine");
+  assert.match(app, /runEngine\("install"\)\.finally\(\(\) => void checkUpdates\(\)\)/, "the update check waits for the engine");
 });
 
 test("a new config plays full screen at the display's size", () => {

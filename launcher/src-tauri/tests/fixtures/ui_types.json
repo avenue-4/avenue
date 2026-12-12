@@ -468,6 +468,7 @@
     "autoAppliedMods": [],
     "canRollbackEngine": "boolean",
     "currentEngineVersion": "null",
+    "engineAutoInstall": "boolean",
     "engineBlocked": "null",
     "engineBreakingReasons": [],
     "engineMissing": "boolean",

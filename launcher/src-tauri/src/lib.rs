@@ -1300,21 +1300,32 @@ async fn check_engine_update(state: State<'_, AppState>) -> Result<Option<Update
 
 /// Installs the engine offer of the last check. Refused while the game runs, asked of the process before the
 /// download and again right before the swap; no launch starts during the swap.
-async fn install_held_engine(state: &State<'_, AppState>) -> Result<auto_update::EngineInstalled, String> {
+async fn install_held_engine(
+    app: &AppHandle,
+    state: &State<'_, AppState>,
+) -> Result<auto_update::EngineInstalled, String> {
     let (_, key) = updates::engine_source()?;
     let offer = state.engine_offer.lock().unwrap().clone().ok_or("check for updates first")?;
     let root = updates::engine_root().ok_or("no data folder")?;
     let keep_two = cfg(state).updates.keep_two_engines;
-    let done = auto_update::install_engine_offer(&root, &offer, key, keep_two, state.runner.gate()).await?;
+    let emit = |p: auto_update::EngineInstallProgress| {
+        let _ = app.emit(ENGINE_INSTALL_EVENT, p);
+    };
+    let done =
+        auto_update::install_engine_offer_reporting(&root, &offer, key, keep_two, state.runner.gate(), emit).await?;
     *state.engine_offer.lock().unwrap() = None;
     Ok(done)
 }
 
 /// Downloads the engine the last check offered, checks it and makes it the active one; the version it replaces
 /// stays as `Engine/previous` for a rollback.
+/// Its progress arrives as `avenue://engine-install`, as the first install's does.
 #[tauri::command]
-async fn install_engine_update(state: State<'_, AppState>) -> Result<auto_update::EngineInstalled, String> {
-    install_held_engine(&state).await
+async fn install_engine_update(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<auto_update::EngineInstalled, String> {
+    install_held_engine(&app, &state).await
 }
 
 /// Where the first engine install is: [`auto_update::EngineInstallProgress`].
@@ -1337,7 +1348,9 @@ async fn install_engine(app: AppHandle, state: State<'_, AppState>) -> Result<au
         })
         .await;
         match done {
-            Ok(Some(version)) => return Ok(auto_update::EngineInstalled { version, removed: Vec::new() }),
+            Ok(Some(version)) => {
+                return Ok(auto_update::EngineInstalled { version, removed: Vec::new(), notes: String::new() });
+            }
             Ok(None) => {}
             // Without a way online the bundle's error is the one to show.
             Err(e) if updates::engine_source().is_err() => return Err(e),
@@ -1468,6 +1481,7 @@ fn check_inputs(cfg: &LauncherConfig, game_running: bool) -> auto_update::CheckI
         game_running,
         launcher_version: updates::LAUNCHER_VERSION.to_owned(),
         engine_missing,
+        defer_engine_install: true,
     }
 }
 
@@ -1564,6 +1578,7 @@ struct AppliedUpdates {
 /// game runs.
 #[tauri::command]
 async fn apply_selected_updates(
+    app: AppHandle,
     state: State<'_, AppState>,
     selection: UpdateSelection,
 ) -> Result<AppliedUpdates, String> {
@@ -1630,7 +1645,7 @@ async fn apply_selected_updates(
         match gate {
             None => out.failures.push(failure("engine", None, "check for updates first".into())),
             Some(Some(blocked)) => out.failures.push(failure("engine", None, blocked)),
-            Some(None) => match install_held_engine(&state).await {
+            Some(None) => match install_held_engine(&app, &state).await {
                 Ok(done) => out.engine = Some(done),
                 Err(e) => out.failures.push(failure("engine", None, e)),
             },

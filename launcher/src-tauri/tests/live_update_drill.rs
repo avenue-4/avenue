@@ -656,6 +656,7 @@ fn startup_check(sb: &Sandbox, published: &Published, pk: &str) -> (StartupUpdat
         game_running: false,
         launcher_version: updates::LAUNCHER_VERSION.to_owned(),
         engine_missing: false,
+        defer_engine_install: false,
     };
     block_on(auto_update::check_all(&inputs, &avenue_launcher_lib::launch::UpdateLock::default()))
 }
@@ -766,15 +767,17 @@ fn live_signed_engine_update_install_and_launch_drill() {
     let root = sb.engine_root.clone();
     let (sk, pk) = release_key();
 
-    // The machine before the update: 0.1.0 active (an older install, never started by the drill) and the
-    // launcher's default preferences, which ask before an engine update.
+    // The machine before the update: 0.1.0 active (an older install, never started by the drill) and automatic
+    // engine updates turned off in Settings (on by default), so the launcher asks before an engine update.
     let old = Release {
         version: "0.1.0".into(),
         files: vec![(engine_file_name().into(), b"Avenue 0.1.0: kept for a rollback, never started".to_vec())],
     };
     old.preinstall(&root);
-    LauncherConfig::default().save_to(&sb.config_file).expect("launcher.toml");
-    assert!(!sb.prefs().auto_update_engine, "the default asks before an engine update");
+    let mut asks = LauncherConfig::default();
+    asks.updates.auto_update_engine = false;
+    asks.save_to(&sb.config_file).expect("launcher.toml");
+    assert!(!sb.prefs().auto_update_engine, "the player's choice: ask before an engine update");
     assert_engine_files(T, &root, "0.1.0", None, None);
 
     let release = engine.release("0.2.0", true);

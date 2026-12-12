@@ -3,6 +3,10 @@
 # never leave the maintainers' machines. The job publishes a draft GitHub Release; a maintainer signs the engine
 # zips and the launcher's updater bundles offline, uploads the signatures and the site's manifests point at the
 # release's files.
+#
+# Run it by hand only (workflow_dispatch with the tag). There is no `push: tags` trigger: publishing the draft creates
+# the tag, and a tag-triggered second run would rebuild everything and overwrite the assets already signed. For the
+# same reason the upload refuses to touch a release that is already published (not a draft).
 name: Release
 
 on:
@@ -11,8 +15,6 @@ on:
       tag:
         description: "Release tag (e.g. v0.0.1)"
         required: true
-  push:
-    tags: ["v*"]
 
 permissions:
   contents: write
@@ -95,8 +97,12 @@ jobs:
           key: launcher-${{ matrix.target }}
       - run: pnpm install --frozen-lockfile
       # Unsigned: the updater bundles are signed offline, so the build makes none of its own.
+      # Tauri's bundle_dmg.sh skips the Finder step that lays out the DMG window (background image, icon positions)
+      # when CI=true, which GitHub sets: the macOS builds run with CI=false so the DMG gets its background.
       - name: Build
         shell: bash
+        env:
+          CI: ${{ startsWith(matrix.name, 'macos') && 'false' || 'true' }}
         run: |
           echo '{"bundle":{"createUpdaterArtifacts":false}}' > src-tauri/tauri.release.conf.json
           pnpm tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }} --config src-tauri/tauri.release.conf.json
@@ -129,9 +135,22 @@ jobs:
           merge-multiple: true
       - name: Checksums
         run: cd artifacts && sha256sum * > SHA256SUMS && cat SHA256SUMS
+      # Never overwrite the assets of a published release (they may already be signed): only a missing release or a
+      # draft may be (re)filled.
+      - name: Refuse a published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.inputs.tag }}
+        run: |
+          draft=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>/dev/null || echo missing)
+          if [ "$draft" = "false" ]; then
+            echo "::error::release $TAG is already published; not overwriting its assets"
+            exit 1
+          fi
+          echo "release $TAG: ${draft/true/draft}"
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.event.inputs.tag || github.ref_name }}
-          name: Avenue ${{ github.event.inputs.tag || github.ref_name }}
+          tag_name: ${{ github.event.inputs.tag }}
+          name: Avenue ${{ github.event.inputs.tag }}
           draft: true
           files: artifacts/*

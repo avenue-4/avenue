@@ -214,7 +214,8 @@ source repository and an OSI license (`license` and `repository` in `Cargo.toml`
 Deliberate fixes of bugs of the original game ship as the `community_fixes` mod
 ([avenue-4/community-fixes](https://github.com/avenue-4/community-fixes)), one setting per fix. Like every mod it
 is off by default, so the engine alone is the original. Another mod can turn fixes on by pinning their settings
-(`[dependencies.community_fixes] settings = { ... }`).
+(`[dependencies.community_fixes] settings = { ... }`). Fixes that follow a community DLL plugin credit its original
+project in that mod's README and in [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md).
 
 Automated runs (the scenario suites, the e2e harness, the crawler) get empty mod folders of their own, so they run
 the unmodded game unless the run turns a mod on.

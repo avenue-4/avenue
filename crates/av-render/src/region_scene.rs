@@ -1313,7 +1313,7 @@ pub fn is_open() -> bool {
 pub fn close_city() -> bool {
     let Some(live) = LIVE.with(|l| l.borrow_mut().take()) else { return false };
     LAST_STATS.set(live_stats(&live));
-    let driver = crate::render_3d::port_static_scene_driver();
+    let driver = crate::render_3d::port_static_scene_driver_any();
     live.core.close(&mut |slot| {
         if let Some(d) = &driver {
             d.invalidate_static_scene_slot(slot);

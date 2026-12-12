@@ -938,51 +938,6 @@ fn a_day_night_flip_marks_every_resident_slot_stale() {
     }
 }
 
-/// Behaviour: nightfall on a split scene marks every part stale without marking the scene dirty, and the next draws
-/// capture the stale parts a few at a time within the refresh budget until every one is captured again at night; a
-/// scene too small to split is still captured again whole.
-/// Why: the flip marked every scene dirty, and a dirty split scene captures all its parts in one draw past the refresh
-/// budget (16 tiles and the ground parts, each 9-34 ms on a large city): a frame of hundreds of milliseconds at every
-/// nightfall and dawn. The original lights the city in a gradual wave of small batches.
-#[test]
-fn a_day_night_flip_refreshes_a_split_scene_part_by_part() {
-    let _live = framework::clock::deterministic_on_this_thread(false);
-    let (r, drv, layout) = renderer_with_split_scene();
-    let key = classic(1, 0);
-    let lm = crate::lighting_manager::LightingManager::new();
-    *r.lighting_manager.borrow_mut() = Some(lm.clone() as Rc<dyn LightingManagerInterface>);
-    r.st.borrow_mut().lighting_enabled = true;
-    r.st.borrow_mut().port_last_static_night = Some(false);
-    let small = classic(4, 2);
-    r.port_static_slots.borrow_mut().insert(small, PortStaticSlotState::captured([0.0, 0.0, 100.0, 100.0], true));
-    lm.st.borrow_mut().night = true;
-    r.port_lighting_full_view_update();
-    assert!(r.full_view_update.get(), "the view is still redrawn");
-    let st = slot(&r, key);
-    assert!(!st.dirty && st.minor_dirty, "the split scene is only slightly stale");
-    assert_eq!(st.parts_dirty, layout.all_mask(), "every part is stale");
-    assert!(slot(&r, small).dirty, "a single small scene is captured again whole");
-
-    drv.capture_time.set(std::time::Duration::from_millis(3));
-    let mut captured = std::collections::BTreeSet::new();
-    for draw in 0..layout.parts() {
-        age(&r, key);
-        r.port_draw_static(&*r.dc());
-        let n = drv.captured.borrow().len();
-        assert!((1..layout.parts()).contains(&n), "draw {draw}: a few parts within the budget, not {n}");
-        captured.extend(drv.captured.borrow().iter().copied());
-        forget_calls(&drv);
-        if slot(&r, key).parts_dirty == 0 {
-            break;
-        }
-    }
-    let st = slot(&r, key);
-    assert_eq!(st.parts_dirty, 0, "every part was captured again");
-    let built = (0..layout.parts()).filter(|&p| st.parts_empty & (1 << p) == 0);
-    assert!(built.map(|p| port_scene_part_key(key, p, layout.tiles())).all(|k| captured.contains(&k)));
-    set_port_static_scene_driver(None);
-}
-
 /// Behaviour: a `PostViewRefresh` with `data1 == 0` (`MSG_NIGHT_CHANGE_DONE`, posted by the lot
 /// developer once every building is lit for night or day) marks every retained static slot stale in
 /// Classic, Free and Orthographic. One with `data1 != 0` (the camera control's post-view-change
@@ -1674,25 +1629,6 @@ fn renderer_with_two_resident_zooms() -> (Rc<Render3D>, Rc<TestDriver>) {
     (r, drv)
 }
 
-/// The zoom 1 -> 2 change of [`renderer_with_two_resident_zooms`] as live play does it: the
-/// resident scene of zoom 2 is replayed on the zoom's first frame while the grid catches up in
-/// the background, then the swap ends and the frame is on screen.
-fn zoom_to_resident_two(r: &Render3D, drv: &TestDriver) {
-    let dc = r.dc();
-    r.port_begin_zoom_swap(2, 0);
-    r.do_view_zoom_change3(1, 0, 2, 0);
-    let hidden = r.port_static_slot(classic(2, 0)).is_some_and(|st| r.port_edits_hidden(&st));
-    r.port_draw_static(&*dc);
-    // Unless it hides city edits no overlay can show: the city is then drawn from the grid.
-    let want = if hidden { vec![] } else { vec![classic(2, 0)] };
-    assert_eq!(*drv.replayed.borrow(), want, "the zoom's first frame replays its scene");
-    assert!(drv.captured.borrow().is_empty(), "no capture on the zoom frame");
-    r.full_view_update.set(false);
-    r.backing_store_valid.set(true);
-    assert!(!r.port_refresh_replayed_edit(), "never refreshed from the half-swapped grid");
-    r.port_end_zoom_swap(2, 0);
-}
-
 /// The view utilities of [`renderer_with_two_resident_zooms`] looking straight along z with one
 /// viewport pixel per world unit, so a world box at (x, y) projects near pixel (x, 300 - y).
 fn project_one_pixel_per_unit(r: &Render3D) {
@@ -1704,485 +1640,310 @@ fn project_one_pixel_per_unit(r: &Render3D) {
     (v.view_to_viewport_scale_x, v.view_to_viewport_scale_y) = (1.0, 1.0);
 }
 
-/// Behaviour: a small city edit (one static model inserted outside any zoom swap, far below the
-/// major threshold) made at zoom 1 marks every resident scene as edited and each remembers where
-/// the edit is. Zooming to zoom 2 still replays its resident scene on the first frame, but once
-/// the background swap has ended and the camera stands still, the edit's rectangle on screen is
-/// queued as a dirty rectangle (the original's partial view update then draws the city as it is
-/// there). No full view update, no capture; once per replay, not every frame.
-/// Why: a road placed right before a zoom vanished, because the zoom replayed the scene captured
-/// before the road and nothing redrew the standing view until the player moved the camera.
-/// Capturing the whole view again for it stalled the settled view 120-290 ms, and in a running
-/// city the simulation edits something before nearly every zoom.
-#[test]
-fn a_small_city_edit_is_refreshed_after_zooming_to_a_resident_scene() {
-    framework::clock::set_deterministic(false);
-    let (r, drv) = renderer_with_two_resident_zooms();
-    project_one_pixel_per_unit(&r);
-    let (z1, z2) = (classic(1, 0), classic(2, 0));
-    let road = model_at(500.0, 500.0);
-    let ge = add_to_grid(&r, &road, 4);
+/// One change of kind `change` (0 insert, 1 remove, 2 move, 3 redraw) to a static model at
+/// (`x`, `z`) outside any zoom swap, as `ProcessModelChangeQueue` applies it: a road drawn, a
+/// building bulldozed, a prop moved, a lot redrawn as it grows.
+fn change_the_city_at(r: &Render3D, change: i32, x: f32, z: f32) {
+    let m = model_at(x, z);
+    let ge = add_to_grid(r, &m, if change == 0 { 4 } else { 4 | 8 });
+    let full = r.full_view_update.get();
     r.full_view_update.set(true);
-    queue(&r, &ge, &road, 0);
+    queue(r, &ge, &m, change);
     r.process_model_change_queue();
-    r.full_view_update.set(false);
+    r.full_view_update.set(full);
     r.port_flush_static_hits();
-    for k in [z1, z2] {
-        let st = slot(&r, k);
-        assert!(st.edit_dirty && st.minor_dirty && !st.dirty, "slot {k:#x}: a small edit");
-        assert_eq!(st.edits.known().map(<[_]>::len), Some(1), "slot {k:#x} knows where");
-    }
-    assert!(!r.port_refresh_replayed_edit(), "no stale replay on screen yet: nothing to refresh");
-
-    zoom_to_resident_two(&r, &drv);
-    assert!(r.dirty_rectangle_queue.borrow().is_empty());
-    assert!(r.port_refresh_replayed_edit(), "the settled view shows the city before the edit");
-    let queued: Vec<[i32; 4]> = r.dirty_rectangle_queue.borrow().iter().map(|n| n.rect).collect();
-    assert_eq!(queued.len(), 1, "the edit's rectangle is redrawn");
-    let [x0, y0, x1, y1] = queued[0];
-    assert!(x0 <= 500 && 500 <= x1 && y0 < y1 && y1 <= 720, "around the road: {queued:?}");
-    assert!(!r.full_view_update.get() && r.backing_store_valid.get(), "no full redraw");
-    assert!(drv.captured.borrow().is_empty(), "no capture");
-    assert!(!slot(&r, z1).dirty && !slot(&r, z2).dirty, "no scene is thrown away");
-    r.dirty_rectangle_queue.borrow_mut().clear();
-    assert!(!r.port_refresh_replayed_edit(), "refreshed once");
-    assert!(r.dirty_rectangle_queue.borrow().is_empty());
-    assert!(slot(&r, z1).edit_dirty && slot(&r, z2).edit_dirty, "the scenes keep their mark for their next replay");
-    set_port_static_scene_driver(None);
 }
 
-/// Behaviour: several small city edits on screen behind one replayed scene are redrawn a few per
-/// draw ([`PORT_EDIT_PATCH_RECTS_PER_DRAW`]), not all in the draw that finds the view settled.
-/// Why: a running city edits a handful of places between two zooms; redrawing all their
-/// rectangles in one frame made that frame 40 ms long, a visible hitch in a standing view.
-#[test]
-fn several_city_edits_are_redrawn_a_few_per_draw() {
-    framework::clock::set_deterministic(false);
-    let (r, drv) = renderer_with_two_resident_zooms();
-    project_one_pixel_per_unit(&r);
-    let edits = PORT_EDIT_PATCH_RECTS_PER_DRAW + 2;
-    r.full_view_update.set(true);
-    for i in 0..edits {
-        let road = model_at(150.0 + 150.0 * i.to_f32_lossy(), 500.0);
-        let ge = add_to_grid(&r, &road, 4);
-        queue(&r, &ge, &road, 0);
-    }
-    r.process_model_change_queue();
-    r.full_view_update.set(false);
-    r.port_flush_static_hits();
-    assert_eq!(slot(&r, classic(2, 0)).edits.known().map(<[_]>::len), Some(edits));
-
-    zoom_to_resident_two(&r, &drv);
-    for left in [2, 0] {
-        assert!(r.port_refresh_replayed_edit(), "edits left to redraw");
-        assert!(!r.dirty_rectangle_queue.borrow().is_empty(), "this draw's share is queued");
-        r.dirty_rectangle_queue.borrow_mut().clear();
-        assert_eq!(r.st.borrow().port_edit_patch_pending.len(), left, "the rest waits for the next draw");
-    }
-    assert!(!r.port_refresh_replayed_edit(), "all redrawn");
-    assert!(r.dirty_rectangle_queue.borrow().is_empty());
-    assert!(!r.full_view_update.get() && drv.captured.borrow().is_empty(), "no full redraw, no capture");
-    set_port_static_scene_driver(None);
+/// [`change_the_city_at`] (500, 500).
+fn change_the_city(r: &Render3D, change: i32) {
+    change_the_city_at(r, change, 500.0, 500.0);
 }
 
-/// Behaviour: a scene edited at more places than it redraws one by one ([`PORT_EDIT_PATCH_RECTS`]),
-/// or by an edit of unknown extent, is refreshed whole: a full view update is scheduled (every scene kept)
-/// and the next static draw captures the slot again (a scene this large as its parts,
-/// [`PortTileLayout`]), which clears its mark. An edit inside a place already remembered takes no
-/// new entry.
-/// Why: redrawing dozens of rectangles costs more than one capture, and a prop toggling in place
-/// must not use the entries up.
+/// Behaviour: every change to the city's static models outside a zoom swap (an insert, a removal,
+/// a move, a redraw) marks every resident scene it reaches as changed; a zoom swap's own model
+/// changes do not.
+/// Why: a move or a redraw only made the scene slightly stale, so it went on being replayed while
+/// the camera moved: a lot that grew or a building being torn down showed its old look on every
+/// pan and its new one once the view settled, back and forth.
 #[test]
-fn many_city_edits_are_refreshed_by_one_capture() {
+fn every_city_change_marks_every_scene_changed() {
     framework::clock::set_deterministic(false);
-    let mut e = PortEditBoxes::default();
-    assert_eq!(e.known(), None, "no edit: nothing known");
-    e.push(Some([0.0, 0.0, 0.0, 10.0, 5.0, 10.0]));
-    e.push(Some([2.0, 0.0, 2.0, 8.0, 5.0, 8.0]));
-    assert_eq!(e.known().map(<[_]>::len), Some(1), "inside the first");
-    for i in 1..PORT_EDIT_BOX_CAP {
-        let x = 100.0 * i.to_f32_lossy();
-        e.push(Some([x, 0.0, 0.0, x + 10.0, 5.0, 10.0]));
+    for change in 0..=3 {
+        let (r, _drv) = renderer_with_two_resident_zooms();
+        change_the_city(&r, change);
+        for k in [classic(1, 0), classic(2, 0)] {
+            assert!(slot(&r, k).edit_dirty, "change {change}: slot {k:#x} is changed");
+        }
     }
-    assert_eq!(e.known().map(<[_]>::len), Some(PORT_EDIT_BOX_CAP));
-    e.push(Some([-50.0, 0.0, 0.0, -40.0, 5.0, 10.0]));
-    let boxes = e.known().expect("one too many grows the last box");
-    assert_eq!(boxes.len(), PORT_EDIT_BOX_CAP);
-    assert!(boxes[PORT_EDIT_BOX_CAP - 1][0] <= -50.0, "the last box covers it");
-    let mut u = PortEditBoxes::default();
-    u.push(None);
-    u.push(Some([0.0, 0.0, 0.0, 10.0, 5.0, 10.0]));
-    assert_eq!(u.known(), None, "an edit of unknown extent");
-
-    let (r, drv) = renderer_with_two_resident_zooms();
-    project_one_pixel_per_unit(&r);
-    let z2 = classic(2, 0);
-    {
-        let mut slots = r.port_static_slots.borrow_mut();
-        let st = slots.get_mut(&z2).unwrap();
-        st.edit_dirty = true;
-        st.minor_dirty = true;
-        st.edits = e;
-    }
-    zoom_to_resident_two(&r, &drv);
-    assert!(r.port_refresh_replayed_edit());
-    assert!(r.full_view_update.get() && !r.backing_store_valid.get(), "a full redraw is scheduled");
-    assert!(r.dirty_rectangle_queue.borrow().is_empty());
-    r.port_draw_static(&*r.dc());
-    let layout = slot(&r, z2).tiles.expect("a 2 km scene is split instead of captured whole");
-    assert_eq!(*drv.captured.borrow(), part_keys(z2, &layout), "zoom 2 captured again, as parts");
-    let st = slot(&r, z2);
-    assert!(!st.edit_dirty && !st.minor_dirty && !st.dirty && st.edits.known().is_none(), "zoom 2 is up to date");
-    r.full_view_update.set(false);
-    assert!(!r.port_refresh_replayed_edit(), "refreshed once");
-    set_port_static_scene_driver(None);
-}
-
-/// Behaviour: the refresh of an edited scene waits for the camera to stand still and for the
-/// minor-change cooldown of the slot's last capture, then happens on a later frame.
-/// Why: a capture must never land in the middle of a camera move, nor twice within the cooldown.
-#[test]
-fn an_edit_refresh_waits_for_a_still_camera_and_the_cooldown() {
-    framework::clock::set_deterministic(false);
-    let (r, drv) = renderer_with_two_resident_zooms();
-    let z2 = classic(2, 0);
-    r.port_static_slots.borrow_mut().get_mut(&z2).unwrap().edit_dirty = true;
-    r.port_static_slots.borrow_mut().get_mut(&z2).unwrap().minor_dirty = true;
-    zoom_to_resident_two(&r, &drv);
-
-    let still = r.st.rd(|s| s.port_last_static_camera);
-    let (mut view, proj) = still.unwrap();
-    view[12] += 16.0;
-    r.st.borrow_mut().port_last_static_camera = Some((view, proj));
-    assert!(!r.port_refresh_replayed_edit(), "the camera moved since the replay");
-    r.st.borrow_mut().port_last_static_camera = still;
-
-    let long_ago = slot(&r, z2).last_minor_capture;
-    r.port_static_slots.borrow_mut().get_mut(&z2).unwrap().last_minor_capture = Some(std::time::Instant::now());
-    assert!(!r.port_refresh_replayed_edit(), "cooling down");
-    r.port_static_slots.borrow_mut().get_mut(&z2).unwrap().last_minor_capture = long_ago;
-    assert!(r.port_refresh_replayed_edit(), "still and cooled: refreshed");
-    set_port_static_scene_driver(None);
-}
-
-/// Behaviour: a redisplayed terrain rectangle (the shadow overlay of a planted tree, a terrain
-/// edit) smaller than a quarter of the viewport marks every resident scene as edited; a zoom that
-/// replays such a scene refreshes it once settled, exactly as for a model edit (a scene this large
-/// is captured again as its parts, [`PortTileLayout`]).
-/// Why: tree shadows painted on the terrain stayed missing on the replayed scene until the player
-/// moved the camera.
-#[test]
-fn redisplayed_terrain_is_refreshed_after_zooming_to_a_resident_scene() {
-    framework::clock::set_deterministic(false);
-    let (r, drv) = renderer_with_two_resident_zooms();
-    let (z1, z2) = (classic(1, 0), classic(2, 0));
-    r.full_view_update.set(true);
-    r.port_terrain_dirty_rectangle([100, 100, 160, 140], 0);
-    r.full_view_update.set(false);
-    for k in [z1, z2] {
-        let st = slot(&r, k);
-        assert!(st.edit_dirty && st.minor_dirty && !st.dirty, "slot {k:#x}: terrain redisplayed");
-    }
-    zoom_to_resident_two(&r, &drv);
-    assert!(r.port_refresh_replayed_edit(), "the settled view lacks the shadow");
-    r.port_draw_static(&*r.dc());
-    let layout = slot(&r, z2).tiles.expect("a 2 km scene is split instead of captured whole");
-    assert_eq!(*drv.captured.borrow(), part_keys(z2, &layout), "zoom 2 captured again as parts, with the shadow");
-    set_port_static_scene_driver(None);
-}
-
-/// Behaviour: what is not a city edit never schedules a refresh: the model changes of a zoom swap
-/// (even hundreds), the redraw of an animated static prop, and a small dirty rectangle that is
-/// not redisplayed terrain leave the scene at most slightly stale; the zoom replays it and the
-/// settled view is not captured again. Deterministic runs never refresh.
-/// Why: a living city animates props every frame and every zoom swaps thousands of models; a
-/// capture after each zoom would stall the settled view (the perf gates allow none there).
-#[test]
-fn zoom_swaps_and_animated_props_never_schedule_an_edit_refresh() {
-    framework::clock::set_deterministic(false);
-    let (r, drv) = renderer_with_two_resident_zooms();
-    let (z1, z2) = (classic(1, 0), classic(2, 0));
-    r.full_view_update.set(true);
-    // A zoom swap's own inserts, for the slot it builds.
+    let (r, _drv) = renderer_with_two_resident_zooms();
     let m = model_at(500.0, 500.0);
     let ge = add_to_grid(&r, &m, 4);
+    r.full_view_update.set(true);
     {
         let _swap = r.port_zoom_model_swap(2, 0);
         r.port_insert_bypass(&ge, &*m);
     }
-    r.port_static_slots.borrow_mut().get_mut(&z2).unwrap().swap_hits = PORT_STATIC_MAJOR_HITS * 4;
-    // An animated static prop redrawn in place.
-    let prop = model_at(520.0, 520.0);
-    let ge = add_to_grid(&r, &prop, 4 | 8);
-    queue(&r, &ge, &prop, 3);
-    r.process_model_change_queue();
-    // A small dirty rectangle of something else.
-    r.add_dirty_rectangle(0, [100, 100, 160, 140], None, 0);
-    r.full_view_update.set(false);
     r.port_flush_static_hits();
-    for k in [z1, z2] {
-        let st = slot(&r, k);
-        assert!(st.minor_dirty && !st.edit_dirty && !st.dirty, "slot {k:#x}: slightly stale, not edited");
+    assert!(!slot(&r, classic(2, 0)).edit_dirty, "a zoom swap's own model is no city change");
+    set_port_static_scene_driver(None);
+}
+
+/// Behaviour: a scene captured before a city change is never replayed while the camera moves (a
+/// pan, a scroll, an orbit): the first moving frame captures it again from the city as it is, and
+/// the next moving frames replay that new scene. Nor on a still view within the minor-change
+/// cooldown. A building bulldozed never comes back.
+/// Why: a moving camera replayed the scene from before the change: a new street vanished on every
+/// pan and a bulldozed building came back, then each blinked to the right picture when the view
+/// settled and was captured again.
+#[test]
+fn a_moving_camera_never_replays_a_scene_from_before_a_city_change() {
+    framework::clock::set_deterministic(false);
+    for change in [0, 1] {
+        let (r, drv) = renderer_with_two_resident_zooms();
+        let z1 = classic(1, 0);
+        let dc = r.dc();
+        r.port_draw_static(&*dc);
+        assert_eq!(*drv.replayed.borrow(), vec![z1], "an unchanged scene is replayed");
+        change_the_city(&r, change);
+        forget_calls(&drv);
+        move_camera(&r);
+        r.port_draw_static(&*dc);
+        assert!(drv.replayed.borrow().is_empty(), "change {change}: the old scene is not replayed while moving");
+        assert_eq!(*drv.captured.borrow(), vec![z1], "change {change}: captured again from the city as it is");
+        assert!(!slot(&r, z1).edit_dirty, "the new scene shows the change");
+        forget_calls(&drv);
+        move_camera(&r);
+        r.port_draw_static(&*dc);
+        assert_eq!(*drv.replayed.borrow(), vec![z1], "the next moving frame replays the new scene");
+        assert!(drv.captured.borrow().is_empty());
+
+        // A change right after a capture, on a still view: not replayed within the cooldown.
+        change_the_city_at(&r, change, 520.0, 520.0);
+        assert!(slot(&r, z1).edit_dirty, "the new scene is changed again");
+        forget_calls(&drv);
+        r.port_draw_static(&*dc);
+        // (A scene this large is split instead, its parts captured from the city as it is.)
+        assert!(!drv.replayed.borrow().contains(&z1), "change {change}: still, within the cooldown: not replayed");
     }
-    zoom_to_resident_two(&r, &drv);
-    assert!(!r.port_refresh_replayed_edit(), "nothing to refresh");
-    assert!(!r.full_view_update.get() && r.backing_store_valid.get(), "the settled view is left alone");
-    assert!(drv.captured.borrow().is_empty(), "no capture at all");
-
-    // Deterministic runs keep the original's redraws only.
-    r.port_static_slots.borrow_mut().get_mut(&z2).unwrap().edit_dirty = true;
-    r.st.borrow_mut().port_edit_replayed = Some(z2);
-    framework::clock::set_deterministic(true);
-    assert!(!r.port_refresh_replayed_edit(), "deterministic: never");
-    framework::clock::set_deterministic(false);
     set_port_static_scene_driver(None);
 }
 
-/// Behaviour: replaying a scene captured before a small city edit while the camera moves also
-/// draws the recorded edit region on top of the replay in that same frame.
-/// Why: the refresh of a replayed edit waits for the camera to stop plus a cooldown, so a road just
-/// placed vanished on every pan or zoom and blinked back half a second later.
+/// Behaviour: a zoom or a rotation to a resident scene captured before a city change does not use
+/// it: the zoom loads its models as without a scene (no resident scene, no proxy scene, no
+/// whole-city pan scene), so its first frame draws the city as it is.
+/// Why: zooming out after drawing a street replayed the far zoom's scene from before it (the old
+/// meadow) for the whole background swap; a proxy zoom replayed another zoom's stale scene the same
+/// way.
 #[test]
-fn replaying_an_edited_scene_while_moving_draws_the_edit_region() {
+fn zooming_or_rotating_to_a_scene_from_before_a_city_change_loads_it_as_without_a_scene() {
     framework::clock::set_deterministic(false);
     let (r, drv) = renderer_with_two_resident_zooms();
-    project_one_pixel_per_unit(&r);
-    let z1 = classic(1, 0);
-    let road = model_at(500.0, 500.0);
-    let ge = add_to_grid(&r, &road, 4);
-    r.full_view_update.set(true);
-    queue(&r, &ge, &road, 0);
-    r.process_model_change_queue();
-    r.full_view_update.set(false);
-    r.port_flush_static_hits();
-    assert!(slot(&r, z1).edit_dirty && slot(&r, z1).edits.known().is_some());
-
-    // Within the minor-change cooldown of the last capture the stale scene is still replayed.
-    r.port_static_slots.borrow_mut().get_mut(&z1).unwrap().last_minor_capture = Some(std::time::Instant::now());
-    let dc = r.dc();
-    r.port_draw_static(&*dc);
-    assert_eq!(*drv.replayed.borrow(), vec![z1], "the edited scene is replayed");
-    let region = r.st.rd(|s| s.port_edit_overlay_region).expect("the edit region is drawn over the replay");
-    assert!(region[0] <= 500.0 && 500.0 <= region[2] && region[1] <= 500.0 && 500.0 <= region[3], "{region:?}");
-    let cell = r.view_utilities_obj.borrow().clone().unwrap();
-    assert!(cell.borrow().port_capture_region.is_none(), "the capture region is restored");
-    assert!(drv.captured.borrow().is_empty(), "still no capture");
-
-    // Unknown edit places draw no overlay: the settled refresh handles them.
-    r.st.borrow_mut().port_edit_overlay_region = None;
-    r.port_static_slots.borrow_mut().get_mut(&z1).unwrap().edits.push(None);
-    r.port_draw_static(&*dc);
-    assert!(r.st.rd(|s| s.port_edit_overlay_region).is_none());
+    let rotated = classic(1, 1);
+    let st = slot(&r, classic(1, 0));
+    r.port_static_slots.borrow_mut().insert(rotated, st);
+    drv.slots.borrow_mut().insert(rotated);
+    let needed = r.port_static_needed_region().expect("a classic view");
+    assert!(r.port_has_cached_zoom_scene_for(2, 0, &needed), "an unchanged scene serves the zoom");
+    assert!(r.port_has_cached_zoom_scene_for(1, 1, &needed), "and the rotation");
+    assert_eq!(r.port_find_proxy_zoom_scene_for(3, 0, &needed), Some(classic(2, 0)), "and a proxy");
+    change_the_city(&r, 0);
+    assert!(!r.port_has_cached_zoom_scene_for(2, 0, &needed), "the zoom loads as without a scene");
+    assert!(!r.port_has_cached_zoom_scene_for(1, 1, &needed), "the rotation too");
+    assert_eq!(r.port_find_proxy_zoom_scene_for(3, 0, &needed), None, "no proxy from before the change");
     set_port_static_scene_driver(None);
 }
 
-/// Behaviour: a street of many tiles and the lots zoned along it, drawn at a close zoom, are drawn
-/// over the far zoom's resident scene on the zoom's first frame, while the background swap is
-/// still pending: the overlay covers every edit, however many there are, as long as they stand
-/// close together.
-/// Why: a new street and its zones vanished at the far zooms (the scene from before the edit, an
-/// empty meadow, was replayed) and came back only once the zoom's swap had ended and the view had
-/// settled and been captured again, part after part.
+/// Behaviour: a city change made while a resident zoom's swap is pending (the scene was replayed on
+/// the zoom's first frame) has the next frames drawn from the grid, never the stale scene and never
+/// a capture of the half-swapped grid; the settled view captures it again once the swap has ended.
+/// Why: growth during the second a zoom swap lasts left the scene from before it on screen.
 #[test]
-fn zooming_out_after_a_long_street_draws_every_edit_over_the_replay() {
+fn a_city_change_during_a_zoom_swap_draws_the_grid_until_it_ends() {
     framework::clock::set_deterministic(false);
     let (r, drv) = renderer_with_two_resident_zooms();
-    project_one_pixel_per_unit(&r);
     let z2 = classic(2, 0);
-    r.full_view_update.set(true);
-    // A 40-tile street, then a row of zoned lots beside it.
-    for i in 0..40 {
-        let x = 400.0 + 16.0 * i as f32;
-        for z in [500.0, 516.0] {
-            let piece = model_at(x, z);
-            let ge = add_to_grid(&r, &piece, 4);
-            queue(&r, &ge, &piece, 0);
-        }
-    }
-    r.process_model_change_queue();
-    r.full_view_update.set(false);
-    r.port_flush_static_hits();
-    assert!(slot(&r, z2).edit_dirty, "the far scene predates the street");
-
     let dc = r.dc();
     r.port_begin_zoom_swap(2, 0);
     r.do_view_zoom_change3(1, 0, 2, 0);
     r.port_draw_static(&*dc);
     assert_eq!(*drv.replayed.borrow(), vec![z2], "the zoom's first frame replays its scene");
-    let region = r.st.rd(|s| s.port_edit_overlay_region).expect("the street is drawn over the replay");
-    assert!(region[0] <= 400.0 && 1034.0 <= region[2], "every tile of the street: {region:?}");
-    assert!(region[1] <= 500.0 && 526.0 <= region[3], "and the lots beside it: {region:?}");
-
-    // Edits spread wider than an overlay draws wait for the settled view's refresh.
-    r.st.borrow_mut().port_edit_overlay_region = None;
-    r.port_static_slots.borrow_mut().get_mut(&z2).unwrap().edits.push(Some([1900.0, 0.0, 500.0, 1910.0, 10.0, 510.0]));
+    change_the_city(&r, 1);
+    forget_calls(&drv);
     r.port_draw_static(&*dc);
-    assert!(r.st.rd(|s| s.port_edit_overlay_region).is_none(), "1.5 km apart: no overlay");
+    assert!(drv.replayed.borrow().is_empty(), "the scene from before the change is not replayed");
+    assert!(drv.captured.borrow().is_empty(), "the half-swapped grid is not captured");
+    r.full_view_update.set(false);
+    r.backing_store_valid.set(true);
+    r.port_end_zoom_swap(2, 0);
+    age(&r, z2);
+    assert!(r.port_refresh_replayed_edit(), "the settled view captures it again");
+    r.port_draw_static(&*dc);
+    assert!(!drv.captured.borrow().is_empty(), "captured from the complete grid");
+    assert!(!slot(&r, z2).edit_dirty);
     set_port_static_scene_driver(None);
 }
 
-/// Behaviour: while the far zoom's scene from before a city edit is split into parts to refresh it
-/// (a few parts per still draw), the view is drawn from the city as it is (the grid) instead of
-/// replaying that stale scene, when the edits are spread too wide to be drawn over it. Edits that
-/// fit in an overlay keep the replay with the overlay drawn over it.
-/// Why: in a running city the growth everywhere spreads the edits over the whole map, so after
-/// zooming out a street just drawn stayed missing (the old meadow) until the split was done, a
-/// second or two later, and came back all at once.
+/// Behaviour: a proxy zoom swap whose proxy scene predates a city change draws the half-swapped
+/// grid instead of replaying the proxy, captures nothing, and the swap's end captures the zoom.
+/// Why: the proxy replay had no check at all: the other zoom's scene from before a street or a
+/// demolition was shown for the swap's first frames.
 #[test]
-fn an_edited_scene_being_split_is_drawn_from_the_grid_not_replayed() {
+fn a_proxy_scene_from_before_a_city_change_is_never_replayed() {
     framework::clock::set_deterministic(false);
     let (r, drv) = renderer_with_two_resident_zooms();
-    project_one_pixel_per_unit(&r);
-    let z2 = classic(2, 0);
-    zoom_to_resident_two(&r, &drv);
+    let (z2, z3) = (classic(2, 0), classic(3, 0));
+    let dc = r.dc();
+    dc.set_zoom_and_rotation_fields(3, 0);
+    r.port_begin_proxy_zoom_swap(3, 0, z2);
+    change_the_city(&r, 0);
+    r.port_draw_static(&*dc);
+    assert!(drv.replayed.borrow().is_empty(), "the stale proxy is not replayed");
+    assert!(drv.captured.borrow().is_empty(), "the half-swapped grid is not captured");
+    r.port_end_proxy_zoom_swap(3, 0);
+    r.port_draw_static(&*dc);
+    assert_eq!(*drv.captured.borrow(), vec![z3], "the zoom is captured once its swap ends");
+    set_port_static_scene_driver(None);
+}
+
+/// The part of a split scene (laid out as `layout`) holding (500, 500).
+fn part_at_500(key: u64, layout: &PortTileLayout) -> u64 {
+    let mut b = BoundingBox::default();
+    (b.min.x, b.min.z, b.max.x, b.max.y, b.max.z) = (500.0, 500.0, 510.0, 10.0, 510.0);
+    let bit = layout.box_bit(&b);
+    port_scene_part_key(key, bit.trailing_zeros() as usize, layout.tiles())
+}
+
+/// Behaviour: a part of a split scene a city change reached is captured again on the very next
+/// draw, whether the camera moves or stands still, and never replayed; the other parts are
+/// replayed. While a zoom swap is pending it is drawn from the grid instead.
+/// Why: stale parts were replayed while the camera moved and refreshed a few at a time once it
+/// stood still, so a street, a zone or a demolition in them vanished and came back.
+#[test]
+fn parts_a_city_change_reached_are_captured_again_at_once() {
+    framework::clock::set_deterministic(false);
+    for moving in [true, false] {
+        let (r, drv, layout) = renderer_with_split_scene();
+        let key = classic(1, 0);
+        let part = part_at_500(key, &layout);
+        r.port_static_slots.borrow_mut().get_mut(&key).unwrap().last_minor_capture = Some(std::time::Instant::now());
+        change_the_city(&r, 0);
+        if moving {
+            move_camera(&r);
+        }
+        r.port_draw_static(&*r.dc());
+        let replayed = drv.batches.borrow().concat();
+        assert!(!replayed.is_empty(), "the other parts are replayed");
+        assert!(drv.captured.borrow().contains(&part), "moving {moving}: the changed part is captured again");
+        assert!(!slot(&r, key).edit_dirty, "moving {moving}: every part shows the city as it is");
+
+        // During a zoom swap: drawn from the grid, not replayed, not captured.
+        change_the_city(&r, 1);
+        r.port_static_slots.borrow_mut().get_mut(&key).unwrap().swap_pending = true;
+        forget_calls(&drv);
+        if moving {
+            move_camera(&r);
+        }
+        r.port_draw_static(&*r.dc());
+        let replayed = drv.batches.borrow().concat();
+        assert!(!replayed.contains(&part), "moving {moving}, swap: the changed part is not replayed");
+        assert!(!drv.captured.borrow().contains(&part), "nor captured from the half-swapped grid");
+    }
+    set_port_static_scene_driver(None);
+}
+
+/// Behaviour: while a single scene from before a city change is being split into parts (a few
+/// parts per still draw), the view is drawn from the grid, never that scene.
+/// Why: the split takes a second or two at a far zoom, during which the old scene was replayed.
+#[test]
+fn a_changed_scene_being_split_is_drawn_from_the_grid() {
+    framework::clock::set_deterministic(false);
+    let (r, drv) = renderer_with_two_resident_zooms();
+    let z1 = classic(1, 0);
     let layout = PortTileLayout::new([0.0, 0.0, 2048.0, 2048.0], PORT_TILE_MAX).unwrap();
-    let edit_far_apart = |r: &Render3D| {
+    {
         let mut slots = r.port_static_slots.borrow_mut();
-        let st = slots.get_mut(&z2).unwrap();
-        (st.edit_dirty, st.minor_dirty) = (true, true);
-        st.edits = PortEditBoxes::default();
-        st.edits.push(Some([100.0, 0.0, 100.0, 110.0, 10.0, 110.0]));
-        st.edits.push(Some([1900.0, 0.0, 1900.0, 1910.0, 10.0, 1910.0]));
+        let st = slots.get_mut(&z1).unwrap();
         // A split under way: one part built, the next step not due yet.
         (st.tiles, st.parts_unbuilt) = (Some(layout), layout.all_mask() & !1);
         st.last_minor_capture = Some(std::time::Instant::now());
-    };
-    edit_far_apart(&r);
-    let dc = r.dc();
-    forget_calls(&drv);
-    r.st.borrow_mut().port_edit_refresh = Some(z2);
-    r.port_draw_static(&*dc);
-    assert!(drv.replayed.borrow().is_empty(), "the stale scene is not replayed: {:?}", drv.replayed.borrow());
-    assert!(r.st.rd(|s| s.port_edit_overlay_region).is_none());
-    assert_eq!(slot(&r, z2).parts_unbuilt, layout.all_mask() & !1, "the split goes on");
-
-    // Edits close together: replayed, with the overlay drawn over it.
-    edit_far_apart(&r);
-    r.port_static_slots.borrow_mut().get_mut(&z2).unwrap().edits = PortEditBoxes::default();
-    r.port_static_slots.borrow_mut().get_mut(&z2).unwrap().edits.push(Some([100.0, 0.0, 100.0, 110.0, 10.0, 110.0]));
-    forget_calls(&drv);
-    r.st.borrow_mut().port_edit_refresh = Some(z2);
-    r.port_draw_static(&*dc);
-    assert_eq!(*drv.replayed.borrow(), vec![z2]);
-    assert!(r.st.rd(|s| s.port_edit_overlay_region).is_some());
-
-    // A split of a scene that is not edited (the swap's own models) replays it as it builds.
-    edit_far_apart(&r);
-    {
-        let mut slots = r.port_static_slots.borrow_mut();
-        let st = slots.get_mut(&z2).unwrap();
-        (st.edit_dirty, st.edits) = (false, PortEditBoxes::default());
     }
-    forget_calls(&drv);
-    r.st.borrow_mut().port_edit_refresh = Some(z2);
-    r.port_draw_static(&*dc);
-    assert_eq!(*drv.replayed.borrow(), vec![z2], "not edited: replayed");
-    set_port_static_scene_driver(None);
-}
-
-/// Edits far apart (no overlay can show them) on slot `key`: one near each corner of the city.
-fn edit_far_apart(r: &Render3D, key: u64) {
-    let mut slots = r.port_static_slots.borrow_mut();
-    let st = slots.get_mut(&key).unwrap();
-    (st.edit_dirty, st.minor_dirty) = (true, true);
-    st.edits = PortEditBoxes::default();
-    st.edits.push(Some([100.0, 0.0, 100.0, 110.0, 10.0, 110.0]));
-    st.edits.push(Some([1900.0, 0.0, 1900.0, 1910.0, 10.0, 1910.0]));
-}
-
-/// Behaviour: zooming to a resident scene that predates city edits too spread out to draw over it
-/// draws the zoom's first frame from the grid instead of replaying it, without capturing the
-/// half-swapped grid; once the swap has ended the settled view refreshes the scene. Edits close
-/// together keep the instant replay with their overlay.
-/// Why: a street drawn at a close zoom vanished at the far zooms (the old meadow was replayed)
-/// for the whole background swap and the refresh after it, a second or more, in a running city
-/// whose growth spreads the edits everywhere.
-#[test]
-fn zooming_to_a_scene_hiding_spread_edits_draws_the_grid() {
-    framework::clock::set_deterministic(false);
-    let (r, drv) = renderer_with_two_resident_zooms();
-    project_one_pixel_per_unit(&r);
-    let z2 = classic(2, 0);
-    edit_far_apart(&r, z2);
-    zoom_to_resident_two(&r, &drv);
-    assert!(drv.replayed.borrow().is_empty(), "not replayed: {:?}", drv.replayed.borrow());
-    let st = slot(&r, z2);
-    assert!(st.edit_dirty && !st.dirty, "still the resident scene, to refresh once settled");
-    assert!(r.port_refresh_replayed_edit(), "the settled view refreshes it");
-
-    // Past the swap, a camera move replays the scene until the view settles.
-    forget_calls(&drv);
-    r.st.borrow_mut().port_last_static_camera = Some(([0.0; 16], [0.0; 16]));
+    change_the_city(&r, 0);
     r.port_draw_static(&*r.dc());
-    assert_eq!(*drv.replayed.borrow(), vec![z2], "moving after the swap: replayed");
-
-    // Close together: replayed with the overlay.
-    let (r, drv) = renderer_with_two_resident_zooms();
-    project_one_pixel_per_unit(&r);
-    edit_far_apart(&r, z2);
-    r.port_static_slots.borrow_mut().get_mut(&z2).unwrap().edits = PortEditBoxes::default();
-    r.port_static_slots.borrow_mut().get_mut(&z2).unwrap().edits.push(Some([100.0, 0.0, 100.0, 110.0, 10.0, 110.0]));
-    zoom_to_resident_two(&r, &drv);
-    assert_eq!(*drv.replayed.borrow(), vec![z2]);
-    assert!(r.st.rd(|s| s.port_edit_overlay_region).is_some());
+    assert!(drv.replayed.borrow().is_empty(), "not replayed: {:?}", drv.replayed.borrow());
+    assert_eq!(slot(&r, z1).parts_unbuilt, layout.all_mask() & !1, "the split goes on");
     set_port_static_scene_driver(None);
 }
 
-/// Behaviour: a split scene's stale parts hiding city edits too spread out to draw over them are
-/// drawn from the grid on a zoom's first frames and on a still view; while the camera moves
-/// they are replayed.
-/// Why: as for a single scene, the edits stayed missing until every stale part was captured
-/// again, a few parts at a time.
+/// Behaviour: a Classic pan over a single scene from before a city change shifts the backing store
+/// (which shows the city as it is) and draws the uncovered strips, instead of replaying the scene.
+/// Why: the pan replayed the whole stale scene from VRAM, hiding the change on every scroll frame.
 #[test]
-fn stale_parts_hiding_spread_edits_are_drawn_from_the_grid() {
+fn a_classic_pan_over_a_changed_single_scene_does_not_replay_it() {
     framework::clock::set_deterministic(false);
+    let (r, _drv) = renderer_with_whole_city_scene();
+    assert!(r.port_classic_pan_replays(), "an unchanged scene is replayed");
+    change_the_city(&r, 0);
+    assert!(!r.port_classic_pan_replays(), "a changed one is not");
+    set_port_static_scene_driver(None);
+}
+
+/// Behaviour: nightfall makes a scene that refreshes by parts changed: never replayed, every part
+/// captured again on the next draw.
+/// Why: the daytime parts were replayed until a budgeted refresh reached them, so the city lit up
+/// tile by tile while panning showed the day picture.
+#[test]
+fn nightfall_never_replays_the_daytime_scene() {
+    let _live = framework::clock::deterministic_on_this_thread(false);
     let (r, drv, layout) = renderer_with_split_scene();
     let key = classic(1, 0);
-    let dc = r.dc();
-    let parts = part_keys(key, &layout);
-    let stale = |r: &Render3D| {
-        edit_far_apart(r, key);
-        let mut slots = r.port_static_slots.borrow_mut();
-        let st = slots.get_mut(&key).unwrap();
-        st.parts_dirty = 1 << 1;
-        st.swap_pending = true;
-    };
-    stale(&r);
-    r.port_draw_static(&*dc);
-    let replayed = drv.batches.borrow().concat();
-    assert!(!replayed.contains(&parts[1]), "the stale part is drawn from the grid");
-    assert!(replayed.contains(&parts[2]), "the others are replayed");
-
-    // Moving, no swap: replayed as it is.
-    stale(&r);
-    r.port_static_slots.borrow_mut().get_mut(&key).unwrap().swap_pending = false;
-    r.port_static_slots.borrow_mut().get_mut(&key).unwrap().last_minor_capture = Some(std::time::Instant::now());
-    forget_calls(&drv);
-    r.st.borrow_mut().port_last_static_camera = None;
-    r.port_draw_static(&*dc);
-    r.st.borrow_mut().port_last_static_camera = Some(([0.0; 16], [0.0; 16]));
-    r.port_draw_static(&*dc);
-    assert!(drv.batches.borrow().last().unwrap().contains(&parts[1]), "moving: replayed");
+    let lm = crate::lighting_manager::LightingManager::new();
+    *r.lighting_manager.borrow_mut() = Some(lm.clone() as Rc<dyn LightingManagerInterface>);
+    r.st.borrow_mut().lighting_enabled = true;
+    r.st.borrow_mut().port_last_static_night = Some(false);
+    let small = classic(4, 2);
+    r.port_static_slots.borrow_mut().insert(small, PortStaticSlotState::captured([0.0, 0.0, 100.0, 100.0], true));
+    lm.st.borrow_mut().night = true;
+    r.port_lighting_full_view_update();
+    assert!(r.full_view_update.get(), "the view is redrawn");
+    assert!(slot(&r, key).edit_dirty, "the daytime scene is changed");
+    assert!(slot(&r, small).dirty, "a single small scene is captured again whole");
+    move_camera(&r);
+    r.port_draw_static(&*r.dc());
+    let built: Vec<u64> = part_keys(key, &layout)
+        .into_iter()
+        .enumerate()
+        .filter(|&(p, _)| slot(&r, key).parts_empty & (1 << p) == 0)
+        .map(|(_, k)| k)
+        .collect();
+    assert!(built.iter().all(|k| drv.captured.borrow().contains(k)), "every part captured at night");
+    assert!(
+        drv.batches.borrow().concat().iter().all(|k| drv.captured.borrow().contains(k)),
+        "no daytime part replayed"
+    );
+    assert!(!slot(&r, key).edit_dirty);
     set_port_static_scene_driver(None);
 }
 
-/// Behaviour: past [`PORT_EDIT_BOX_CAP`] edits a slot still knows where they are: the region
-/// covering them grows to take each new one in. Only an edit of unknown extent forgets them.
-/// Why: a long session of road building and zoning at a close zoom made the far zooms' scenes
-/// forget where the edits were, and their replays then showed none of them.
+/// Behaviour: with the scene cache off ([`PORT_SCENE_CACHE_ENV`] `=0`, or
+/// [`set_port_scene_cache_enabled`]) every frame is drawn from the grid: nothing is replayed or
+/// captured, and no zoom uses a resident scene; turned back on, the scenes are used again.
+/// Why: the pixel tests and QA compare every frame with the cache against the same frame drawn live.
 #[test]
-fn edit_boxes_past_the_cap_still_cover_every_edit() {
-    let mut edits = PortEditBoxes::default();
-    for i in 0..PORT_EDIT_BOX_CAP + 40 {
-        let x = 16.0 * i as f32;
-        edits.push(Some([x, 0.0, 0.0, x + 10.0, 10.0, 10.0]));
-    }
-    let boxes = edits.known().expect("still known past the cap");
-    assert_eq!(boxes.len(), PORT_EDIT_BOX_CAP);
-    let far = 16.0 * (PORT_EDIT_BOX_CAP + 39) as f32 + 10.0;
-    assert!(boxes.iter().any(|b| b[3] >= far), "the last edit is covered");
-    edits.push(None);
-    assert!(edits.known().is_none(), "an edit of unknown extent");
+fn the_scene_cache_switch_draws_every_frame_live() {
+    framework::clock::set_deterministic(false);
+    let (r, drv) = renderer_with_two_resident_zooms();
+    set_port_scene_cache_enabled(false);
+    move_camera(&r);
+    r.port_draw_static(&*r.dc());
+    let needed = r.port_static_needed_region().unwrap();
+    let cached = r.port_has_cached_zoom_scene_for(2, 0, &needed);
+    set_port_scene_cache_enabled(true);
+    assert!(drv.replayed.borrow().is_empty() && drv.captured.borrow().is_empty(), "drawn live");
+    assert!(!cached, "no zoom uses a resident scene");
+    move_camera(&r);
+    r.port_draw_static(&*r.dc());
+    assert_eq!(*drv.replayed.borrow(), vec![classic(1, 0)], "back on: replayed");
+    set_port_static_scene_driver(None);
 }
 
 /// Sets the view utilities' pitch, as a zoom change of the camera does before the renderer hears
@@ -2667,9 +2428,8 @@ fn a_minor_refresh_of_a_large_scene_splits_it_into_parts_replayed_in_one_batch()
 }
 
 /// Behaviour: a city edit marks only the tile part owning the centre of its box; an edit outside
-/// the scene marks nothing. While the camera moves the stale parts are replayed; once it stands
-/// still past the cooldown only the marked part is captured again, and the frame still replays
-/// every part in one batch.
+/// the scene marks nothing. The next draw, moving or not, captures that part alone again, and the
+/// frame replays every part (the new one among them) in one batch.
 /// Why: a growth refreshes one tile (about a ninth of the city) instead of the whole city.
 #[test]
 fn a_city_edit_dirties_and_refreshes_only_the_part_that_owns_it() {
@@ -2697,17 +2457,11 @@ fn a_city_edit_dirties_and_refreshes_only_the_part_that_owns_it() {
 
     move_camera(&r);
     r.port_draw_static(&*r.dc());
-    assert!(drv.captured.borrow().is_empty(), "moving: replayed as it is");
-    assert_eq!(*drv.batches.borrow(), vec![part_keys(key, &layout)]);
-
-    forget_calls(&drv);
-    age(&r, key);
-    r.port_draw_static(&*r.dc());
     assert_eq!(*drv.captured.borrow(), vec![port_scene_part_key(key, owner, layout.tiles())], "that part alone");
     assert_eq!(*drv.batches.borrow(), vec![part_keys(key, &layout)]);
     let st = slot(&r, key);
     assert_eq!(st.parts_dirty, 0);
-    assert!(!st.edit_dirty && st.edits.known().is_none(), "nothing stale is left");
+    assert!(!st.edit_dirty && st.parts_changed == 0, "nothing stale is left");
     set_port_static_scene_driver(None);
 }
 
@@ -2876,8 +2630,9 @@ fn a_sim_batch_keeps_a_split_being_built_and_never_captures_the_scene_whole() {
     let st = slot(&r, key);
     assert_eq!(st.parts_unbuilt, 0, "the split went on");
     assert_eq!(st.tiles, Some(layout));
-    for p in &part_keys(key, &layout)[..layout.parts() - 2] {
-        assert!(!drv.captured.borrow().contains(p), "built part {p:#x} not captured again");
+    for (i, p) in part_keys(key, &layout)[..layout.parts() - 2].iter().enumerate() {
+        // The part the batch changed shows it at once: captured again; the others are kept.
+        assert_eq!(drv.captured.borrow().contains(p), i == owner, "built part {p:#x}");
         assert!(drv.slots.borrow().contains(p), "built part {p:#x} kept");
     }
     set_port_static_scene_driver(None);
@@ -3943,8 +3698,9 @@ fn a_split_scene_waits_for_the_zoom_swap_stream_to_pause_before_refreshing() {
 }
 
 /// Behaviour: the stale parts of a split scene are captured again in turn, each refresh starting
-/// past the part captured last, so a tile whose models keep changing never keeps the other stale
-/// parts (the late ground among them) from being captured again.
+/// past the part captured last, so a tile whose models keep changing (captured again on every
+/// draw, as a city change) never keeps the other stale parts (the late ground among them) from
+/// being captured again: each draw takes at least one of them besides.
 /// Why: a refresh captures stale parts while its time budget lasts (at least one). The night
 /// lighting wave lights or darkens a few buildings every 200 ms, paused or not, and each one asks
 /// for a redraw of its models; a refresh that always started from the first part captured that
@@ -3963,19 +3719,24 @@ fn a_tile_that_keeps_changing_never_starves_the_other_stale_parts() {
     drv.capture_time.set(PORT_TILE_REFRESH_BUDGET);
     r.full_view_update.set(true);
     let mut captured = Vec::new();
-    for _ in 0..3 {
+    for want in [2, 2, 1] {
         // A building of the busy tile lit or darkened: a redraw of its models.
         r.queue_model_change(&ge, &lit, 3, empty_bounds());
         r.process_model_change_queue();
         assert_ne!(slot(&r, key).parts_dirty & (1 << busy), 0, "the redraw makes its tile stale");
         age(&r, key);
         r.port_draw_static(&*r.dc());
-        assert_eq!(drv.captured.borrow().len(), 1, "one part per refresh within the budget");
+        assert_eq!(drv.captured.borrow().len(), want, "the changed part and one stale part, while any is left");
         captured.extend(drv.captured.borrow().iter().copied());
         forget_calls(&drv);
     }
     let key_of = |p: usize| port_scene_part_key(key, p, layout.tiles());
-    assert_eq!(captured, vec![key_of(busy), key_of(other), key_of(late)], "each stale part in turn");
+    assert_eq!(
+        captured,
+        // Each refresh starts past the part it took last: the second one wraps from the late ground.
+        vec![key_of(busy), key_of(other), key_of(late), key_of(busy), key_of(busy)],
+        "the changed part every draw, each stale part in turn"
+    );
     set_port_static_scene_driver(None);
 }
 

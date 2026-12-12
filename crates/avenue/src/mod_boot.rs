@@ -88,6 +88,10 @@ pub fn sync_decision_mask(mask: u64, pure_mask: u64, revision: u64) {
     } else if revision_moved {
         framework::extension::decide::invalidate_memo();
     }
+    if mask_moved || pure_moved || revision_moved {
+        // The mods or their settings changed: the transport map asks for its palette again at its next build.
+        av_networks::extension_hooks::bump_map_palette_revision();
+    }
 }
 
 /// [`sync_decision_mask`] with what `mods` answers now.
@@ -106,6 +110,7 @@ fn hook_engine(mods: &Mods) {
     PURE_DECISION_MASK.store(pure_mask, Ordering::Relaxed);
     DECISION_REVISION.store(mods.revision(), Ordering::Relaxed);
     framework::extension::decide::install(decide_with_mods, mask, pure_mask);
+    av_networks::extension_hooks::register_map_palette_hook(crate::mod_world::map_palette::palette_hook);
 }
 
 /// One test at a time installs a handler at the engine's decision sites: they are the process's.
@@ -120,6 +125,7 @@ pub fn release_engine_hooks() {
     DECISION_MASK.store(0, Ordering::Relaxed);
     PURE_DECISION_MASK.store(0, Ordering::Relaxed);
     framework::extension::decide::uninstall();
+    av_networks::extension_hooks::unregister_map_palette_hook();
     crate::mod_world::rules::forget_session();
     crate::mod_world::rules::publish_current();
 }

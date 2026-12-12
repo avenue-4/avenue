@@ -31,9 +31,6 @@ pub const K_DEFAULT_COLORS: [u32; 14] = [
 ];
 /// Maps each map index to its network type, used when rebuilding the map.
 const MAP_INDEX_TO_NETWORK_TYPE: [u32; 9] = [3, 1, 10, 0, 6, 9, 8, 12, 2];
-/// The map index the extra networks of the `transport_map_extra_networks` rule take, after the nine of
-/// [`MAP_INDEX_TO_NETWORK_TYPE`] (the indices between them are the zone and lot colours).
-const DIRT_ROAD_MAP_INDEX: u32 = 14;
 /// The network type of the Dirt Road, the extra network the tests use.
 #[cfg(test)]
 const DIRT_ROAD_NETWORK_TYPE: u32 = 11;
@@ -62,19 +59,6 @@ fn extra_map_networks() -> u32 {
     framework::extension::rules::with_current(|r| r.transport_map_extra_networks)
 }
 
-/// The (map index, network type) pairs of the extra networks of `mask` in the extra colour `color`: none when the
-/// colour is hidden (alpha 0); each network type the map does not draw already, in type order, at
-/// [`DIRT_ROAD_MAP_INDEX`].
-fn extra_map_types(mask: u32, color: u32) -> Vec<(u32, u32)> {
-    if color >> 24 == 0 {
-        return Vec::new();
-    }
-    (0..K_FLAG_FOR_NETWORK_TYPE.len().trunc::<u32>())
-        .filter(|&nt| mask >> nt & 1 != 0 && !MAP_INDEX_TO_NETWORK_TYPE.contains(&nt))
-        .map(|nt| (DIRT_ROAD_MAP_INDEX, nt))
-        .collect()
-}
-
 /// Reads the Dirt Road colour property of the colour table exemplar.
 fn dirt_road_color_property() -> Option<u32> {
     let rm = ::av_res::exemplar_cache::sp_rm_slots()?;
@@ -84,6 +68,23 @@ fn dirt_road_color_property() -> Option<u32> {
     let holder = ex.as_isc_property_holder()?;
     let p = holder.get_property(DIRT_ROAD_COLOR_PROPERTY)?;
     p.get_property_value().uint32_values().first().copied()
+}
+
+/// The network flags of an occupant the map reads: those of `extra` (the drawn extra networks' flags) as they are,
+/// and of the map's own the original's, where a cell of Road and Rail (flags 9) counts as Rail alone (8) unless one
+/// of its edges joins a Road or Rail edge. With no extra network it is the original's reading, bit for bit.
+fn occupant_map_flags(raw: u32, extra: u32, edge_types: impl Fn(u32) -> u32) -> u32 {
+    let mut flags = raw & palette::CORE_NETWORK_FLAGS;
+    if flags == 9 {
+        let e = edge_types(0);
+        let t = ((e & 0x0707_0707).wrapping_add(0x0707_0707)) & 0x0808_0808;
+        if t.wrapping_add(0x0fff_ffff) & t == 0 {
+            let e = edge_types(3);
+            let t = ((e & 0x0707_0707).wrapping_add(0x0707_0707)) & 0x0808_0808;
+            flags = if t.wrapping_add(0x0fff_ffff) & t < 1 { 8 } else { 9 };
+        }
+    }
+    flags | (raw & extra & !palette::CORE_NETWORK_FLAGS)
 }
 
 /// Bit flag for each network type.
@@ -528,7 +529,14 @@ impl NetworkLayoutView {
     /// Rebuilds the layout map.
     pub fn rebuild_map(&self) {
         let om = ctx().occupant_manager();
-        let filter: Rc<dyn OccupantFilterInterface> = NetworkORFilter::with_flags(0x1f4f);
+        // The `transport_map_extra_networks` rule adds networks to the map, each in its palette colour; with none the
+        // palette is the original map's and nothing is read for it.
+        let palette = {
+            let colors = self.colors.borrow();
+            palette::current(&colors, extra_map_networks(), || dirt_road_map_color(dirt_road_color_property(), &colors))
+        };
+        let network_flags = palette.network_flags();
+        let filter: Rc<dyn OccupantFilterInterface> = NetworkORFilter::with_flags(network_flags);
         let mut occupants: Vec<Rc<dyn OccupantInterface>> = Vec::new();
         om.get_occupants_by_standard_city_cells(&mut occupants, None, None, TYPE_NETWORK_OCCUPANT, 0xffff_ffff);
         let city = ctx().city();
@@ -537,19 +545,11 @@ impl NetworkLayoutView {
         // One slot per cell edge: 256x256 cells x 4 edges for vanilla cities, larger for giant cities.
         let dims = LayoutGridDims::new(cx, cz);
         let mut grid = vec![0i32; dims.len()];
-        // The `transport_map_extra_networks` rule adds networks to the map, drawn in the extra colour when it is visible.
-        let mut dirt_road_color = 0u32;
-        let mut map_types: Vec<(u32, u32)> =
-            MAP_INDEX_TO_NETWORK_TYPE.iter().enumerate().map(|(mi, &nt)| (mi.trunc::<u32>(), nt)).collect();
-        let extra = extra_map_networks();
-        if extra != 0 {
-            dirt_road_color = dirt_road_map_color(dirt_road_color_property(), &self.colors.borrow());
-            map_types.extend(extra_map_types(extra, dirt_road_color));
-        }
+        let map_types = palette.map_types();
 
         for occ in &occupants {
             let no = occ.as_network_occupant().expect("RebuildMap: network occupant without cISC4NetworkOccupant");
-            if !no.has_any_network_flag(0x1f4f) {
+            if !no.has_any_network_flag(network_flags) {
                 continue;
             }
             let (mut x, mut z) = (0u32, 0u32);
@@ -558,16 +558,9 @@ impl NetworkLayoutView {
                 continue;
             }
             let cell = dims.cell(x, z);
-            let mut flags = no.get_network_flag() & 0x1f4f;
-            if flags == 9 {
-                let e = no.get_edge_types_flag(NetworkManager_eNetworkType(0)).cast_unsigned();
-                let t = ((e & 0x0707_0707).wrapping_add(0x0707_0707)) & 0x0808_0808;
-                if t.wrapping_add(0x0fff_ffff) & t == 0 {
-                    let e = no.get_edge_types_flag(NetworkManager_eNetworkType(3)).cast_unsigned();
-                    let t = ((e & 0x0707_0707).wrapping_add(0x0707_0707)) & 0x0808_0808;
-                    flags = if t.wrapping_add(0x0fff_ffff) & t < 1 { 8 } else { 9 };
-                }
-            }
+            let flags = occupant_map_flags(no.get_network_flag(), network_flags, |nt| {
+                no.get_edge_types_flag(NetworkManager_eNetworkType(nt)).cast_unsigned()
+            });
             for &(mi, nt) in &map_types {
                 if K_FLAG_FOR_NETWORK_TYPE[nt as usize] & flags == 0 {
                     continue;
@@ -651,7 +644,7 @@ impl NetworkLayoutView {
         let zone_grid = zm.get_zone_grid().expect("RebuildMap: GetZoneGrid");
         let zones = zone_grid.get_grid_data();
         let colors = *self.colors.borrow();
-        let map_color = |idx: usize| if idx == DIRT_ROAD_MAP_INDEX as usize { dirt_road_color } else { colors[idx] };
+        let map_color = |idx: usize| palette.colour(&colors, idx);
         let mut out = self.vertices.borrow_mut();
         out.clear();
         // Height of a vertex: the water depth at the vertex is read first, then the altitude at the vertex;
@@ -1006,6 +999,11 @@ impl LayoutGridDims {
     }
 }
 
+mod palette;
+
+#[cfg(test)]
+mod tests_palette;
+
 #[cfg(test)]
 mod tests_giant_grid;
 
@@ -1034,12 +1032,9 @@ mod tests_extra_networks_rule {
         });
         let extra = extra_map_networks();
         assert_eq!(extra, (1 << DIRT_ROAD_NETWORK_TYPE) | 1 | (1 << 7));
-        assert_eq!(
-            extra_map_types(extra, visible),
-            [(DIRT_ROAD_MAP_INDEX, 7), (DIRT_ROAD_MAP_INDEX, DIRT_ROAD_NETWORK_TYPE)],
-            "Road (0) is on the map already"
-        );
-        assert!(extra_map_types(extra, 0x00ff_ffff).is_empty(), "a hidden colour draws nothing");
+        let types = |colour: u32| palette::compile(extra, None, || colour).map_types()[9..].to_vec();
+        assert_eq!(types(visible), [(14, 7), (15, DIRT_ROAD_NETWORK_TYPE)], "Road (0) is on the map already");
+        assert!(types(0x00ff_ffff).is_empty(), "a hidden colour draws nothing");
     }
 
     /// The colour table with the Road and the Highway colours given (the other entries are not read).
@@ -1070,7 +1065,7 @@ mod tests_extra_networks_rule {
     #[test]
     fn dirt_road_follows_the_original_nine_map_indices() {
         assert_eq!(MAP_INDEX_TO_NETWORK_TYPE.len(), 9);
-        assert_eq!(DIRT_ROAD_MAP_INDEX, 14);
+        assert_eq!(palette::FIRST_EXTRA_MAP_INDEX, 14);
         assert_ne!(K_FLAG_FOR_NETWORK_TYPE[DIRT_ROAD_NETWORK_TYPE as usize] & 0x1f4f, 0);
     }
 }

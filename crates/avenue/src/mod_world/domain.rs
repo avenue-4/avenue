@@ -20,6 +20,7 @@ use av_view::view3_d_win::{
     CAT_FLORA, CAT_LOT, CAT_NETWORK, CAT_ZONE, NETWORK_INTX_MASK_VALUE, NETWORK_TOOLS, View3DWin,
 };
 use avenue_mod_api::query::MAX_ITEMS;
+use avenue_mod_api::support;
 use avenue_mod_api::{
     CellRect, CellXZ, CheatCommand, Command, EconomyCommand, EnvCommand, LotCommand, NetworkCommand, ObjRef,
     OccupantKind, OccupantKinds, QueryReply, RegionCommand, StorageCommand, TerrainCommand, Tgi, ToolCommand, ToolRef,
@@ -67,32 +68,27 @@ fn is_live_only(command: &Command) -> bool {
     )
 }
 
-/// Why the game cannot raise a building type's demand cap for a mod.
-const NO_CAP_RELIEF: &str = "unsupported: the game has no transient demand cap relief yet";
-/// Why the game cannot set a budget line's year to date.
-const NO_YEAR_TO_DATE: &str = "unsupported: a budget line's year to date cannot be set yet";
-
-/// Why the game has no way to carry the command out; `Ok` for the ones [`carry_out`] does.
+/// Why the game has no way to carry the command out; `Ok` for the ones [`carry_out`] does. The reasons are the API's
+/// support table's (`avenue_mod_api::support`), so what a mod is told and what the table says are one.
 fn supported(command: &Command) -> Result<(), &'static str> {
     match command {
-        Command::Economy(EconomyCommand::SetTransientCapRelief { .. }) => Err(NO_CAP_RELIEF),
-        Command::Economy(EconomyCommand::SetYearToDate { .. }) => Err(NO_YEAR_TO_DATE),
+        Command::Economy(EconomyCommand::SetTransientCapRelief { .. }) => Err(support::NO_CAP_RELIEF),
+        Command::Economy(EconomyCommand::SetYearToDate { .. }) => Err(support::NO_YEAR_TO_DATE),
         Command::Env(_) | Command::Cheat(_) | Command::Economy(_) | Command::Lots(_) | Command::Network(_) => Ok(()),
         Command::Storage(StorageCommand::RequestAutoSave) => Ok(()),
-        Command::Tool(ToolCommand::Arm(ToolRef::Prop { .. })) => Err("unsupported: the game has no prop tool"),
+        Command::Tool(ToolCommand::Arm(ToolRef::Prop { .. })) => Err(support::NO_PROP_TOOL),
         Command::Tool(_) => Ok(()),
         Command::Terrain(TerrainCommand::SetAltitudes { .. } | TerrainCommand::Flatten { .. }) => Ok(()),
-        Command::Terrain(_) => Err("unsupported: only heights can be set or flattened"),
+        Command::Terrain(_) => Err(support::NO_TERRAIN_BRUSH),
         Command::Region(RegionCommand::OpenCity { .. }) => Ok(()),
-        Command::Region(RegionCommand::RefreshThumbnail) => {
-            Err("unsupported: the thumbnail is only drawn into the save file by a save")
-        }
-        Command::Resources(_) => Err("unsupported: resources cannot be changed by a running mod yet"),
+        Command::Region(RegionCommand::RefreshThumbnail) => Err(support::NO_THUMBNAIL),
+        Command::Resources(_) => Err(support::NO_RESOURCES),
         Command::Rules(_) => Ok(()),
         // A bracket's markers: [`drain`] carries the commands between them out with the game's rebuilds deferred.
         Command::WorldEdit(WorldEditCommand::BeginBulk | WorldEditCommand::EndBulk) => Ok(()),
-        Command::WorldEdit(WorldEditCommand::FoundCity { .. }) => Err("unsupported: a mod cannot found a city yet"),
-        Command::Job(_) => Err("unsupported: no long job runs in the city"),
+        Command::WorldEdit(WorldEditCommand::FoundCity { .. }) => Err(support::NO_FOUND_CITY),
+        Command::Job(_) => Err(support::NO_CITY_JOB),
+        Command::System { .. } => Err(support::NO_SYSTEM),
         _ => Err("unsupported"),
     }
 }
@@ -120,7 +116,8 @@ pub(super) fn request(owner: &str, command: &Command, deterministic: bool) -> Re
     check(command)?;
     supported(command)?;
     if deterministic && is_live_only(command) {
-        return Ok(());
+        // Refused, not dropped as done: the mod's log says why a deterministic run did not carry it out.
+        return Err(support::LIVE_ONLY.to_owned());
     }
     PENDING.with_borrow_mut(|pending| {
         if pending.len() >= MAX_PENDING {
@@ -281,8 +278,8 @@ fn spend(command: &EconomyCommand) -> Result<(), String> {
         | EconomyCommand::SetOrdinance { .. }
         | EconomyCommand::SetLineItemFullExpenses { .. }
         | EconomyCommand::RemoveLineItem { .. } => super::economy_now(command),
-        EconomyCommand::SetTransientCapRelief { .. } => return Err(NO_CAP_RELIEF.to_owned()),
-        EconomyCommand::SetYearToDate { .. } => return Err(NO_YEAR_TO_DATE.to_owned()),
+        EconomyCommand::SetTransientCapRelief { .. } => return Err(support::NO_CAP_RELIEF.to_owned()),
+        EconomyCommand::SetYearToDate { .. } => return Err(support::NO_YEAR_TO_DATE.to_owned()),
         EconomyCommand::IssueBond { amount } => {
             let budget = open_city_now()?.get_budget_simulator().ok_or("no budget")?;
             let limit = budget.get_current_bond_limit();
@@ -629,6 +626,8 @@ mod tests {
         assert!(queued().is_empty());
     }
 
+    /// Behaviour: a deterministic run queues no command of live play, and refuses each one with the support table's
+    /// reason instead of answering `Ok`. Why: a mod told `Ok` believes the game paused, armed a tool or opened a city.
     #[test]
     fn a_deterministic_run_takes_no_command_that_changes_how_it_is_played() {
         clear();
@@ -636,8 +635,10 @@ mod tests {
             Command::Env(EnvCommand::SetSimSpeed(3)),
             Command::Tool(ToolCommand::Arm(ToolRef::Bulldoze)),
             Command::Region(RegionCommand::OpenCity { tile: [0, 0] }),
+            Command::Storage(StorageCommand::RequestAutoSave),
         ] {
-            assert_eq!(request("mod", &command, true), Ok(()));
+            assert_eq!(request("mod", &command, true), Err(support::LIVE_ONLY.to_owned()), "{command:?}");
+            assert_eq!(support::command_support(&command).1.why(), Some(support::LIVE_ONLY), "{command:?}");
         }
         assert!(queued().is_empty());
         let bond = Command::Economy(EconomyCommand::IssueBond { amount: Money(1) });

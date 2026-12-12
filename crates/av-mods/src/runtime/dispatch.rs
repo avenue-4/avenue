@@ -15,6 +15,7 @@ use avenue_mod_api::{
     OrdinanceAvailableEvent, OrdinanceChangedEvent, OrdinanceMonthlyEvent, PairAnswer, PlacementConflictEvent,
     PropertyEdit, QueryEvent, QueryLine, ResourceEvent, ZoneChangedEvent,
 };
+use avenue_mod_api::{MAX_MAP_COLOURS, MapColour, TransportMapPaletteEvent};
 
 use super::batch::BATCH_BYTES;
 use super::host::{DrawHostImpl, SimHostImpl};
@@ -251,6 +252,56 @@ impl Mods {
         wire.put_back(&mut self.session);
         self.refresh_if_dirty();
         joined
+    }
+
+    /// The transport map builds its palette: every subscriber's colours with its id, in load order, each list cut
+    /// at [`MAX_MAP_COLOURS`]. A gather whose answers stay apart, so the host can merge them per network and name
+    /// both mods when two style the same one.
+    pub fn transport_map_palette(
+        &mut self,
+        world: &dyn WorldView,
+        event: &TransportMapPaletteEvent,
+        out: &mut Vec<Order>,
+    ) -> Vec<(ModId, Vec<MapColour>)> {
+        let hook = Hook::TransportMapPalette;
+        let mut answers = Vec::new();
+        if !self.wants(hook) {
+            return answers;
+        }
+        let mut wire = EventWire::take(&mut self.session);
+        for at in 0..self.order.len() {
+            let key = self.order[at];
+            let Some(loaded) = self.loaded.get_mut(key) else { continue };
+            if !loaded.registration.subscribed.contains(hook) || !may_call(&self.session, loaded, Some(hook)) {
+                continue;
+            }
+            let input = wire.input_for(loaded, event);
+            let answer = call_sim(
+                &mut self.session,
+                key,
+                loaded,
+                world,
+                Some(hook),
+                input,
+                out,
+                |hooks, host| hooks.transport_map_palette(&*host, event),
+                |bytes| decode_answer::<Vec<MapColour>>(bytes).unwrap_or_default(),
+            );
+            if let Some(mut colours) = answer.filter(|colours| !colours.is_empty()) {
+                if colours.len() > MAX_MAP_COLOURS {
+                    loaded.push_log(format!(
+                        "{}: {} colours are over the cap of {MAX_MAP_COLOURS}; the rest were dropped",
+                        hook.name(),
+                        colours.len()
+                    ));
+                    colours.truncate(MAX_MAP_COLOURS);
+                }
+                answers.push((loaded.id.clone(), colours));
+            }
+        }
+        wire.put_back(&mut self.session);
+        self.refresh_if_dirty();
+        answers
     }
 
     /// The plugin index is built and no city is open yet: `PluginsLoaded` to every subscriber. The only time

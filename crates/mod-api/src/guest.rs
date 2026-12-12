@@ -31,8 +31,8 @@ use crate::events::{
     EdgeTableEvent, JobDoneEvent, KeyEvent, LocaleEvent, MonthEvent, MouseInputEvent, NetworkRulesEvent, PlaceLotEvent,
     PuzzlePieceEvent, RegionButtonEvent, RegionConvertedEvent, ScriptCommandEvent, SlopeCellsEvent, SystemAgentEvent,
     SystemMessageEvent, SystemStepEvent, TerrainChunkEvent, TickEvent, TileSubsetsEvent, TrafficDrawEvent,
-    TrafficFrameEvent, TrafficNetworkEvent, TripGoalCostEvent, UiActionEvent, VehicleDespawnEvent, VehiclePathEvent,
-    VehicleReleaseEvent, VehicleSpawnEvent, WeatherEvent, WeekEvent,
+    TrafficFrameEvent, TrafficNetworkEvent, TransportMapPaletteEvent, TripGoalCostEvent, UiActionEvent,
+    VehicleDespawnEvent, VehiclePathEvent, VehicleReleaseEvent, VehicleSpawnEvent, WeatherEvent, WeekEvent,
 };
 use crate::hooks::{Hook, Hooks};
 use crate::host::{DrawHost, JobHost, SimHost, SimView};
@@ -699,6 +699,9 @@ pub(super) fn dispatch(hook: u32, input: &[u8], out: &mut Vec<u8>) -> bool {
         Hook::Decide => replacement_view::<DecideBytesEvent, _>(input, out, |h, _view, e| {
             DecisionSite::from_id(u32::from(e.site)).and_then(|site| h.decide_bytes(site, &e.input))
         }),
+        Hook::TransportMapPalette => {
+            gather::<TransportMapPaletteEvent, _>(input, out, |h, view, e| h.transport_map_palette(view, e))
+        }
         // Native only: the host never calls a guest with it.
         Hook::NetworkTilePair => false,
     }

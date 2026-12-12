@@ -429,7 +429,8 @@ fn the_input_ui_and_save_hooks_are_wired_and_the_others_are_not_yet() {
     ] {
         assert!(av_mods::is_wired(hook), "{hook:?}");
     }
-    for hook in [Hook::DayReady, Hook::PlaceLot, Hook::ScriptCommand] {
+    assert!(av_mods::is_wired(Hook::DayReady), "the simulator raises it every day");
+    for hook in [Hook::PlaceLot, Hook::ScriptCommand] {
         assert!(!av_mods::is_wired(hook), "{hook:?}");
     }
 }

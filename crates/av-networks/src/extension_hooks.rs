@@ -11,8 +11,9 @@
 //! - [`register_slope_constraints_hook`]: the slope and smoothness constraints of one network cell.
 //! - [`register_puzzle_piece_placement_hook`]: the placement of a puzzle piece (an intersection rule).
 //! - [`register_network_changed_hook`]: a notice after the networks in a rectangle changed.
+//! - [`register_map_palette_hook`]: the colours of the extra networks of the transport map.
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{PoisonError, RwLock};
 
 use av_iface::GridPoint;
@@ -320,6 +321,73 @@ pub fn notify_network_changed(change: &NetworkChange) {
     }
 }
 
+// ---------------------------------------------------------------------------------------------------------------
+// The palette of the transport map.
+
+/// What the transport map knows when it builds the colours of its extra networks.
+#[derive(Clone, Copy, Debug)]
+pub struct MapPaletteInput<'a> {
+    /// The map's own colours (ARGB), by map index: the nine networks, then the zone and lot colours.
+    pub base: &'a [u32; 14],
+    /// The extra networks the map draws, one bit per network type.
+    pub extra_networks: u32,
+    /// A number that changes whenever an input of the palette changed.
+    pub revision: u64,
+}
+
+/// One network's colour on the transport map (ARGB); an alpha of 0 hides the network.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MapColour {
+    pub network_type: u8,
+    pub argb: u32,
+}
+
+/// The palette hook: `None` leaves the game's colours; `Some(colours)` styles the extra networks, and a network
+/// without a colour in it is not drawn. When a network has several colours the last one wins.
+pub type MapPaletteHook = fn(&MapPaletteInput<'_>) -> Option<Vec<MapColour>>;
+
+static MAP_PALETTE: HookSlot<MapPaletteHook> = HookSlot::new();
+
+/// Moves whenever what the palette hook answers may have changed: the hook registered or removed, or the host
+/// telling of a change ([`bump_map_palette_revision`]).
+static MAP_PALETTE_REVISION: AtomicU64 = AtomicU64::new(0);
+
+/// Registers the palette hook.
+pub fn register_map_palette_hook(hook: MapPaletteHook) {
+    MAP_PALETTE.set(hook);
+    bump_map_palette_revision();
+}
+
+/// Removes the palette hook.
+pub fn unregister_map_palette_hook() {
+    MAP_PALETTE.clear();
+    bump_map_palette_revision();
+}
+
+/// Tells the map that what the palette hook answers may have changed (mods enabled, disabled or reloaded, a
+/// setting written): the next build of the map asks the hook again.
+pub fn bump_map_palette_revision() {
+    MAP_PALETTE_REVISION.fetch_add(1, Ordering::Relaxed);
+}
+
+/// The number [`bump_map_palette_revision`] moves.
+#[must_use]
+pub fn map_palette_revision() -> u64 {
+    MAP_PALETTE_REVISION.load(Ordering::Relaxed)
+}
+
+/// Whether a palette hook is registered.
+#[must_use]
+pub fn map_palette_hooked() -> bool {
+    MAP_PALETTE.is_set()
+}
+
+/// The hook's colours for `input`; `None` with no hook or when it leaves the game's colours.
+#[must_use]
+pub fn map_palette(input: &MapPaletteInput<'_>) -> Option<Vec<MapColour>> {
+    MAP_PALETTE.get().and_then(|hook| hook(input))
+}
+
 /// Serialises the tests of this crate that publish rules, install a decision handler or register a seam: all are
 /// one per process.
 #[cfg(test)]
@@ -343,6 +411,7 @@ pub(crate) mod test_lock {
         super::unregister_slope_constraints_hook();
         super::unregister_puzzle_piece_placement_hook();
         super::unregister_network_changed_hook();
+        super::unregister_map_palette_hook();
     }
 
     impl Drop for Held {

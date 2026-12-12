@@ -16,9 +16,8 @@
 use framework::extension::decide::{self as framework_decide, Site};
 use framework::extension::rules::{
     self as framework_rules, LotFacingNetworks, ORIGINAL_AUTO_CONNECT_STUB_NETWORKS, ORIGINAL_LOT_FACING_LOW_PRIORITY,
-    ORIGINAL_LOT_FACING_MASK, ORIGINAL_LOT_ROAD_ACCESS_NETWORKS, ORIGINAL_NEIGHBOR_COMMUTE_EDGES,
-    ORIGINAL_PATH_PRIOR_CHECK_TRAVEL_TYPES, ORIGINAL_TRANSIT_NETWORK_TYPES, ORIGINAL_TUNNEL_ROUTED_NETWORK_TYPES,
-    RuleSet, StyleCheck,
+    ORIGINAL_LOT_FACING_MASK, ORIGINAL_LOT_ROAD_ACCESS_NETWORKS, ORIGINAL_TRANSIT_NETWORK_TYPES,
+    ORIGINAL_TUNNEL_ROUTED_NETWORK_TYPES, RuleSet, StyleCheck,
 };
 
 /// One bit per map edge, in the order of [`RuleSet::neighbor_commute_edges`]: west, north, east, south.
@@ -26,15 +25,6 @@ pub const EDGE_WEST: u8 = 1 << 0;
 pub const EDGE_NORTH: u8 = 1 << 1;
 pub const EDGE_EAST: u8 = 1 << 2;
 pub const EDGE_SOUTH: u8 = 1 << 3;
-
-/// The neighbour commute edges of community fix B0401: a west or east start ends on the west or east edge only, a
-/// north or south start on the north or south edge only (no commute through a map corner).
-pub const B0401_NEIGHBOR_COMMUTE_EDGES: [u8; 4] =
-    [EDGE_WEST | EDGE_EAST, EDGE_NORTH | EDGE_SOUTH, EDGE_WEST | EDGE_EAST, EDGE_NORTH | EDGE_SOUTH];
-
-/// The travel types whose prior is checked with community fix B0409: the original's road types 1, 2 and 4, plus
-/// train 3, freight train 5, light rail 7 and monorail 8.
-pub const B0409_PATH_PRIOR_CHECK_TRAVEL_TYPES: u64 = crate::path_finder::B0409_PRIOR_CHECK_TYPES;
 
 /// The network types the `nam` mod's tunnels (N6) add after the original's: Dirt Road, Street and Light Rail.
 pub const N6_EXTRA_TUNNEL_NETWORK_TYPES: [u32; 3] = [11, 3, 8];
@@ -57,6 +47,19 @@ pub fn with_rules<R>(read: impl FnOnce(&RuleSet) -> R) -> R {
         return read(&rules);
     }
     framework_rules::with_current(read)
+}
+
+/// The generations of the rules and of the decision handler: a site that keeps a value resolved from them (the
+/// traffic prior policy) resolves it again when either moves.
+#[must_use]
+pub fn policy_inputs() -> (u64, u64) {
+    let inputs = (framework_rules::generation(), framework_decide::generation());
+    #[cfg(test)]
+    let inputs = {
+        let (rules, decide) = test_support::thread_generations();
+        (inputs.0.wrapping_add(rules), inputs.1.wrapping_add(decide))
+    };
+    inputs
 }
 
 /// Whether some mod answers `site`.
@@ -101,17 +104,11 @@ pub fn f32_arg(value: f32) -> i64 {
 
 // --- Rule values (E1) ---
 
-/// The destination edges a neighbour commute may use, per start edge: the rule when a mod set it, else B0401's
-/// matrix when its legacy switch is on, else every edge (the original).
+/// The destination edges a neighbour commute may use, per start edge: the rule's matrix (every edge in the
+/// original).
 #[must_use]
-pub fn neighbor_commute_edges(rules: &RuleSet, legacy_b0401: bool) -> [u8; 4] {
-    if rules.neighbor_commute_edges != ORIGINAL_NEIGHBOR_COMMUTE_EDGES {
-        rules.neighbor_commute_edges
-    } else if legacy_b0401 {
-        B0401_NEIGHBOR_COMMUTE_EDGES
-    } else {
-        ORIGINAL_NEIGHBOR_COMMUTE_EDGES
-    }
+pub fn neighbor_commute_edges(rules: &RuleSet) -> [u8; 4] {
+    rules.neighbor_commute_edges
 }
 
 /// The edges a rectangle `x1..=x2`, `y1..=y2` lies on, for a map of `cell_count_x` by `cell_count_z` cells: west
@@ -158,19 +155,6 @@ pub fn cell_edges(x: i32, z: i32, cell_count_x: i32, cell_count_z: i32) -> u8 {
 #[must_use]
 pub fn edge_pair_allowed(matrix: &[u8; 4], start: u8, dest: u8) -> bool {
     (0..4).all(|edge| start & (1 << edge) == 0 || dest & !matrix[edge] == 0)
-}
-
-/// The travel types whose prior is checked before a path search: the rule when a mod set it, else B0409's set when
-/// its legacy switch is on, else the original's `0x16`.
-#[must_use]
-pub fn path_prior_check_travel_types(rules: &RuleSet, legacy_b0409: bool) -> u64 {
-    if rules.path_prior_check_travel_types != ORIGINAL_PATH_PRIOR_CHECK_TRAVEL_TYPES {
-        rules.path_prior_check_travel_types
-    } else if legacy_b0409 {
-        B0409_PATH_PRIOR_CHECK_TRAVEL_TYPES
-    } else {
-        ORIGINAL_PATH_PRIOR_CHECK_TRAVEL_TYPES
-    }
 }
 
 /// The strategy `ordinance` falls back to when its exemplar has none: the rule's table when a mod set one, else
@@ -414,16 +398,12 @@ pub fn growth_replace_occupied(
     }
 }
 
-/// Whether the rail prior rebuild runs at the tunnel cell `(x, z)` for the rail travel type `travel_type`: the
-/// handler's fold of the original's yes when a mod answers [`Site::PriorRebuildCell`], else not with B0593's legacy
-/// switch on.
+/// Whether the prior rebuild runs at the tunnel cell `(x, z)` for the rebuild source `travel_type`: the handler's
+/// fold of the original's yes when a mod answers [`Site::PriorRebuildCell`], else yes.
 #[must_use]
-pub fn prior_rebuild_tunnel_cell(x: i32, z: i32, travel_type: u32, legacy_b0593: bool) -> bool {
-    if subscribed(Site::PriorRebuildCell) {
-        decide_bool(Site::PriorRebuildCell, [i64::from(x), i64::from(z), i64::from(travel_type), 1], true)
-    } else {
-        !legacy_b0593
-    }
+pub fn prior_rebuild_tunnel_cell(x: i32, z: i32, travel_type: u32) -> bool {
+    !subscribed(Site::PriorRebuildCell)
+        || decide_bool(Site::PriorRebuildCell, [i64::from(x), i64::from(z), i64::from(travel_type), 1], true)
 }
 
 /// Whether the first accident check after a load only arms the cooldown: the handler's fold of the original's no
@@ -465,6 +445,19 @@ pub(crate) mod test_support {
     thread_local! {
         static RULES: RefCell<Option<Arc<RuleSet>>> = const { RefCell::new(None) };
         static DECIDER: Cell<Option<(DecideFn, u64)>> = const { Cell::new(None) };
+        /// Moves whenever this thread's rules or handler change, as the published generations do.
+        static GENERATIONS: Cell<(u64, u64)> = const { Cell::new((0, 0)) };
+    }
+
+    pub(super) fn thread_generations() -> (u64, u64) {
+        GENERATIONS.with(Cell::get)
+    }
+
+    fn bump(rules: bool) {
+        GENERATIONS.with(|g| {
+            let (r, d) = g.get();
+            g.set(if rules { (r + 1, d) } else { (r, d + 1) });
+        });
     }
 
     pub(super) fn thread_rules() -> Option<Arc<RuleSet>> {
@@ -490,12 +483,14 @@ pub(crate) mod test_support {
         fn drop(&mut self) {
             let prev = self.prev.take();
             RULES.with(|r| *r.borrow_mut() = prev);
+            bump(true);
         }
     }
 
     /// Puts `rules` in force on this thread (as if a mod had published them) until the guard drops.
     pub(crate) fn rules(rules: RuleSet) -> RulesGuard {
         let prev = RULES.with(|r| r.borrow_mut().replace(Arc::new(rules)));
+        bump(true);
         RulesGuard { prev }
     }
 
@@ -508,12 +503,14 @@ pub(crate) mod test_support {
     impl Drop for DeciderGuard {
         fn drop(&mut self) {
             DECIDER.with(|d| d.set(self.prev));
+            bump(false);
         }
     }
 
     /// Installs `handler` for the sites of `mask` on this thread (as if a mod had subscribed) until the guard drops.
     pub(crate) fn decider(handler: DecideFn, mask: u64) -> DeciderGuard {
         let prev = DECIDER.with(|d| d.replace(Some((handler, mask))));
+        bump(false);
         DeciderGuard { prev }
     }
 }

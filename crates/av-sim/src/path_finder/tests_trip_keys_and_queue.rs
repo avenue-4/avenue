@@ -145,12 +145,15 @@ fn opposite_edge_is_an_involution() {
     }
 }
 
-/// Behaviour: the previous-connection check applies to road types 1, 2, 4 and rail types 3, 5, 7, 8 only. Why: walking (0) and subway (6) have no previous-connection bits to honour.
+/// Behaviour: the old B0409 mask `0x1be` checks road types 1, 2, 4 and rail types 3, 5, 7, 8 only, and groups
+/// only the rail types. Why: walking (0) and subway (6) have no previous-connection words of their own.
 #[test]
 fn prior_check_set_has_the_expected_travel_types() {
-    for t in 0..9u32 {
+    let policy = crate::traffic_simulator::prior_groups::PriorPolicy::from_legacy_mask(0x1be);
+    for t in 0..9usize {
         let expected = matches!(t, 1 | 2 | 3 | 4 | 5 | 7 | 8);
-        assert_eq!((B0409_PRIOR_CHECK_TYPES >> t) & 1 == 1, expected, "travel type {t}");
+        assert_eq!(policy.checks(t), expected, "travel type {t}");
+        assert_eq!(policy.group_of(t).is_some(), matches!(t, 3 | 5 | 7 | 8), "travel type {t}");
     }
 }
 

@@ -24,6 +24,7 @@ use crate::extension::{self, test_support};
 use crate::residential_simulator::{
     OPERA_HOUSE_BUILDING_TYPE, OPERA_HOUSE_FIXED_CAPACITY, OPERA_HOUSE_SHIPPED_CAPACITY, PROP_SCHOOL_CAPACITY,
 };
+use crate::traffic_simulator::prior_groups::PriorPolicy;
 use crate::traffic_simulator::{
     CARPOOL_INCENTIVE_TRAVEL_STRATEGY, K_NETWORK_MANAGER_TYPE_TO_TRANSIT_NETWORK_TYPE,
     K_NETWORK_MANAGER_TYPE_TO_TRANSIT_NETWORK_TYPE_NAM, ORDINANCE_CARPOOL_INCENTIVE, port_scale_accident_probability,
@@ -236,8 +237,8 @@ fn decide_bool_and_f32_carry_the_original() {
 #[test]
 fn original_rules_and_no_switch_are_the_original_game() {
     let r = RuleSet::default();
-    assert_eq!(extension::neighbor_commute_edges(&r, false), [0b1111; 4]);
-    assert_eq!(extension::path_prior_check_travel_types(&r, false), 0x16);
+    assert_eq!(extension::neighbor_commute_edges(&r), [0b1111; 4]);
+    assert_eq!(PriorPolicy::resolve(&r), PriorPolicy::ORIGINAL);
     assert_eq!(extension::ordinance_travel_fallback(&r, ORDINANCE_CARPOOL_INCENTIVE, false), None);
     assert!(extension::carpool_cuts_car_volume(&r, false));
     assert_eq!(extension::trip_capacity_wealth_source(&r, false), [0, 0, 0]);
@@ -256,7 +257,7 @@ fn original_rules_and_no_switch_are_the_original_game() {
     assert!(!extension::growth_side_bonus(2, 0.0, 1.0, 1.0, false));
     assert!(extension::growth_side_bonus(1, 1.0, 0.0, 0.0, false));
     assert!(extension::growth_replace_occupied(0b0010, || 0b0100, false));
-    assert!(extension::prior_rebuild_tunnel_cell(5, 5, 7, false));
+    assert!(extension::prior_rebuild_tunnel_cell(5, 5, 7));
     assert!(!extension::accident_first_check_arms(false, || panic!("the viewport is read only when a mod answers")));
     assert_eq!(extension::accident_probability(0.5, 0, 0, || 0.5).to_bits(), 0.5f32.to_bits());
 }
@@ -266,9 +267,7 @@ fn original_rules_and_no_switch_are_the_original_game() {
 #[test]
 fn each_rule_gives_its_legacy_switchs_answer() {
     let original = RuleSet::default();
-    let pairs: [(RuleSet, fn(&RuleSet, bool) -> String); 13] = [
-        (b0401_rules(), |r, l| format!("{:?}", extension::neighbor_commute_edges(r, l))),
-        (b0409_rules(), |r, l| format!("{:?}", extension::path_prior_check_travel_types(r, l))),
+    let pairs: [(RuleSet, fn(&RuleSet, bool) -> String); 11] = [
         (b0422_rules(), |r, l| {
             let fallback = extension::ordinance_travel_fallback(r, ORDINANCE_CARPOOL_INCENTIVE, l);
             let other = extension::ordinance_travel_fallback(r, 0xa2bf_1de6, l);
@@ -311,9 +310,9 @@ fn each_rule_gives_its_legacy_switchs_answer() {
 #[test]
 fn a_rule_wins_over_the_legacy_switch() {
     let edges = RuleSet { neighbor_commute_edges: [0b0001, 0b1111, 0b1111, 0b1111], ..RuleSet::default() };
-    assert_eq!(extension::neighbor_commute_edges(&edges, true), [0b0001, 0b1111, 0b1111, 0b1111]);
+    assert_eq!(extension::neighbor_commute_edges(&edges), [0b0001, 0b1111, 0b1111, 0b1111]);
     let prior = RuleSet { path_prior_check_travel_types: 0x1e, ..RuleSet::default() };
-    assert_eq!(extension::path_prior_check_travel_types(&prior, true), 0x1e);
+    assert_eq!(PriorPolicy::resolve(&prior).checked, 0x1e);
     let cut = RuleSet {
         ordinance_car_volume_cut: Some(OrdinanceCarVolumeCut { ordinance: ORDINANCE_CARPOOL_INCENTIVE, applies: true }),
         ..RuleSet::default()
@@ -395,7 +394,6 @@ fn each_decision_site_gives_its_legacy_switchs_answer() {
         out.extend(weights.map(|(t, a, b, c)| u32::from(extension::growth_side_bonus(t, a, b, c, legacy))));
         let no_kick_out = |(occupied, taken)| extension::growth_replace_occupied(occupied, move || taken, legacy);
         out.extend(wealth_cases.map(|c| u32::from(no_kick_out(c))));
-        out.push(u32::from(extension::prior_rebuild_tunnel_cell(5, 5, 7, legacy)));
         out.push(u32::from(extension::accident_first_check_arms(legacy, || (1920, 1080))));
         for (w, h) in viewports {
             for p in probabilities {
@@ -412,8 +410,10 @@ fn each_decision_site_gives_its_legacy_switchs_answer() {
     let _mod = test_support::decider(test_rule_decider, RULE_TEST_SITES);
     assert_eq!(answers(false), legacy, "a mod answering as the fixes do");
     assert_eq!(answers(true), legacy, "the switch is not read while a mod answers");
+    assert!(!extension::prior_rebuild_tunnel_cell(5, 5, 7), "B0593: a mod keeps the tunnel cell");
     let _leave = test_support::decider(original_decider, RULE_TEST_SITES);
     assert_eq!(answers(true), original, "a mod that leaves every answer: the original game, switch on or off");
+    assert!(extension::prior_rebuild_tunnel_cell(5, 5, 7), "a mod that leaves the answer: rebuilt");
 }
 
 /// Behaviour: a subscribed handler is asked with the documented arguments. Why: the mod-api contract of each site.
@@ -431,7 +431,7 @@ fn decision_sites_pass_their_arguments() {
     let _ = extension::growth_side_bonus(2, 0.0, 0.5, 1.0, true);
     let _ = extension::growth_replace_occupied(0b0110, || 0b0010, true);
     let _ = extension::growth_replace_occupied(0, || unreachable!("no occupant, no question"), true);
-    let _ = extension::prior_rebuild_tunnel_cell(-3, 9, 8, true);
+    let _ = extension::prior_rebuild_tunnel_cell(-3, 9, 8);
     let _ = extension::accident_first_check_arms(true, || (800, 600));
     let _ = extension::accident_probability(0.25, 800, 600, || unreachable!("a mod answers"));
     let bits = |v: f32| i64::from(v.to_bits());
@@ -451,34 +451,35 @@ fn decision_sites_pass_their_arguments() {
 #[test]
 fn gathered_traffic_rules_follow_the_rules() {
     use crate::traffic_simulator::snapshot::TrafficRules;
-    let original = TrafficRules::resolve(&RuleSet::default());
+    let resolve = |rules: &RuleSet| TrafficRules::resolve(rules, PriorPolicy::resolve(rules));
+    let original = resolve(&RuleSet::default());
     assert_eq!(original, TrafficRules::default());
     assert_eq!(
         original,
         TrafficRules {
             neighbor_commute_edges: [0b1111; 4],
-            path_prior_check_travel_types: 0x16,
+            prior: PriorPolicy::ORIGINAL,
             carpool_cuts_car_volume: true
         }
     );
     let mut rules = b0401_rules();
     rules.path_prior_check_travel_types = b0409_rules().path_prior_check_travel_types;
     rules.ordinance_car_volume_cut = b0422_rules().ordinance_car_volume_cut;
-    assert_ne!(TrafficRules::resolve(&rules), original);
+    assert_ne!(resolve(&rules), original);
     for one in [b0401_rules(), b0409_rules(), b0422_rules()] {
-        assert_ne!(TrafficRules::resolve(&one), original, "each rule alone moves its value");
+        assert_ne!(resolve(&one), original, "each rule alone moves its value");
     }
 }
 
 /// Behaviour: the edge matrix of B0401 blocks exactly the pairs the legacy corner test blocks, for every start edge
 /// and every cell around a small map; the original matrix blocks none. Why: `edge_pair_allowed` replaces
-/// `b0401_corner_blocked`.
+/// the corner rule it was ported from.
 #[test]
 fn b0401_edge_matrix_matches_the_corner_rule() {
     const CX: i32 = 6;
     const CZ: i32 = 5;
     let starts = [(-1, 1, -1, 1), (CX, 1, CX, 1), (2, -1, 2, -1), (2, CZ, 2, CZ), (2, 2, 3, 3), (-1, -1, -1, -1)];
-    let matrix = extension::neighbor_commute_edges(&b0401_rules(), false);
+    let matrix = extension::neighbor_commute_edges(&b0401_rules());
     for (x1, y1, x2, y2) in starts {
         let from = extension::start_edges(x1, y1, x2, y2, CX, CZ);
         for x in -1..=CX {

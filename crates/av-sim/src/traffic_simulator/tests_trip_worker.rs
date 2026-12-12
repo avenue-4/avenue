@@ -585,3 +585,40 @@ fn the_kill_switch_and_a_panicking_worker_fall_back_to_the_main_thread() {
     }
     assert!(c.sim.trip_worker.borrow().worker.is_none());
 }
+
+/// Behaviour: a previous-connection policy taken while Gather A runs sends the gather back to its start: the batch
+/// carries the new policy, the words rebuilt under it (not the ones copied before), the new revision and the new
+/// epoch.
+/// Why: words gathered under the old policy paired with the new one would route rail trips on a mix of both, and
+/// the batch's chunks would be applied as exact.
+#[test]
+fn a_policy_change_mid_gather_discards_the_stale_mirror() {
+    let c = city();
+    let sim = &*c.sim;
+    // Column 0 lies in the first chunk of cell keys, which the first slice copies.
+    let cell = sim.cell_idx(0, 1).wrap::<usize>();
+    sim.rail_prior_bits.borrow_mut().as_mut().expect("rail words")[cell][0] = [0x1234; 4];
+    let mut cursor = gather::GatherACursor { phase: Some(TripPhase::Full), ..gather::GatherACursor::default() };
+    let mut pending = gather::PendingBatch {
+        epoch: sim.world_epoch(),
+        prior_rev: sim.prior_policy_rev(),
+        ..gather::PendingBatch::default()
+    };
+    assert!(gather::gather_a_slice(sim, &mut cursor, &mut pending, &mut || true).is_none(), "the cells are copied");
+    let b0409 = framework::extension::rules::RuleSet {
+        path_prior_check_travel_types: 0x16 | 1 << 3 | 1 << 5 | 1 << 7 | 1 << 8,
+        ..framework::extension::rules::RuleSet::default()
+    };
+    let _rules = crate::extension::test_support::rules(b0409);
+    assert!(sim.refresh_prior_policy());
+    let batch = loop {
+        if let Some(batch) = gather::gather_a_slice(sim, &mut cursor, &mut pending, &mut || false) {
+            break batch;
+        }
+    };
+    assert_eq!(batch.mirror.tables.rules.prior, sim.prior_policy());
+    let words = batch.mirror.rail_prior.as_ref().expect("rail words in the mirror")[cell][0];
+    assert_eq!(words, [0xffff; 4], "the words copied under the old policy are gathered again");
+    assert_eq!(pending.prior_rev, sim.prior_policy_rev());
+    assert_eq!(batch.epoch, sim.world_epoch(), "the chunks apply exact only against the new network");
+}

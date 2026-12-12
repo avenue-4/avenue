@@ -4,7 +4,9 @@ use crate::registrar::SettingValue;
 use crate::types::{CellRect, CellXZ, Date, Edge, JobId, JobKind, LotConfigId, SystemId, VehicleId, ZoneType};
 
 mod extension;
+mod palette;
 pub use extension::*;
+pub use palette::*;
 
 /// One pass of the simulator's tick, run after time passage and agent simulation, when not paused. Several passes
 /// can run in one frame.

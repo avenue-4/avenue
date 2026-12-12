@@ -131,6 +131,10 @@ impl PathWorld for LiveTripWorld<'_> {
         PathFinderTrafficSim::rail_prior_word(self.sim, cell, travel_type, edge)
     }
 
+    fn prior_policy(&self) -> super::prior_groups::PriorPolicy {
+        self.sim.prior_policy.get()
+    }
+
     fn cell_flags(&self, cell: usize) -> u8 {
         PathFinderTrafficSim::cell_flags(self.sim, cell)
     }

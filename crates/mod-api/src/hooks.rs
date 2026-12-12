@@ -5,14 +5,15 @@
 //! subscriber's list. Every method has a default that means "do what the game does".
 
 use crate::decide::DecisionSite;
+use crate::events::MapColour;
 use crate::events::{
     BridgeSpanEvent, BudgetRecalculatingEvent, CameraInputEvent, CheatCodeEvent, CitySavedEvent, CliCommandEvent,
     CommuteTripEvent, ConfirmAnsweredEvent, DayEvent, DemandEvent, EdgeDensityEvent, EdgeTableEvent, HeightOp,
     JobDoneEvent, KeyEvent, LocaleEvent, MonthEvent, MouseInputEvent, NetworkRulesEvent, PiecePlacement, PlaceLotEvent,
     PuzzlePieceEvent, RegionButtonEvent, RegionConvertedEvent, ScriptCommandEvent, SlopeCellsEvent, SystemAgentEvent,
     SystemMessageEvent, SystemStepEvent, TerrainChunkEvent, TickEvent, TileEdit, TileSubsetsEvent, TrafficDrawEvent,
-    TrafficFrameEvent, TrafficNetworkEvent, TripGoalCostEvent, UiActionEvent, VehicleDespawnEvent, VehiclePathEvent,
-    VehicleReleaseEvent, VehicleSpawnEvent, WeatherEvent, WeekEvent,
+    TrafficFrameEvent, TrafficNetworkEvent, TransportMapPaletteEvent, TripGoalCostEvent, UiActionEvent,
+    VehicleDespawnEvent, VehiclePathEvent, VehicleReleaseEvent, VehicleSpawnEvent, WeatherEvent, WeekEvent,
 };
 use crate::host::{DrawHost, JobHost, SimHost, SimView};
 use crate::query::PropertyEdit;
@@ -232,6 +233,14 @@ pub trait Hooks: Send + Sync {
         None
     }
 
+    // API 1.2, gather.
+    /// The transport map builds its palette (see [`TransportMapPaletteEvent`]): a colour per extra network the mod
+    /// styles. Every subscriber's colours apply in load order, so per network the last one wins; a network nobody
+    /// styles is not drawn, and a colour for a network the event does not list is ignored.
+    fn transport_map_palette(&self, _view: &dyn SimView, _e: &TransportMapPaletteEvent) -> Vec<MapColour> {
+        Vec::new()
+    }
+
     // Worker.
     fn job(&self, _kind: JobKind, _host: &mut dyn JobHost) {}
 }
@@ -329,6 +338,8 @@ pub enum Hook {
     CliCommand = 71,
     /// The byte decisions of [`Hooks::decide_bytes`]; the numeric ones have their own guest export.
     Decide = 72,
+    // API 1.2.
+    TransportMapPalette = 73,
 }
 
 /// How the game combines the answers of a hook's subscribers.
@@ -344,7 +355,7 @@ pub enum HookKind {
 
 impl Hook {
     /// The number of hooks: the wire ids are `0..COUNT`.
-    pub const COUNT: usize = 73;
+    pub const COUNT: usize = 74;
 
     /// Every hook once, in wire-id order: `ALL[id]` is the hook of wire id `id`.
     pub const ALL: [Hook; Hook::COUNT] = [
@@ -421,6 +432,7 @@ impl Hook {
         Hook::ConfirmAnswered,
         Hook::CliCommand,
         Hook::Decide,
+        Hook::TransportMapPalette,
     ];
 
     /// The lifecycle hooks: delivered once per event, never skipped by throttling.
@@ -536,7 +548,8 @@ impl Hook {
             | Hook::BuildMenuItems
             | Hook::ExemplarLoaded
             | Hook::AdjustTileSubsets
-            | Hook::NetworkSlopeConstraints => HookKind::Gather,
+            | Hook::NetworkSlopeConstraints
+            | Hook::TransportMapPalette => HookKind::Gather,
         }
     }
 
@@ -617,6 +630,7 @@ impl Hook {
             Hook::ConfirmAnswered => "confirm_answered",
             Hook::CliCommand => "cli_command",
             Hook::Decide => "decide_bytes",
+            Hook::TransportMapPalette => "transport_map_palette",
         }
     }
 
@@ -657,6 +671,7 @@ impl Hook {
                 | Hook::NetworkSlopeConstraints
                 | Hook::PuzzlePiecePlacement
                 | Hook::Decide
+                | Hook::TransportMapPalette
         )
     }
 
@@ -711,7 +726,7 @@ mod tests {
     /// hook is appended here with the next number, never inserted.
     #[test]
     fn wire_ids() {
-        let pinned: [(Hook, u32); 73] = [
+        let pinned: [(Hook, u32); 74] = [
             (Hook::Tick, 0),
             (Hook::DayReady, 1),
             (Hook::Month, 2),
@@ -785,6 +800,7 @@ mod tests {
             (Hook::ConfirmAnswered, 70),
             (Hook::CliCommand, 71),
             (Hook::Decide, 72),
+            (Hook::TransportMapPalette, 73),
         ];
         assert_eq!(pinned.len(), Hook::ALL.len(), "every hook is pinned");
         for (hook, id) in pinned {
@@ -795,7 +811,7 @@ mod tests {
         for (position, hook) in Hook::ALL.into_iter().enumerate() {
             assert_eq!(usize::try_from(hook.wire_id()).ok(), Some(position), "ALL is in wire-id order");
         }
-        assert_eq!(Hook::from_index(73), None);
+        assert_eq!(Hook::from_index(74), None);
         assert!(Hook::ALL.len() <= 128, "a host's hook set is one u128");
         assert_eq!(Hook::from_index(u32::MAX), None);
     }
@@ -823,10 +839,10 @@ mod tests {
     #[test]
     fn from_index_is_a_constant_table_lookup() {
         const FIRST: Option<Hook> = Hook::from_index(0);
-        const LAST: Option<Hook> = Hook::from_index(72);
-        const PAST: Option<Hook> = Hook::from_index(73);
+        const LAST: Option<Hook> = Hook::from_index(73);
+        const PAST: Option<Hook> = Hook::from_index(74);
         assert_eq!(FIRST, Some(Hook::Tick));
-        assert_eq!(LAST, Some(Hook::Decide));
+        assert_eq!(LAST, Some(Hook::TransportMapPalette));
         assert_eq!(PAST, None);
     }
 
@@ -863,6 +879,20 @@ mod tests {
         for hook in [Hook::WeekReady, Hook::WeatherChanged, Hook::DemandUpdated, Hook::EdgeTable] {
             assert!(!hook.is_lifecycle(), "{hook:?} is periodic");
         }
+    }
+
+    /// Behaviour: the palette hook of API 1.2 is a view-only gather that changes nothing the simulation reads.
+    /// Why: every subscriber's colours are joined (the host merges them per network), it runs while the map is
+    /// built, where no command may be queued, and it is render only, so a save made under it is not stamped.
+    #[test]
+    fn the_1_2_palette_hook_is_a_view_only_gather() {
+        use super::HookKind;
+        let hook = Hook::TransportMapPalette;
+        assert_eq!(hook.kind(), HookKind::Gather);
+        assert_eq!(hook.name(), "transport_map_palette");
+        assert!(hook.is_view_only());
+        assert!(!hook.changes_behaviour() && !hook.is_lifecycle() && !hook.is_batchable());
+        assert!(!hook.is_native_only() && !hook.is_scoped());
     }
 
     /// Behaviour: `PlaceLot` is one of the hooks whose answer changes the city.

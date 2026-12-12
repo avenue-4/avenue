@@ -38,6 +38,7 @@ pub(crate) mod render;
 pub(crate) mod scratch;
 pub(crate) mod slots;
 pub(crate) mod state;
+pub(crate) mod support;
 pub(crate) mod systems;
 pub(crate) mod ui;
 #[cfg(test)]

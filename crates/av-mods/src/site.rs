@@ -19,11 +19,12 @@ use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::time::Instant;
 
 use avenue_mod_api::{
-    CameraInputEvent, CarInstance, CommuteTripEvent, EdgeDensityEvent, Flow, Hook, MonthEvent, TickEvent,
-    TrafficDrawEvent, TrafficFrameEvent, TrafficNetworkEvent, TripGoalCostEvent, VehicleDespawnEvent, VehiclePathEvent,
-    VehicleReleaseEvent, VehicleSpawnEvent,
+    CameraInputEvent, CarInstance, CommuteTripEvent, EdgeDensityEvent, Flow, Hook, MapColour, MonthEvent, TickEvent,
+    TrafficDrawEvent, TrafficFrameEvent, TrafficNetworkEvent, TransportMapPaletteEvent, TripGoalCostEvent,
+    VehicleDespawnEvent, VehiclePathEvent, VehicleReleaseEvent, VehicleSpawnEvent,
 };
 
+use crate::id::ModId;
 use crate::runtime::Mods;
 use crate::thread_state::THREAD_STATE;
 use crate::world::{Order, WorldView};
@@ -282,6 +283,14 @@ pub fn traffic_frame(event: impl FnOnce() -> TrafficFrameEvent, cars: &mut Vec<C
 /// The cars of this frame are drawn; the subscribers may add cars to `cars`.
 pub fn traffic_draw(event: impl FnOnce() -> TrafficDrawEvent, cars: &mut Vec<CarInstance>) {
     run((), Some(Hook::TrafficDraw), |mods, _, _| mods.traffic_draw(&event(), cars));
+}
+
+/// The transport map builds its palette: each subscriber's colours with its id, in load order (see
+/// [`Mods::transport_map_palette`]). Empty when no running mod listens; the event is then never built.
+pub fn transport_map_palette(event: impl FnOnce() -> TransportMapPaletteEvent) -> Vec<(ModId, Vec<MapColour>)> {
+    run(Vec::new(), Some(Hook::TransportMapPalette), |mods, world, out| {
+        mods.transport_map_palette(world, &event(), out)
+    })
 }
 
 #[cfg(test)]

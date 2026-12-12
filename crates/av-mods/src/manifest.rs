@@ -1450,7 +1450,7 @@ mod tests {
 
     #[test]
     fn an_api_line_that_is_not_served_is_reported_before_unknown_fields() {
-        for required in ["0.1", "0.2", "0.3", "1.2", "2.0"] {
+        for required in ["0.1", "0.2", "0.3", "1.3", "2.0"] {
             let text = minimal("future_field = 1").replace("api = \"1.0\"", &format!("api = \"{required}\""));
             assert_eq!(
                 Manifest::parse(&text),
@@ -1842,11 +1842,11 @@ mod tests {
     fn only_the_one_api_line_is_served() {
         assert_eq!(Manifest::parse(&minimal("")).unwrap().api, ApiLine::new(1, 0));
         assert_eq!(
-            Manifest::parse(&minimal("").replace("api = \"1.0\"", "api = \"1.1\"")).unwrap().api,
+            Manifest::parse(&minimal("").replace("api = \"1.0\"", "api = \"1.2\"")).unwrap().api,
             avenue_mod_api::API
         );
         assert_eq!(SERVED, avenue_mod_api::API);
-        for old in ["0.1", "0.2", "1.2", "2.0"] {
+        for old in ["0.1", "0.2", "1.3", "2.0"] {
             let text = minimal("").replace("api = \"1.0\"", &format!("api = \"{old}\""));
             assert!(matches!(Manifest::parse(&text), Err(ManifestError::ApiNotServed { .. })), "{old}");
         }

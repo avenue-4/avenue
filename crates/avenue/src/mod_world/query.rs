@@ -6,8 +6,9 @@ use std::collections::BTreeMap;
 use av_iface::prelude::ctx;
 use av_sim::budget_simulator::BudgetSimulator;
 use av_sim::department_budget::DepartmentBudget;
+use av_sim::traffic_simulator::prior_groups::PriorPolicy;
 use avenue_mod_api::query::{BudgetHistoryLine, BuildingTypeCount, ClockInfo, LineItem, MAX_ITEMS};
-use avenue_mod_api::rules::{OrdinanceTravelFallback, Rule, RuleKind, TravelTypeFlags};
+use avenue_mod_api::rules::{OrdinanceTravelFallback, PriorGroupRow, Rule, RuleKind, TravelTypeFlags};
 use avenue_mod_api::{BuildingTypeId, Date, Money, Query, QueryReply};
 use framework::cast::ToFloat;
 use framework::extension::rules::{self as engine, RuleSet};
@@ -134,6 +135,13 @@ fn traffic_rule(rules: &RuleSet, kind: RuleKind) -> Option<Rule> {
                 .map(|f| TravelTypeFlags { travel_type: f.travel_type, networks: f.networks })
                 .collect(),
         ),
+        RuleKind::PathPriorGroups => Rule::PathPriorGroups(
+            PriorPolicy::resolve(rules)
+                .rows()
+                .into_iter()
+                .map(|r| PriorGroupRow { travel_type: r.travel_type, group: r.group, rebuild_source: r.rebuild_source })
+                .collect(),
+        ),
         _ => return None,
     })
 }
@@ -235,5 +243,26 @@ mod tests {
         );
         assert_eq!(traffic_rule(&rules, RuleKind::OrdinanceCarVolumeCut), None);
         assert_eq!(traffic_rule(&rules, RuleKind::MaxCitySide), None);
+    }
+
+    /// Behaviour: the prior group table reads back as the game uses it: none for the original, the legacy groups
+    /// for an old mod's mask alone, a mod's own table as published, and none for a refused table.
+    /// Why: a mod reading `Query::TrafficTable` must see the policy in force, not a guess.
+    #[test]
+    fn the_prior_group_table_reads_back_as_the_game_uses_it() {
+        use avenue_mod_api::rules::PriorGroupRow;
+        let row = |travel_type, group, rebuild_source| PriorGroupRow { travel_type, group, rebuild_source };
+        let read = |rules: &RuleSet| traffic_rule(rules, RuleKind::PathPriorGroups);
+        assert_eq!(read(&RuleSet::default()), Some(Rule::PathPriorGroups(Vec::new())));
+        let mut rules = RuleSet { path_prior_check_travel_types: 0x1be, ..RuleSet::default() };
+        let legacy = vec![row(3, 0, true), row(5, 0, false), row(7, 1, true), row(8, 2, true)];
+        assert_eq!(read(&rules), Some(Rule::PathPriorGroups(legacy)));
+        rules.path_prior_groups = Some(vec![
+            engine::PriorGroupRow { travel_type: 7, group: 0, rebuild_source: true },
+            engine::PriorGroupRow { travel_type: 8, group: 0, rebuild_source: false },
+        ]);
+        assert_eq!(read(&rules), Some(Rule::PathPriorGroups(vec![row(7, 0, true), row(8, 0, false)])));
+        rules.path_prior_groups = Some(vec![engine::PriorGroupRow { travel_type: 8, group: 0, rebuild_source: false }]);
+        assert_eq!(read(&rules), Some(Rule::PathPriorGroups(Vec::new())), "refused: the original policy");
     }
 }

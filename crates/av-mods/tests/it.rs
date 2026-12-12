@@ -51,8 +51,12 @@ mod site;
 mod site_hooks;
 #[path = "support.rs"]
 mod support;
+#[path = "support_matrix.rs"]
+mod support_matrix;
 #[path = "systems.rs"]
 mod systems;
+#[path = "transport_map_palette.rs"]
+mod transport_map_palette;
 #[path = "ui_input.rs"]
 mod ui_input;
 #[path = "v2.rs"]

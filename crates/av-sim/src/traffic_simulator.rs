@@ -647,8 +647,9 @@ fn pts(v: &[(f32, f32)]) -> Vec<GridPoint<f32>> {
 // TrafficSimulator
 // ---------------------------------------------------------------------------------------------
 
-/// Community fix B0409: one cell's rail previous-trip-connection words, per rail group one u16 per entry side.
-pub type RailPriorWords = [[u16; 4]; 3];
+/// One cell's grouped previous-trip-connection words: per group of the policy
+/// ([`prior_groups::PriorPolicy::group_of`]) one u16 per entry side.
+pub type RailPriorWords = [[u16; 4]; prior_groups::MAX_PRIOR_GROUPS];
 
 /// Plain-data core of [`TrafficSimulator`]: every scalar field of the simulator is owned data with no `Cell`,
 /// `RefCell` or COM pointer, so the whole struct is `Send + Sync`. The shell keeps it behind one `RefCell` and only
@@ -1165,12 +1166,18 @@ pub struct TrafficSimulator {
     pub commute_bits_grid: RefCell<Vec<Vec<u8>>>,
     /// An array allocated in Init, with one [`CellPathRecord`] per cell (65536 cells).
     pub cell_path_records: RefCell<Option<Box<[CellPathRecord]>>>,
-    /// Exists only in Avenue (community fix B0409): per cell, the previous-trip-connection words of the rail
-    /// travel types, one group per rail path type ([`crate::path_finder::b0409_rail_prior_group`]) and one u16 per
-    /// entry side, laid out like the record's road words. They are kept apart from the record so road and rail
-    /// through one cell (an elevated rail over a road) never overwrite each other's bits. Allocated with the
-    /// records, reset with them by the connection rebuild, written and read only with the fix on, never saved.
+    /// Exists only in Avenue: per cell, the previous-trip-connection words of the grouped travel types, one set
+    /// per group of the policy ([`Self::prior_policy`]) and one u16 per entry side, laid out like the record's road
+    /// words. They are kept apart from the record so road and rail through one cell (an elevated rail over a road)
+    /// never overwrite each other's bits. Allocated with the records, reset with them by the connection rebuild,
+    /// written and read only for grouped travel types, never saved.
     pub rail_prior_bits: RefCell<Option<Box<[RailPriorWords]>>>,
+    /// The previous-connection policy every search, rebuild and gathered batch reads; one revision of it.
+    pub prior_policy: Cell<prior_groups::PriorPolicy>,
+    /// Goes up whenever [`Self::prior_policy`] changes; a batch gathered under another revision is gathered again.
+    pub prior_policy_rev: Cell<u64>,
+    /// The rules and decision generations the policy was last resolved at ([`crate::extension::policy_inputs`]).
+    pub prior_inputs_seen: Cell<(u64, u64)>,
     /// A list of `SubnetworkInfo` entries.
     pub subnetwork_infos: RefCell<Vec<SubnetworkInfo>>,
     pub subnetwork_infos_final: RefCell<Vec<SubnetworkInfo>>,
@@ -1315,6 +1322,9 @@ impl TrafficSimulator {
             commute_bits_grid: RefCell::new(Vec::new()),
             cell_path_records: RefCell::new(None),
             rail_prior_bits: RefCell::new(None),
+            prior_policy: Cell::new(prior_groups::PriorPolicy::ORIGINAL),
+            prior_policy_rev: Cell::new(0),
+            prior_inputs_seen: Cell::new((0, 0)),
             subnetwork_infos: RefCell::new(Vec::new()),
             subnetwork_infos_final: RefCell::new(Vec::new()),
             network_info_grid: RefCell::new(Vec::new()),
@@ -3604,21 +3614,16 @@ use crate::path_finder::{K_DX, K_DZ, K_TRAVEL_MODE_TO_TRANSIT_NETWORK, edge_to};
 /// Path type of each transit network, indexed 0..=5.
 pub const K_PATH_TYPE: [u32; 6] = [2, 1, 3, 4, 6, 7];
 
-/// Exists only in Avenue, community fix B0409: the travel types that rebuild the prior-connection
-/// bits of a rail mode when connections change (one per mode, as travel type 1 for the road mode):
-/// train 3 (mode 2, shared with freight train 5), lightrail 7 (mode 4) and monorail 8 (mode 5).
-/// The subway (6, mode 3) stays out, as in NAM DLL 1.4.0.
-fn b0409_rail_prior_type(travel_type: usize) -> bool {
-    matches!(travel_type, 3 | 7 | 8)
-}
-
-/// The rail travel types whose prior bits the connection rebuild builds ([`b0409_rail_prior_type`]), one bit each.
-const RAIL_PRIOR_TRAVEL_TYPES: u64 = 1 << 3 | 1 << 7 | 1 << 8;
-
-/// The travel types whose previous-trip connection the path search checks: the rule in force, or the B0409 community
-/// fix's set ([`crate::extension::path_prior_check_travel_types`]).
-fn path_prior_check_travel_types() -> u64 {
-    crate::extension::with_rules(|rules| crate::extension::path_prior_check_travel_types(rules, false))
+/// The travel types whose paths rebuild their group's previous-connection words at the cell `(cx, cz)`, one flag
+/// per travel type: the policy's rebuild sources. At a tunnel cell (`tunnel`) each source asks
+/// [`crate::extension::prior_rebuild_tunnel_cell`] (community fix B0593): the edge through the tunnel faces a cell
+/// without the tunnel's other end, so the rebuild would clear the words there and block the tunnel. With no source
+/// at all nothing is asked.
+fn rebuilt_rail_types(policy: &prior_groups::PriorPolicy, tunnel: bool, cx: i32, cz: i32) -> [bool; 9] {
+    let tunnel = tunnel && policy.any_rebuild();
+    std::array::from_fn(|n| {
+        policy.rebuilds(n) && (!tunnel || crate::extension::prior_rebuild_tunnel_cell(cx, cz, n.trunc::<u32>()))
+    })
 }
 /// Transit-network bitmask for each network manager type, indexed 0..=12.
 pub const K_NETWORK_MANAGER_TYPE_TO_TRANSIT_NETWORK_TYPE: [u32; 13] = [3, 4, 2, 3, 0, 0, 3, 8, 16, 32, 3, 3, 2];
@@ -3761,8 +3766,12 @@ impl TrafficSimulator {
         let count = 1usize << (2 * shift);
         debug_assert!(count >= CELL_PATH_RECORD_COUNT);
         *self.cell_path_records.borrow_mut() = Some(vec![CellPathRecord::INIT; count].into_boxed_slice());
-        // Community fix B0409: every rail entry allowed until the connection rebuild fills the cell.
-        *self.rail_prior_bits.borrow_mut() = Some(vec![[[0xffff; 4]; 3]; count].into_boxed_slice());
+        // Every grouped entry allowed until the connection rebuild fills the cell.
+        *self.rail_prior_bits.borrow_mut() =
+            Some(vec![[[0xffff; 4]; prior_groups::MAX_PRIOR_GROUPS]; count].into_boxed_slice());
+        // The records take the policy in force; the connection rebuild of the load builds under it.
+        self.prior_inputs_seen.set(crate::extension::policy_inputs());
+        self.prior_policy.set(crate::extension::with_rules(prior_groups::PriorPolicy::resolve));
     }
 
     fn rec(&self, idx: i32) -> CellPathRecord {
@@ -3962,16 +3971,16 @@ impl TrafficSimulator {
 
     /// Sets the bit `1 << (to + from*4)` in the network's mask of the cell's record ([`Self::cell_idx`]). For networks 1, 2 and 4 (`22 >> network`), also writes the prior bit flags for `from` into the u16 of the opposite edge of the neighbouring cell through `to`, if that index is in range.
     /// The prior-bit write is gated by the same mask 22 (0x16) as `FindPath`'s previous-connection check, so only road networks get these bits; rail networks never set them and their trips never test them.
-    /// The gate is the travel types the path search checks ([`crate::extension::path_prior_check_travel_types`]): with the B0409 community fix (the rule's value, or its legacy switch) it is [`crate::path_finder::B0409_PRIOR_CHECK_TYPES`]: road plus train, freight train, light rail and monorail, the same set `FindPath` tests. The rail types write their group's own word ([`TrafficSimulator::rail_prior_bits`]), not the record's road word.
+    /// The gate is the travel types the path search checks ([`Self::prior_policy`]), which a mod's policy may widen to rail types (community fix B0409). A grouped type writes its group's own word ([`TrafficSimulator::rail_prior_bits`]), not the record's road word.
     pub fn full_set_path_node_connection(&self, x: i32, z: i32, from: i32, to: i32, network: i32) {
         let mut g = self.cell_path_records.borrow_mut();
         let recs = g.as_mut().expect("+0x98 null (the original crashes)");
         let r = &mut recs[self.cell_idx(x, z).wrap::<usize>()];
         r.connection_masks[network.wrap::<usize>()] |=
             (1u32.wrapping_shl(to.wrapping_add(from.wrapping_mul(4)).cast_unsigned())).trunc::<u16>();
-        // B0409: the rule (or the community fix) may add the rail travel types, which then set the prior bits too.
-        let prior_mask = path_prior_check_travel_types();
-        if (prior_mask >> (network.cast_unsigned() & 63)) & 1 == 0 {
+        // The policy may add travel types to the original's road mask, which then set the prior bits too.
+        let policy = self.prior_policy.get();
+        if !policy.checks(network.wrap::<usize>()) {
             return;
         }
         let nx = x + K_DX[to.wrap::<usize>()];
@@ -3983,7 +3992,7 @@ impl TrafficSimulator {
             return;
         }
         let bit = K_PRIOR_BIT_FLAGS[from.wrap::<usize>()];
-        if let Some(group) = crate::path_finder::b0409_rail_prior_group(network.wrap::<usize>()) {
+        if let Some(group) = policy.group_of(network.wrap::<usize>()) {
             let mut rail = self.rail_prior_bits.borrow_mut();
             let words = &mut rail.as_mut().expect("rail prior bits allocated with the records")
                 [self.cell_idx(nx, nz).wrap::<usize>()][group];
@@ -4262,9 +4271,9 @@ impl TrafficSimulator {
                     r.prior_bits = [0xff; 8];
                     r.flags = 0;
                 });
-                // Community fix B0409: the rail words of the cell are reset like the record's road words.
+                // The grouped words of the cell are reset like the record's road words.
                 if let Some(rail) = self.rail_prior_bits.borrow_mut().as_mut() {
-                    rail[self.cell_idx(x, z).wrap::<usize>()] = [[0xffff; 4]; 3];
+                    rail[self.cell_idx(x, z).wrap::<usize>()] = [[0xffff; 4]; prior_groups::MAX_PRIOR_GROUPS];
                 }
             }
         }
@@ -4437,18 +4446,10 @@ impl TrafficSimulator {
         city.position_to_cell(pos[0], pos[2], &mut cx, &mut cz);
         let idx = self.cell_idx(cx, cz);
         let mut path_info: Option<Rc<dyn PathInfoInterface>> = None;
-        // B0409: the rail prior rebuild runs for each rail travel type the prior check covers.
-        let prior_mask = path_prior_check_travel_types();
-        // B0593: at a tunnel cell the rebuild may be skipped (the decision site, or the community fix). Its edge
-        // through the tunnel faces a cell without the tunnel's other end, so the rebuild would clear the rail's bits
-        // there and block the tunnel.
-        let tunnel =
-            prior_mask & RAIL_PRIOR_TRAVEL_TYPES != 0 && self.tunnels.borrow().contains(&self.cell_key(cx, cz));
-        let rail_rebuild: [bool; 9] = std::array::from_fn(|n| {
-            b0409_rail_prior_type(n)
-                && (prior_mask >> n) & 1 != 0
-                && (!tunnel || crate::extension::prior_rebuild_tunnel_cell(cx, cz, n.trunc::<u32>(), false))
-        });
+        // The policy's rebuild sources rebuild their groups' words, unless a tunnel decision keeps them.
+        let policy = self.prior_policy.get();
+        let tunnel = policy.any_rebuild() && self.tunnels.borrow().contains(&self.cell_key(cx, cz));
+        let rail_rebuild = rebuilt_rail_types(&policy, tunnel, cx, cz);
         for mode in 0..6u32 {
             let pt = PathInfoPathType(K_PATH_TYPE[mode as usize]);
             let mut count = 0i32;
@@ -4468,11 +4469,10 @@ impl TrafficSimulator {
                                 let pi = net.get_path_info();
                                 self.remove_bad_elevated_paths(cx, cz, pi.as_ref(), e, t);
                             } else if rail_rebuild[n] {
-                                // B0409 (community fix): the first rail travel type of each rail
-                                // mode (train 3, lightrail 7, monorail 8) builds the prior bits
-                                // from its own path type, as type 1 does for the road modes.
+                                // A rebuild source builds its group's prior bits from its own path
+                                // type, as type 1 does for the road modes.
                                 let pi = net.get_path_info();
-                                let group = crate::path_finder::b0409_rail_prior_group(n);
+                                let group = policy.group_of(n);
                                 self.remove_bad_elevated_paths_of_type(cx, cz, pi.as_ref(), e, t, pt, group);
                             }
                         }
@@ -7296,6 +7296,7 @@ mod tests_final_calculations;
 pub mod apply;
 pub mod gather;
 pub mod live_world;
+pub mod prior_groups;
 pub mod snapshot;
 pub mod trip_engine;
 pub mod worker;
@@ -7304,6 +7305,8 @@ use crate::path_finder::PathWorld as _;
 use live_world::{LiveTripClock, LiveTripWorld};
 use trip_engine::{TripScalars, TripWorld as _};
 
+#[cfg(test)]
+mod tests_prior_groups;
 #[cfg(test)]
 mod tests_trip_worker;
 
@@ -7415,6 +7418,57 @@ impl TrafficSimulator {
         self.put_world_epoch(self.world_epoch().wrapping_add(1));
     }
 
+    /// The previous-connection policy every search, rebuild and gathered batch reads.
+    #[must_use]
+    pub fn prior_policy(&self) -> prior_groups::PriorPolicy {
+        self.prior_policy.get()
+    }
+
+    /// The revision of [`Self::prior_policy`].
+    #[must_use]
+    pub fn prior_policy_rev(&self) -> u64 {
+        self.prior_policy_rev.get()
+    }
+
+    /// Takes a new previous-connection policy when the rules or the decision handler moved: two atomic loads when
+    /// nothing moved. When the resolved policy differs from the one in force (never with no mod), or a tunnel
+    /// decision may have changed under a policy that rebuilds, the policy is stored with a new revision, the
+    /// worker's pass is cancelled (a batch gathered under the old one is never applied exact), and every
+    /// connection is rebuilt under it, which also moves the world epoch. True when that happened. A refused table
+    /// is reported once per change and gives the original policy.
+    pub fn refresh_prior_policy(&self) -> bool {
+        let inputs = crate::extension::policy_inputs();
+        let seen = self.prior_inputs_seen.replace(inputs);
+        if inputs == seen || self.rail_prior_bits.borrow().is_none() {
+            return false;
+        }
+        let policy = crate::extension::with_rules(prior_groups::PriorPolicy::try_resolve).unwrap_or_else(|why| {
+            eprintln!("[traffic] the previous-connection group table is refused ({why}); the original policy applies");
+            prior_groups::PriorPolicy::ORIGINAL
+        });
+        let current = self.prior_policy.get();
+        let decision_moved = inputs.1 != seen.1 && current.any_rebuild();
+        if policy == current && !decision_moved {
+            return false;
+        }
+        self.prior_policy.set(policy);
+        self.prior_policy_rev.set(self.prior_policy_rev.get().wrapping_add(1));
+        self.bump_world_epoch();
+        let running =
+            self.trip_worker.try_borrow().is_ok_and(|st| st.worker.is_some() || st.stage != TripPassStage::Idle);
+        if running {
+            // Taken out as the pass is, so an apply calling back into the simulator never finds it borrowed.
+            let mut st = std::mem::take(&mut *self.trip_worker.borrow_mut());
+            self.abandon_trip_pass(&mut st);
+            if let Some(worker) = st.worker.take() {
+                worker.join();
+            }
+            *self.trip_worker.borrow_mut() = st;
+        }
+        self.do_connections_changed(0, 0, self.max_cell_x(), self.max_cell_z());
+        true
+    }
+
     /// Finishes the chunk of the trip worker being applied, without waiting for the worker (a save:
     /// every source then holds all or none of its results). The pass goes on.
     pub fn flush_trip_worker_apply(&self) {
@@ -7492,6 +7546,7 @@ impl TrafficSimulator {
             st.phase = Some(phase);
             st.gather_a.phase = Some(phase);
             st.pending.epoch = self.world_epoch();
+            st.pending.prior_rev = self.prior_policy_rev.get();
         }
         loop {
             match self.trip_pass_round(st, timer) {
@@ -7950,6 +8005,7 @@ impl TrafficSimulator {
     /// In live runs with the trip worker enabled the searches run on the worker and this call only
     /// gathers and applies ([`Self::trip_worker_enabled`]).
     pub fn work_on_re_route_trips(&self, timer: &::av_lib::limit_timer::LimitTimer) -> bool {
+        self.refresh_prior_policy();
         if let Some(done) = self.work_on_trips_in_background(timer, TripPhase::ReRoute) {
             return done;
         }
@@ -7963,6 +8019,7 @@ impl TrafficSimulator {
     /// In live runs with the trip worker enabled the searches run on the worker and this call only
     /// gathers and applies ([`Self::trip_worker_enabled`]).
     pub fn work_on_full_trips(&self, timer: &::av_lib::limit_timer::LimitTimer) -> bool {
+        self.refresh_prior_policy();
         if let Some(done) = self.work_on_trips_in_background(timer, TripPhase::Full) {
             return done;
         }

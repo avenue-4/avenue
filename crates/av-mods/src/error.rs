@@ -5,6 +5,7 @@
 use std::path::PathBuf;
 
 use avenue_mod_api::Hook;
+use avenue_mod_api::support::OpId;
 
 use crate::id::ModId;
 use crate::manifest::{Capability, ModKind};
@@ -190,6 +191,11 @@ pub enum ModWarning {
     /// manifest's declaration is used. Settings belong in `mod.toml` alone.
     #[error("{id}: setting {key:?}: {why}")]
     SettingRedeclared { id: ModId, key: String, why: String },
+    /// The mod declares an operation this game does not run (a decision site it never asks, ...): the declaration
+    /// is kept, so the mod works unchanged once the game runs it, but in this game it does nothing. `why` is the
+    /// API's support table's reason (`avenue_mod_api::support`).
+    #[error("{id}: declares {op}, which this game does not run: {why}")]
+    Unsupported { id: ModId, op: OpId, why: &'static str },
 }
 
 impl ModError {

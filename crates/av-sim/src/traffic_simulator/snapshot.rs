@@ -18,6 +18,7 @@ use av_lib::response_curve::{CurveControlPoint, ResponseCurve};
 use avenue_mod_api::{CommuteTripEvent, TripGoalCostEvent};
 use framework::cast::*;
 
+use super::prior_groups::PriorPolicy;
 use super::trip_engine::{
     FILTER_DESTINATION_FLAGS, FILTER_END_RECT, FREIGHT_TRAVEL_TYPES, Leg, PERSON_TRAVEL_TYPES, SETTING_CONTINUE,
     SETTING_ONE_WAY, TripCounter, TripGoal, TripScalars, TripSearchSetup, TripTravel, TripWorld,
@@ -30,7 +31,7 @@ use super::{
 use crate::extension;
 use crate::path_finder::{
     PathFerryLink, PathFerryNeighborLink, PathFerryTerminal, PathFinderNeighborConnection, PathFinderNetworkInfo,
-    PathFinderState, PathWorld, b0409_rail_prior_group,
+    PathFinderState, PathWorld,
 };
 use framework::extension::rules::RuleSet;
 
@@ -96,25 +97,27 @@ pub struct TrafficTables {
 pub struct TrafficRules {
     /// Per start edge (west, north, east, south), the destination edges a neighbour commute may use (B0401).
     pub neighbor_commute_edges: [u8; 4],
-    /// The travel types whose previous-trip connection is checked, one bit each (B0409).
-    pub path_prior_check_travel_types: u64,
+    /// The previous-connection policy: the travel types checked and their groups, the simulator's revision of it
+    /// when the batch was gathered.
+    pub prior: PriorPolicy,
     /// Whether an enacted Carpool Incentive cuts car volume (B0422).
     pub carpool_cuts_car_volume: bool,
 }
 
 impl Default for TrafficRules {
     fn default() -> Self {
-        TrafficRules::resolve(&RuleSet::default())
+        TrafficRules::resolve(&RuleSet::default(), PriorPolicy::ORIGINAL)
     }
 }
 
 impl TrafficRules {
-    /// The values `rules` give, with the original's where no mod set the rule.
+    /// The values `rules` give, with the original's where no mod set the rule, and the simulator's resolved
+    /// previous-connection policy `prior`.
     #[must_use]
-    pub fn resolve(rules: &RuleSet) -> Self {
+    pub fn resolve(rules: &RuleSet, prior: PriorPolicy) -> Self {
         TrafficRules {
-            neighbor_commute_edges: extension::neighbor_commute_edges(rules, false),
-            path_prior_check_travel_types: extension::path_prior_check_travel_types(rules, false),
+            neighbor_commute_edges: extension::neighbor_commute_edges(rules),
+            prior,
             carpool_cuts_car_volume: extension::carpool_cuts_car_volume(rules, false),
         }
     }
@@ -654,7 +657,7 @@ impl PathWorld for SnapshotWorld {
     }
 
     fn rail_prior_word(&self, cell: usize, travel_type: usize, edge: usize) -> u16 {
-        let group = b0409_rail_prior_group(travel_type).expect("a rail travel type");
+        let group = self.mirror.tables.rules.prior.group_of(travel_type).expect("a grouped travel type");
         self.mirror.rail_prior.as_ref().expect("rail prior words in the mirror")[cell][group][edge]
     }
 
@@ -928,8 +931,8 @@ impl PathWorld for SnapshotWorld {
         self.mirror.tables.rules.neighbor_commute_edges
     }
 
-    fn path_prior_check_travel_types(&self) -> u64 {
-        self.mirror.tables.rules.path_prior_check_travel_types
+    fn prior_policy(&self) -> PriorPolicy {
+        self.mirror.tables.rules.prior
     }
 
     fn carpool_cuts_car_volume(&self) -> bool {
@@ -1600,20 +1603,36 @@ mod tests {
         assert_eq!(w.cell_flags(cell), 0x05);
     }
 
-    /// Behaviour: a rail travel type reads its group's previous-trip words (train 0, lightrail 1,
-    /// monorail 2) from the rail table.
-    /// Why: community fix B0409 keeps rail trips from jumping between tracks.
+    /// Behaviour: a grouped travel type reads its group's previous-trip words from the rail table, the groups of
+    /// the batch's policy: under the legacy mapping train 0, light rail 1, monorail 2; under a table that puts
+    /// monorail with light rail, monorail reads group 1.
+    /// Why: the worker must read the policy the batch was gathered under, never a grouping of its own.
     #[test]
     fn rail_prior_words_come_from_the_travel_types_group() {
-        let mut m = blank_mirror();
-        let mut rail = vec![[[0xffffu16; 4]; 3]; KEYS].into_boxed_slice();
-        rail[key(2, 2)] = [[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12]];
-        m.rail_prior = Some(rail);
-        let w = world(m);
-        assert_eq!(w.rail_prior_word(key(2, 2), 3, 1), 2);
-        assert_eq!(w.rail_prior_word(key(2, 2), 5, 3), 4);
-        assert_eq!(w.rail_prior_word(key(2, 2), 7, 0), 5);
-        assert_eq!(w.rail_prior_word(key(2, 2), 8, 2), 11);
+        use framework::extension::rules::PriorGroupRow;
+        let mask = 0x16 | 1 << 3 | 1 << 5 | 1 << 7 | 1 << 8;
+        let alternate = [
+            PriorGroupRow { travel_type: 7, group: 1, rebuild_source: true },
+            PriorGroupRow { travel_type: 8, group: 1, rebuild_source: false },
+        ];
+        let policies = [
+            (PriorPolicy::from_legacy_mask(mask), [2, 4, 5, 11]),
+            (PriorPolicy::from_table(mask, &alternate).expect("valid"), [0, 0, 5, 7]),
+        ];
+        for (policy, expected) in policies {
+            let mut m = blank_mirror();
+            let mut rail = vec![[[0xffffu16; 4]; 3]; KEYS].into_boxed_slice();
+            rail[key(2, 2)] = [[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12]];
+            m.rail_prior = Some(rail);
+            m.tables.rules.prior = policy;
+            let w = world(m);
+            if policy.group_of(3).is_some() {
+                assert_eq!(w.rail_prior_word(key(2, 2), 3, 1), expected[0]);
+                assert_eq!(w.rail_prior_word(key(2, 2), 5, 3), expected[1]);
+            }
+            assert_eq!(w.rail_prior_word(key(2, 2), 7, 0), expected[2]);
+            assert_eq!(w.rail_prior_word(key(2, 2), 8, 2), expected[3]);
+        }
     }
 
     /// Behaviour: a network record is found by its network in the cell's range, and nowhere outside the

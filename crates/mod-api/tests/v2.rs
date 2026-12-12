@@ -466,13 +466,14 @@ fn every_new_event_and_answer_round_trips() {
     round(PairAnswer::Forbid);
 }
 
-/// The 1.1 hooks take the list to 73 ids, past one `u64`: a host keeps a mod's subscriptions in a `u128`.
+/// The 1.1 hooks take the list past one `u64` (74 ids with 1.2's palette): a host keeps a mod's subscriptions in a
+/// `u128`.
 #[test]
 fn the_hook_set_fits_two_words_and_gather_hooks_cannot_command() {
-    assert_eq!(Hook::ALL.len(), 73);
+    assert_eq!(Hook::ALL.len(), 74);
     assert!(Hook::ALL.len() <= 128);
     let count = |kind| Hook::ALL.into_iter().filter(|hook| hook.kind() == kind).count();
-    assert_eq!(count(HookKind::Gather), 5);
+    assert_eq!(count(HookKind::Gather), 6);
     assert!(Hook::ALL.into_iter().filter(|h| h.kind() == HookKind::Gather).all(Hook::is_view_only));
     assert_eq!(Hook::ALL.into_iter().filter(|h| h.is_native_only()).collect::<Vec<_>>(), [Hook::NetworkTilePair]);
     assert_eq!(Hook::GrowthCandidate.kind(), HookKind::Cancellable);
@@ -480,12 +481,12 @@ fn the_hook_set_fits_two_words_and_gather_hooks_cannot_command() {
 }
 
 #[test]
-fn this_crate_is_the_one_line_1_1() {
-    assert_eq!(API, ApiLine::new(1, 1));
-    assert_eq!(API.packed(), (1 << 16) | 1);
+fn this_crate_is_the_one_line_1_2() {
+    assert_eq!(API, ApiLine::new(1, 2));
+    assert_eq!(API.packed(), (1 << 16) | 2);
     assert_eq!(ApiLine::from_packed(API.packed()), API);
-    assert_eq!(API.to_string(), "1.1");
-    assert!(API.serves(ApiLine::new(1, 0)));
+    assert_eq!(API.to_string(), "1.2");
+    assert!(API.serves(ApiLine::new(1, 0)) && API.serves(ApiLine::new(1, 1)));
 }
 
 avenue_mod_api::chunked_attachment!(static STROKES: "painter", "strokes", version = 3, chunks = 4);

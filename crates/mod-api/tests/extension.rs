@@ -10,7 +10,8 @@ use avenue_mod_api::query::{
     BudgetHistoryLine, BuildingTypeCount, LineItem, MAX_ITEMS, NetworkTypeData, OccupantFilter, OccupantInfo,
 };
 use avenue_mod_api::rules::{
-    MenuGroup, NightLookup, OrdinanceTravelFallback, PluginScan, PropertyReadOverride, StyleCheck, TravelTypeFlags,
+    MenuGroup, NightLookup, OrdinanceTravelFallback, PluginScan, PriorGroupRow, PropertyReadOverride, StyleCheck,
+    TravelTypeFlags,
 };
 use avenue_mod_api::testing::{TestHost, TestRegistrar};
 use avenue_mod_api::wire::{WireError, from_bytes, to_bytes};
@@ -73,6 +74,7 @@ fn every_rule() -> Vec<Rule> {
         Rule::RegionEdgeWalls(false),
         Rule::CityBackdrop(true),
         Rule::SeamApron(true),
+        Rule::PathPriorGroups(vec![PriorGroupRow { travel_type: 3, group: 0, rebuild_source: true }]),
     ]
 }
 
@@ -82,7 +84,7 @@ fn every_rule() -> Vec<Rule> {
 /// moved, or a mod built before would set another knob or answer another site.
 #[test]
 fn rule_and_decision_ids_are_pinned() {
-    let kinds: [(RuleKind, u8); 31] = [
+    let kinds: [(RuleKind, u8); 32] = [
         (RuleKind::NeighborCommuteEdges, 0),
         (RuleKind::PathPriorCheckTravelTypes, 1),
         (RuleKind::TripCapacityWealthSource, 2),
@@ -114,6 +116,7 @@ fn rule_and_decision_ids_are_pinned() {
         (RuleKind::RegionEdgeWalls, 28),
         (RuleKind::CityBackdrop, 29),
         (RuleKind::SeamApron, 30),
+        (RuleKind::PathPriorGroups, 31),
     ];
     assert_eq!(RuleKind::COUNT, kinds.len());
     assert_eq!(RuleKind::ALL.len(), kinds.len());
@@ -128,9 +131,9 @@ fn rule_and_decision_ids_are_pinned() {
         assert_eq!(round(rule)[0], tag, "a rule's first byte is its kind's tag: {rule:?}");
         assert_eq!(rule.check(), Ok(()), "{rule:?}");
     }
-    assert_eq!(RuleKind::from_tag(31), None);
-    assert_eq!(from_bytes::<RuleKind>(&[31]), Err(WireError::BadTag(31)));
-    assert_eq!(from_bytes::<Rule>(&[31]), Err(WireError::BadTag(31)));
+    assert_eq!(RuleKind::from_tag(32), None);
+    assert_eq!(from_bytes::<RuleKind>(&[32]), Err(WireError::BadTag(32)));
+    assert_eq!(from_bytes::<Rule>(&[32]), Err(WireError::BadTag(32)));
 
     let sites: [(DecisionSite, u16); 12] = [
         (DecisionSite::PortStageSwap, 0),
@@ -190,8 +193,8 @@ fn hooks_62_to_72_are_pinned() {
         (Hook::CliCommand, 71, "cli_command", Replacement),
         (Hook::Decide, 72, "decide_bytes", Replacement),
     ];
-    assert_eq!(Hook::COUNT, 73);
-    assert_eq!(Hook::ALL.len(), 73);
+    assert_eq!(Hook::COUNT, 74, "1.2 appends the palette hook (73) after them");
+    assert_eq!(Hook::ALL.len(), 74);
     assert_eq!(Hook::ALL[61], Hook::EdgeTable, "the 1.0/1.1 hooks before stay where they are");
     for (position, (hook, id, name, kind)) in pinned.into_iter().enumerate() {
         assert_eq!(hook.wire_id(), id, "{hook:?}");
@@ -202,7 +205,7 @@ fn hooks_62_to_72_are_pinned() {
         assert!(!hook.is_native_only() && !hook.is_scoped(), "{hook:?}");
         assert!(!hook.is_batchable(), "{hook:?} is delivered at once");
     }
-    assert_eq!(Hook::from_index(73), None);
+    assert_eq!(Hook::from_index(73), Some(Hook::TransportMapPalette));
     const LAST: Option<Hook> = Hook::from_index(72);
     assert_eq!(LAST, Some(Hook::Decide));
 

@@ -10,9 +10,9 @@ use crate::command::Command;
 use crate::decide::{DecisionSet, DecisionSite};
 use crate::events::{
     BridgeSpanEvent, BridgeStep, BudgetRecalculatingEvent, CitySavedEvent, CliCommandEvent, ConfirmAnsweredEvent,
-    DecideBytesEvent, DemandEvent, EdgeTableEvent, HeightOp, LocaleEvent, NetworkRulesEvent, PiecePlacement,
+    DecideBytesEvent, DemandEvent, EdgeTableEvent, HeightOp, LocaleEvent, MapColour, NetworkRulesEvent, PiecePlacement,
     PuzzlePieceEvent, RegionButtonEvent, RegionConvertedEvent, Rul2Line, SlopeCell, SlopeCellsEvent, TerrainChunkEvent,
-    TileCandidate, TileEdit, TileSubsetsEvent, WeatherEvent, WeekEvent,
+    TileCandidate, TileEdit, TileSubsetsEvent, TransportMapPaletteEvent, WeatherEvent, WeekEvent,
 };
 use crate::hooks::{Hook, Hooks};
 use crate::host::{SimHost, SimView};
@@ -195,7 +195,7 @@ struct Extended;
 
 impl Hooks for Extended {
     fn register(&self, r: &mut dyn Registrar) {
-        for hook in &Hook::ALL[62..] {
+        for hook in &Hook::ALL[62..=72] {
             r.subscribe(*hook);
         }
         r.decide(&[DecisionSite::GrowthReplaceOccupied, DecisionSite::AdvicesKeptOnLoad]);
@@ -314,6 +314,48 @@ fn the_extension_hooks_reach_their_methods() {
             "decide_bytes CursorType 1",
         ]
     );
+}
+
+/// A mod that styles network 11 of the transport map: its own colour when the setting gives one, else the
+/// fallback of the SDK.
+struct Styler(Option<u32>);
+
+impl Hooks for Styler {
+    fn register(&self, r: &mut dyn Registrar) {
+        r.subscribe(Hook::TransportMapPalette);
+    }
+    fn transport_map_palette(&self, _view: &dyn SimView, e: &TransportMapPaletteEvent) -> Vec<MapColour> {
+        seen(format!("transport_map_palette {}", e.revision));
+        e.networks()
+            .filter(|&nt| nt == 11)
+            .map(|network_type| MapColour { network_type, argb: e.colour_or_fallback(self.0) })
+            .collect()
+    }
+}
+
+/// Behaviour: a guest subscribes to the palette hook of API 1.2 by its wire id 73; the event reaches its method and
+/// its colours come back as a list; a network the event does not list gets no colour.
+/// Why: the host calls a guest only through `mod_call(hook, event)`; a hook without a dispatch arm would never run.
+#[test]
+fn the_palette_hook_reaches_its_method() {
+    let mut base = [0xff00_0000; 14];
+    base[crate::events::MAP_HIGHWAY_COLOUR] = 0x0000_0000;
+    base[crate::events::MAP_ROAD_COLOUR] = 0xff11_2233;
+    let event = TransportMapPaletteEvent { revision: 5, base, extra_networks: (1 << 7) | (1 << 11) };
+    let mut out = Vec::new();
+    let own: fn() -> Box<dyn Hooks> = || Box::new(Styler(Some(0xff00_ff00)));
+    let fallback: fn() -> Box<dyn Hooks> = || Box::new(Styler(None));
+    for (styler, want) in [(own, 0xff00_ff00), (fallback, 0xff11_2233)] {
+        register(styler);
+        let subscribed = fake_host::with(|host| std::mem::take(&mut host.subscribed));
+        assert_eq!(subscribed, [73]);
+        assert!(dispatch(Hook::TransportMapPalette.wire_id(), &to_bytes(&event), &mut out));
+        assert_eq!(out, to_bytes(&vec![MapColour { network_type: 11, argb: want }]));
+    }
+    let none = TransportMapPaletteEvent { extra_networks: 1 << 7, ..event };
+    assert!(dispatch(Hook::TransportMapPalette.wire_id(), &to_bytes(&none), &mut out));
+    assert_eq!(out, to_bytes(&Vec::<MapColour>::new()));
+    assert_eq!(take_seen(), ["transport_map_palette 5"; 3]);
 }
 
 /// Behaviour: `Registrar::decide` reaches the host as one `declare` of kind `DECLARE_DECIDE` whose payload is the

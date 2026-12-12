@@ -26,6 +26,7 @@ pub mod render;
 pub mod rules;
 pub mod settings;
 pub mod sim;
+pub mod support;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod testing;
 pub mod types;

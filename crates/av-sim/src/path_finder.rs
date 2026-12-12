@@ -441,9 +441,14 @@ pub trait PathFinderTrafficSim {
     fn destination_flags(&self, xi: usize, zi: usize) -> u8;
     /// Per-cell records of 0x2e bytes, indexed by `x << 8 | z`. Returns the u16 at word index `word` (byte offset `2 * word`) of that record.
     fn cell_word(&self, cell: usize, word: usize) -> u16;
-    /// Exists only in Avenue (community fix B0409): the previous-trip-connection word of entry side `edge` that
-    /// the rail travel type `travel_type` checks, its group's own word ([`b0409_rail_prior_group`]).
+    /// The previous-trip-connection word of entry side `edge` that the grouped travel type `travel_type` checks:
+    /// its group's own word ([`crate::traffic_simulator::prior_groups::PriorPolicy::group_of`]).
     fn rail_prior_word(&self, cell: usize, travel_type: usize, edge: usize) -> u16;
+    /// The previous-connection policy in force: the simulator's one revision of it. The default resolves the rules
+    /// in force (test simulators).
+    fn prior_policy(&self) -> crate::traffic_simulator::prior_groups::PriorPolicy {
+        crate::extension::with_rules(crate::traffic_simulator::prior_groups::PriorPolicy::resolve)
+    }
     /// The flags byte at offset 0x2c of the cell record.
     fn cell_flags(&self, cell: usize) -> u8;
     /// Scale factor used for trip display.
@@ -577,25 +582,6 @@ fn opposite_edge(d: usize) -> u8 {
     }
 }
 
-/// This exists only in Avenue, as community fix B0409 ("rail path jumping"): the travel types whose
-/// trips honour the previous-trip-connection bits of the record when the fix is on. These are road
-/// types 1, 2, 4, plus train 3, freight train 5, lightrail 7 and monorail 8 (NAM 1.4.0's set;
-/// walking 0 and subway 6 stay out).
-pub const B0409_PRIOR_CHECK_TYPES: u64 = 0x16 | 1 << 3 | 1 << 5 | 1 << 7 | 1 << 8;
-
-/// This exists only in Avenue, as community fix B0409: the group of previous-trip-connection words a rail
-/// travel type uses, one per rail path type: train and freight train 0, lightrail 1, monorail 2. The road
-/// types (and the others) have none: they use the cell record's own words.
-#[must_use]
-pub fn b0409_rail_prior_group(travel_type: usize) -> Option<usize> {
-    match travel_type {
-        3 | 5 => Some(0),
-        7 => Some(1),
-        8 => Some(2),
-        _ => None,
-    }
-}
-
 /// Whether a neighbour commute that started on the edges of `start` may not end on the neighbour cell `(x, z)`:
 /// some pair of its start edge and the cell's edge is not in `matrix` (per start edge, the destination edges it may
 /// use; see [`crate::extension::neighbor_commute_edges`]).
@@ -610,18 +596,6 @@ fn commute_edge_blocked(
     use crate::extension::{cell_edges, edge_pair_allowed, start_edges};
     let from = start_edges(start.x1, start.y1, start.x2, start.y2, cell_count_x, cell_count_z);
     !edge_pair_allowed(matrix, from, cell_edges(x, z, cell_count_x, cell_count_z))
-}
-
-/// This exists only in Avenue, as community fix B0401 ("eternal commuter"): true when a trip
-/// that started on one map edge would end on a neighbor cell of an adjacent (perpendicular) edge.
-/// A West or East start (`x1 < 0` or `x2 == cell_count_x`) may not end on the North or South row
-/// (`z < 0` or `z >= cell_count_z`), and a North or South start (`y1 < 0` or `y2 == cell_count_z`)
-/// may not end on the West or East column. These neighbor-to-neighbor routes through the four map
-/// corners (NW, NE, SW, SE) are what loops between cities (NAM DLL 1.3.0's `CommuteLoop` rule);
-/// opposite-edge pairs (N<->S, E<->W) stay allowed. It is [`commute_edge_blocked`] with the fix's matrix.
-#[cfg(test)]
-fn b0401_corner_blocked(start: &GridRect<i32>, cell_count_x: i32, cell_count_z: i32, x: i32, z: i32) -> bool {
-    commute_edge_blocked(&crate::extension::B0401_NEIGHBOR_COMMUTE_EDGES, start, cell_count_x, cell_count_z, x, z)
 }
 
 /// The search bounds `(min_x, min_z, max_x, max_z)` of a standard destination narrowed to the destination edges
@@ -1083,8 +1057,7 @@ impl<W: PathWorld> PathFinderState<W> {
     /// neighbor connection can be picked as the nearest destination, so commuters loop forever between
     /// cities. NAM DLL 1.3.0 clamps the start to (0,0).
     /// The world's neighbour commute edges ([`PathWorld::neighbor_commute_edges`]) narrow the bounds: an edge
-    /// row or column the start edge may not end on is left out. Community fix B0401's matrix (the rule's value, or
-    /// the fix's legacy switch) makes a West or East start search only rows `0..cell_count_z`, and a North or South
+    /// row or column the start edge may not end on is left out. Community fix B0401's matrix (a rule value) makes a West or East start search only rows `0..cell_count_z`, and a North or South
     /// start only columns `0..cell_count_x`. Neighbor connections on an adjacent edge (the four map corners NW, NE,
     /// SW, SE) are then never the nearest destination. Opposite-edge pairs (N<->S, E<->W) stay allowed. With every
     /// edge allowed (the original), the original bounds above apply.
@@ -2058,12 +2031,11 @@ impl<W: PathWorld> PathFinderState<W> {
     /// Train (3), freight train (5), subway (6), lightrail (7) and monorail (8) skip it, so they can change
     /// level at grade-separated crossings where no real connecting piece exists. NAM DLL 1.4.0
     /// ("Vertical Path Separation") extends the check to rail on Windows.
-    /// The travel types checked are the world's [`PathWorld::path_prior_check_travel_types`]. With community fix
-    /// B0409 (the rule's value, or the fix's legacy switch) the check also runs
-    /// for trains, freight trains, lightrail and monorails ([`B0409_PRIOR_CHECK_TYPES`], as in NAM 1.4.0;
-    /// pedestrians and subway tunnels excluded). The traffic simulator fills the bits for those types too
-    /// (`full_set_path_node_connection`, `remove_bad_elevated_paths`), in each rail group's own words
-    /// ([`PathWorld::rail_prior_word`]) so they never mix with the road word of the same cell.
+    /// The travel types checked, and the group of words each reads, are the world's
+    /// [`PathWorld::prior_policy`]: a mod's policy may check rail types too (community fix B0409). The traffic
+    /// simulator fills the bits for those types (`full_set_path_node_connection`, `remove_bad_elevated_paths`), a
+    /// grouped type in its group's own words ([`PathWorld::rail_prior_word`]) so they never mix with the road word
+    /// of the same cell.
     fn expand_node(&mut self, n: NodeId, mode: u32, mask16: u32, flags: u32, flags2: u32) {
         let node = self.nodes.nodes[n as usize];
         let t = node.travel_type as usize;
@@ -2074,9 +2046,9 @@ impl<W: PathWorld> PathFinderState<W> {
         let cell = self.cell_index(x, z);
         let mut same = (u32::from(self.world.cell_word(cell, t)) >> u32::from((node.edge.wrapping_shl(2)) & 31)) & 0xf;
         let mut trans = u32::from(self.world.cell_word(cell, t + 9));
-        // B0409: the rule (or the community fix) may add the rail travel types to the original's road mask 0x16.
-        let check_mask = self.world.path_prior_check_travel_types();
-        let turn_check = (check_mask >> (t & 63)) & 1 != 0 && node.parent.is_some();
+        // The policy may add travel types to the original's road mask 0x16, and group their words.
+        let policy = self.world.prior_policy();
+        let turn_check = policy.checks(t) && node.parent.is_some();
         if (0x1a8u64 >> (t & 63)) & 1 != 0
             && let Some(p) = node.parent
         {
@@ -2095,7 +2067,7 @@ impl<W: PathWorld> PathFinderState<W> {
                         let ok = !turn_check || {
                             let cur = self.nodes.nodes[n as usize];
                             let pe = u32::from(self.nodes.nodes[cur.parent.expect("parent") as usize].edge);
-                            let w = u32::from(match b0409_rail_prior_group(t) {
+                            let w = u32::from(match policy.group_of(t) {
                                 Some(_) => self.world.rail_prior_word(cell, t, cur.edge as usize),
                                 None => self.world.cell_word(cell, 18 + cur.edge as usize),
                             });
@@ -2594,8 +2566,11 @@ impl PathFinderTrafficSim for TrafficSimulator {
             _ => panic!("cSC4TrafficSimulator +0x98: word {word} past the 0x2e-byte record"),
         }
     }
+    fn prior_policy(&self) -> crate::traffic_simulator::prior_groups::PriorPolicy {
+        self.prior_policy.get()
+    }
     fn rail_prior_word(&self, cell: usize, travel_type: usize, edge: usize) -> u16 {
-        let group = b0409_rail_prior_group(travel_type).expect("a rail travel type");
+        let group = self.prior_policy.get().group_of(travel_type).expect("a grouped travel type");
         self.rail_prior_bits.borrow().as_ref().expect("rail prior bits allocated with the records")[cell][group][edge]
     }
     /// Flag byte of the cell record.
@@ -2870,8 +2845,12 @@ mod tests_b0401_corners {
     const NORTH: GridRect<i32> = GridRect { x1: 2, y1: -1, x2: 2, y2: -1 };
     const SOUTH: GridRect<i32> = GridRect { x1: 2, y1: CZ, x2: 2, y2: CZ };
 
+    /// The matrix community fix B0401 publishes (west and east starts end west or east, north and south starts end
+    /// north or south). A test fixture only: the engine holds no such constant.
+    const FIXTURE_MATRIX: [u8; 4] = [0b0101, 0b1010, 0b0101, 0b1010];
+
     fn blocked(start: &GridRect<i32>, x: i32, z: i32) -> bool {
-        b0401_corner_blocked(start, CX, CZ, x, z)
+        commute_edge_blocked(&FIXTURE_MATRIX, start, CX, CZ, x, z)
     }
 
     /// Every start edge refuses the neighbor cells of both adjacent edges, which covers all four corners.
@@ -2902,6 +2881,9 @@ mod tests_b0401_corners {
         assert!(!blocked(&inner, -1, -1) && !blocked(&inner, CX, CZ));
     }
 }
+
+#[cfg(test)]
+mod tests_commute_edges;
 
 #[cfg(test)]
 mod tests_curve_cache;

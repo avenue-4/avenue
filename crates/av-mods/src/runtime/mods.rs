@@ -43,43 +43,11 @@ use crate::settings::{Schema, SettingsSource, Values, field_of, unified_settings
 use crate::wasm::{AotCache, Engine, Module, WasmInstance};
 use crate::world::WorldView;
 
-/// The hooks the game has no call site for yet. A mod may subscribe to them (they stay in the API so they can be
-/// wired later without breaking compiled mods), but the subscription never runs; the load warns about it.
-/// `CameraInput` is raised by the app's frame (`site::frame`), `Key`, `MouseInput` and the key bindings' `UiAction`
-/// by the app's input (avenue `mod_world::input`), and the other `UiAction`s by the windows the app draws from the
-/// mods' UI (avenue `mod_world::ui`); `CheatCode` is raised by the cheat box and `CitySaveBegin` / `CitySaveEnd`
-/// around a save.
-pub const UNWIRED_HOOKS: [Hook; 22] = [
-    Hook::DayReady,
-    Hook::PlaceLot,
-    Hook::ScriptCommand,
-    Hook::SystemAgent,
-    Hook::SystemMessage,
-    // These hooks have their dispatch methods on `Mods`; the game does not call them yet.
-    Hook::LotAbandoned,
-    Hook::LotDemolished,
-    Hook::ZoneChanged,
-    Hook::NetworkChanged,
-    Hook::DisasterStarted,
-    Hook::BudgetClosed,
-    Hook::RegionOpened,
-    Hook::QueryOpened,
-    Hook::QueryLines,
-    Hook::BuildMenuItems,
-    Hook::PluginsLoaded,
-    Hook::ExemplarLoaded,
-    Hook::ResourceOverride,
-    Hook::PlacementConflict,
-    Hook::RegionClosed,
-    Hook::NetworkTilePair,
-    Hook::BuildingPlaced,
-];
-
-/// Whether the game calls the hook somewhere.
-#[must_use]
-pub fn is_wired(hook: Hook) -> bool {
-    !UNWIRED_HOOKS.contains(&hook)
-}
+// The hooks the game has no call site for, derived from the API's support table. `CameraInput` is raised by the
+// app's frame (`site::frame`), `Key`, `MouseInput` and the key bindings' `UiAction` by the app's input (avenue
+// `mod_world::input`), and the other `UiAction`s by the windows the app draws from the mods' UI (avenue
+// `mod_world::ui`); `CheatCode` is raised by the cheat box and `CitySaveBegin` / `CitySaveEnd` around a save.
+pub use super::support::{UNWIRED_HOOKS, is_wired};
 
 /// The capability a subscription to a v0.2 `hook` needs.
 fn v2_hook_capability(hook: Hook) -> Option<Capability> {
@@ -95,7 +63,7 @@ fn v2_hook_capability(hook: Hook) -> Option<Capability> {
         | Hook::OrdinanceChanged
         | Hook::QueryOpened => Some(Capability::SimRead),
         Hook::GrowthCandidate | Hook::OrdinanceMonthly | Hook::OrdinanceAvailable => Some(Capability::SimWrite),
-        Hook::QueryLines | Hook::BuildMenuItems => Some(Capability::Ui),
+        Hook::QueryLines | Hook::BuildMenuItems | Hook::TransportMapPalette => Some(Capability::Ui),
         Hook::ExemplarLoaded | Hook::ResourceOverride => Some(Capability::Resources),
         Hook::PlacementConflict => Some(Capability::WorldWrite),
         Hook::NetworkTilePair => Some(Capability::Networks),
@@ -1275,12 +1243,8 @@ pub(crate) fn check_declarations(
             }
         }
     }
-    for hook in UNWIRED_HOOKS {
-        if loaded.registration.subscribed.contains(hook) {
-            // A structured warning only: the mod's own log stays for what the mod itself did.
-            warnings.push(ModWarning::UnwiredHook { id: own.clone(), hook });
-        }
-    }
+    // Structured warnings only: the mod's own log stays for what the mod itself did.
+    super::support::warn_unsupported(&loaded.registration, &own, warnings);
     for table in unwired_tables(manifest) {
         warnings.push(ModWarning::NotWired { id: own.clone(), table });
     }

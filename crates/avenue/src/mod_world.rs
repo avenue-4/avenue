@@ -25,6 +25,7 @@ mod grids;
 mod ground;
 pub mod input;
 mod lots;
+pub(crate) mod map_palette;
 mod networks;
 mod query;
 pub mod rules;
@@ -413,10 +414,8 @@ impl WorldView for CityWorld {
                 visuals::apply_camera(camera);
                 Ok(())
             }
-            Command::System { system, command, .. } => {
-                crate::log_line!("[mods] system command {command} for {system:?} dropped: no system is wired");
-                Ok(())
-            }
+            // No system runs in the city yet: the mod hears so in its log rather than being told it was done.
+            Command::System { .. } => Err(avenue_mod_api::support::NO_SYSTEM.to_owned()),
             Command::Rules(rules_command) => rules::apply_rule_command(owner, rules_command),
             other => domain::request(owner, other, framework::clock::deterministic()),
         }
@@ -634,6 +633,53 @@ mod tests {
         let found = WorldEditCommand::FoundCity { name: "Town".to_owned(), funds: Money(1), date: Date::default() };
         assert!(apply(Command::WorldEdit(found)).is_err());
         assert!(apply(Command::Job(JobCommand::Progress { done: 1, total: 2 })).is_err());
+        deferred_requests();
+    }
+
+    /// Behaviour: a system command the city has no system for is refused with the reason, not dropped as done.
+    /// Why: a mod told `Ok` believes its system acted; the refusal lands in its log instead.
+    #[test]
+    fn command_system_is_refused_not_dropped() {
+        use avenue_mod_api::SystemId;
+        let command = Command::System { system: SystemId(1), command: 2, arguments: vec![] };
+        let refused = CityWorld.apply_command("test-mod", &command).expect_err("refused");
+        assert!(refused.contains("no system is wired"), "{refused}");
+    }
+
+    /// Behaviour: every command the support table marks rejected is refused by the city with exactly the table's
+    /// reason. Why: the table is what authors read; the game must answer the same.
+    #[test]
+    fn rejected_commands_return_the_documented_reason() {
+        use avenue_mod_api::support::{Support, command_support};
+        use avenue_mod_api::{
+            JobCommand, RegionCommand, ResourceCommand, SystemId, TerrainCommand, Tgi, ToolCommand, ToolRef,
+            WorldEditCommand,
+        };
+        let tgi = Tgi { type_id: 1, group_id: 2, instance_id: 3 };
+        let rect = avenue_mod_api::CellRect { x0: 0, z0: 0, x1: 1, z1: 1 };
+        let samples = [
+            Command::System { system: SystemId(1), command: 2, arguments: vec![] },
+            Command::Economy(EconomyCommand::SetTransientCapRelief {
+                building_type: avenue_mod_api::BuildingTypeId(1),
+                amount: 1.0,
+            }),
+            Command::Economy(EconomyCommand::SetYearToDate { line: 1, values: vec![] }),
+            Command::WorldEdit(WorldEditCommand::FoundCity {
+                name: "T".to_owned(),
+                funds: Money(1),
+                date: Date::default(),
+            }),
+            Command::Tool(ToolCommand::Arm(ToolRef::Prop { prop: tgi })),
+            Command::Terrain(TerrainCommand::Smooth { rect, strength: 0.5 }),
+            Command::Region(RegionCommand::RefreshThumbnail),
+            Command::Resources(ResourceCommand::RegisterOrdinance { exemplar: tgi }),
+            Command::Job(JobCommand::Cancel),
+        ];
+        for command in samples {
+            let (name, support) = command_support(&command);
+            let Support::Rejected(why) = support else { panic!("{name} is not marked rejected: {support:?}") };
+            assert_eq!(CityWorld.apply_command("test-mod", &command), Err(why.to_owned()), "{name}");
+        }
         deferred_requests();
     }
 }

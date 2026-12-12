@@ -2,7 +2,7 @@
 //! The variant subobject is an `Rc<dyn VariantInterface>` held by the property. The reference count is shared between the two subobjects.
 
 use std::cell::{Cell, Ref, RefCell, RefMut};
-use std::ffi::c_void;
+use std::ffi::{c_char, c_void};
 use std::rc::Rc;
 
 use av_iface::*;
@@ -1898,7 +1898,9 @@ impl Object for VariantCom {
 /// raw scalar bits) and RefX(const X*, unsigned) (the array setter). `SetValX` returns nothing in
 /// the original (the trait's u32 is 0).
 macro_rules! rzv_scalar {
-    ($t:ty, $id:expr, $w:expr, $to:expr, $from:expr,
+    // The pointer-taking methods use `$pt`: the C `char*` of the char variants is `c_char`, which
+    // is `u8` on aarch64 Linux, while the scalar value type stays the signed byte `$t`.
+    (@impl $t:ty, $pt:ty, $id:expr, $w:expr, $to:expr, $from:expr,
      $get:ident, $get2:ident, $set:ident,
      $as_:ident, $as2:ident, $rf:ident, $rf2:ident) => {
         #[doc = "`cRZVariant::GetVal`"]
@@ -1928,21 +1930,27 @@ macro_rules! rzv_scalar {
             0
         }
         #[doc = "`cRZVariant::As`: pointer to +0x8"]
-        fn $as_(&self) -> *mut $t {
-            self.scalar.as_ptr().cast::<$t>()
+        fn $as_(&self) -> *mut $pt {
+            self.scalar.as_ptr().cast::<$pt>()
         }
         #[doc = "`cRZVariant::As` const: +0x8"]
         fn $as2(&self) -> $t {
             ($from)(self.scalar.get())
         }
         #[doc = "`cRZVariant::Ref` const: the raw +0x8"]
-        fn $rf(&self) -> *mut $t {
-            self.raw_f8().cast::<$t>()
+        fn $rf(&self) -> *mut $pt {
+            self.raw_f8().cast::<$pt>()
         }
         #[doc = "`cRZVariant::Ref(const`*, unsigned)"]
-        fn $rf2(&self, a0: *const $t, a1: u32) {
+        fn $rf2(&self, a0: *const $pt, a1: u32) {
             self.set_array(0x8000 | $id, a0.cast::<u8>(), a1)
         }
+    };
+    ($t:ty, $($rest:tt)*) => {
+        rzv_scalar!(@impl $t, $t, $($rest)*);
+    };
+    ($t:ty => $pt:ty, $($rest:tt)*) => {
+        rzv_scalar!(@impl $t, $pt, $($rest)*);
     };
 }
 
@@ -2142,7 +2150,7 @@ impl VariantInterface for VariantCom {
         ref_uint_ptr_2
     );
     rzv_scalar!(
-        i8,
+        i8 => c_char,
         12,
         1,
         |v: i8| u64::from(v.cast_unsigned()),
@@ -2170,7 +2178,7 @@ impl VariantInterface for VariantCom {
         ref_rz_unicode_char_2
     );
     rzv_scalar!(
-        i8,
+        i8 => c_char,
         14,
         1,
         |v: i8| u64::from(v.cast_unsigned()),
@@ -2315,7 +2323,7 @@ impl VariantInterface for VariantCom {
     /// Sets the value from the string's character data and length.
     fn set_val_string(&self, string: &EngineString) {
         let s = string.as_str();
-        self.ref_rz_char_2(s.as_ptr().cast::<i8>(), s.len().trunc::<u32>());
+        self.ref_rz_char_2(s.as_ptr().cast::<c_char>(), s.len().trunc::<u32>());
     }
     /// Only applies to the void-array type (0x8000); the requested size is clamped to the stored count before copying.
     fn get_val_void(&self, out_buf: *mut c_void, out_size: &mut u32) -> bool {

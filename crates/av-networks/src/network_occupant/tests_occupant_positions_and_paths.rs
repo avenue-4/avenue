@@ -2,7 +2,7 @@
 //! Methods that touch the property holder or occupant use fakes: a property holder at offset 0x18, a property, a variant, and an occupant at offset 0x8. The variant fakes stand in for the variant type and print the dword at offset 0x8, as the test driver does.
 use super::*;
 use std::collections::BTreeSet;
-use std::ffi::c_void;
+use std::ffi::{c_char, c_void};
 use std::fmt::Write as _;
 
 // ---- holder / occupant fakes -----------------------------------------------------------
@@ -278,7 +278,7 @@ impl VariantInterface for FakeVar {
     fn as_float64_2(&self) -> f64 {
         unreachable!("as_float64_2")
     }
-    fn as_char(&self) -> *mut i8 {
+    fn as_char(&self) -> *mut c_char {
         unreachable!("as_char")
     }
     fn as_char_2(&self) -> i8 {
@@ -290,7 +290,7 @@ impl VariantInterface for FakeVar {
     fn as_rz_unicode_char_2(&self) -> u16 {
         unreachable!("as_rz_unicode_char_2")
     }
-    fn as_rz_char(&self) -> *mut i8 {
+    fn as_rz_char(&self) -> *mut c_char {
         unreachable!("as_rz_char")
     }
     fn as_rz_char_2(&self) -> i8 {
@@ -374,10 +374,10 @@ impl VariantInterface for FakeVar {
     fn ref_float64_2(&self, _value_ptr: *const f64, _count: u32) {
         unreachable!("ref_float64_2")
     }
-    fn ref_char(&self) -> *mut i8 {
+    fn ref_char(&self) -> *mut c_char {
         unreachable!("ref_char")
     }
-    fn ref_char_2(&self, _text: *const i8, _len: u32) {
+    fn ref_char_2(&self, _text: *const c_char, _len: u32) {
         unreachable!("ref_char_2")
     }
     fn ref_rz_unicode_char(&self) -> *mut u16 {
@@ -386,10 +386,10 @@ impl VariantInterface for FakeVar {
     fn ref_rz_unicode_char_2(&self, _wide_text: *const u16, _len: u32) {
         unreachable!("ref_rz_unicode_char_2")
     }
-    fn ref_rz_char(&self) -> *mut i8 {
+    fn ref_rz_char(&self) -> *mut c_char {
         unreachable!("ref_rz_char")
     }
-    fn ref_rz_char_2(&self, _text: *const i8, _len: u32) {
+    fn ref_rz_char_2(&self, _text: *const c_char, _len: u32) {
         unreachable!("ref_rz_char_2")
     }
     fn ref_void_ptr(&self) -> *mut c_void {

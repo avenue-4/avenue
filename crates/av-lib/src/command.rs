@@ -4,6 +4,7 @@
 
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
+use std::ffi::c_char;
 use std::rc::{Rc, Weak};
 
 use av_iface::sl::{CommandDispatcher, CommandGeneratorInterface, CommandMessage, CommandServerInterface};
@@ -124,7 +125,7 @@ impl CommandParameterSetInterface for CommandParameterSet {
     /// Compares the string value of parameter `id` with `s`, returning the result in the low byte. An `id` of -2 searches every stored parameter in order and the first match wins. Otherwise the match is exact length and content, ASCII case-insensitive unless `case_sensitive` is set.
     // The trait method takes the original's `char const*`; every caller passes a CStr.
     #[allow(clippy::not_unsafe_ptr_arg_deref)]
-    fn compare_parameter_string(&self, id: u32, s: *const i8, case_sensitive: bool) -> u32 {
+    fn compare_parameter_string(&self, id: u32, s: *const c_char, case_sensitive: bool) -> u32 {
         if id == 0xffff_fffe {
             let ids: Vec<u32> = self.params.borrow().keys().copied().collect();
             return u32::from(ids.into_iter().any(|i| self.compare_parameter_string(i, s, case_sensitive) & 0xff != 0));

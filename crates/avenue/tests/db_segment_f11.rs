@@ -1,6 +1,6 @@
 //! Exercises `avenue::db_segment`: setting a field variant on a serial record, reading a compressed record into a buffer too small to hold it (which goes through decompression), and database compaction reached from `Close` via `Flush`.
 use framework::object::RoleLookup as _;
-use std::ffi::c_void;
+use std::ffi::{c_char, c_void};
 use std::path::PathBuf;
 use std::rc::Rc;
 
@@ -92,7 +92,7 @@ fn set_field_variant_writes_the_db_type_and_the_value() {
     assert!(s.set_field_variant(&f));
     // 0x800e (Char array) -> DB 0x800c through SetFieldString (length + bytes).
     let c = VariantCom::new();
-    c.ref_rz_char_2((b"Sim".as_ptr()).cast::<i8>(), 3);
+    c.ref_rz_char_2((b"Sim".as_ptr()).cast::<c_char>(), 3);
     assert_eq!(c.get_type(), 0x800e);
     assert!(s.set_field_variant(&c));
     // Type 0 (void) -> DB 0: only the type.

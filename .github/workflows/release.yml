@@ -21,6 +21,9 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
+  # sccache keeps compiled crates, ours included, in the Actions cache, so a release rebuilds only what changed.
+  SCCACHE_GHA_ENABLED: "true"
+  RUSTC_WRAPPER: sccache
   # Where a release build fetches its mods and updates (launcher/src-tauri/build.rs refuses anything not https).
   AVENUE_REGISTRY_URL: https://mods.avenue4.dev
   AVENUE_ENGINE_MANIFEST_URL: https://avenue4.dev/api/v1/engine/manifest.json
@@ -49,6 +52,7 @@ jobs:
           sudo apt-get install -y pkg-config libasound2-dev libudev-dev libx11-dev libxkbcommon-dev libwayland-dev
       - run: rustup show active-toolchain || rustup toolchain install
       - run: rustup target add ${{ matrix.target }}
+      - uses: mozilla-actions/sccache-action@v0.0.11
       - uses: Swatinem/rust-cache@v2
         with:
           key: release-${{ matrix.target }}
@@ -91,6 +95,7 @@ jobs:
       # The repository's pinned toolchain (rust-toolchain.toml) builds the launcher too.
       - run: rustup show active-toolchain || rustup toolchain install
       - run: rustup target add ${{ matrix.target }}
+      - uses: mozilla-actions/sccache-action@v0.0.11
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: launcher/src-tauri

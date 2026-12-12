@@ -17,6 +17,10 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   RUSTFLAGS: -D warnings
+  # sccache keeps compiled crates, ours included, in the Actions cache: a push that touches one crate rebuilds that
+  # crate and what depends on it. rust-cache below still restores the dependencies in one download.
+  SCCACHE_GHA_ENABLED: "true"
+  RUSTC_WRAPPER: sccache
 
 jobs:
   fmt:
@@ -45,6 +49,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y pkg-config libasound2-dev libudev-dev libx11-dev libxkbcommon-dev libwayland-dev mesa-vulkan-drivers
       - run: rustup show active-toolchain || rustup toolchain install
+      - uses: mozilla-actions/sccache-action@v0.0.11
       - uses: Swatinem/rust-cache@v2
-      - run: cargo check --workspace --all-targets
+      # One build of every target (warnings are errors), then the run reuses it.
+      - run: cargo test --workspace --all-targets --no-run
       - run: cargo test --workspace

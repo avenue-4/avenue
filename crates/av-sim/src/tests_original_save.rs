@@ -142,11 +142,15 @@ impl Drop for GameWorld {
 
 /// A World with the shipped game archives as `SL::spRM` and the English locale's texts (the language the original
 /// wrote the save in), found as the game loads it (`English/SimCityLocale.dat`, or the Steam layout's root
-/// `SimCityLocale.DAT`); fails when the game data or its locale is not installed. `None`, after saying why, when the
-/// only locale is a Steam install in another language: the record then holds other texts than the original's save.
+/// `SimCityLocale.DAT`); fails when the locale is missing from an install. `None`, after saying why, when the game data
+/// is not installed or the only locale is a Steam install in another language: the record then holds other texts than
+/// the original's save.
 fn game() -> Option<GameWorld> {
     let d = av_testkit::Dat::Game;
-    assert!(d.installed(), "needs the game data: GameData is not installed (set AVENUE_GAMEDATA)");
+    if !d.installed() {
+        eprintln!("skip: needs the game data: GameData is not installed (set AVENUE_GAMEDATA)");
+        return None;
+    }
     let locale = match av_testkit::Dat::english_locale() {
         Ok(path) => path,
         Err(e @ av_testkit::LocaleError::OtherLanguage { .. }) => {

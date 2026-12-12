@@ -75,7 +75,7 @@ fn overrides_answer_through_the_interface() {
 }
 
 #[test]
-#[should_panic(expected = "fake IThing::add")]
+#[should_panic(expected = "fake ThingInterface::add")]
 fn missing_method_is_unreachable() {
     let f = Fake { v: Cell::new(0) };
     let mut b = 0;
@@ -83,7 +83,7 @@ fn missing_method_is_unreachable() {
 }
 
 #[test]
-#[should_panic(expected = "fake IThing::raw")]
+#[should_panic(expected = "fake ThingInterface::raw")]
 fn missing_unsafe_method_is_unreachable() {
     let f = Fake { v: Cell::new(0) };
     // SAFETY: the fake panics before reading the pointer, so the null is never dereferenced.
@@ -91,7 +91,7 @@ fn missing_unsafe_method_is_unreachable() {
 }
 
 #[test]
-#[should_panic(expected = "fake IGrid::at")]
+#[should_panic(expected = "fake Grid::at")]
 fn generic_trait_default_is_unreachable() {
     struct H;
     impl FakeGrid<i16> for H {}
@@ -183,7 +183,7 @@ fn no_blanket_generic_trait_forwards() {
 }
 
 #[test]
-#[should_panic(expected = "fake IGen::put")]
+#[should_panic(expected = "fake Gen::put")]
 fn no_blanket_missing_method_is_unreachable() {
     let g = GenFake::<u16>(std::marker::PhantomData, Cell::new(0));
     (&g as &dyn Gen<u16>).put(0, 1);

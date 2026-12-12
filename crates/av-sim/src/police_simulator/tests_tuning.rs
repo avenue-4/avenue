@@ -11,10 +11,14 @@ fn fresh(s: &Setup) -> Rc<PoliceSimulator> {
     p
 }
 
-fn shipped() -> Setup {
+/// The setup on the shipped archive; `None` (the test skips) when the game data is not installed.
+fn shipped() -> Option<Setup> {
     let d = Dat::File("SimCity_1.dat");
-    assert!(d.installed(), "needs the game data: SimCity_1.dat is not installed");
-    Setup::with(World::builder().resources(d).dat_readers())
+    if !d.installed() {
+        eprintln!("skip: needs the game data: SimCity_1.dat is not installed");
+        return None;
+    }
+    Some(Setup::with(World::builder().resources(d).dat_readers()))
 }
 
 /// Asserts bit-exact f32 equality: the expected literals are the exact f32 values the formulas produce.
@@ -85,7 +89,7 @@ fn default_escape_range_is_unscaled() {
 /// Behaviour: the shipped tuning exemplar sets 120% maximum funding, 10% monthly rehabilitation, 20% efficiency on strike, 548 strike days, strikes ending at 90% funding and an arrest threshold of 20. Why: the original overrides its defaults with the exemplar's percentages and integers.
 #[test]
 fn shipped_exemplar_scalars() {
-    let s = shipped();
+    let Some(s) = shipped() else { return };
     let p = fresh(&s);
     // The exemplar stores whole percentages and the original scales each by the f32 constant 0.01
     // (bits 0x3c23d70a), so the exact results are one ulp below the nearest decimal for 120, 10, 20 and 80.
@@ -100,14 +104,14 @@ fn shipped_exemplar_scalars() {
 /// Behaviour: the shipped exemplar has no unjailed ratio, so the built-in 110% stays. Why: the original keeps a value when the property is missing.
 #[test]
 fn shipped_exemplar_keeps_missing_ratio() {
-    let s = shipped();
+    let Some(s) = shipped() else { return };
     exact(fresh(&s).max_unjailed_ratio().0, 1.1);
 }
 
 /// Behaviour: with the shipped data between 10% and 50% of prisoners escape a jailbreak. Why: the exemplar stores the percentages (10, 50) and the original multiplies each by 0.01.
 #[test]
 fn shipped_escape_range_is_a_fraction() {
-    let s = shipped();
+    let Some(s) = shipped() else { return };
     let p = fresh(&s);
     // 10 * 0.01f32 is one ulp below 0.1f32; 50 * 0.01f32 is exactly 0.5.
     exact(p.escape_min(), f32::from_bits(0x3dcc_cccc));
@@ -117,7 +121,7 @@ fn shipped_escape_range_is_a_fraction() {
 /// Behaviour: with the shipped data strikes are certain at no funding and impossible from 70% funding. Why: the exemplar's strike curve is (0,100), (25,25), (50,10), (70,0).
 #[test]
 fn shipped_strike_curve() {
-    let s = shipped();
+    let Some(s) = shipped() else { return };
     let p = fresh(&s);
     let st = p.st.borrow();
     let c = &st.strike_curve;
@@ -130,7 +134,7 @@ fn shipped_strike_curve() {
 /// Behaviour: with the shipped data a jail keeps half its efficiency at 10% funding. Why: the exemplar's jail curve starts (0,0), (10,50), (100,100).
 #[test]
 fn shipped_jail_efficiency_curve() {
-    let s = shipped();
+    let Some(s) = shipped() else { return };
     let p = fresh(&s);
     let st = p.st.borrow();
     let c = &st.jail_efficiency_curve;
@@ -142,7 +146,7 @@ fn shipped_jail_efficiency_curve() {
 /// Behaviour: with the shipped data there is no jailbreak risk up to 80% occupancy and certainty at 100%. Why: the exemplar's jailbreak curve is (0,0), (80,0), (90,10), (100,100).
 #[test]
 fn shipped_jailbreak_curve() {
-    let s = shipped();
+    let Some(s) = shipped() else { return };
     let p = fresh(&s);
     let st = p.st.borrow();
     let c = &st.jailbreak_curve;

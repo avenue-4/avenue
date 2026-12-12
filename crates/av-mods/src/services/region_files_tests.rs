@@ -6,6 +6,8 @@ use super::*;
 struct Fixture {
     _dir: tempfile::TempDir,
     region: PathBuf,
+    // Read only by the Unix tests (a locked folder, a symlink swap).
+    #[cfg_attr(not(unix), allow(dead_code))]
     staging: PathBuf,
     service: RegionFileService,
 }

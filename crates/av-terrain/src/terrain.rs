@@ -6,7 +6,7 @@ use ::av_lib::load_save::write_serializable_rc;
 use av_api::msg::{self, MessageId, MessageServer2Ext};
 use std::cell::RefCell;
 use std::collections::{BTreeMap, LinkedList};
-use std::sync::{Mutex, MutexGuard};
+use std::sync::Mutex;
 
 use ::av_lib::lot_base_texture_occupant::{local_now, static_random_seed};
 use av_api::services::ctx;
@@ -130,16 +130,29 @@ pub fn with_statics<R>(f: impl FnOnce(&mut TerrainStatics) -> R) -> R {
 }
 
 /// Shared random generator for the terrain module. [`static_init`] seeds it; if that was never called, the first use seeds it from the wall clock.
+#[cfg(not(test))]
 static RAND: Mutex<Option<Random>> = Mutex::new(None);
 
-fn lock() -> MutexGuard<'static, Option<Random>> {
-    RAND.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+#[cfg(not(test))]
+fn with_rand_slot<R>(f: impl FnOnce(&mut Option<Random>) -> R) -> R {
+    f(&mut RAND.lock().unwrap_or_else(std::sync::PoisonError::into_inner))
+}
+
+// The unit tests run in parallel threads, each its own game: one generator per thread, as the statics above, so a
+// test that checks the generator's state does not see the draws of another test.
+#[cfg(test)]
+thread_local! {
+    static RAND: RefCell<Option<Random>> = const { RefCell::new(None) };
+}
+
+#[cfg(test)]
+fn with_rand_slot<R>(f: impl FnOnce(&mut Option<Random>) -> R) -> R {
+    RAND.with(|r| f(&mut r.borrow_mut()))
 }
 
 /// Runs `f` with exclusive access to the shared generator. Calls are sequential.
 pub fn with_s_rand<R>(f: impl FnOnce(&mut Random) -> R) -> R {
-    let mut g = lock();
-    f(g.get_or_insert_with(|| Random::new(static_random_seed(local_now(), RAND_SEED_XOR))))
+    with_rand_slot(|g| f(g.get_or_insert_with(|| Random::new(static_random_seed(local_now(), RAND_SEED_XOR)))))
 }
 
 /// Static initialiser. Header constants are defined once with their types, not per file, and this sets up the terrain type names and empty rectangle constants.
@@ -147,7 +160,7 @@ pub fn with_s_rand<R>(f: impl FnOnce(&mut Random) -> R) -> R {
 /// Last, it creates the empty containers of [`TerrainStatics`], each registered for destruction at exit.
 pub fn static_init(clock: &dyn GuidClock) {
     let seed = static_random_seed(clock.local(clock.now()), RAND_SEED_XOR);
-    *lock() = Some(Random::new(seed));
+    with_rand_slot(|g| *g = Some(Random::new(seed)));
     with_statics(|s| *s = TerrainStatics::new());
 }
 
@@ -7143,9 +7156,14 @@ mod r_o3_01 {
             let h = with_statics(|s| {
                 // A giant city (size type 3) uses the large city's height limit.
                 let heights = &s.max_normal_terrain_height;
-                heights[i64::from(size_type).wrap::<usize>().min(heights.len() - 1)]
+                let last = heights.len().checked_sub(1)?;
+                Some(heights[i64::from(size_type).wrap::<usize>().min(last)])
             });
-            self.misc_terrain_value.set(h);
+            // Without the tuning exemplar (no game data: the compiled-in tunables) there is no limit to take; the
+            // value keeps what it holds.
+            if let Some(h) = h {
+                self.misc_terrain_value.set(h);
+            }
             let rs = super::r_o0_19d::read_statics_19d();
             // cvttss2si, then 0 when <= 0 and 255 when > 255.
             let v = (rs.k_water_proximity_range_factor * 64.0).trunc_sat::<i32>();

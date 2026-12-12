@@ -161,7 +161,9 @@ fn steady_frames_allocate_no_buffers() {
 }
 
 /// The compositor's UI staging buffers are recycled: once the first ones are back from the GPU,
-/// further commits make none, and the uploaded texels are the frame's.
+/// further commits make none, and the uploaded texels are the frame's. In live play a commit's
+/// upload waits for a later submission (up to the compositor's `MAX_DEFERRED`, 4, plus one), so the
+/// pool fills over a whole deferral cycle before it is steady: the warm-up runs two such cycles.
 #[test]
 fn compositor_staging_is_reused_on_steady_frames() {
     let g = SharedGpu::headless().expect("a wgpu adapter");
@@ -173,8 +175,11 @@ fn compositor_staging_is_reused_on_steady_frames() {
         let _ = g.device.poll(wgpu::PollType::wait_indefinitely());
     };
     commit(&ui, &[]);
-    commit(&ui, &[[0, 0, w, h]]);
+    for _ in 0..11 {
+        commit(&ui, &[[0, 0, w, h]]);
+    }
     let warm = comp.take_stats();
+    assert!(warm.submits >= 2, "{warm:?}");
     assert!(warm.staging_allocs >= 1, "{warm:?}");
     for i in 0..10u8 {
         for p in ui.as_chunks_mut::<4>().0 {

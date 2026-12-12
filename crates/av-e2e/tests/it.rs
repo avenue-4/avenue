@@ -186,10 +186,13 @@ mod zone_dezone;
 #[test]
 fn every_test_file_is_listed() {
     let src = include_str!("it.rs");
+    let manifest = include_str!("../Cargo.toml");
     for e in std::fs::read_dir("tests").unwrap() {
         let name = e.unwrap().file_name().into_string().unwrap();
+        // A file Cargo.toml builds as its own `[[test]]` target is not a module of this one.
         if let Some(stem) = name.strip_suffix(".rs")
             && stem != "it"
+            && !manifest.contains(&format!("path = \"tests/{name}\""))
         {
             assert!(src.contains(&format!("mod {stem};")), "tests/{name} is not listed in tests/it.rs");
         }

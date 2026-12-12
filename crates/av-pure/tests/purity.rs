@@ -6,7 +6,7 @@ use std::path::Path;
 /// Why: any of them could pull `framework`, `libc` or `rayon` into the wasm32 mods.
 #[test]
 fn the_manifest_declares_no_dependencies() {
-    let manifest = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml")).unwrap();
+    let manifest = std::fs::read_to_string(Path::new(".").join("Cargo.toml")).unwrap();
     let mut section = "";
     let mut found = Vec::new();
     for line in manifest.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')) {
@@ -26,7 +26,7 @@ fn the_manifest_declares_no_dependencies() {
 /// Behaviour: no source file names the file system, threads, clocks, processes or the network.
 #[test]
 fn the_sources_use_no_operating_system_service() {
-    let mut pending = vec![Path::new(env!("CARGO_MANIFEST_DIR")).join("src")];
+    let mut pending = vec![Path::new(".").join("src")];
     let mut files = 0;
     while let Some(dir) = pending.pop() {
         for entry in std::fs::read_dir(dir).unwrap() {

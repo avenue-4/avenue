@@ -344,8 +344,8 @@ mod tests {
         assert_eq!(music(&state), json!(0.25));
         state.apply(&UiCall::SettingsSet { id: "music".into(), value: json!("loud") }, &mut mods);
         assert_eq!(music(&state), json!(0.25), "not a level");
-        state.apply(&UiCall::SettingsSet { id: "autosave".into(), value: json!(0) }, &mut mods);
-        assert_eq!(state.snapshot.settings.iter().find(|s| s.id == "autosave").unwrap().value, json!(false));
+        state.apply(&UiCall::SettingsSet { id: "cityNames".into(), value: json!(0) }, &mut mods);
+        assert_eq!(state.snapshot.settings.iter().find(|s| s.id == "cityNames").unwrap().value, json!(false));
         state.apply(&UiCall::SettingsSet { id: "detail".into(), value: json!("low") }, &mut mods);
         assert_eq!(state.snapshot.settings.iter().find(|s| s.id == "detail").unwrap().value, json!("low"));
         let unknown = state.apply(&UiCall::SettingsSet { id: "nope".into(), value: json!(1) }, &mut mods);

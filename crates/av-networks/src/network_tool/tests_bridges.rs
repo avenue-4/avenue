@@ -975,6 +975,9 @@ fn far_abutment(valid: i32, road: Option<i32>) -> (bool, i32) {
 /// the far bank needs one more dragged tile and no network next to it.
 #[test]
 fn the_far_abutment_needs_one_more_dragged_tile() {
+    // The far-abutment walk reads the published rules and hook: hold the original ones while another test changes
+    // them.
+    let _lock = crate::extension_hooks::test_lock::hold();
     assert_eq!(far_abutment(6, None), (false, 5), "drag ends on the first dry step");
     assert_eq!(far_abutment(7, None), (true, 5), "drag one step past the bank");
     assert_eq!(far_abutment(7, Some(6)), (false, 5), "road right behind the bank");

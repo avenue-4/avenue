@@ -218,10 +218,15 @@ impl Terrain {
     pub fn surface_water(&self) -> Rc<dyn SurfaceWaterInterface> {
         self.w.instance::<dyn SurfaceWaterInterface>(CLSID_SURFACE_WATER).expect("cSTESurfaceWater")
     }
-    /// Fails the test when the shipped tunables were not read: its expected values come from the game's exemplars, so
-    /// without the game data it would check nothing.
-    pub fn require_game_data(&self) {
-        assert!(self.real, "needs the game data: SimCity_1.dat is not installed (set AVENUE_GAMEDATA)");
+    /// Whether the shipped tunables were read; false, after saying so, skips the test: its expected values come from
+    /// the game's exemplars, so without the game data it would check nothing. (Under the `AVENUE_NO_SKIP` merge gate a
+    /// missing install already failed when the terrain was built.)
+    #[must_use]
+    pub fn has_game_data(&self) -> bool {
+        if !self.real {
+            eprintln!("skip: needs the game data: SimCity_1.dat is not installed (set AVENUE_GAMEDATA)");
+        }
+        self.real
     }
     /// The serializable face (Serializable, 0xe4fda3d4).
     pub fn serializable(&self) -> Rc<dyn Serializable> {

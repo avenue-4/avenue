@@ -783,7 +783,7 @@ fn sound_system_subscribes_to_the_sound_event_message_on_message_server_2() {
     assert!(sys.init());
     assert_eq!(count(), 1);
     let targets = ms.census_notifications().unwrap().0.into_iter().find(|(t, _)| *t == 0xdb53_383b).unwrap().1;
-    assert!(targets[0].census_type_name().ends_with("GZSndSys"));
+    assert!(targets[0].census_type_name().ends_with("::SndSys"), "{}", targets[0].census_type_name());
     assert!(sys.shutdown());
     assert_eq!(count(), 0);
     com::reset_thread_registries();

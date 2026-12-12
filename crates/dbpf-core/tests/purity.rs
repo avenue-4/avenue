@@ -28,7 +28,7 @@ fn dependencies(crate_dir: &Path, table: &str) -> Vec<String> {
 /// path dependency.
 #[test]
 fn the_crate_has_no_dependency() {
-    let here = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let here = Path::new(".");
     assert_eq!(dependencies(here, "[dependencies]"), [] as [String; 0]);
 }
 
@@ -36,14 +36,14 @@ fn the_crate_has_no_dependency() {
 /// Why: `framework` and `persist` depend on this crate; a dev-dependency back on them would make a cycle.
 #[test]
 fn the_crate_has_no_dev_dependency() {
-    let here = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let here = Path::new(".");
     assert_eq!(dependencies(here, "[dev-dependencies]"), [] as [String; 0]);
 }
 
 /// Behaviour: no source file names the file system, threads, clocks, processes or the network.
 #[test]
 fn the_sources_use_no_operating_system_service() {
-    let mut pending = vec![Path::new(env!("CARGO_MANIFEST_DIR")).join("src")];
+    let mut pending = vec![Path::new(".").join("src")];
     let mut files = 0;
     while let Some(dir) = pending.pop() {
         for entry in std::fs::read_dir(dir).unwrap() {

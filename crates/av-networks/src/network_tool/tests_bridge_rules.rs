@@ -27,6 +27,8 @@ fn queried(along_z: bool) -> ([i32; 2], [i32; 2]) {
 /// Why: `NetworkTool::IsStepGoodForBridge` queries the cells from the lower to the upper corner, each grown by one.
 #[test]
 fn off_checks_one_cell_around_the_step() {
+    // The lateral margin is a published rule: hold the original rules while another test changes them.
+    let _lock = crate::extension_hooks::test_lock::hold();
     assert_eq!(queried(true), ([9, 19], [11, 26]));
     assert_eq!(queried(false), ([9, 19], [16, 21]));
 }

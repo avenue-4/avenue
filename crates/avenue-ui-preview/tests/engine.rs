@@ -228,7 +228,7 @@ fn region_pick_mega_city_and_two_step_restore() {
 /// Copies the Console theme into a fresh folder, to edit it.
 fn console_copy() -> tempfile::TempDir {
     let dir = tempfile::tempdir().unwrap();
-    let from = Path::new(env!("CARGO_MANIFEST_DIR")).join("../avenue-ui/assets/themes/console");
+    let from = Path::new(".").join("../avenue-ui/assets/themes/console");
     copy_tree(&from, dir.path());
     dir
 }

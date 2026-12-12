@@ -56,8 +56,12 @@ fn cell_hands_out_one_borrow() {
 #[test]
 fn try_with_releases_the_library_lock_when_the_closure_panics() {
     let cell = SndCell::new();
+    // SNDLOCK is process-wide: another test may hold it, and `try_with` then answers None without
+    // running the closure. Retry until it gets the lock and the closure panics.
     let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        cell.try_with(|_| panic!("closure panics while the lock is held"))
+        while cell.try_with(|_| -> () { panic!("closure panics while the lock is held") }).is_none() {
+            std::thread::yield_now();
+        }
     }));
     assert!(r.is_err());
     assert_eq!(SNDLOCK.depth_here(), 0, "the lock must not stay held after a panic");

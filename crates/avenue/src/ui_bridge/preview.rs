@@ -14,11 +14,11 @@ pub fn main_from_args(args: &[String]) -> Option<i32> {
     Some(match args.get(2).map(String::as_str) {
         Some("preview") => cli::run_subcommand(&args[3..], None),
         Some("--help" | "-h") => {
-            println!("{}", cli::USAGE);
+            crate::write_line(&mut std::io::stdout(), format_args!("{}", cli::USAGE));
             0
         }
         _ => {
-            eprintln!("{}", cli::USAGE);
+            crate::log_line!("{}", cli::USAGE);
             2
         }
     })

@@ -452,7 +452,7 @@ mod tests {
             "region-top",
         ];
         assert_eq!(pinned, super::HUD_SLOTS);
-        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../avenue-ui/src/theme.rs");
+        let path = std::path::Path::new(".").join("../avenue-ui/src/theme.rs");
         let Ok(theme) = std::fs::read_to_string(path) else { return };
         let start = theme.find("pub const SLOTS: [&str; ").expect("the theme lists its slots");
         let list = &theme[start..];

@@ -232,9 +232,11 @@ fn tunables() -> [u32; 5] {
 }
 
 /// Builds a World whose exemplar resources are doubles: the thresholds exemplar holds `thresholds`, the cost exemplar holds `costs`.
-/// None when the shipped data is not installed or lacks the two keys.
-fn world_with(thresholds: Vec<(u32, u32)>, costs: Vec<(u32, u32)>) -> World {
-    assert!(Dat::Game.installed(), "needs the game data: the game dat files are not installed");
+/// None when the shipped data is not installed (the test then skips, like every real-data test).
+fn world_with(thresholds: Vec<(u32, u32)>, costs: Vec<(u32, u32)>) -> Option<World> {
+    if !Dat::Game.installed() {
+        return None;
+    }
     let w = World::builder()
         .resources(Dat::Game)
         .resource_factory(KEY_MODEL_THRESHOLDS.0, move |key, _| {
@@ -252,7 +254,7 @@ fn world_with(thresholds: Vec<(u32, u32)>, costs: Vec<(u32, u32)>) -> World {
         have(KEY_MODEL_THRESHOLDS) && have(KEY_DEMOLISH_COSTS),
         "needs the game data: the demolition exemplars are not in the shipped data"
     );
-    w
+    Some(w)
 }
 
 /// Behaviour: reading the properties loads the four size thresholds and the cost per destroyed lot tile from the two exemplars.
@@ -265,7 +267,7 @@ fn read_properties_loads_every_tunable() {
         (PROP_SMALL_MEDIUM_GROUP_THRESHOLD, 33),
         (PROP_MEDIUM_LARGE_GROUP_THRESHOLD, 44),
     ];
-    let _w = world_with(thresholds, vec![(PROP_COST_TO_DEMOLISH_DESTROYED_LOT_TILE, 9)]);
+    let Some(_w) = world_with(thresholds, vec![(PROP_COST_TO_DEMOLISH_DESTROYED_LOT_TILE, 9)]) else { return };
     set_tunables(0, 0, 0, 0, 0);
     Demolition::new().read_properties();
     assert_eq!(tunables(), [9, 22, 11, 44, 33]);
@@ -276,7 +278,7 @@ fn read_properties_loads_every_tunable() {
 #[test]
 fn a_missing_property_keeps_the_old_value() {
     let thresholds = vec![(PROP_SMALL_MEDIUM_MODEL_THRESHOLD, 11)];
-    let _w = world_with(thresholds, Vec::new());
+    let Some(_w) = world_with(thresholds, Vec::new()) else { return };
     set_tunables(3, 128, 64, 100, 20);
     Demolition::new().read_properties();
     assert_eq!(tunables(), [3, 128, 11, 100, 20]);

@@ -691,9 +691,11 @@ fn repo() -> PathBuf {
 #[test]
 fn the_repository_mods_have_no_false_positives() {
     let mut scanned = 0;
-    let official = std::fs::read_dir(repo().join("mods")).expect("mods folder");
+    // The official mods live in their own repository: a checkout without a `mods/` folder scans the examples only.
+    let official = std::fs::read_dir(repo().join("mods")).ok();
+    let expected_count = if official.is_some() { 10 } else { 4 };
     let examples = std::fs::read_dir(repo().join("examples/mods")).expect("examples folder");
-    for dir in official.chain(examples) {
+    for dir in official.into_iter().flatten().chain(examples) {
         let dir = dir.expect("entry").path();
         if !dir.join("mod.toml").is_file() {
             continue;
@@ -706,7 +708,7 @@ fn the_repository_mods_have_no_false_positives() {
         assert_eq!(report.verdict, expected, "{}", dir.display());
         scanned += 1;
     }
-    assert_eq!(scanned, 10, "the official mods and the examples");
+    assert_eq!(scanned, expected_count, "the official mods (when present) and the examples");
 }
 
 #[test]

@@ -1388,6 +1388,36 @@ impl framework::object::InterfaceId for LineItem {
 }
 framework::role_slot!(LineItem);
 
+impl LineItem {
+    /// Whether this is a building-type line: one created for a building type
+    /// ([`DepartmentBudgetInterface::create_line_item_for_building_type`], or read from a save that had one), named
+    /// after its own id as a building (name group 0, name instance the id). The game creates such a line again when a
+    /// building of its type is funded (`add_locally_funded_object` and the simulators' own lookups). Every other line
+    /// is one a simulator created for itself under a fixed id; it reads that line on every pass and never creates it
+    /// again.
+    #[must_use]
+    pub fn is_building_type_line(&self) -> bool {
+        let id = self.id();
+        id != 0 && self.name_group() == 0 && self.name_instance() == id
+    }
+}
+
+/// The removal of a line item a mod asks for (`Economy::RemoveLineItem`): line `item` of `department`, only when it
+/// is a building-type line ([`LineItem::is_building_type_line`]). `Ok(true)` when it was removed, `Ok(false)` when
+/// the department has no such line. The game's own removals do not come here.
+///
+/// # Errors
+/// [`avenue_mod_api::support::SIMULATOR_LINE`] for any other line (a line this crate did not make counts as one),
+/// which stays as it was.
+pub fn remove_line_item_for_mod(department: &dyn DepartmentBudgetInterface, item: u32) -> Result<bool, &'static str> {
+    let Some(line) = department.get_line_item(item) else { return Ok(false) };
+    if !LineItem::concrete_of(&line).is_some_and(|line| line.is_building_type_line()) {
+        return Err(avenue_mod_api::support::SIMULATOR_LINE);
+    }
+    department.remove_line_item(item);
+    Ok(true)
+}
+
 #[cfg(test)]
 mod tests_basics;
 #[cfg(test)]

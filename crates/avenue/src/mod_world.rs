@@ -428,8 +428,7 @@ impl WorldView for CityWorld {
         match command {
             Command::Economy(economy) if is_immediate(economy) => {
                 economy.check()?;
-                economy_now(economy);
-                Ok(())
+                economy_now(economy)
             }
             Command::Camera(CameraCommand::SetRenderHint(hint)) => {
                 store_render_hint(*hint);
@@ -503,7 +502,11 @@ fn line_item(department: u32, item: u32) -> Option<BudgetLine> {
 /// Carries out one economy command that has an immediate effect on the open city's budget; with no city it does
 /// nothing. `Deposit`/`Withdraw` go to the budget simulator's deposit and withdraw, tax rates and funding are set as
 /// the budget windows do, and an ordinance is turned on only if the city has it available.
-fn economy_now(command: &EconomyCommand) {
+///
+/// # Errors
+/// The documented refusal of a line item a mod may not remove ([`remove_line`]); the other commands are not refused
+/// here.
+fn economy_now(command: &EconomyCommand) -> Result<(), String> {
     match *command {
         EconomyCommand::Deposit(Money(amount)) => {
             if let Some(budget) = ctx().try_city().and_then(|c| c.get_budget_simulator()) {
@@ -540,7 +543,7 @@ fn economy_now(command: &EconomyCommand) {
             }
         }
         EconomyCommand::SetOrdinance { id, enabled } => {
-            let Some(ordinances) = ctx().try_city().and_then(|c| c.get_ordinance_simulator()) else { return };
+            let Some(ordinances) = ctx().try_city().and_then(|c| c.get_ordinance_simulator()) else { return Ok(()) };
             if enabled && !ordinances.is_ordinance_available(id) {
                 crate::log_line!("[mods] ordinance {id:#x} is not available; it was not turned on");
             } else if !ordinances.set_ordinance_on(id, enabled) {
@@ -552,7 +555,7 @@ fn economy_now(command: &EconomyCommand) {
         // The line's current expense follows its full expense, as when the game itself changes it.
         EconomyCommand::SetLineItemFullExpenses { department, item, amount: Money(amount) } => {
             if ctx().try_city().is_none() {
-                return;
+                return Ok(());
             }
             match line_item(department, item) {
                 Some((budget, line)) => {
@@ -564,16 +567,8 @@ fn economy_now(command: &EconomyCommand) {
             }
         }
         EconomyCommand::RemoveLineItem { department, item } => {
-            if ctx().try_city().is_none() {
-                return;
-            }
-            match line_item(department, item) {
-                Some((budget, _)) => {
-                    budget.remove_line_item(item);
-                    grids::invalidate();
-                }
-                None => crate::log_line!("[mods] no line item {item:#x} in department {department:#x}; dropped"),
-            }
+            let budget = ctx().try_city().and_then(|c| c.get_budget_simulator());
+            return remove_line(budget.as_ref(), department, item);
         }
         // Queued, not immediate ([`is_immediate`]).
         EconomyCommand::IssueBond { .. }
@@ -582,11 +577,76 @@ fn economy_now(command: &EconomyCommand) {
         | EconomyCommand::SetYearToDate { .. }
         | EconomyCommand::PostLedger { .. } => {}
     }
+    Ok(())
+}
+
+/// A mod's `RemoveLineItem` on the open city's `budget` (none: nothing to do). The game validates it: only a
+/// building-type line goes, and a line a simulator keeps is refused with the support table's reason, so no
+/// simulator finds its own line gone ([`av_sim::department_budget::remove_line_item_for_mod`]).
+///
+/// # Errors
+/// [`avenue_mod_api::support::SIMULATOR_LINE`] for a line a simulator keeps.
+fn remove_line(
+    budget: Option<&Rc<dyn av_iface::BudgetSimulatorInterface>>,
+    department: u32,
+    item: u32,
+) -> Result<(), String> {
+    let Some(budget) = budget else { return Ok(()) };
+    let removed = match budget.get_department_budget(department) {
+        Some(d) => av_sim::department_budget::remove_line_item_for_mod(&*d, item)?,
+        None => false,
+    };
+    if removed {
+        grids::invalidate();
+    } else {
+        crate::log_line!("[mods] no line item {item:#x} in department {department:#x}; dropped");
+    }
+    Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A building development simulator that names every building type with an empty name.
+    struct Names;
+    impl framework::Object for Names {}
+    impl av_testkit::api::FakeBuildingDevelopmentSimulatorInterface for Names {
+        fn get_building_name(&self, _building_type: u32) -> av_iface::EngineString {
+            av_iface::EngineString::new()
+        }
+    }
+
+    /// Behaviour: a mod's `RemoveLineItem` removes a building-type line of the city's budget; the power
+    /// department's own line is refused with the support table's reason and stays; an unknown department or line,
+    /// or no budget at all, removes nothing and refuses nothing.
+    /// Why: the host validates a guest's budget edit; the power pass reads its line on every cycle and panicked when
+    /// a mod had removed it.
+    #[test]
+    fn a_mod_removes_a_building_type_line_but_not_a_simulators_line() {
+        use av_iface::BudgetSimulatorInterface;
+        use av_sim::power_simulator::{DEPARTMENT_ID, LINE_ITEM_ID, LINE_ITEM_NAME};
+        let sim = av_sim::budget_simulator::BudgetSimulator::new();
+        let budget: Rc<dyn BudgetSimulatorInterface> = sim.clone();
+        let _world = av_testkit::World::builder()
+            .bus()
+            .budget_sim(budget.clone())
+            .building_development_sim(Rc::new(Names))
+            .build();
+        let power = budget.create_department_budget(DEPARTMENT_ID.0, DEPARTMENT_ID.1).expect("the power department");
+        power.create_line_item(LINE_ITEM_ID, false).expect("its line").set_name(LINE_ITEM_NAME.0, LINE_ITEM_NAME.1);
+        power.create_line_item_for_building_type(0x1234_5678, true).expect("a building-type line");
+        let budget = Some(&budget);
+        let department = DEPARTMENT_ID.0;
+        let refused = Err(avenue_mod_api::support::SIMULATOR_LINE.to_owned());
+        assert_eq!(remove_line(budget, department, LINE_ITEM_ID), refused);
+        assert!(power.get_line_item(LINE_ITEM_ID).is_some(), "the power line stays");
+        assert_eq!(remove_line(budget, department, 0x1234_5678), Ok(()));
+        assert!(power.get_line_item(0x1234_5678).is_none(), "the building-type line is gone");
+        assert_eq!(remove_line(budget, department, 0x1234_5678), Ok(()), "already gone");
+        assert_eq!(remove_line(budget, 0x0bad, LINE_ITEM_ID), Ok(()), "no such department");
+        assert_eq!(remove_line(None, department, LINE_ITEM_ID), Ok(()), "no city");
+    }
 
     /// Behaviour: the tax group and wealth pick the tax type of the taxes window.
     /// Why: the tax-type table's columns are R from index 0, C from 3, I from 9.

@@ -97,6 +97,12 @@ pub const SYSTEM_CATALOGUE: [(&str, Support); 2] = [
     // `update_tax_and_economy_modifiers`).
     ("economy.demand@1", Support::Supported),
 ];
+/// Why `Economy::RemoveLineItem` is refused for a line item: only a building-type line (one the game created for a
+/// building type and creates again when a building of that type is funded) can be removed. The fixed lines a
+/// simulator creates for itself under its own id (power, traffic, police and the like) are read on every pass and
+/// never created again, so they stay.
+pub const SIMULATOR_LINE: &str =
+    "refused: the line item is one a simulator keeps; only a building-type line can be removed";
 /// Why a command that acts on the open city is refused where none is open (the region view, the main menu).
 pub const NEEDS_CITY: &str = "needs an open city";
 /// Why the prop tool cannot be armed.
@@ -381,6 +387,7 @@ pub fn command_support(command: &Command) -> (&'static str, Support) {
             EconomyCommand::SetOrdinance { .. } => ("Economy::SetOrdinance", Supported),
             EconomyCommand::IssueBond { .. } => ("Economy::IssueBond", Supported),
             EconomyCommand::SetLineItemFullExpenses { .. } => ("Economy::SetLineItemFullExpenses", Supported),
+            // Only a building-type line; a line a simulator keeps is refused with `SIMULATOR_LINE`.
             EconomyCommand::RemoveLineItem { .. } => ("Economy::RemoveLineItem", Supported),
             EconomyCommand::SetTransientCapRelief { .. } => ("Economy::SetTransientCapRelief", CITY_ONLY),
             EconomyCommand::SetYearToDate { .. } => ("Economy::SetYearToDate", CITY_ONLY),

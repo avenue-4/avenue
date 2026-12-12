@@ -383,3 +383,46 @@ fn init_is_idempotent() {
     assert!(d.init());
     assert!(d.initialized());
 }
+
+/// A building development simulator that names every building type with an empty name.
+struct Names;
+impl framework::Object for Names {}
+impl av_testkit::api::FakeBuildingDevelopmentSimulatorInterface for Names {
+    fn get_building_name(&self, _building_type: u32) -> EngineString {
+        EngineString::new()
+    }
+}
+
+/// Behaviour: a mod removes a building-type line (made for a building type, or read from a save that had one) and
+/// is refused the fixed lines a simulator keeps, named or not; an unknown line is no removal.
+/// Why: the game creates a building-type line again when a building of its type is funded, so removing a phantom
+/// one is safe; a simulator's own line is read on every pass and never created again.
+#[test]
+fn a_mod_removes_only_building_type_lines() {
+    use super::remove_line_item_for_mod;
+    use avenue_mod_api::support::SIMULATOR_LINE;
+    let _w = World::builder().bus().budget_sim(BudgetSimulator::new()).building_development_sim(Rc::new(Names)).build();
+    let d = DepartmentBudget::new();
+    d.init();
+    d.create_line_item_for_building_type(0x1234_5678, true).expect("a building-type line");
+    d.create_line_item(1, true).expect("an unnamed simulator line");
+    d.create_line_item(2, false).expect("a named simulator line").set_name(0x6a3f_f01c, 0x2a75_f757);
+    // A phantom from a save: a building-type line whose plugin is gone, read back with its name ids.
+    let saved = LineItem::with_id(0x0abc_0000);
+    saved.put_name_group(0);
+    saved.put_name_instance(0x0abc_0000);
+    let ram = av_testkit::ram::RamSegment::new();
+    assert!(ram.write(&*saved, 1, 2, 3), "the line is written");
+    let read = LineItem::new();
+    assert!(ram.read(&*read, 1, 2, 3), "the line is read");
+    d.line_items.borrow_mut().insert(0x0abc_0000, read);
+
+    assert_eq!(remove_line_item_for_mod(&*d, 0x1234_5678), Ok(true));
+    assert_eq!(remove_line_item_for_mod(&*d, 0x0abc_0000), Ok(true), "the saved phantom");
+    assert_eq!(remove_line_item_for_mod(&*d, 1), Err(SIMULATOR_LINE));
+    assert_eq!(remove_line_item_for_mod(&*d, 2), Err(SIMULATOR_LINE));
+    assert_eq!(remove_line_item_for_mod(&*d, 77), Ok(false));
+    let mut left = Vec::new();
+    d.get_all_line_items(&mut left);
+    assert_eq!(left.iter().map(|l| l.get_id()).collect::<Vec<_>>(), [1, 2]);
+}

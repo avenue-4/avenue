@@ -367,7 +367,7 @@ fn spend(owner: &str, command: &EconomyCommand) -> Result<(), String> {
         | EconomyCommand::SetFunding { .. }
         | EconomyCommand::SetOrdinance { .. }
         | EconomyCommand::SetLineItemFullExpenses { .. }
-        | EconomyCommand::RemoveLineItem { .. } => super::economy_now(command),
+        | EconomyCommand::RemoveLineItem { .. } => super::economy_now(command)?,
         // Legacy (old guests): the I-HT cap, the only demand this command reaches.
         EconomyCommand::SetTransientCapRelief { building_type, amount } => {
             cap_relief(|demand| demand.set_transient_cap_relief(building_type.0, amount))?;

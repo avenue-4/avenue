@@ -344,3 +344,27 @@ fn lost_power_rewrites_the_cell() {
     assert_eq!(blocks.len(), 1);
     assert_eq!((blocks[0].data(1), blocks[0].data(2), blocks[0].data(3), blocks[0].data(4)), (8, 16, 15, 23));
 }
+
+/// Behaviour: a mod's `RemoveLineItem` of the power department's own line item (empty, and no building type of
+/// that id stands, so it looks like a phantom) is refused, and the next plant pass still charges the line.
+/// Why: the plant pass reads line item 1 on every cycle and never creates it again; removing it made the pass panic
+/// ("line item null") in the Big City Tutorial. A mod's command may be refused, but may never crash the city.
+#[test]
+fn a_mod_cannot_remove_the_line_item_the_plant_pass_charges() {
+    use crate::department_budget::{DepartmentBudget, remove_line_item_for_mod};
+    let r = Rig::new();
+    // The department as the simulator's init makes it: line item 1, named after the power plants.
+    let dept = DepartmentBudget::new();
+    dept.init();
+    let line = dept.create_line_item(LINE_ITEM_ID, false).expect("a line item");
+    line.set_name(LINE_ITEM_NAME.0, LINE_ITEM_NAME.1);
+    *r.sim.department.borrow_mut() = Some(dept.clone());
+    let removal = remove_line_item_for_mod(&*dept, LINE_ITEM_ID);
+    r.sim.set_idle_state(1);
+    r.sim.set_infrastructure_cost(100);
+    r.sim.do_idle(0);
+    assert_eq!(removal, Err(avenue_mod_api::support::SIMULATOR_LINE));
+    let charged = dept.get_line_item(LINE_ITEM_ID).expect("the line item stays").get_full_expenses();
+    assert_eq!(charged, 100, "the pass charged the pole upkeep to the line");
+    assert_eq!(r.sim.idle_state(), 2);
+}

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.0.3
+
+- On macOS, the engine bundled with the 0.0.2 launcher closed as soon as it loaded a mod. It now starts with mods on.
+- In a Giant City, the camera scrolls to every edge of the city at any zoom.
+- In a Giant City, clicking the far side of the city picks the right spot on the terrain.
+- Shadows no longer stop the engine on older software graphics drivers.
+
 ## 0.0.2
 
 - The launcher ships with the engine, so you can play right after installing it, even offline.

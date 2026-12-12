@@ -55,19 +55,3 @@ jobs:
       - run: cargo test --workspace --all-targets --no-run
       # Every suite runs even when one fails, so one red crate does not hide another.
       - run: cargo test --workspace --no-fail-fast
-
-  # TEMPORARY diagnosis of the graphic SIGSEGV on Linux; removed before merge.
-  diag-graphic:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: |
-          sudo apt-get update
-          sudo apt-get install -y pkg-config libasound2-dev libudev-dev libx11-dev libxkbcommon-dev libwayland-dev mesa-vulkan-drivers gdb
-      - run: rustup show active-toolchain || rustup toolchain install
-      - uses: mozilla-actions/sccache-action@v0.0.11
-      - uses: Swatinem/rust-cache@v2
-      - run: cargo test -p graphic --lib --test it --no-run
-      - run: dpkg -l | grep -E "mesa-vulkan|libllvm" || true
-      - name: parallel, three times
-        run: for i in 1 2 3; do cargo test -p graphic --lib --test it 2>&1 | grep -E "test result|SIGSEGV|panicked|error" || true; done
